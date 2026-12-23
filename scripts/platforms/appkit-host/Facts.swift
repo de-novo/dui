@@ -140,7 +140,9 @@ func numbers(_ view: NSView) -> Facts {
     return facts
   }
   if let stepper = view as? NSStepper {
-    return ["value": stepper.doubleValue, "minimum": stepper.minValue, "maximum": stepper.maxValue]
+    var facts: Facts = ["value": stepper.doubleValue, "minimum": stepper.minValue, "maximum": stepper.maxValue]
+    if !stepper.valueWraps { facts["bounded"] = 1 }
+    return facts
   }
   return [:]
 }

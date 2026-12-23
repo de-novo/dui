@@ -79,7 +79,11 @@ func edges(_ view: NSView) -> [String: Probe] {
 func stepper(_ view: NSView) -> [String: Probe] {
   let size = view.frame.size
   return bezel(view).merging(arrows(view, from: 2, apart: 1, onFill: true)) { $1 }.merging(
-    ["middle": .extent(size.width / 2, size.height / 2 - 0.25)]) { $1 }
+    [
+      "middle": .extent(size.width / 2, size.height / 2 - 0.25),
+      "middleUpper": .color(size.width / 2, size.height / 2 - 0.25),
+      "middleLower": .color(size.width / 2, size.height / 2 + 0.25),
+    ]) { $1 }
 }
 
 /// The box or circle of a checkbox or radio button, and the mark inside it.

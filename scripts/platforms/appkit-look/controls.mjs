@@ -1,7 +1,7 @@
 // One builder per control kind. Each reads the measured cases of the AppKit host and
 // returns the control's entry of rules/controls/appkit.v1.json.
 import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbarSearch } from "./bars.mjs";
-import { button, popup, pullDown, stepper, toggleButton } from "./buttons.mjs";
+import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox, row } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
@@ -10,6 +10,7 @@ import { combo, label, search, textField } from "./fields.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
+import { stepper } from "./steppers.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {

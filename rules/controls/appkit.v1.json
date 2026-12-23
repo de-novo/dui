@@ -972,6 +972,26 @@
       "dark": "#3b3b3b",
       "source": "measured"
     },
+    "stepperMaximumLower": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "stepperMaximumUpper": {
+      "light": "#dddddd",
+      "dark": "#3b3b3b",
+      "source": "measured"
+    },
+    "stepperMinimumLower": {
+      "light": "#dddddd",
+      "dark": "#3b3b3b",
+      "source": "measured"
+    },
+    "stepperMinimumUpper": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
     "switchKnob": {
       "light": "#ffffff",
       "dark": "#e1e1e1",
@@ -2917,18 +2937,55 @@
             ]
           },
           {
+            "name": "icon",
+            "source": "measured",
+            "when": [
+              {
+                "if": [
+                  "slot:label|content"
+                ],
+                "style": {
+                  "marginEnd": 2.5
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
             "name": "content",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "content"
+            "slot": "content",
+            "when": [
+              {
+                "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "grow": 1,
+                  "justifyContent": "center"
+                }
+              }
+            ]
           },
           {
             "name": "label",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "label"
+            "slot": "label",
+            "when": [
+              {
+                "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "grow": 1,
+                  "justifyContent": "center"
+                }
+              }
+            ]
           },
           {
             "name": "disclosure-down",
@@ -9839,6 +9896,11 @@
     },
     "stepper": {
       "source": "stepper",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 59,
+        "value": 0
+      },
       "plain": [
         "regular"
       ],
@@ -9970,6 +10032,368 @@
             ]
           },
           {
+            "name": "limit-upper",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:value=maximum",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "background": "$buttonDisabled",
+              "width": 20,
+              "height": 13,
+              "borderTopLeftRadius": 6.14,
+              "borderTopRightRadius": 6.14
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": 13,
+                  "height": 10,
+                  "borderTopLeftRadius": 4.13,
+                  "borderTopRightRadius": 4.13
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": 17,
+                  "height": 11,
+                  "borderTopLeftRadius": 5.17,
+                  "borderTopRightRadius": 5.17
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": 23,
+                  "height": 15,
+                  "borderTopLeftRadius": 7.18,
+                  "borderTopRightRadius": 7.18
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": 30,
+                  "height": 19,
+                  "borderTopLeftRadius": 9.24,
+                  "borderTopRightRadius": 9.24
+                }
+              }
+            ]
+          },
+          {
+            "name": "limit-line-upper",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:value=maximum",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$stepperMaximumUpper",
+              "left": 3.11,
+              "top": 12.5,
+              "width": 13.78,
+              "height": 0.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 2.11,
+                  "top": 9.5,
+                  "width": 8.78
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 10.5,
+                  "width": 10.78
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 4.11,
+                  "top": 14.5,
+                  "width": 14.78
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 5.11,
+                  "top": 18.5,
+                  "width": 19.78
+                }
+              }
+            ]
+          },
+          {
+            "name": "limit-line-lower",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:value=maximum",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$stepperMaximumLower",
+              "left": 3.11,
+              "top": 13,
+              "width": 13.78,
+              "height": 0.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 2.11,
+                  "top": 10,
+                  "width": 8.78
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 11,
+                  "width": 10.78
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 4.11,
+                  "top": 15,
+                  "width": 14.78
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 5.11,
+                  "top": 19,
+                  "width": 19.78
+                }
+              }
+            ]
+          },
+          {
+            "name": "limit-lower",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:minimum=value",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "bottom": 0,
+              "background": "$buttonDisabled",
+              "width": 20,
+              "height": 13,
+              "borderBottomLeftRadius": 6.14,
+              "borderBottomRightRadius": 6.14
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": 13,
+                  "height": 10,
+                  "borderBottomLeftRadius": 4.13,
+                  "borderBottomRightRadius": 4.13
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": 17,
+                  "height": 11,
+                  "borderBottomLeftRadius": 5.17,
+                  "borderBottomRightRadius": 5.17
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": 23,
+                  "height": 15,
+                  "borderBottomLeftRadius": 7.18,
+                  "borderBottomRightRadius": 7.18
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": 30,
+                  "height": 19,
+                  "borderBottomLeftRadius": 9.24,
+                  "borderBottomRightRadius": 9.24
+                }
+              }
+            ]
+          },
+          {
+            "name": "limit-line-upper",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:minimum=value",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$stepperMinimumUpper",
+              "left": 3.11,
+              "top": 12.5,
+              "width": 13.78,
+              "height": 0.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 2.11,
+                  "top": 9.5,
+                  "width": 8.78
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 10.5,
+                  "width": 10.78
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 4.11,
+                  "top": 14.5,
+                  "width": 14.78
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 5.11,
+                  "top": 18.5,
+                  "width": 19.78
+                }
+              }
+            ]
+          },
+          {
+            "name": "limit-line-lower",
+            "source": "measured",
+            "only": [
+              "has:bounded",
+              "!below:minimum=value",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$stepperMinimumLower",
+              "left": 3.11,
+              "top": 13,
+              "width": 13.78,
+              "height": 0.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 2.11,
+                  "top": 10,
+                  "width": 8.78
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 11,
+                  "width": 10.78
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 4.11,
+                  "top": 15,
+                  "width": 14.78
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 5.11,
+                  "top": 19,
+                  "width": 19.78
+                }
+              }
+            ]
+          },
+          {
             "name": "stepper-upArrow",
             "source": "measured",
             "only": [
@@ -10004,6 +10428,25 @@
               {
                 "if": [
                   "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -10052,6 +10495,25 @@
                 "style": {
                   "color": "$stepperArrowDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
               }
             ]
           },
@@ -10090,6 +10552,25 @@
               {
                 "if": [
                   "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -10138,6 +10619,25 @@
                 "style": {
                   "color": "$stepperArrowDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
               }
             ]
           },
@@ -10176,6 +10676,25 @@
               {
                 "if": [
                   "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -10224,6 +10743,25 @@
                 "style": {
                   "color": "$stepperArrowDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
               }
             ]
           },
@@ -10262,6 +10800,25 @@
               {
                 "if": [
                   "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value",
                   "inactive"
                 ],
                 "style": {
@@ -10310,6 +10867,25 @@
                 "style": {
                   "color": "$stepperArrowDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
               }
             ]
           },
@@ -10353,6 +10929,25 @@
                 "style": {
                   "color": "$stepperArrowDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
               }
             ]
           },
@@ -10391,6 +10986,25 @@
               {
                 "if": [
                   "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value"
+                ],
+                "style": {
+                  "color": "$stepperArrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "has:bounded",
+                  "!below:minimum=value",
                   "inactive"
                 ],
                 "style": {

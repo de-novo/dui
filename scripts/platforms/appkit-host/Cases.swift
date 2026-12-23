@@ -15,6 +15,15 @@ let knob = "The knob of a disabled slider is drawn at the start of the track off
 /// scrolls.
 let scrolling = "A scroller outside a scrolling scroll view draws nothing offscreen"
 
+/// A stepper from 0 to 5 that stops at its limits.
+private func bounded(at value: Double) -> NSStepper {
+  let stepper = NSStepper()
+  stepper.maxValue = 5
+  stepper.valueWraps = false
+  stepper.doubleValue = value
+  return stepper
+}
+
 let pressable = [[], ["disabled"], ["pressed"]]
 let checkable = [[], ["checked"], ["disabled"], ["checked", "disabled"], ["pressed"]]
 
@@ -81,6 +90,12 @@ let valueSpecs: [Spec] = [
        }),
   Spec(kind: "stepper", variant: nil, source: "NSStepper()", sizes: allSizes,
        states: [[], ["disabled"]], make: { NSStepper() }),
+  Spec(kind: "stepper", variant: nil, source: "NSStepper.maxValue", sizes: allSizes, states: [[]], part: "maximum",
+       make: { bounded(at: 5) }),
+  Spec(kind: "stepper", variant: nil, source: "NSStepper.minValue", sizes: allSizes, states: [[]], part: "minimum",
+       make: { bounded(at: 0) }),
+  Spec(kind: "stepper", variant: nil, source: "NSStepper.valueWraps", sizes: [.regular], states: [[], ["disabled"]],
+       part: "between", make: { bounded(at: 3) }),
   Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.Style.bar",
        sizes: allSizes, states: [[]], width: 160,
        make: {
@@ -212,7 +227,7 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

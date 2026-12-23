@@ -181,6 +181,19 @@ function disclosure(facts) {
   ];
 }
 
+/// A picture and the title after it. In a wide button the picture stays at the start and the
+/// title is centered in the room that is left. AppKit leaves the same gap in every size.
+function pictured(facts) {
+  const { imageRect, titleRect } = facts.cell("button-picture-regular");
+  const gap = round(titleRect.x - imageRect.x - imageRect.width);
+  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
+  return [
+    { name: "icon", source: "measured", when: [{ if: ["slot:label|content"], style: { marginEnd: gap } }], slot: "icon" },
+    title("content"),
+    title("label"),
+  ];
+}
+
 export function button(facts) {
   const { regular, entries, id } = bezel(facts, "button");
   const fill = (token, one, name = "fill") => facts.color(token, one, name);
@@ -253,8 +266,7 @@ export function button(facts) {
       ],
       parts: [
         ...outlined.map((one) => one.part),
-        text("content", "content"),
-        text("label", "label"),
+        ...pictured(facts),
         ...disclosure(facts),
         ...helpMark(facts),
       ],
@@ -264,8 +276,9 @@ export function button(facts) {
 
 /// Chevrons that AppKit draws in a bezel, in the color of its arrows: `marks` names each
 /// probe with the direction of its chevron. A control whose arrows dim otherwise in an
-/// inactive window names its own `token`.
-function arrows(facts, kind, marks, token = "arrow") {
+/// inactive window names its own `token`; `dims` holds, for each probe, the further conditions
+/// that dim its chevron alone.
+export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const [first] = Object.keys(marks);
   const color = facts.color(token, id("regular"), first, "color");
@@ -277,7 +290,7 @@ function arrows(facts, kind, marks, token = "arrow") {
       probe,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
-      when: [{ if: ["disabled"], style: { color: disabled } }],
+      when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),
     }),
   );
 }
@@ -351,41 +364,4 @@ export function toggleButton(facts) {
 /// A pull-down button draws like a pop-up button with its menu's first item as title.
 export function pullDown(facts) {
   return popup(facts, "menu-button", { arrow: "down" });
-}
-
-/// A stepper: one bezel that holds both arrows, its corner from the filled shape, which a
-/// title does not cover.
-export function stepper(facts) {
-  const id = (size) => ["stepper", size].join("-");
-  const { regular, entries } = sized((size) => ({
-    width: facts.frame(id(size)).width,
-    height: facts.frame(id(size)).height,
-    borderRadius: shapeRadius(facts, id(size)),
-  }));
-  // The line between the arrows, read just above the bezel's middle.
-  const line = sized((size) => {
-    const { x, y, width, height } = facts.probe(id(size), "middle");
-    return { left: x, top: y, width, height };
-  });
-  const divider = {
-    name: "divider",
-    source: "measured",
-    style: { position: "absolute", background: facts.color("stepperDivider", id("regular"), "middle", "color"), ...line.regular },
-    when: [
-      ...line.entries,
-      { if: ["disabled"], style: { background: facts.color("stepperDividerDisabled", "stepper-regular-disabled", "middle", "color") } },
-    ],
-  };
-  return {
-    source: "stepper",
-    plain: plain([...entries, ...line.entries]),
-    open: [DRAWN("The arrow")],
-    root: {
-      name: "bezel",
-      source: "measured",
-      style: { position: "relative", background: "$buttonFill", ...regular },
-      when: [...entries, { if: ["disabled"], style: { background: "$buttonDisabled" } }],
-      parts: [divider, ...arrows(facts, "stepper", { upArrow: "up", downArrow: "down" }, "stepperArrow")],
-    },
-  };
 }

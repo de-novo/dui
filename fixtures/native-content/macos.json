@@ -620,6 +620,26 @@
       "widget": {"type":"AppKit.NSComboButton","arguments":{"title":"Send","style":"unified"}},
       "proves": {},
       "gives": {"tag":"AppKit.NSComboButton","control":{"kind":"split-button","look":"appkit","variant":"unified"},"slots":{"label":["Send"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSButton","arguments":{"title":"Notes","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"folder"}},"bezelStyle":"push"}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"button","look":"appkit","variant":"push"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"folder"}],"label":["Notes"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStepper","arguments":{"minValue":1,"maxValue":5,"doubleValue":5,"valueWraps":false}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSStepper","control":{"kind":"stepper","look":"appkit","numbers":{"bounded":1,"maximum":5,"minimum":1,"value":5}}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStepper","arguments":{"minValue":1,"maxValue":5,"doubleValue":1,"valueWraps":false}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSStepper","control":{"kind":"stepper","look":"appkit","numbers":{"bounded":1,"maximum":5,"minimum":1,"value":1}}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStepper","arguments":{"cell":{"type":"AppKit.NSStepperCell","arguments":{"minValue":1,"maxValue":5,"doubleValue":5,"valueWraps":false}}}},
+      "proves": {"arguments/cell/arguments/maxValue":["AppKit.NSStepperCell.maxValue"],"arguments/cell/arguments/minValue":["AppKit.NSStepperCell.minValue"]},
+      "gives": {"tag":"AppKit.NSStepper","control":{"kind":"stepper","look":"appkit","numbers":{"bounded":1,"maximum":5,"minimum":1,"value":5}}}
     }
   ]
 }
