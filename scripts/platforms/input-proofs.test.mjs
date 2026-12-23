@@ -34,7 +34,7 @@ test("an input counts only when the look of the control draws what it changes", 
 });
 
 test("a date is written as its platform writes it", () => {
-  const picker = { platform: "compose", look: "material3", kind: "date-picker" };
+  const picker = { platform: "compose", look: "compose", kind: "date-picker" };
   // 17 August 2023 was a Thursday, and that August began on a Tuesday.
   const shown = calendarFacts(picker, { selected: dateOf(1692230400000) });
   assert.deepEqual(shown.slots, { headline: ["Aug 17, 2023"], month: ["August 2023"] });
@@ -49,7 +49,7 @@ test("a date is written as its platform writes it", () => {
 });
 
 test("a clock writes noon and midnight as twelve", () => {
-  const clock = (hour, is24Hour) => calendarFacts({ platform: "flutter", look: "material3", kind: "time-picker" }, { hour, minute: 5, is24Hour });
+  const clock = (hour, is24Hour) => calendarFacts({ platform: "flutter", look: "flutter", kind: "time-picker" }, { hour, minute: 5, is24Hour });
   assert.deepEqual([0, 12, 19].map((hour) => clock(hour).slots.hour[0]), ["12", "12", "7"]);
   assert.deepEqual([0, 12].map((hour) => clock(hour).variant), [undefined, "pm"]);
   assert.deepEqual(clock(0, true), { slots: { hour: ["00"], minute: ["05"] }, numbers: { hour: 0 }, variant: "twenty-four" });

@@ -419,6 +419,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
 | `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | The logo is a trademark drawing. The look does not describe the others yet |
+| `compose` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | As in `material3`, which it extends |
 
 A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
 

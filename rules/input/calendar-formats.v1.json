@@ -12,7 +12,7 @@
     {"platform": "ios", "url": "https://developer.apple.com/documentation/uikit/uidatepicker/mode", "facts": "an example of the columns of each mode"}
   ],
   "controls": {
-    "compose/material3": {
+    "compose/compose": {
       "date-picker": {
         "grid": true,
         "texts": {
@@ -22,7 +22,7 @@
       },
       "time-picker": {"clock": {"digits": 2, "period": "variant"}}
     },
-    "flutter/material3": {
+    "flutter/flutter": {
       "date-picker": {
         "grid": true,
         "texts": {
