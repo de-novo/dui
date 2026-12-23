@@ -48,20 +48,55 @@ const plate = (shot, one) => {
   };
 };
 
+/// A whole surface: its color beside its edge, and its corners.
+const surface = (shot, one) => {
+  const { frame } = one.geometry;
+  return {
+    fill: shot.paint({ x: frame.width / 2, y: frame.height - 5 }),
+    radius: shot.radius({ x: 0, y: 0, ...frame }),
+  };
+};
+
+const drawer = (shot, one) => ({
+  ...surface(shot, one),
+  row: row(shot, one, 14),
+  chosen: column(shot, one, 180),
+});
+
+const splitButton = (shot, one) => ({
+  row: row(shot, one, 16),
+  middle: row(shot, one, 34),
+});
+
+const loading = (shot, one) => ({
+  ground: shot.paint({ x: middle(one).x, y: 3 }),
+  mark: shot.paint(middle(one)),
+  row: row(shot, one, middle(one).y),
+});
+
 export const PROBES = {
+  "bottom-sheet": (shot, one) => ({
+    ...surface(shot, one),
+    column: column(shot, one, 180),
+  }),
   checkbox: highlighted((one) => (one.texts?.title ? 16 : 24)),
   chip: (shot, one) => ({
     ...across(shot, one),
     column: column(shot, one, 10),
   }),
+  "floating-action-button": surface,
   "icon-button": across,
+  "list-row": surface,
+  "navigation-drawer": drawer,
   "progress-bar": across,
-  "progress-ring": (shot, one) => ({
-    column: column(shot, one, middle(one).x),
-  }),
+  "progress-ring": (shot, one) =>
+    one.states.includes("indeterminate")
+      ? loading(shot, one)
+      : { column: column(shot, one, middle(one).x) },
   "radio-button": highlighted(() => 16),
   "range-slider": track,
   slider: track,
+  "split-button": splitButton,
   switch: highlighted(
     (one) =>
       one.geometry.frame.width -
@@ -71,5 +106,9 @@ export const PROBES = {
   ),
   "tab-strip": tabs,
   "text-field": field,
+  toolbar: (shot, one) => ({
+    ...surface(shot, one),
+    row: row(shot, one, 32),
+  }),
   tooltip: plate,
 };

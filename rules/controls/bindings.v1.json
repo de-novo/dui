@@ -141,10 +141,25 @@
             "materialIconButtonFilledTonalStyle": {"kind": "icon-button", "variant": "tonal"},
             "Button.IconButton.Filled.Tonal": {"kind": "icon-button", "variant": "tonal"},
             "materialIconButtonOutlinedStyle": {"kind": "icon-button", "variant": "outlined"},
-            "Button.IconButton.Outlined": {"kind": "icon-button", "variant": "outlined"}
+            "Button.IconButton.Outlined": {"kind": "icon-button", "variant": "outlined"},
+            "materialSplitButtonLeadingFilledStyle": {"kind": "split-button-leading", "variant": "filled"},
+            "SplitButton.LeadingButton.Filled": {"kind": "split-button-leading", "variant": "filled"},
+            "materialSplitButtonLeadingFilledTonalStyle": {"kind": "split-button-leading", "variant": "tonal"},
+            "SplitButton.LeadingButton.Filled.Tonal": {"kind": "split-button-leading", "variant": "tonal"},
+            "materialSplitButtonIconFilledStyle": {"kind": "split-button-trailing", "variant": "filled"},
+            "SplitButton.IconButton.Filled": {"kind": "split-button-trailing", "variant": "filled"},
+            "materialSplitButtonIconFilledTonalStyle": {"kind": "split-button-trailing", "variant": "tonal"},
+            "SplitButton.IconButton.Filled.Tonal": {"kind": "split-button-trailing", "variant": "tonal"},
+            "DockedToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
+            "DockedToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"},
+            "FloatingToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
+            "FloatingToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"}
           }
         },
         "com.google.android.material.button.MaterialButtonToggleGroup": {"kind": "segmented-control", "look": "android-material"},
+        "com.google.android.material.button.MaterialSplitButton": {"kind": "split-button", "look": "android-material"},
+        "com.google.android.material.bottomsheet.BottomSheetDialog": {"kind": "bottom-sheet", "look": "android-material", "variant": "plain"},
+        "com.google.android.material.bottomsheet.BottomSheetDialogFragment": {"kind": "bottom-sheet", "look": "android-material", "variant": "plain"},
         "com.google.android.material.card.MaterialCardView": {
           "kind": "card",
           "look": "android-material",
@@ -178,11 +193,37 @@
         },
         "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
         "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
+        "com.google.android.material.dockedtoolbar.DockedToolbarLayout": {
+          "kind": "toolbar",
+          "look": "android-material",
+          "variant": "docked",
+          "styles": {
+            "dockedToolbarVibrantStyle": {"variant": "docked-vibrant"},
+            "DockedToolbar.Vibrant": {"variant": "docked-vibrant"}
+          }
+        },
         "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton": {
           "kind": "floating-action-button",
           "look": "android-material",
           "variant": "extended",
-          "arguments": {"text": {"slot": "label"}}
+          "arguments": {"text": {"slot": "label"}},
+          "styles": {
+            "extendedFloatingActionButtonSecondaryStyle": {"variant": "extended-secondary"},
+            "ExtendedFloatingActionButton.Secondary": {"variant": "extended-secondary"},
+            "ExtendedFloatingActionButton.Icon.Secondary": {"variant": "extended-secondary"},
+            "extendedFloatingActionButtonTertiaryStyle": {"variant": "extended-tertiary"},
+            "ExtendedFloatingActionButton.Tertiary": {"variant": "extended-tertiary"},
+            "ExtendedFloatingActionButton.Icon.Tertiary": {"variant": "extended-tertiary"},
+            "extendedFloatingActionButtonSurfaceStyle": {"variant": "extended-surface"},
+            "ExtendedFloatingActionButton.Surface": {"variant": "extended-surface"},
+            "ExtendedFloatingActionButton.Icon.Surface": {"variant": "extended-surface"},
+            "extendedFloatingActionButtonSmallStyle": {"size": "small-extended"},
+            "ExtendedFloatingActionButton.Small": {"size": "small-extended"},
+            "extendedFloatingActionButtonMediumStyle": {"size": "medium-extended"},
+            "ExtendedFloatingActionButton.Medium": {"size": "medium-extended"},
+            "extendedFloatingActionButtonLargeStyle": {"size": "large-extended"},
+            "ExtendedFloatingActionButton.Large": {"size": "large-extended"}
+          }
         },
         "com.google.android.material.floatingactionbutton.FloatingActionButton": {
           "kind": "floating-action-button",
@@ -194,10 +235,57 @@
             "FloatingActionButton.Small.Primary": {"size": "small"},
             "floatingActionButtonLargeStyle": {"size": "large"},
             "floatingActionButtonLargePrimaryStyle": {"size": "large"},
-            "FloatingActionButton.Large.Primary": {"size": "large"}
+            "FloatingActionButton.Large.Primary": {"size": "large"},
+            "floatingActionButtonSecondaryStyle": {"variant": "secondary"},
+            "FloatingActionButton.Secondary": {"variant": "secondary"},
+            "floatingActionButtonSmallSecondaryStyle": {"variant": "secondary", "size": "small"},
+            "FloatingActionButton.Small.Secondary": {"variant": "secondary", "size": "small"},
+            "floatingActionButtonLargeSecondaryStyle": {"variant": "secondary", "size": "large"},
+            "FloatingActionButton.Large.Secondary": {"variant": "secondary", "size": "large"},
+            "floatingActionButtonTertiaryStyle": {"variant": "tertiary"},
+            "FloatingActionButton.Tertiary": {"variant": "tertiary"},
+            "floatingActionButtonSmallTertiaryStyle": {"variant": "tertiary", "size": "small"},
+            "FloatingActionButton.Small.Tertiary": {"variant": "tertiary", "size": "small"},
+            "floatingActionButtonLargeTertiaryStyle": {"variant": "tertiary", "size": "large"},
+            "FloatingActionButton.Large.Tertiary": {"variant": "tertiary", "size": "large"},
+            "floatingActionButtonSurfaceStyle": {"variant": "surface"},
+            "FloatingActionButton.Surface": {"variant": "surface"},
+            "floatingActionButtonSmallSurfaceStyle": {"variant": "surface", "size": "small"},
+            "FloatingActionButton.Small.Surface": {"variant": "surface", "size": "small"},
+            "floatingActionButtonLargeSurfaceStyle": {"variant": "surface", "size": "large"},
+            "FloatingActionButton.Large.Surface": {"variant": "surface", "size": "large"},
+            "floatingActionButtonMediumStyle": {"size": "medium"},
+            "FloatingActionButton.Medium": {"size": "medium"}
+          }
+        },
+        "com.google.android.material.floatingtoolbar.FloatingToolbarLayout": {
+          "kind": "toolbar",
+          "look": "android-material",
+          "variant": "floating",
+          "styles": {
+            "floatingToolbarVibrantStyle": {"variant": "floating-vibrant"},
+            "FloatingToolbar.Vibrant": {"variant": "floating-vibrant"}
+          }
+        },
+        "com.google.android.material.listitem.ListItemCardView": {
+          "kind": "list-row",
+          "look": "android-material",
+          "arguments": {"checked": {"state": "selected"}},
+          "styles": {
+            "listItemCardViewSegmentedStyle": {"variant": "segmented"},
+            "ListItemCardView.Segmented": {"variant": "segmented"}
+          }
+        },
+        "com.google.android.material.loadingindicator.LoadingIndicator": {
+          "kind": "progress-ring",
+          "look": "android-material",
+          "variant": "morphing", "state": ["indeterminate"],
+          "styles": {
+            "LoadingIndicator.Contained": {"variant": "morphing-contained"}
           }
         },
         "com.google.android.material.materialswitch.MaterialSwitch": {"kind": "switch", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.navigation.NavigationView": {"kind": "navigation-drawer", "look": "android-material", "variant": "permanent"},
         "com.google.android.material.navigationrail.NavigationRailView": {"kind": "navigation-rail", "look": "android-material"},
         "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}},
         "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
@@ -1816,7 +1904,7 @@
           }
         },
         "AppKit.NSColorPanel": {"kind": "color-picker"},
-        "AppKit.NSColorWell": {"kind": "color-picker"},
+        "AppKit.NSColorWell": {"kind": "color-button", "arguments": {"colorWellStyle": {"variant": {"minimal": "minimal", "expanded": "expanded"}}}},
         "AppKit.NSComboBox": {"kind": "autocomplete-field", "arguments": {}},
         "AppKit.NSComboBoxCell": {"kind": "autocomplete-field"},
         "AppKit.NSComboButton": {"kind": "split-button", "arguments": {"style": {"variant": {"unified": "unified"}}}},
@@ -1881,6 +1969,7 @@
           "arguments": {"sliderType": {"kindWhen": {"circular": "circular-slider"}}}
         },
         "AppKit.NSSplitViewController": {"kind": "split-view"},
+        "AppKit.NSStatusBarButton": {"kind": "status-item"},
         "AppKit.NSStatusItem": {"kind": "status-item"},
         "AppKit.NSSplitView": {
           "kind": "split-view",

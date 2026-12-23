@@ -1,5 +1,5 @@
 // The virtual task queue: timers, frames, messages and idle work in one deterministic order.
-import { define } from '../host/sandbox.mjs';
+import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './clock.mjs';
 import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
 
@@ -138,11 +138,12 @@ export function enqueueVirtualTask(callback, options = {}) {
     kind: options.kind ?? TASK_KIND_TIMER,
     priority: options.priority ?? TASK_PRIORITY_USER_VISIBLE,
     messageTarget: options.messageTarget ?? null,
+    owner: options.owner,
     idleBlocks: options.idleBlocks !== false,
   });
   return id;
 }
-export function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
+export function scheduleVirtual(callback, delay, args, repeat, animationFrame = false, owner = window) {
   // A frame requested from a frame callback continues an animation loop, and a
   // timer that schedules its own callback again continues a timer loop: both are
   // recurring work, the same as an interval.
@@ -158,6 +159,7 @@ export function scheduleVirtual(callback, delay, args, repeat, animationFrame = 
     recurring,
     scrollFrame,
     kind: animationFrame ? TASK_KIND_ANIMATION_FRAME : TASK_KIND_TIMER,
+    owner,
   });
 }
 export function cancelVirtualTask(id, kinds) {
@@ -169,11 +171,16 @@ export function cancelVirtualTask(id, kinds) {
 function timerLong(value) {
   return value | 0;
 }
-export function installTimers() {
-  define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false));
-  define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true));
-  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
-  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
-  define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
-  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
+/** Puts the timers and the frames of one window on the virtual task queue. */
+export function installTimers(target = window) {
+  define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false, false, target), target);
+  define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true, false, target), target);
+  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
+  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
+  define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true, target), target);
+  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]), target);
+}
+/** Drops what a window scheduled, when its document goes away. */
+export function dropTimers(owner) {
+  for (const [id, task] of virtualTimers) if (task.owner === owner) virtualTimers.delete(id);
 }

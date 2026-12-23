@@ -1,6 +1,7 @@
 // The command line of one execution. Everything the host decides reaches the worker here.
 import path from 'node:path';
 import { defaultNow, defaultSeed } from '../determinism.mjs';
+import { wallClockNow } from './wall-clock.mjs';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -31,5 +32,5 @@ if (!htmlPath) {
   console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
   process.exit(2);
 }
-export const started = performance.now();
+export const started = wallClockNow();
 export const liveResizeEnabled = process.argv.includes('--resize-measurement');

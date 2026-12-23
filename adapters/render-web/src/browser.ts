@@ -19,6 +19,8 @@ declare const readElementScroll: typeof import("./element-scroll.js").readElemen
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
 declare const drawStrokesApart: typeof import("./apart-strokes.js").drawStrokesApart;
+declare const stackLaneGrids: typeof import("./lane-grids.js").stackLaneGrids;
+declare const growTableColumns: typeof import("./table-grow.js").growTableColumns;
 
 type RenderInput = {
   component?: string;
@@ -2810,13 +2812,42 @@ function applyReplacedContentFit(
       declaration.property === "replacedContentFit" &&
       conditionActive(declaration.when, element, scope),
   );
-  const fit = keywordCss(fitValue);
+  let fit = keywordCss(fitValue);
   if (!fitDeclared && !positionValue) return;
+  // Flutter `BoxFit.fitWidth` and `fitHeight`: one uniform scale that makes that side meet
+  // the box's, which is `contain` where it is the smaller side ratio and `cover` where it is
+  // the larger. It needs the box's pixel size and the natural size.
+  if (fit === "fit-width" || fit === "fit-height") {
+    const natural = provenReplacedNaturalDimensions(node, scope);
+    const side = (property: string) =>
+      values[property]?.kind === "length" && values[property]?.unit === "px"
+        ? Number(values[property]?.value)
+        : Number.NaN;
+    const across = natural ? side("width") / natural.width : Number.NaN;
+    const down = natural ? side("height") / natural.height : Number.NaN;
+    const own = fit === "fit-width" ? across : down;
+    fit =
+      across > 0 && down > 0 ? (own <= Math.min(across, down) ? "contain" : "cover") : undefined;
+    if (!fit) {
+      unresolved.push({
+        property: "replacedContentFit",
+        text: keywordCss(fitValue) ?? "",
+        reason: "fitting one side needs the box's pixel size and the natural size",
+      });
+      return;
+    }
+  }
   // Positioning depends on the concrete object size chosen by the fit. When a declared
   // fit itself is unresolved or outside the closed vocabulary, do not fall back to the
   // initial fill silently and paint half of the dependent placement.
-  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit)))
+  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit))) {
+    unresolved.push({
+      property: "replacedContentFit",
+      text: fit ?? "",
+      reason: "this fit has no CSS object-fit",
+    });
     return;
+  }
   const effectiveFit = fit ?? "fill";
   if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
     unresolved.push({
@@ -3427,28 +3458,38 @@ function applyResolvedStyle(
   style.cssText = "";
   if (roleDefault === "scroll") style.overflow = "auto";
 
+  // A value the browser does not parse would vanish without a trace; it is reported instead.
+  const write = (cssProperty: string, css: string, property: string) => {
+    if (CSS.supports(cssProperty, css)) style.setProperty(cssProperty, css);
+    else
+      unresolved.push({
+        property,
+        text: `${cssProperty}: ${css}`,
+        reason: `this browser has no such ${cssProperty} value`,
+      });
+  };
   const setLength = (cssProperty: string, property: string) => {
     const css = scalarCss(values[property], input);
-    if (css !== undefined && LENGTH_PROPERTIES.has(property)) style.setProperty(cssProperty, css);
+    if (css !== undefined && LENGTH_PROPERTIES.has(property)) write(cssProperty, css, property);
   };
   const setSize = (cssProperty: string, property: string) => {
     const css = sizeCss(values[property], input);
-    if (css !== undefined) style.setProperty(cssProperty, css);
+    if (css !== undefined) write(cssProperty, css, property);
   };
   const setNumber = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    if (value?.kind === "number") write(cssProperty, String(value.value), property);
   };
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "color") style.setProperty(cssProperty, String(value.css ?? value.value));
-    else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
+    if (value?.kind === "color") write(cssProperty, String(value.css ?? value.value), property);
+    else if (value?.kind === "cssText") write(cssProperty, value.value, property);
     else if (value?.kind === "keyword" && value.value === "inherit")
       style.setProperty(cssProperty, "inherit");
   };
   const setKeyword = (cssProperty: string, property: string) => {
     const keyword = keywordCss(values[property]);
-    if (keyword !== undefined) style.setProperty(cssProperty, keyword);
+    if (keyword !== undefined) write(cssProperty, keyword, property);
   };
 
   setKeyword("display", "display");
@@ -3610,13 +3651,29 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  setKeyword("table-layout", "tableLayout");
-  reportKeywordsBeyondCss(values, unresolved);
+  // `grow` is laid out automatically, and `growTableColumns` shares the room left over.
+  const growing = keywordCss(values.tableLayout) === "grow";
+  if (growing && element instanceof HTMLTableElement) {
+    element.dataset.duiTableGrow = "";
+    style.tableLayout = "auto";
+  } else {
+    delete element.dataset.duiTableGrow;
+    if (growing)
+      unresolved.push({
+        property: "tableLayout",
+        text: "tableLayout: grow",
+        reason: "only the columns of a table element grow",
+      });
+    else setKeyword("table-layout", "tableLayout");
+  }
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
-  setKeyword("vertical-align", "verticalAlign");
-  if (keywordCss(values.verticalAlign) === "baseline-middle")
+  const verticalAlign = keywordCss(values.verticalAlign);
+  if (verticalAlign === "baseline-middle")
     style.setProperty("vertical-align", "-webkit-baseline-middle");
+  else if (verticalAlign === "text-middle" || verticalAlign === "line-middle")
+    applyMiddleAlign(element, verticalAlign, values, unresolved);
+  else setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("text-overflow", "inlineTruncation");
@@ -3687,7 +3744,7 @@ function applyResolvedStyle(
   }
 
   const blur = scalarCss(values.backdropBlur, input);
-  if (blur) style.backdropFilter = `blur(${blur})`;
+  if (blur) write("backdrop-filter", `blur(${blur})`, "backdropBlur");
   setKeyword("position", "position");
   for (const [cssProperty, property] of [
     ["top", "top"],
@@ -3809,6 +3866,7 @@ function applyResolvedStyle(
   setKeyword("box-sizing", "boxSizing");
   const flow = keywordCss(values.gridAutoFlow);
   if (flow === "row" || flow === "column") style.gridAutoFlow = flow;
+  markLaneGrid(element, values, unresolved);
   for (const property of [
     "gridTemplateColumns",
     "gridTemplateRows",
@@ -3955,35 +4013,78 @@ function applyResolvedStyle(
   applyListMarker(element, marker, input, unresolved);
 }
 
-/** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
-const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
-  tableLayout: { grow: "columns that share the room left over" },
-  verticalAlign: {
-    "text-middle": "a box in the middle of the text's own height",
-    "line-middle": "a box in the middle of its line",
-  },
-  replacedContentFit: {
-    "fit-width": "an image as wide as its box whatever its height",
-    "fit-height": "an image as high as its box whatever its width",
-  },
-  gridAutoFlow: {
-    "row-lanes": "a grid whose items stack in columns without rows",
-    "column-lanes": "a grid whose items line up in rows without columns",
-  },
-};
-
-/** Reports each value that the browser would drop without a word. */
-function reportKeywordsBeyondCss(values: StyleValues, unresolved: UnresolvedIssue[]): void {
-  for (const [property, words] of Object.entries(KEYWORDS_BEYOND_CSS)) {
-    const word = keywordCss(values[property]);
-    const what = word === undefined ? undefined : words[word];
-    if (what === undefined) continue;
-    unresolved.push({
-      property,
-      text: `${property}: ${word}`,
-      reason: `render-web cannot draw ${what} yet`,
-    });
+/**
+ * Android `PlaceholderSpan` alignments of a box without lines of its own, whose baseline is
+ * its bottom edge, from the parent's font and line height as the browser lays them out.
+ * `text-middle` raises the box's middle by half the difference of the font's rounded ascent
+ * and descent; `line-middle` puts it in the middle of a line as high as the line height, so
+ * only a box no higher than that, with no margin of its own, is drawn.
+ */
+function applyMiddleAlign(
+  element: HTMLElement,
+  align: string,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const report = (reason: string): void => {
+    unresolved.push({ property: "verticalAlign", text: align, reason });
+  };
+  const height = values.height;
+  const parent = element.parentElement;
+  if (height?.kind !== "length" || height.unit !== "px" || !parent || element.textContent?.trim())
+    return report("only a box of a pixel height without text of its own is aligned");
+  const box = Number(height.value);
+  const font = getComputedStyle(parent);
+  if (align === "text-middle") {
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return report("the font's ascent and descent cannot be measured");
+    context.font = `${font.fontStyle} ${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+    const metrics = context.measureText("x");
+    const middle =
+      (Math.round(metrics.fontBoundingBoxAscent) - Math.round(metrics.fontBoundingBoxDescent)) / 2;
+    element.style.verticalAlign = `${middle - box / 2}px`;
+    return;
   }
+  const line = font.lineHeight.endsWith("px") ? Number.parseFloat(font.lineHeight) : Number.NaN;
+  if (!(line >= box) || values.marginTop)
+    return report(
+      "only a box no higher than a pixel line height, without a top margin, is aligned",
+    );
+  element.style.verticalAlign = "top";
+  element.style.marginTop = `${(line - box) / 2}px`;
+}
+
+/**
+ * `gridAutoFlow: row-lanes` and `column-lanes`: the grid is laid out with `row` or `column`
+ * flow, its items keep their own length along the lanes, and `stackLaneGrids` stacks them.
+ */
+function markLaneGrid(element: HTMLElement, values: StyleValues, unresolved: UnresolvedIssue[]) {
+  const flow = keywordCss(values.gridAutoFlow);
+  const display = keywordCss(values.display);
+  const lanes =
+    (flow === "row-lanes" || flow === "column-lanes") &&
+    (display === "grid" || display === "inline-grid");
+  if (!lanes) {
+    delete element.dataset.duiLanes;
+    return;
+  }
+  const down = flow === "row-lanes";
+  const content = keywordCss(down ? values.justifyContent : values.alignContent);
+  const writing = keywordCss(values.writingMode);
+  if (
+    (content !== undefined && !["normal", "start", "stretch", "flex-start"].includes(content)) ||
+    (writing !== undefined && writing !== "horizontal-tb")
+  ) {
+    delete element.dataset.duiLanes;
+    unresolved.push({
+      property: "gridAutoFlow",
+      text: `gridAutoFlow: ${flow}`,
+      reason: "only lanes from the start of a horizontal grid are stacked",
+    });
+    return;
+  }
+  element.style.gridAutoFlow = down ? "row" : "column";
+  element.dataset.duiLanes = down ? "down" : "along";
 }
 
 /**
@@ -5041,6 +5142,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
     if (!input.nativeColumns) layoutMulticolContainers(mount);
     drawStrokesApart(mount);
+    stackLaneGrids(mount);
+    growTableColumns(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

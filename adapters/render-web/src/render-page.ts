@@ -51,6 +51,8 @@ import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
 import { pseudoRule } from "./pseudo-rules.js";
 import { drawStrokesApart } from "./apart-strokes.js";
+import { stackLaneGrids } from "./lane-grids.js";
+import { growTableColumns } from "./table-grow.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
@@ -105,6 +107,8 @@ const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};
 const pseudoRule = ${pseudoRule.toString()};
 const drawStrokesApart = ${drawStrokesApart.toString()};
+const stackLaneGrids = ${stackLaneGrids.toString()};
+const growTableColumns = ${growTableColumns.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";

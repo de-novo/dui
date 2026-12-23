@@ -52,6 +52,9 @@ pub(super) const PROPERTIES: &[&str] = &[
     "scrollbarInsetEnd",
     "scrollbarColor",
     "scrollbarWidth",
+    "scrollbarThickness",
+    // dui-layout decides where content goes on and the painter draws the lines.
+    "scrollEdgeLine",
     // dui-layout wraps a wheel's rows around its cylinder and enlarges the row under its
     // lens; the painter draws them through their transforms.
     "wheelCurvature",

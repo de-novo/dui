@@ -204,6 +204,10 @@ pub struct BoxNode {
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_indicators: Option<ScrollIndicators>,
+    /// The lines on the edges its content can still scroll past, in its border box
+    /// (`scrollEdgeLine`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scroll_edge_lines: Vec<crate::IndicatorRect>,
     /// A transform layout itself gives the box, in its border-box coordinates and under its
     /// own `transform`: the projection of a wheel's row, the enlargement under its lens, a
     /// depth alignment or the step of a repeated copy. [`crate::transform`] composes it into
@@ -263,6 +267,7 @@ impl BoxNode {
             popover_arrow: None,
             pixel_snapping: PixelSnapping::Auto,
             scroll_indicators: None,
+            scroll_edge_lines: Vec::new(),
             placed_transform: None,
             copy_tint: None,
             gaps: Vec::new(),

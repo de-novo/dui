@@ -44,6 +44,8 @@ mod skip_ink;
 mod squeezed;
 mod style_issues;
 mod svg_baselines;
+mod svg_glyphs;
+mod svg_written;
 mod symbol;
 mod text_limits;
 mod text_shadow;

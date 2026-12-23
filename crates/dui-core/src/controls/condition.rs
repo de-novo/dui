@@ -89,11 +89,14 @@ impl Scene<'_> {
                 .any(|name| self.control.numbers.contains_key(name)),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
             // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
-            // these. `accent:any` holds for every color.
+            // these. `accent:any` holds for every color, `accent:clear` for one that lets
+            // something through.
             "accent" => match self.author(P::AccentColor) {
                 Some(V::Color { value, .. }) => {
                     let value = color(&value, self)?;
-                    test.split('|').any(|one| one == "any" || one == value)
+                    let is_clear = value.len() == "#rrggbbaa".len() && !value.ends_with("ff");
+                    test.split('|')
+                        .any(|one| one == "any" || one == value || (one == "clear" && is_clear))
                 }
                 Some(_) | None => false,
             },
@@ -103,10 +106,15 @@ impl Scene<'_> {
                 let value = self.number("value");
                 limit.is_ok_and(|limit| value.is_ok_and(|value| value > limit))
             }
-            // `less:value=warning`: one number of the control is less than another.
+            // `less:value=warning`, `less:brightness=0.5`: one number of the control is less than
+            // another, or than this one.
             "less" => {
                 let (name, other) = sides::<String>(test)?;
-                let numbers = self.raw(name).zip(self.raw(&other));
+                let other = match other.parse() {
+                    Ok(number) => Some(number),
+                    Err(_) => self.stated(&other)?,
+                };
+                let numbers = self.stated(name)?.zip(other);
                 numbers.is_some_and(|(value, other)| value < other)
             }
             // `is:hour=7`: a number of the control has this value.

@@ -11,6 +11,11 @@
 //! - in right-to-left text the horizontal thumb starts at the right end;
 //! - a container that cannot scroll on an axis has a track and no thumb.
 //!
+//! A bar of a `scrollbarThickness` of its own is an Android one: the thumb fills the bar from
+//! side to side and end to end, and is at least twice as long as the bar is thick
+//! (https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/widget/ScrollBarUtils.java
+//! `getThumbLength`, and `ScrollBarDrawable.drawThumb` beside it).
+//!
 //! Overlay indicators are not shown in a frame at rest, so only reserved gutters get
 //! indicators. `scrollbarInset*` moves a track in from the edges of its scroll area (UIKit
 //! `scrollIndicatorInsets`, AppKit `scrollerInsets`).
@@ -56,12 +61,22 @@ const MIN_THUMB: f64 = 20.0;
 const MIN_DRAWN_THUMB: f64 = 18.0;
 const THUMB_END_INSET: f64 = 3.0;
 
+/// How a thumb lies across its bar.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(in crate::engine) enum Across {
+    #[default]
+    Auto,
+    Thin,
+    /// The bar has a thickness of its own.
+    Whole,
+}
+
 /// What a scroll container asks of its indicators.
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::engine) struct IndicatorStyle {
     /// Whether the vertical, then the horizontal overflow is `scroll` or `auto`.
     pub(in crate::engine) bars: [bool; 2],
-    pub(in crate::engine) thin: bool,
+    pub(in crate::engine) across: Across,
     pub(in crate::engine) rtl: bool,
     /// `scrollbarInset*`, top, right, bottom and left.
     pub(in crate::engine) insets: [f64; 4],
@@ -118,8 +133,14 @@ fn vertical(
     };
     let port = Area::scrollport(node);
     let (visible, total) = (port.bottom - port.top, extent.bottom - extent.top);
-    let thumb = thumb(track.height, visible, total, offset.y).map(|(at, length)| {
-        let (across, wide) = cross(style.thin);
+    let thumb = thumb(
+        (track.height, thickness),
+        style.across,
+        (visible, total),
+        offset.y,
+    )
+    .map(|(at, length)| {
+        let (across, wide) = cross(style.across, thickness);
         IndicatorRect {
             x: track.x + across,
             y: start + at,
@@ -160,8 +181,14 @@ fn horizontal(
     };
     let port = Area::scrollport(node);
     let (visible, total) = (port.right - port.left, extent.right - extent.left);
-    let thumb = thumb(track.width, visible, total, offset.x).map(|(at, length)| {
-        let (across, tall) = cross(style.thin);
+    let thumb = thumb(
+        (track.width, thickness),
+        style.across,
+        (visible, total),
+        offset.x,
+    )
+    .map(|(at, length)| {
+        let (across, tall) = cross(style.across, thickness);
         let at = if style.rtl {
             track.width - at - length
         } else {
@@ -183,20 +210,34 @@ fn horizontal(
 
 /// Where the drawn thumb starts along a track of `track` pixels, and its length; none when
 /// the content does not scroll.
-fn thumb(track: f64, visible: f64, total: f64, offset: f64) -> Option<(f64, f64)> {
+fn thumb(
+    (track, thickness): (f64, f64),
+    across: Across,
+    (visible, total): (f64, f64),
+    offset: f64,
+) -> Option<(f64, f64)> {
     if total <= visible + 0.5 || track <= 0.0 {
         return None;
     }
-    let length = (track * visible / total).max(MIN_THUMB).min(track);
+    let whole = across == Across::Whole;
+    let least = if whole { thickness * 2.0 } else { MIN_THUMB };
+    let length = (track * visible / total).max(least).min(track);
     let range = total - visible;
     let start = (track - length) * (offset / range).clamp(0.0, 1.0);
+    if whole {
+        return Some((start, length));
+    }
     let inset = ((length - MIN_DRAWN_THUMB) / 2.0).clamp(0.0, THUMB_END_INSET);
     Some((start + inset, length - 2.0 * inset))
 }
 
 /// How far from the bar's left or top edge the thumb starts, and its width.
-fn cross(thin: bool) -> (f64, f64) {
-    if thin { (3.0, 6.0) } else { (4.0, 8.0) }
+fn cross(across: Across, thickness: f64) -> (f64, f64) {
+    match across {
+        Across::Auto => (4.0, 8.0),
+        Across::Thin => (3.0, 6.0),
+        Across::Whole => (0.0, thickness),
+    }
 }
 
 #[cfg(test)]
@@ -205,14 +246,24 @@ mod tests {
 
     #[test]
     fn thumbs_follow_chrome_161() {
+        let thumb =
+            |visible, total, offset| thumb((200.0, 15.0), Across::Auto, (visible, total), offset);
         // A 200px track over 200px of a 400px tall content, at the start.
-        assert_eq!(thumb(200.0, 200.0, 400.0, 0.0), Some((3.0, 94.0)));
+        assert_eq!(thumb(200.0, 400.0, 0.0), Some((3.0, 94.0)));
         // Scrolled 300 of 600 over 800px.
-        assert_eq!(thumb(200.0, 200.0, 800.0, 300.0), Some((78.0, 44.0)));
+        assert_eq!(thumb(200.0, 800.0, 300.0), Some((78.0, 44.0)));
         // A long content keeps the 20px rectangle and draws 18px of it.
-        assert_eq!(thumb(200.0, 200.0, 4000.0, 0.0), Some((1.0, 18.0)));
-        assert_eq!(thumb(200.0, 200.0, 200.0, 0.0), None);
-        assert_eq!(cross(false), (4.0, 8.0));
-        assert_eq!(cross(true), (3.0, 6.0));
+        assert_eq!(thumb(200.0, 4000.0, 0.0), Some((1.0, 18.0)));
+        assert_eq!(thumb(200.0, 200.0, 0.0), None);
+        assert_eq!(cross(Across::Auto, 15.0), (4.0, 8.0));
+        assert_eq!(cross(Across::Thin, 11.0), (3.0, 6.0));
+    }
+
+    #[test]
+    fn a_bar_of_its_own_thickness_is_filled_as_on_android() {
+        let thumb = |total| thumb((200.0, 4.0), Across::Whole, (200.0, total), 0.0);
+        assert_eq!(thumb(400.0), Some((0.0, 100.0)));
+        assert_eq!(thumb(40000.0), Some((0.0, 8.0)));
+        assert_eq!(cross(Across::Whole, 4.0), (0.0, 4.0));
     }
 }

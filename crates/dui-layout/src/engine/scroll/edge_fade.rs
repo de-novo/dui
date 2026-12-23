@@ -97,6 +97,9 @@ pub(super) fn of(
             (room / length).clamp(0.0, 1.0)
         }
     };
+    // Content is scrolled from one side only, so the other term is zero.
+    let before = port.left - extent.left + offset.x;
+    let after = extent.right - port.right - offset.x;
     let drawn = |fade: f64| if fade > 1.0 { fade } else { 0.0 };
     let fade = EdgeFade {
         area: BoxArea {
@@ -107,8 +110,8 @@ pub(super) fn of(
         },
         top: drawn(down * strength(offset.y, down)),
         bottom: drawn(down * strength(extent.bottom - port.bottom - offset.y, down)),
-        left: drawn(across * strength(offset.x, across)),
-        right: drawn(across * strength(extent.right - port.right - offset.x, across)),
+        left: drawn(across * strength(before, across)),
+        right: drawn(across * strength(after, across)),
     };
     (fade.top + fade.bottom + fade.left + fade.right > 0.0).then_some(fade)
 }

@@ -49,3 +49,16 @@ test('an SVG without absolute lengths falls back to its view box', () => {
   assert.deepEqual(imageDimensions(Buffer.from('<svg width="100%" viewBox="0 0 48 32"></svg>'), 'image/svg+xml'),
     { width: 48, height: 32 });
 });
+
+test('SVG dimensions are attributes of the root element, not text that ends or looks like them', () => {
+  const size = (source) => imageDimensions(Buffer.from(source), 'image/svg+xml');
+  assert.deepEqual(size('<svg stroke-width="2" width="24" height="24"></svg>'), { width: 24, height: 24 });
+  assert.deepEqual(size('<svg data-height="9" stroke-width="2" viewBox="0 0 48 32"></svg>'), { width: 48, height: 32 });
+  assert.deepEqual(size('<svg aria-label="a > b, width=\'7\'" width=\'24\' height = "16"/>'), { width: 24, height: 16 });
+  assert.deepEqual(size('<?xml version="1.0"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "svg11.dtd" [<!ENTITY a "b>c">]>\n'
+    + '<!-- <svg width="1" height="1"> -->\n<svg:svg xmlns:svg="http://www.w3.org/2000/svg" width="24" height="16"/>'),
+  { width: 24, height: 16 });
+  // Only the root element decides: an inner drawing has its own size.
+  assert.equal(size('<svg><svg width="10" height="10"/></svg>'), null);
+  assert.equal(size('<html><svg width="10" height="10"></svg></html>'), null);
+});

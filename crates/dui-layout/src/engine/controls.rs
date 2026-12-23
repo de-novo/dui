@@ -58,6 +58,20 @@ fn live<'a>(element: &'a sm::Element) -> impl Fn(&str) -> Option<String> + 'a {
     }
 }
 
+/// Whether the style asks for marks along a slider; `None` leaves them to the content.
+fn has_marks(style: &ComputedStyle) -> Option<bool> {
+    let positions = style.values.get(&sm::StyleProperty::TickMarkPositions);
+    if let Some(sm::StyleValue::Keyword { value }) = positions
+        && value != "auto"
+    {
+        return Some(value.chars().any(|character| character.is_ascii_digit()));
+    }
+    match style.values.get(&sm::StyleProperty::TickMarks) {
+        Some(sm::StyleValue::Number { value }) => Some(*value >= 1.0),
+        _ => None,
+    }
+}
+
 /// Whether the element has a size of its own here. An image, a canvas and a picture in
 /// vector graphics have theirs from their contents. A control that is sized by its text has
 /// it only when that text is known.
@@ -114,10 +128,8 @@ pub(super) fn natural(
             }
             Some(InputKind::Range) => {
                 // The marks of a list of suggestions stand under the track.
-                let marks = match style.values.get(&sm::StyleProperty::TickMarks) {
-                    Some(sm::StyleValue::Number { value }) => *value >= 1.0,
-                    _ => attribute(element, SUGGESTIONS_PROP).is_some(),
-                };
+                let marks = has_marks(style)
+                    .unwrap_or_else(|| attribute(element, SUGGESTIONS_PROP).is_some());
                 let height = if marks { 22.0 } else { 16.0 };
                 known(129.0 * zoom, height * zoom)
             }

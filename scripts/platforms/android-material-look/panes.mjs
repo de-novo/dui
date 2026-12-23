@@ -9,9 +9,9 @@ const COLUMNS = {
 };
 
 /// The font of a chosen destination is bolder.
-function chosen(root, facts, id) {
+export function chosen(root, facts, id) {
   const label = part(root, "label");
-  label.when.push(
+  (label.when ??= []).push(
     rule(["selected"], { fontWeight: facts.label(id).font.weight }),
   );
   return label;
@@ -188,6 +188,7 @@ export function badge({ base }) {
     for (const name of ["label", "content"])
       part(root, name).style = {
         ...part(root, name).style,
+        fontExtentPadding: "none",
         lineHeight: 11,
         paddingTop: 1,
       };

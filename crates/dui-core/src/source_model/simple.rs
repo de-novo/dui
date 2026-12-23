@@ -401,6 +401,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FittingAlternative
                 | P::SlotPlacement
                 | P::ScrollbarPlacement
+                | P::ScrollbarThickness
                 | P::DepthAlignment
                 | P::OpticalInsetTop
                 | P::OpticalInsetBottom

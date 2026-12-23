@@ -182,6 +182,11 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0 && !of.node.scroll_edge_lines.is_empty() {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_scroll_edge_lines(of.node, of.opacity, window)
+                        });
+                    }
                     if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
                         self.within(clips, window, &mut |window| {
                             self.paint_scroll_indicators(of, window)

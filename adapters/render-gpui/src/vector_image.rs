@@ -151,8 +151,8 @@ impl Vector {
             (Some(_), None, None) | (None, Some(_) | None, None) => ((0.0, 0.0), false),
         };
         Some(Self {
+            baselines: Baselines::read(text, &tree),
             tree,
-            baselines: Baselines::read(text, &document),
             view,
             natural: Natural {
                 size: natural.0,
