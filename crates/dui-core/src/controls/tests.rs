@@ -222,6 +222,26 @@ fn a_color_laid_over_another_is_opaque() {
 
 /// The numbers of the official pages the tables name.
 #[test]
+fn a_color_of_the_app_can_lose_its_opacity() {
+    let look = json!({ "schemaVersion": 1, "look": "test", "sources": { "own": "this test" },
+        "colors": { "chosen": { "light": "#000000", "dark": "#000000", "author": "accentColor", "source": "own" } },
+        "controls": { "badge": { "source": "own", "root": { "style": { "background": "$chosen/opaque", "color": "$chosen/opaque/0.25" } } } } });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let half = json!([{ "property": "accentColor", "value": { "kind": "color", "value": "#ff401380" },
+        "from": { "syntax": "inline", "text": "app", "location": location() } }]);
+    let mut badge = model(json!({ "kind": "badge", "look": "test" }), &[], half);
+    expand_with(&mut badge, &looks, ColorScheme::Light).expect("the look is read");
+    assert_eq!(paint(root(&badge)), "#ff4013");
+    assert_eq!(
+        value(root(&badge), P::Color),
+        &V::Color {
+            value: "#ff401340".to_owned(),
+            css: None
+        }
+    );
+}
+
+#[test]
 fn switches_have_the_published_sizes_and_colors() {
     let switch = |look: &str, on: bool| {
         let state: &[&str] = if on { &["checked"] } else { &[] };
@@ -819,6 +839,18 @@ fn drawn_level(root: Value, numbers: Value) -> Element {
     let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     element
+}
+
+#[test]
+fn the_bend_of_a_corner_is_a_plain_number() {
+    let sheet = drawn_level(
+        json!({ "style": { "borderTopLeftRadius": 48, "cornerTopLeftShape": 1.5 } }),
+        json!({}),
+    );
+    assert_eq!(
+        value(&sheet, P::CornerTopLeftShape),
+        &V::Number { value: 1.5 }
+    );
 }
 
 #[test]

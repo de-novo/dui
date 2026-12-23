@@ -1,5 +1,6 @@
 import { Json, RenderInput, UnresolvedIssue } from "./values.js";
 import { clipBoxCss, clipShapeCss } from "./transforms-clips.js";
+import { fillPaintCss } from "./fills.js";
 
 /** The generated boxes the browser draws as pseudo-elements of their element. */
 export const PSEUDO_BOXES = [
@@ -17,7 +18,10 @@ export function applyClipShape(
   if (css !== undefined) style.clipPath = css;
 }
 
-/** `wrapShape` as `shape-outside` (CSS Shapes 1 §6.1), the same shape grammar as a clip. */
+/**
+ * `wrapShape` as `shape-outside` (CSS Shapes 1 §6.1): the same shape grammar as a clip, or
+ * an image or a gradient whose alpha the browser reads.
+ */
 export function applyWrapShape(
   style: CSSStyleDeclaration,
   value: Json,
@@ -26,6 +30,17 @@ export function applyWrapShape(
 ): void {
   if (value?.kind === "keyword") {
     style.setProperty("shape-outside", String(value.value));
+    return;
+  }
+  if (value?.kind === "image") {
+    const image = value.paint ? fillPaintCss(value.paint, input) : undefined;
+    if (image === undefined)
+      unresolved.push({
+        property: "wrapShape",
+        text: "image",
+        reason: "the image of the float area has no archived asset to load",
+      });
+    else style.setProperty("shape-outside", image);
     return;
   }
   const css = shapeCss(value, "wrapShape", "shape-outside", input, unresolved);

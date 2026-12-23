@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url";
 
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const repoRoot = path.resolve(adapterRoot, "..", "..");
-const validatorBinary = path.join(adapterRoot, "target/debug/validate-fixture");
+const validatorBinary =
+  process.env.GPUI_VALIDATOR ?? path.join(adapterRoot, "target/debug/validate-fixture");
+// Prints the words of the model's keyword values; it links the model without GPUI.
+const modelValidator = path.join(repoRoot, "adapters/render-web/model-validator");
 
 export function loadSchema(root = repoRoot) {
   return JSON.parse(
@@ -26,7 +29,7 @@ const roles = schema.$defs.elementRole.enum;
 let validatorBuilt = false;
 
 function buildValidator() {
-  if (validatorBuilt) return;
+  if (validatorBuilt || process.env.GPUI_VALIDATOR) return;
   execFileSync("cargo", ["build", "--locked", "--bin", "validate-fixture"], {
     cwd: adapterRoot,
     encoding: "utf8",
@@ -51,19 +54,19 @@ function probe(cases) {
   return cases.map((_, index) => parsed.results[index]?.valid === true);
 }
 
+/** Every word the keyword values of the model's properties are made of, each once. */
 function keywordCandidates() {
-  const validateSource = ["validate.rs", "simple.rs", "simple/shapes.rs"]
-    .map((file) =>
-      fs.readFileSync(path.join(repoRoot, "crates/dui-core/src/source_model", file), "utf8"),
-    )
-    .join("\n");
-  return [
-    ...new Set(
-      [...validateSource.matchAll(/"(-?[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z][A-Za-z0-9-]*)*)"/g)]
-        .map((match) => match[1])
-        .filter((keyword) => keyword !== "inherit"),
-    ),
-  ];
+  const stdout = execFileSync(
+    "cargo",
+    ["run", "--quiet", "--locked", "--target-dir", "target", "--", "keywords"],
+    {
+      cwd: modelValidator,
+      input: JSON.stringify(schemaProperties),
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+    },
+  );
+  return [...new Set(JSON.parse(stdout).keywords.flat())];
 }
 
 function acceptance() {

@@ -2,17 +2,18 @@
 
 use super::{
     super::{
-        output::{BoxNode, LayoutFacts},
+        output::{BoxNode, LayoutFacts, TextLineFragment},
         reasons::push_unresolved_once,
         table::BoxArea,
         tree_shift::translate_box_contents,
     },
-    prepare::{Notes, Prepared},
+    enlarge::Sign,
+    prepare::{Notes, PlacedBar, Prepared},
     stand_in::is_helper,
 };
 
 /// Takes the boxes away that were only there for the layout, puts the text of tokens on its
-/// baseline and adds the bars.
+/// baseline and adds the bars and the signs.
 pub(in crate::engine) fn join(root: &mut BoxNode, facts: &mut LayoutFacts, prepared: Prepared) {
     let notes = prepared.notes;
     join_box(root, &notes);
@@ -33,13 +34,12 @@ fn join_box(node: &mut BoxNode, notes: &Notes) {
         }
     }
     if let Some(bar) = notes.bars.get(&node.id) {
-        let left = node.border.left + node.padding.left;
-        node.formula_lines.push(BoxArea {
-            x: left,
-            y: node.border.top + node.padding.top + bar.top,
-            width: node.width - left - node.border.right - node.padding.right,
-            height: bar.thickness,
-        });
+        let line = bar_in(node, bar);
+        node.formula_lines.push(line);
+    }
+    if let Some((sign, rtl)) = notes.signs.get(&node.id) {
+        let fragment = sign_in(node, sign, *rtl);
+        node.text_lines.push(fragment);
     }
     for reason in notes.reasons.get(&node.id).into_iter().flatten() {
         push_unresolved_once(&mut node.unresolved, reason);
@@ -52,6 +52,49 @@ fn join_box(node: &mut BoxNode, notes: &Notes) {
         } else {
             node.children.push(child);
         }
+    }
+}
+
+/// Where something of this width goes that is `start` from the start of the content of a box.
+fn from_left(node: &BoxNode, start: f64, width: f64, rtl: bool) -> f64 {
+    let left = node.border.left + node.padding.left;
+    if rtl {
+        node.width - node.border.right - node.padding.right - start - width
+    } else {
+        left + start
+    }
+}
+
+fn bar_in(node: &BoxNode, bar: &PlacedBar) -> BoxArea {
+    let edges = [&node.border, &node.padding];
+    let across: f64 = edges.iter().map(|edge| edge.left + edge.right).sum();
+    let (start, width) = bar.span.unwrap_or((0.0, node.width - across));
+    BoxArea {
+        x: from_left(node, start, width, bar.rtl),
+        y: node.border.top + node.padding.top + bar.top,
+        width,
+        height: bar.thickness,
+    }
+}
+
+fn sign_in(node: &BoxNode, sign: &Sign, rtl: bool) -> TextLineFragment {
+    let y = node.border.top + node.padding.top + sign.top;
+    TextLineFragment {
+        line: 0,
+        text: sign.text.clone(),
+        node_id: None,
+        list_marker: false,
+        right_to_left: rtl,
+        marker_symbol: None,
+        turn: None,
+        squeeze: None,
+        glyphs: sign.glyphs.clone(),
+        x: from_left(node, sign.start, sign.width, rtl),
+        y,
+        width: sign.width,
+        height: sign.ascent + sign.descent,
+        baseline: y + sign.ascent,
+        style: sign.style.clone(),
     }
 }
 

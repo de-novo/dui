@@ -16,7 +16,7 @@ Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러
 
 | 경로 | 목적 |
 |---|---|
-| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 `crates/dui-core/src/source_model/validate.rs`의 `accepts` 표에서 전체 셀 목록을 프로그램으로 파생한다. 현재 목록은 중복 없는 셀 1,453개다. |
+| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 모델 검증기의 답(`adapters/render-web/model-validator/acceptance.py`)에서 전체 셀 목록을 파생한다. 목록은 모델과 함께 늘어나며, 커밋된 열에는 셀 1,648개가 있다. |
 | `tools/generate_fixtures.py` | 셀마다 독립적으로 지정할 수 있는 컴포넌트를 담은 schema-v1 모델 하나인 `fixtures/cells.json`과 `fixtures/expectations.json`을 쓴다. |
 | `tools/generate_column.py` | 정직한 bootstrap 열을 쓰고 파생된 셀 목록과 동기화되는지 확인한다. |
 | `tools/model-validator/` | `dui_core::source_model::SourceModel::from_json`으로 픽스처를 검증하는 작은 Rust 명령이다. 자체 workspace 표와 lock 파일을 가진다. |

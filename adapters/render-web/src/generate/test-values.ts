@@ -3,6 +3,7 @@ import { cellRow } from "../cell-rows/index.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "../cell-rows/kit.js";
 import type { Cell, Json } from "../cells.js";
 import { bareLength, clipShapeCellValue } from "../clip-shape-values.js";
+import { imageCellValue } from "../image-values.js";
 import { LENGTH_EXAMPLES, color, keyword, length, number } from "../fixturelib.js";
 import { positionCellValue } from "./replaced.js";
 
@@ -204,6 +205,7 @@ function filterPaintValue(value: NonNullable<Cell["value"]>): Json | undefined {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "image") return imageCellValue(value.form);
   if (value.kind === "scrollbarColor") {
     return {
       kind: "scrollbarColor",

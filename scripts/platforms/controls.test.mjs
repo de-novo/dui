@@ -87,7 +87,7 @@ test("the compose look is what its generator writes from the Compose host's meas
 });
 
 test("the uikit look is what its generator writes from the UIKit host's measurements", () => {
-  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"));
+  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"), read("rules/controls/measured/ios-panels.v1.json"));
   assert.deepEqual(read("rules/controls/uikit.v1.json"), generated);
   // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
   // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
@@ -400,4 +400,13 @@ test("the Flutter logo shows the picture that the caller passes", () => {
   });
   assert.equal(node.unresolvedStyle, undefined);
   assert.deepEqual(logo({}).control, { kind: "brand-logo", look: "flutter" });
+});
+
+test("a word that the table of a control does not list is reported", () => {
+  const banner = (location) => readControl({ platform: "flutter", type: "widgets.Banner", arguments: { message: "A", location } });
+  assert.equal(banner("topEnd").control.variant, "top-end");
+  // The same constant under its full name.
+  assert.equal(banner("BannerLocation.topEnd").control.variant, "top-end");
+  assert.deepEqual(banner("BannerLocation.middle").unresolved, ["location"]);
+  assert.deepEqual(banner("topEnd").unresolved, []);
 });

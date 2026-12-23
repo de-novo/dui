@@ -6,6 +6,7 @@ import { isPendingRow } from "./cell-rows/pending.js";
 import { withoutProofReason } from "./cell-rows/without-proof.js";
 import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { chromeExecutable } from "./chrome.js";
+import { columnCells } from "./column-cells.js";
 import { FixtureWriter } from "./fixture-store.js";
 import { buildSpecialCell } from "./special.js";
 import { buildStyleCell, mappingFor } from "./generate/style-cell.js";
@@ -50,9 +51,9 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
 } {
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
-  // The web adapter does not emit list-style-image yet, so its cells report
+  // The web adapter does not emit color-scheme yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
+  const unimplementedProperties = new Set(["colorScheme"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
@@ -88,14 +89,36 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   return { unsupportedReason, skipsFixture };
 }
 
+/** The values of every `--drop <cell>` of the call. */
+function droppedCells(args: string[]): string[] {
+  return args.flatMap((arg, index) => (args[index - 1] === "--drop" ? [arg] : []));
+}
+
 function main(): void {
   const refreshMetadata = process.argv.includes("--refresh-metadata");
+  const columnPath = resolve(repoRoot, "rules/render/web.json");
+  const committed = existsSync(columnPath)
+    ? (JSON.parse(readFileSync(columnPath, "utf8")) as Json)
+    : undefined;
   const derived = deriveCells();
+  const cells = columnCells(
+    derived.cells,
+    (committed?.cells ?? []).map((row: Json) => row.cell),
+    droppedCells(process.argv),
+  );
+  // The contrast of a keyword cell is the first other keyword, so the order counts here too.
+  const place = new Map(cells.map((cell, index) => [cell.id, index]));
+  for (const [property, { keywords }] of derived.acceptance) {
+    // Its cells are listed by hand in cells.ts, in another order than its words.
+    if (property === "whiteSpace") continue;
+    const placeOf = (word: string): number => place.get(`style.${property}=${word}`) ?? 0;
+    keywords.sort((one, other) => placeOf(one) - placeOf(other));
+  }
   const fixtures = new FixtureWriter();
   const rows: Json[] = [];
   let generated = 0;
   const { unsupportedReason, skipsFixture } = cellClassifier(derived.acceptance);
-  for (const cell of derived.cells) {
+  for (const cell of cells) {
     const reason = unsupportedReason(cell);
     const skipFixture = skipsFixture(cell);
     const styleBuilt =
@@ -124,11 +147,7 @@ function main(): void {
     generated += 1;
   }
   fixtures.finish();
-  const columnPath = resolve(repoRoot, "rules/render/web.json");
-  const existing =
-    !refreshMetadata && existsSync(columnPath)
-      ? (JSON.parse(readFileSync(columnPath, "utf8")) as Json)
-      : undefined;
+  const existing = refreshMetadata ? undefined : committed;
   const renderer = existing?.renderer ?? {
     name: "Google Chrome",
     version: chromeVersion(),
@@ -149,7 +168,7 @@ function main(): void {
   writeFileSync(columnPath, `${JSON.stringify(column, null, 2)}\n`);
   console.log(
     JSON.stringify({
-      cells: derived.cells.length,
+      cells: cells.length,
       generated,
       unsupported: rows.filter((row) => row.status === "unsupported").length,
     }),

@@ -42030,6 +42030,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyDelay",
+    {
+     "kind": "number",
+     "value": 500
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
   "value": 0.5,
   "style": [
@@ -53557,6 +53571,69 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
+  "value": false,
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": 0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "width"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
   "value": "up",
   "style": [
@@ -57833,6 +57910,20 @@
     {
      "kind": "number",
      "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyDelay",
+    {
+     "kind": "number",
+     "value": 500
     }
    ]
   ],

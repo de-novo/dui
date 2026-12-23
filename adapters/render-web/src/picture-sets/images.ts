@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { type Json } from "../cells.js";
-import { Style, files, el, div, run, picture, png, checkerPaint } from "./kit.js";
+import { Style, files, el, div, run, picture, pictures, png, checkerPaint } from "./kit.js";
 
 export function imagePictures(): void {
   {
@@ -332,6 +332,26 @@ export function imagePictures(): void {
           },
         ),
       ]);
+  }
+
+  {
+    // A frame of an embedded document keeps the default object size with every frame-sizing
+    // value: Chrome 161 never resizes a frame by it (CSS Sizing 4 §frame-sizing).
+    const frame = (style: Style) => [
+      el("iframe", {
+        display: "block",
+        width: "200px",
+        borderWidth: "4px",
+        borderStyle: "solid",
+        borderColor: "#0000aa",
+        ...style,
+      }),
+    ];
+    pictures(
+      "embeddedContentSizing",
+      ["auto", "content-width", "content-height", "content-inline-size", "content-block-size"],
+      frame,
+    );
   }
 
   // ---- Icons -----------------------------------------------------------------------------

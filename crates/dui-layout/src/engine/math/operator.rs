@@ -155,6 +155,9 @@ pub(super) struct Core {
     pub(super) symmetric: Option<bool>,
     pub(super) large: Option<bool>,
     pub(super) movable_limits: Option<bool>,
+    /// The least and the most size it stretches to (`minsize`, `maxsize`).
+    pub(super) least: Option<Length>,
+    pub(super) most: Option<Length>,
     /// The font size of the element in px.
     pub(super) em: f64,
 }
@@ -202,6 +205,19 @@ impl Core {
             large: self.large.unwrap_or(traits.flags.large),
             movable_limits: self.movable_limits.unwrap_or(traits.flags.movable_limits),
         }
+    }
+
+    /// Whether the glyph of the operator depends on the form its place gives it.
+    pub(super) fn looks_by_form(&self) -> bool {
+        let look = |core: &Self| {
+            let own = core.properties();
+            (own.stretchy, own.symmetric, own.large)
+        };
+        let unplaced = Self {
+            placed: None,
+            ..self.clone()
+        };
+        look(self) != look(&unplaced)
     }
 
     /// Whether the operator stretches along the line, not across it.

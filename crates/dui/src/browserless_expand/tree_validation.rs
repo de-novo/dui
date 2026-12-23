@@ -114,11 +114,8 @@ pub(super) fn validate_executed_tree(
     if !is_placeholder {
         return Ok(None);
     }
-    let Some(route) = requested_route else {
-        return Err(
-            "execution-route-mismatch: requested URL does not identify a valid route".to_owned(),
-        );
-    };
+    let route = requested_route
+        .ok_or("execution-route-mismatch: requested URL does not identify a valid route")?;
     if !is_bound {
         return Err(format!(
             "execution-route-mismatch: route {route} is not bound to component {component}"

@@ -10,6 +10,7 @@ use super::{
     },
     display::is_math,
     edges::{Styled, display_of, out_of_flow},
+    enlarge::{Ask, Sign},
     part::{Content, Part, one_line},
     stand_in::{declare, helper, px, word},
     token::is_token,
@@ -28,11 +29,15 @@ pub(in crate::engine) struct Prepared {
     pub(super) notes: Notes,
 }
 
-/// The bar of a fraction below the top of its content box.
+/// The bar of a fraction or the line of a root below the top of its content box.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct PlacedBar {
     pub(super) top: f64,
     pub(super) thickness: f64,
+    /// Its start and its width in the content box, when it is not as wide as that.
+    pub(super) span: Option<(f64, f64)>,
+    /// The start is on the right.
+    pub(super) rtl: bool,
 }
 
 /// What the finished boxes of formulas still need, by element id.
@@ -40,6 +45,8 @@ pub(super) struct PlacedBar {
 pub(super) struct Notes {
     pub(super) baselines: BTreeMap<String, f64>,
     pub(super) bars: BTreeMap<String, PlacedBar>,
+    /// The signs drawn in place of text, and whether they start on the right.
+    pub(super) signs: BTreeMap<String, (Sign, bool)>,
     pub(super) reasons: BTreeMap<String, Vec<String>>,
     /// The `display` and the `position` the elements have.
     pub(super) declared: BTreeMap<String, (String, Option<String>)>,
@@ -58,14 +65,6 @@ impl Notes {
         self.declared
             .insert(element.id.clone(), (display.to_owned(), position));
     }
-}
-
-/// The size an operator stretches to, above and below the baseline.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct Stretch {
-    pub(super) ascent: f64,
-    pub(super) descent: f64,
-    pub(super) symmetric: bool,
 }
 
 pub(super) struct Setter<'a> {
@@ -191,7 +190,9 @@ impl Setter<'_> {
         let display = display_of(element, own.style);
         self.notes.element(element, own.style, &display);
         let on_line = display == "math" && !items && !out_of_flow(own.style);
-        let content = self.content(element, own, None).unwrap_or_default();
+        let content = self
+            .content(element, own, Ask::default())
+            .unwrap_or_default();
         if on_line {
             self.on_line(element, own, content)
         } else if out_of_flow(own.style) {
@@ -247,7 +248,7 @@ impl Setter<'_> {
         own: Styled<'_>,
         content: Content,
     ) -> sm::Element {
-        content.note(&element.id, &mut self.notes);
+        content.note(&element.id, own.rtl(), &mut self.notes);
         let size = content.arrangement.size;
         let zoom = own.env.zoom;
         let mut out = element.clone();
@@ -303,7 +304,7 @@ impl Setter<'_> {
         let mut out = (Vec::new(), Vec::new(), Vec::new());
         for node in nodes {
             match node {
-                sm::Node::Element(element) => match self.part(element, own, None) {
+                sm::Node::Element(element) => match self.part(element, own, Ask::default()) {
                     Some(part) => {
                         out.0.push(part);
                         out.1.push(element);
@@ -331,7 +332,7 @@ impl Setter<'_> {
         &mut self,
         element: &sm::Element,
         around: Styled<'_>,
-        stretch: Option<Stretch>,
+        ask: Ask,
     ) -> Option<Part> {
         let (style, env) = self.style(element, around.style, around.env);
         let own = Styled { style: &style, env };
@@ -345,7 +346,7 @@ impl Setter<'_> {
             self.notes.reason(&element.id, reason);
         }
         let content = if is_math(&display) {
-            self.content(element, own, stretch)
+            self.content(element, own, ask)
         } else {
             None
         };
@@ -357,18 +358,13 @@ impl Setter<'_> {
 
     /// The content of an element of a formula, or nothing for a token that is laid out as a
     /// block because it holds elements.
-    fn content(
-        &mut self,
-        element: &sm::Element,
-        own: Styled<'_>,
-        stretch: Option<Stretch>,
-    ) -> Option<Content> {
+    fn content(&mut self, element: &sm::Element, own: Styled<'_>, ask: Ask) -> Option<Content> {
         if is_token(&element.tag) {
-            self.token(element, own, stretch)
+            self.token(element, own, ask)
         } else if element.tag == "mspace" {
             Some(self.space(element, own))
         } else {
-            Some(self.arranged(element, own, stretch))
+            Some(self.arranged(element, own, ask.target))
         }
     }
 }

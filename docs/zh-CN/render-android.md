@@ -16,7 +16,7 @@
 
 | 路径 | 用途 |
 |---|---|
-| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和 `crates/dui-core/src/source_model/validate.rs` 中的 `accepts` 表以程序方式派生完整单元列表。当前列表有 1,453 个不重复单元。 |
+| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和模型验证器的回答（`adapters/render-web/model-validator/acceptance.py`）派生完整单元列表。该列表随模型增长；已提交的列有 1,648 个单元。 |
 | `tools/generate_fixtures.py` | 写出 `fixtures/cells.json`（一个 schema-v1 模型，每个单元都有可独立寻址的组件）和 `fixtures/expectations.json`。 |
 | `tools/generate_column.py` | 写出诚实的 bootstrap 列文件，并验证它与派生单元列表保持同步。 |
 | `tools/model-validator/` | 通过 `dui_core::source_model::SourceModel::from_json` 验证 fixture 的小型 Rust 命令。它有自己的 workspace 表和 lock 文件。 |

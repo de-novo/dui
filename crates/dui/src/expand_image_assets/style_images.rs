@@ -86,7 +86,7 @@ pub(super) fn annotate_image_styles(element: &mut sm::Element, materializer: &mu
 
 /// Publish the project image of a CSS image value (`list-style-image`, a marker image):
 /// copy its bytes as an archive asset, point the value at it and stamp its natural size.
-fn materialize_css_image(
+pub(super) fn materialize_css_image(
     value: &mut Value,
     materializer: &mut Materializer,
     outcome: &mut MaterializeOutcome,
@@ -181,6 +181,7 @@ pub(super) fn materialize_css_images(
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
+        super::wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_generated_boxes(node, materializer, outcome);
     }
     if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {

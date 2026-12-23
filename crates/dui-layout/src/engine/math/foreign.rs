@@ -67,6 +67,7 @@ impl Setter<'_> {
         declare(&mut out, P::Width, px(width, zoom));
         declare(&mut out, P::Height, px(height, zoom));
         Part {
+            italic: 0.0,
             element: out,
             metrics: Metrics {
                 width: margin.left + width + margin.right,

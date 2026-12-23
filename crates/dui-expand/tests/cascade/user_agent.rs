@@ -348,6 +348,23 @@ fn user_agent_dialog_rules_follow_the_observed_modal_state() {
     );
 }
 
+fn assert_color(
+    model: &sm::SourceModel,
+    path: &[usize],
+    property: sm::StyleProperty,
+    expected: &str,
+    why: &str,
+) {
+    let element = nested_target(model, path);
+    assert!(
+        matches!(
+            style_value(&element, property),
+            Some(sm::StyleValue::Color { value, .. }) if value == expected
+        ),
+        "{why} ({expected}): {element:#?}"
+    );
+}
+
 #[test]
 fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
     let inline_declaration = |property: &str, value: Value, text: &str| {
@@ -395,28 +412,21 @@ fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
     );
     let hr_authored = element("hr-authored@0", "hr", "authored", vec![], vec![]);
     let mark_authored = element("mark-authored@0", "mark", "authored", vec![], vec![]);
-    let hr_inherit = element(
-        "hr-inherit@0",
-        "hr",
-        "",
-        vec![],
-        vec![inline_declaration(
-            "color",
-            json!({"kind":"keyword","value":"inherit"}),
-            "color:inherit;",
-        )],
-    );
-    let mark_inherit = element(
-        "mark-inherit@0",
-        "mark",
-        "",
-        vec![],
-        vec![inline_declaration(
-            "color",
-            json!({"kind":"keyword","value":"inherit"}),
-            "color:inherit;",
-        )],
-    );
+    let inheriting = |id: &str, tag: &str| {
+        element(
+            id,
+            tag,
+            "",
+            vec![],
+            vec![inline_declaration(
+                "color",
+                json!({"kind":"keyword","value":"inherit"}),
+                "color:inherit;",
+            )],
+        )
+    };
+    let hr_inherit = inheriting("hr-inherit@0", "hr");
+    let mark_inherit = inheriting("mark-inherit@0", "mark");
     let mut dialog_open = element("dialog-open@0", "dialog", "", vec![], vec![]);
     dialog_open["props"]["open"] = json!({"kind":"literal","value":""});
     let root = element(
@@ -455,92 +465,77 @@ fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
             ..MediaEnvironment::default()
         },
     );
-    let hr = nested_target(&expanded.model, &[0]);
-    let mark = nested_target(&expanded.model, &[1]);
-    let mark_child = nested_target(&expanded.model, &[1, 0]);
-    let hr_authored = nested_target(&expanded.model, &[2]);
-    let mark_authored = nested_target(&expanded.model, &[3]);
-    let hr_inherit = nested_target(&expanded.model, &[4]);
-    let mark_inherit = nested_target(&expanded.model, &[5]);
-    let dialog_light = nested_target(&expanded.model, &[6]);
-
-    assert!(
-        matches!(
-            style_value(&hr, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+    use sm::StyleProperty::{Background, BorderTopColor, Color};
+    for (path, property, color, why) in [
+        (
+            &[0][..],
+            Color,
+            "#808080",
+            "hr must resolve to HTML UA color gray, never the parent's",
         ),
-        "hr must resolve to HTML UA color gray (#808080), never parent #000000de: {hr:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&hr, sm::StyleProperty::BorderTopColor),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#eeeeee"
+        (
+            &[0],
+            BorderTopColor,
+            "#eeeeee",
+            "Chrome shades an inset line in currentcolor from a light gray",
         ),
-        "Chrome shades an inset line in currentcolor from a light gray: {hr:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        (
+            &[1],
+            Color,
+            "#000000",
+            "mark must resolve to HTML UA color black, never the parent's",
         ),
-        "mark must resolve to HTML UA color black (#000000), never parent #000000de: {mark:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark, sm::StyleProperty::Background),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#ffff00"
+        (
+            &[1],
+            Background,
+            "#ffff00",
+            "mark must resolve to HTML UA background yellow",
         ),
-        "mark must resolve to HTML UA background yellow (#ffff00): {mark:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark, sm::StyleProperty::BorderTopColor),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        (
+            &[1],
+            BorderTopColor,
+            "#000000",
+            "mark currentcolor must resolve against UA black",
         ),
-        "mark currentcolor must resolve against UA black (#000000): {mark:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark_child, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        (
+            &[1, 0],
+            Color,
+            "#000000",
+            "mark descendants must inherit mark's UA color, never the outer one",
         ),
-        "mark descendants must inherit mark's UA color (#000000), never outer #000000de: {mark_child:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&hr_authored, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        (
+            &[2],
+            Color,
+            "#123456",
+            "explicit author color rule on hr must beat the UA rule",
         ),
-        "explicit author color rule on hr must beat the UA rule: {hr_authored:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark_authored, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        (
+            &[3],
+            Color,
+            "#123456",
+            "explicit author color rule on mark must beat the UA rule",
         ),
-        "explicit author color rule on mark must beat the UA rule: {mark_authored:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&hr_inherit, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        (
+            &[4],
+            Color,
+            "#000000de",
+            "explicit author color: inherit on hr must inherit the parent's",
         ),
-        "explicit author color: inherit on hr must inherit parent #000000de: {hr_inherit:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&mark_inherit, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        (
+            &[5],
+            Color,
+            "#000000de",
+            "explicit author color: inherit on mark must inherit the parent's",
         ),
-        "explicit author color: inherit on mark must inherit parent #000000de: {mark_inherit:#?}"
-    );
-    assert!(
-        matches!(
-            style_value(&dialog_light, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        (
+            &[6],
+            Color,
+            "#000000",
+            "dialog must resolve to CanvasText in light, never the parent's",
         ),
-        "dialog must resolve to CanvasText (#000000 in light), never parent #000000de: {dialog_light:#?}"
-    );
+    ] {
+        assert_color(&expanded.model, path, property, color, why);
+    }
 
     let expanded_dark = expand_with_media(
         &source,
@@ -551,13 +546,12 @@ fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
             ..MediaEnvironment::default()
         },
     );
-    let dialog_dark = nested_target(&expanded_dark.model, &[6]);
-    assert!(
-        matches!(
-            style_value(&dialog_dark, sm::StyleProperty::Color),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#ffffff"
-        ),
-        "dialog must resolve to CanvasText (#ffffff in dark): {dialog_dark:#?}"
+    assert_color(
+        &expanded_dark.model,
+        &[6],
+        Color,
+        "#ffffff",
+        "dialog must resolve to CanvasText in dark",
     );
 }
 
