@@ -90,6 +90,17 @@ fn attached_first_letter(node: &Value) -> Option<Value> {
     serde_json::to_value(node).ok()
 }
 
+/// The tree with the markers of a text system's lists in it (`Node::attach_list_markers`),
+/// as layout draws it, or `None` when it has none.
+fn with_list_markers(root: &Value) -> Option<Value> {
+    let formatted = crate::model_nodes::declares(root, "listMarkerFormat");
+    let mut root: sm::Node = formatted
+        .then(|| serde_json::from_value(root.clone()).ok())
+        .flatten()?;
+    root.attach_list_markers();
+    serde_json::to_value(root).ok()
+}
+
 /// What a node gets from the nodes around it.
 #[derive(Clone, Copy)]
 struct Inherited<'a> {
@@ -359,6 +370,8 @@ pub(super) fn paint_context(
                 .find(|entry| component.is_none_or(|id| entry["id"] == id))
         })
         .and_then(|component| component.get("root"))?;
+    let marked = with_list_markers(root);
+    let root = marked.as_ref().unwrap_or(root);
     let mut context = SharedPaintContext {
         web: text_font::is_web(model),
         units,

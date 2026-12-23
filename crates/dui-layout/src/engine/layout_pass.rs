@@ -162,11 +162,15 @@ fn with_generated_boxes<'m>(
     measurer: &mut dyn TextMeasurer,
 ) -> Cow<'m, sm::Node> {
     let symbols = crate::symbols::present(root);
-    if !symbols && !root.has_generated_boxes() {
+    let markers = root.has_list_markers();
+    if !symbols && !markers && !root.has_generated_boxes() {
         return Cow::Borrowed(root);
     }
     let mut root = root.clone();
     root.attach_generated_boxes();
+    if markers {
+        root.attach_list_markers();
+    }
     if symbols {
         crate::symbols::prepare(&mut root, measurer);
     }

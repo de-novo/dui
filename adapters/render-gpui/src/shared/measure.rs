@@ -98,8 +98,9 @@ impl TextMeasurer for GpuiTextMeasurer {
         symbol: &dui_core::source_model::Symbol,
         weight: f64,
         variant: &str,
+        scale: &str,
     ) -> Option<(f64, f64)> {
-        crate::symbol::system_extent(symbol, weight as f32, variant)
+        crate::symbol::system_extent(symbol, weight as f32, variant, scale)
     }
 
     fn hyphenation(&mut self, word: &str, language: &str) -> Option<Vec<usize>> {

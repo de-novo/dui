@@ -415,6 +415,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FontLeading
                 | P::FallbackFontSpacing
                 | P::TextScale
+                | P::ListMarkerFormat
+                | P::SymbolScale
                 | P::TextBoxTrim
                 | P::TextSpacingTrim
                 | P::ImageOrientation

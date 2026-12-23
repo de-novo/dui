@@ -137,6 +137,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "fontLeading",
     "fallbackFontSpacing",
     "textScale",
+    "listMarkerFormat",
     "textBoxTrim",
     "textSpacingTrim",
     // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
