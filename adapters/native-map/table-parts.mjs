@@ -5,7 +5,7 @@
 // are any views makes the rows itself (`$rows`).
 import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
-import { outlineOf, placedRow } from "./outline-rows.mjs";
+import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { rowLabel } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { scrolled } from "./scroll-position.mjs";
@@ -90,6 +90,12 @@ function takenOut(node, names) {
   return [shown, { ...node, arguments: Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name))) }];
 }
 
+/** The list or the group with the rows of its data that hold others as groups of their own. */
+function withBranches(node, rule) {
+  const rows = branched(childrenOf(node)[1], node.arguments, rule);
+  return rows ? withChildren(takenOut(node, [rule.tree.holds])[1], () => rows) : node;
+}
+
 /** The rows of a list that stand in no section as sections of their own, for a platform that
  * draws them so (`loose`). */
 function inSections(items, type, control) {
@@ -141,7 +147,8 @@ function rowed(list, rule, kindOf) {
     const facts = { ...numbers, ...(hasIcon ? { labelled: 1 } : {}) };
     return { ...row, control: { ...row.control, ...(Object.keys(facts).length ? { numbers: facts } : {}) }, ...(badge ? { slots: { badge: [badge] } } : {}) };
   };
-  const rowsOf = (usual, depth = 0) => (one) => {
+  const rowsOf = (usual, depth = 0) => (given) => {
+    const one = rule.groups.includes(given.type) ? withBranches(given, rule) : given;
     if (rule.groups.includes(one.type) && isBare(one, list.platform)) return childrenOf(one)[1].flatMap(rowsOf(usual, depth));
     const holder = outlineOf(one, rule);
     if (holder) return [placedRow(rowOf(holder.label, usual), { depth, open: holder.open }), ...holder.inner.flatMap(rowsOf(usual, depth + 1))];
@@ -172,6 +179,6 @@ export function withParts(widget, kindOf) {
   const placed = scroll ? scrolled(widget, scroll) : widget;
   const node = gathers ? gathered(placed, gathers) : placed;
   const told = passes ? passed(node, passes, kindOf) : node;
-  const filled = rows ? rowed(filledBy(told, rows.made), rows, kindOf) : told;
+  const filled = rows ? rowed(withBranches(filledBy(told, rows.made), rows), rows, kindOf) : told;
   return sections ? sectioned(filled, sections, kindOf) : filled;
 }

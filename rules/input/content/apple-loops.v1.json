@@ -12,7 +12,7 @@
         "SwiftUI.SliderTickContentForEach": {"_":{"through":"content"},"id":null,"editActions":null,"sections":{"through":"content"},"subviews":{"through":"content"},"content":{"children":true}},
         "SwiftUICore.Group": {"sections":{"through":"transform"},"subviews":{"through":"transform"},"transform":{"children":true}},
         "SwiftUI.DocumentGroup": {"newDocument":{"through":"editor"},"viewing":{"through":"viewer"},"editor":{"children":true},"viewer":{"children":true}},
-        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"children":null,"editActions":null,"rowContent":{"as":"content"}},
+        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"editActions":null,"rowContent":{"as":"content"}},
         "SwiftUI.TableColumnForEach": {"_":{"through":"content"},"id":null},
         "SwiftUI.TableColumn": {"comparator":null,"sortUsing":null}
       }
@@ -22,7 +22,7 @@
         "slider": {"ticks":{"evenTicks":"tickMarks","shownAs":"ticks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}}}
       },
       "types": {
-        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"children":null,"editActions":null,"rowContent":{"as":"content"}}
+        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"editActions":null,"rowContent":{"as":"content"}}
       }
     }
   }

@@ -4,6 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
 import { ungrouped } from "./entry-groups.mjs";
+import { pathOf, valueAt } from "./key-paths.mjs";
 import { styleOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -88,16 +89,12 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
 // value at that path; what a closure makes for a row the producer gives in `content`, one for
 // each row on screen.
 
-// `\Entry.name.first` and `name.first` are one path.
-const pathOf = (value) => (isText(value) ? value.replace(/^\\\w*\./, "") : undefined);
-const at = (entry, path) => path?.split(".").reduce((inner, name) => own(inner, name), entry);
-
 // The rows on screen: the entry of each, how deep it stands, and whether it holds others.
 function entriesOf(given, rule) {
   const written = own(given, rule.rows);
   if (written === undefined) {
     const children = pathOf(own(given, rule.children));
-    return [own(given, rule.data) ?? []].flat().map((entry) => ({ entry, depth: 0, holds: children !== undefined && at(entry, children) != null }));
+    return [own(given, rule.data) ?? []].flat().map((entry) => ({ entry, depth: 0, holds: children !== undefined && valueAt(entry, children) != null }));
   }
   const visit = (row, depth) => {
     const { [rule.data]: entry, content, isExpanded } = row.arguments ?? {};
@@ -172,7 +169,7 @@ export function table(found, value, { platform, rule: { table: rule }, given }) 
   const columns = all.filter((column) => lastName(column.arguments?.defaultVisibility) !== "hidden");
   const titles = columns.map((column) => column.arguments?._);
   const rows = entriesOf(given, rule);
-  const cellOf = ({ entry }, index) => ({ arguments: { content, value } = {} }) => (content === undefined ? at(entry, pathOf(value)) : [content].flat()[index]);
+  const cellOf = ({ entry }, index) => ({ arguments: { content, value } = {} }) => (content === undefined ? valueAt(entry, pathOf(value)) : [content].flat()[index]);
   const cells = rows.map((row, index) => columns.map(cellOf(row, index)));
   if (![...titles, ...cells.flat()].every(isContent) || columns.some(({ unread }) => unread)) return false;
   const chosen = [own(given, rule.selection) ?? []].flat();

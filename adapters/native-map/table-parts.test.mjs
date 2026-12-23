@@ -100,3 +100,17 @@ test("a row that holds others is followed by them while it is open", () => {
     [{ children: 1 }, undefined],
   ]);
 });
+
+test("the data of a list tells which of its rows hold others", () => {
+  const text = (words) => ({ type: "SwiftUICore.Text", arguments: { _: words } });
+  const data = [{ id: 1, inner: [{ id: 3 }] }, { id: 2 }];
+  const numbers = ({ children: [section] }) => section.children.map(({ control }) => control.numbers);
+  const list = (given) => tree({ type: "SwiftUI.List", arguments: { children: "\\Entry.inner", rowContent: [text("Fruit"), text("Milk")], ...given } });
+  assert.deepEqual(numbers(list({ _: data })), [{ children: 1 }, undefined]);
+  // Without the data of each row it stays open which ones do.
+  const short = list({ _: data.slice(1) });
+  assert.deepEqual(numbers(short), [undefined, undefined]);
+  assert.match(JSON.stringify(short), /children/);
+  const group = tree({ type: "SwiftUI.List", arguments: { content: [{ type: "SwiftUI.OutlineGroup", arguments: { _: data, children: "inner", content: [text("Fruit"), text("Milk")] } }] } });
+  assert.deepEqual(numbers(group), [{ children: 1 }, undefined]);
+});
