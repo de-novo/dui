@@ -63,6 +63,7 @@
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `repeatedCopies`의 사본마다 움직임이 늦어지는 시간 `repeatedCopyDelay`와 내용이 다른 사본을 담는 요소 `dui:copy`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.

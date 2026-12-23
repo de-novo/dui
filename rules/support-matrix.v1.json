@@ -37709,6 +37709,48 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "inherited": false,
+      "property": "repeatedCopyDelay",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
       "property": "surfaceReflection",
       "renderers": {
         "android": {
@@ -42627,8 +42669,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 175,
+    "modelProperties": 539,
+    "modelPropertiesWithoutRendererSupport": 176,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42656,7 +42698,7 @@
       },
       "web": {
         "supported": 5680,
-        "total": 8681
+        "total": 8685
       }
     },
     "unmappedChromeProperties": 134

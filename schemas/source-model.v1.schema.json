@@ -3338,6 +3338,7 @@
         "borderBottomRightRadiusY",
         "borderBottomLeftRadiusY",
         "repeatedCopyColor",
+        "repeatedCopyDelay",
         "surfaceReflection",
         "surfaceRelief",
         "surfaceLightingBlend",

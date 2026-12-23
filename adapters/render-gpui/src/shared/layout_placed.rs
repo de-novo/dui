@@ -119,6 +119,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "repeatedCopyBlueStep",
     "repeatedCopyOpacityStep",
     "repeatedCopyColor",
+    // Motion sampling writes the copies that differ.
+    "repeatedCopyDelay",
     // dui-layout already placed the boxes and text lines these styles move.
     "borderCollapse",
     "borderSpacing",

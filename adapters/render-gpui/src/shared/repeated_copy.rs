@@ -20,13 +20,14 @@ pub(super) fn tint(node: &BoxNode) -> Option<Matrix> {
 /// The opacity a box is painted with. `own` is the opacity of the box with its ancestors in
 /// the model, where it has one of its own; the boxes of a copy share their ids with the
 /// originals, so the copy's factor comes in at its first box and at every box with an
-/// opacity of its own.
+/// opacity of its own. The parent's opacity already has the factors of the copies around it.
 pub(crate) fn copy_opacity(node: &BoxNode, own: Option<f32>, parent: f32) -> f32 {
-    let factor = node
-        .copy_tint
-        .filter(|tint| tint.root || own.is_some())
-        .map_or(1.0, |tint| tint.opacity as f32);
-    own.unwrap_or(parent) * factor
+    let factor = node.copy_tint.map_or(1.0, |tint| match (own, tint.root) {
+        (Some(_), _) => tint.opacity * tint.outer_opacity,
+        (None, true) => tint.opacity,
+        (None, false) => 1.0,
+    });
+    own.unwrap_or(parent) * factor as f32
 }
 
 #[cfg(test)]
@@ -49,6 +50,8 @@ mod tests {
         blue: 1.0,
         opacity: 0.5,
         root: true,
+        copy: 1,
+        outer_opacity: 1.0,
     };
 
     #[test]
@@ -75,5 +78,12 @@ mod tests {
         // One with its own, which the model gave without the copy, takes the factor.
         assert_eq!(copy_opacity(&node(Some(inner)), Some(0.6), 0.4), 0.3);
         assert_eq!(copy_opacity(&node(None), None, 0.7), 0.7);
+        // A copy within a copy of half the opacity, which its parent has already.
+        let nested = node(Some(CopyTint {
+            outer_opacity: 0.5,
+            ..HALF_RED
+        }));
+        assert_eq!(copy_opacity(&nested, None, 0.4), 0.2);
+        assert_eq!(copy_opacity(&nested, Some(0.8), 0.4), 0.2);
     }
 }
