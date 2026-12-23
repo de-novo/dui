@@ -192,7 +192,10 @@ export const divider = (facts) =>
     when: [{ if: ["variant:vertical"], style: { width: facts.size("divider-vertical").width, height: "fill" } }],
   });
 
-export const label = (facts) =>
-  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [disabled], parts: [{ name: "content", slot: "content" }, { name: "text", slot: "text" }] });
+/// The text is cut where the app says: `text-overflow` of an inscription is a style of its box.
+const cut = { display: "block", minWidth: 0, shrink: 1, overflowX: { author: "overflowX", else: "visible" }, overflowY: { author: "overflowY", else: "visible" }, inlineTruncation: { author: "inlineTruncation", else: "clip" }, truncationPosition: { author: "truncationPosition", else: "end" } };
 
-export const image = (facts) => look({ name: "icon", style: { square: facts.size("icon").width, color: facts.ink("icon", "image", "$text") }, when: [disabled], parts: [icon("content")] });
+export const label = (facts) =>
+  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [disabled], parts: [{ name: "content", style: cut, slot: "content" }, { name: "text", style: cut, slot: "text" }] });
+
+export const image = (facts) => look({ name: "icon", style: { square: facts.size("icon").width, color: facts.ink("icon", "image", "$text") }, parts: [icon("content")] });

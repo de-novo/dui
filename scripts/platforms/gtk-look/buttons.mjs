@@ -1,5 +1,5 @@
 // Buttons: a filled box whose color is a share of the text color, with a bold label.
-import { DISABLED, icon, look, mark, ringInside, ringOutside, text } from "./shared.mjs";
+import { DISABLED, FLAT_DISABLED, icon, look, mark, ringInside, ringOutside, text } from "./shared.mjs";
 
 /// The colors of a button of one kind of case (`button`, `toggle-button`, …) by state.
 function fills(facts, base, token = "text") {
@@ -46,7 +46,10 @@ const destructive = (facts) =>
     { if: ["focused"], style: ringInside("$errorText/0.5") },
   ]);
 
-const flat = (facts) => inVariant("flat", [{ if: [], style: { background: facts.paint("button-flat", "fill", "#00000000") } }, ...fills(facts, "button-flat")]);
+/// A control without a box when disabled; the picture shows the opacity in its text or icon.
+const flatDisabled = (facts, id) => ({ if: ["disabled"], style: { opacity: facts.dims(`${id}-disabled`, "$text", FLAT_DISABLED) } });
+
+const flat = (facts) => inVariant("flat", [{ if: [], style: { background: facts.paint("button-flat", "fill", "#00000000") } }, ...fills(facts, "button-flat"), flatDisabled(facts, "button-flat")]);
 
 const checked = (facts) => [
   { if: ["checked"], style: { background: facts.share("toggle-button-checked", "fill") } },
@@ -63,7 +66,7 @@ export function button(facts, id = "button") {
     name: "button",
     type: "bold",
     style: { ...boxOf(facts, id), gap: 6 },
-    when: [...fills(facts, "button"), ...checked(facts), focused(facts), ...suggested(facts), ...destructive(facts), ...flat(facts), disabled, iconOnly(facts)],
+    when: [...fills(facts, "button"), ...checked(facts), focused(facts), ...suggested(facts), ...destructive(facts), disabled, ...flat(facts), iconOnly(facts)],
     parts: [
       icon("icon"),
       text("label"),
@@ -116,7 +119,7 @@ export function volumeButton(facts) {
     {
       name: "button",
       style: { alignItems: "center", justifyContent: "center", square: width, borderRadius: facts.radius("volume-button-hovered"), color: "$text" },
-      when: [...fills(facts, "button-flat"), focused(facts), disabled],
+      when: [...fills(facts, "button-flat"), focused(facts), flatDisabled(facts, "volume-button")],
       parts: [
         { ...icon("icon"), only: ["slot:icon"] },
         { ...mark("speaker", "volume"), only: ["!slot:icon"] },
@@ -135,7 +138,7 @@ export function link(facts) {
     when: [
       { if: ["is:visited=1"], style: { color: facts.ink("link-visited", "label", "$visited") } },
       { if: ["hovered"], style: { color: facts.ink("link-hovered", "label", "$accentTextHovered") } },
-      { if: ["disabled"], style: { color: facts.ink("link-disabled", "label", "$text/0.5") } },
+      { if: ["disabled"], style: { color: facts.ink("link-disabled", "label", "$text/0.5"), opacity: facts.dims("link-disabled", "$text/0.5", FLAT_DISABLED) } },
       focused(facts),
     ],
     parts: [label("label"), label("content")],

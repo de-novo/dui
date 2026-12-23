@@ -241,13 +241,35 @@ fn switches_have_the_published_sizes_and_colors() {
     assert_eq!(size(part(root(&on), "track")), (51.0, 31.0));
     assert_eq!(size(part(root(&on), "thumb")), (28.0, 28.0));
     assert_eq!(paint(part(root(&on), "track")), "#34c759");
-    // The GTK documentation picture of GtkSwitch: 50 x 26.
-    assert_eq!(size(root(&switch("adwaita", true))), (50.0, 26.0));
+    // The GTK reference host, libadwaita 1.10: 46 x 26.
+    assert_eq!(size(root(&switch("adwaita", true))), (46.0, 26.0));
     // AOSP switch drawables: the thumb is 20 wide on a track 14 high.
     assert_eq!(
         size(part(root(&switch("android-views", true)), "thumb")),
         (20.0, 20.0)
     );
+}
+
+#[test]
+fn a_color_chooser_marks_the_color_the_app_chose() {
+    let marks = |style: Value| {
+        let chooser = json!({ "kind": "color-picker", "look": "adwaita" });
+        let mut model = model(chooser, &[], style);
+        expand(&mut model, ColorScheme::Light).expect("the chooser is drawn");
+        let mut found = Vec::new();
+        named(root(&model), "chosen", &mut found);
+        let mut own = Vec::new();
+        named(root(&model), "picked", &mut own);
+        (found.len(), own.len())
+    };
+    let accent = |color: &str| {
+        json!([{ "property": "accentColor", "value": { "kind": "color", "value": color },
+                 "from": { "syntax": "inline", "text": "app", "location": location() } }])
+    };
+    assert_eq!(marks(json!([])), (0, 0));
+    // A color of the palette is marked in its place, another one beside the palette.
+    assert_eq!(marks(accent("#3584e4")), (1, 0));
+    assert_eq!(marks(accent("#123456")), (1, 1));
 }
 
 #[test]

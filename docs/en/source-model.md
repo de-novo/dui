@@ -812,6 +812,7 @@ Conditions, with `!` for not:
 | `has:number` | The app states the number |
 | `is:number=7` | The number has this value |
 | `above:0.5` | `value` lies above this fraction of the range |
+| `accent:#3584e4\|#1c71d8` | The app gives the control one of these colors as its `accentColor`. `accent:any` holds for every color |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |

@@ -64,8 +64,8 @@ function choice(facts, kind, node, parts) {
   return look({
     name: "root",
     type: "body",
-    style: { alignItems: "center", minHeight: frame.height, paddingX: box.x, gap: label.x - box.x - box.width, borderRadius: facts.radius("button"), color: facts.ink(kind, "label", "$text") },
-    when: [{ if: ["focused"], style: ringInside(facts.paint(`${kind}-focused`, "ring", "$accentText/0.5")) }, disabled],
+    style: { alignItems: "center", minHeight: frame.height, paddingX: box.x, gap: label.x - box.x - box.width, color: facts.ink(kind, "label", "$text") },
+    when: [{ if: ["focused"], style: { ...ringInside(facts.paint(`${kind}-focused`, "ring", "$accentText/0.5")), borderRadius: facts.radius(`${kind}-focused`, "ringRadius") } }, disabled],
     parts: [choiceBox(facts, kind, node, parts), text("label"), text("content")],
   });
 }

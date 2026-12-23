@@ -104,6 +104,18 @@ export class Facts {
     return `#${[r, g, b, a * opacity].map((value) => Math.round(value * 255).toString(16).padStart(2, "0")).join("")}`;
   }
 
+  /// The opacity of a whole text or icon in `color`, once the picture shows its strongest ink
+  /// at that opacity in both schemes, over what the control paints below it.
+  dims(id, color, opacity) {
+    for (const scheme of SCHEMES) {
+      const [seen, below] = [this.probe(id, "strength", scheme), channels(this.probe(id, "fill", scheme))[3]];
+      const want = this.resolve(color, scheme)[3] * opacity;
+      const shown = want + below * (1 - want);
+      if (Math.abs(seen - shown) * 255 > ROUNDING) throw new Error(`${id} shows its ink at ${seen} in ${scheme}, not ${round(shown)}`);
+    }
+    return opacity;
+  }
+
   /// `$token/share` for a paint that is a token at some opacity.
   share(id, name, token = "text") {
     const [seen, full] = [channels(this.probe(id, name, "dark"))[3], this.resolve(`$${token}`, "dark")[3]];

@@ -34,8 +34,10 @@ export function hostFacts(dir) {
       console.warn(`${id}: 1x is ${JSON.stringify(geometry)} and 2x is ${JSON.stringify(other)}`);
     }
   }
-  const { scale, scaleFactor, ...system } = one[0].system;
-  return { system: { ...system, scales: [1, 2] }, cases };
+  const system = { ...one[0].system, scales: [1, 2] };
+  delete system.scale;
+  delete system.scaleFactor;
+  return { system, cases };
 }
 
 /// The nodes of a control without what a reader finds elsewhere.

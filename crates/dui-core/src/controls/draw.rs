@@ -295,6 +295,15 @@ impl Scene<'_> {
             // The app states the number, so a default of the look does not count.
             Some(("has", name)) => self.control.numbers.contains_key(name),
             Some(("scheme", "dark")) => self.scheme == ColorScheme::Dark,
+            // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
+            // these. `accent:any` holds for every color.
+            Some(("accent", colors)) => match self.author(P::AccentColor) {
+                Some(V::Color { value, .. }) => {
+                    let value = color(&value, self)?;
+                    colors.split('|').any(|one| one == "any" || one == value)
+                }
+                Some(_) | None => false,
+            },
             // The value lies above a fraction of the range.
             Some(("above", fraction)) => {
                 let fraction: f64 = fraction

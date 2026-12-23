@@ -68,6 +68,16 @@ export const HUES = [
   ["#77767b", "#5e5c64", "#3d3846", "#241f31", "#000000"],
 ];
 
+/// The app's color is none of the palette.
+const OTHER = `!accent:${HUES.flat().join("|")}`;
+const centered = { alignItems: "center", justifyContent: "center" };
+
+/// The color GTK gives the mark on each color of the palette, dark on a light one.
+function markInks(facts, id) {
+  const { parts, scenes } = facts.case(id);
+  return parts.nodes.flatMap(({ name }, at) => (name === "overlay" ? [scenes.light.colors[at]] : []));
+}
+
 export function palette(facts) {
   const id = "color-picker-custom";
   const [first, below, beside] = [facts.node(id, "overlay"), facts.node(id, "overlay", 1), facts.node(id, "overlay", 5)];
@@ -79,9 +89,13 @@ export function palette(facts) {
     ...(at === last ? { borderBottomLeftRadius: radius, borderBottomRightRadius: radius } : {}),
   });
   const swatch = { width: first.width, height: first.height };
-  const hue = (colors) => ({ name: "column", style: { direction: "column", gap: below.y - first.y - first.height }, source: "palette", parts: colors.map((background, at) => ({ name: "color", style: { ...swatch, background, ...corners(at, colors.length - 1) } })) });
+  const inks = markInks(facts, id);
+  const chosen = (color) => ({ ...mark("chosen", "check", { square: 20, color }) });
+  const hue = (colors, column) => ({ name: "column", style: { direction: "column", gap: below.y - first.y - first.height }, source: "palette", parts: colors.map((background, at) => ({ name: "color", style: { ...swatch, ...centered, background, ...corners(at, colors.length - 1) }, parts: [{ ...chosen(inks[column * colors.length + at]), only: [`accent:${background}`] }] })) });
+  const last = { borderRadius: [0, radius, radius, 0] };
+  const picked = { name: "picked", only: ["accent:any", OTHER], style: { ...centered, width: first.width, height: own.height, ...last, background: { author: "accentColor", else: "#00000000" } }, parts: [chosen("#ffffff")] };
   const gap = beside.x - first.x - first.width;
-  const add = { name: "add", style: { alignItems: "center", justifyContent: "center", width: first.width, height: own.height, borderRadius: radius, background: facts.share(id, "add"), color: "$text" }, when: [{ if: ["slot:color"], style: { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }], parts: [{ name: "plus", style: { square: 14 }, glyph: "addColor" }] };
+  const add = { name: "add", style: { alignItems: "center", justifyContent: "center", width: first.width, height: own.height, borderRadius: radius, background: facts.share(id, "add"), color: "$text" }, when: [{ if: ["accent:any", OTHER], style: { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }], parts: [{ name: "plus", style: { square: 14 }, glyph: "addColor" }] };
   return look(
     {
       name: "chooser",
@@ -89,9 +103,9 @@ export function palette(facts) {
       parts: [
         { name: "palette", style: { gap }, parts: HUES.map(hue) },
         { name: "custom", type: "body", style: { marginTop: word.y - grid.height, marginBottom: own.y - word.y - word.height }, text: "Custom" },
-        { name: "own", style: { gap }, parts: [add, { name: "content", style: { gap }, slot: "content" }, { name: "color", slot: "color" }] },
+        { name: "own", style: { gap }, parts: [add, picked, { name: "content", style: { gap }, slot: "content" }] },
       ],
     },
-    ["The colors the user saved"],
+    ["The colors the user saved", { if: ["accent:any", OTHER], what: "GTK marks a light color of the app's own in a dark tone" }],
   );
 }

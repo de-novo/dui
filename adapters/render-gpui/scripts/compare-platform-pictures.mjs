@@ -189,7 +189,12 @@ function model(id, one, scene, width, height) {
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
   // A size the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given) element.style = Object.entries(one.given).map(([side, given]) => declare(side, px(given)));
+  else if (one.given) element.style = givenOf(one);
+  // What the app's own arguments of the control say as style.
+  const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
+  // The color a chooser holds is the app's own accent color of it.
+  if (one.texts?.color) own.push(declare("accentColor", { kind: "color", value: one.texts.color }));
+  if (own.length) element.style = [...(element.style ?? []), ...own];
   if (children.length) element.children = children;
   const room = host.framesRoom?.(one)
     ? {
@@ -259,8 +264,11 @@ function pieceOf(piece, id, parent) {
   const slots = {};
   piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
   if (Object.keys(slots).length) control.slots = slots;
-  return { kind: "element", id, tag: "Control", location, control, children };
+  return { kind: "element", id, tag: "Control", location, control, ...(piece.given ? { style: givenOf(piece) } : {}), children };
 }
+
+/// The size the app gives a control, as the declarations of its own style.
+const givenOf = ({ given }) => Object.entries(given).map(([side, value]) => declare(side, px(value)));
 
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
 /// state of its parent. The parent's numbers name the item that is selected (`index`), pointed

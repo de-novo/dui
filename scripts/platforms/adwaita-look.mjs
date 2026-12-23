@@ -38,15 +38,14 @@ export function table(measured, known) {
   for (const [kind, { source, open }] of Object.entries(controls)) {
     if (source !== "measured" && !open?.some(({ what }) => what === UNMEASURED.what)) throw new Error(`${kind} does not say that it is not measured`);
   }
-  const { base, text, colors, glyphs, sources, ...rest } = known;
   return {
-    schemaVersion: rest.schemaVersion,
-    look: rest.look,
+    schemaVersion: known.schemaVersion,
+    look: known.look,
     system: `GTK ${measured.system.gtk} with libadwaita ${measured.system.libadwaita}`,
     base: { fontFamily: '"Adwaita Sans", "Cantarell"' },
-    sources,
+    sources: known.sources,
     colors: facts.colors,
-    text: { ...text, ...textStyles(facts) },
+    text: { ...known.text, ...textStyles(facts) },
     glyphs: GLYPHS,
     controls: Object.fromEntries(Object.entries(controls).sort(([a], [b]) => a.localeCompare(b))),
   };

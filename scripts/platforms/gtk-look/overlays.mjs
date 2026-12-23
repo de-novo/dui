@@ -6,7 +6,7 @@ import { button, disabled } from "./buttons.mjs";
 /// opacity the pictures show above, beside and below its box, within two of 255 steps.
 const SHADOWS = [[0, 0, 1, 0.05], [1, 6, 1, 0.1], [2, 14, 2, 0.04]];
 const CLOSE = 2 / 255;
-export const POPOVER_SHADOW = SHADOWS.map(([y, blur, spread, alpha]) => `0px ${y}px ${blur}px ${spread}px #000000/${alpha}`).join(", ");
+export const POPOVER_SHADOW = SHADOWS.map(([y, blur, spread, alpha]) => `0px ${y}px ${blur}px ${spread}px #000000${Math.round(alpha * 255).toString(16).padStart(2, "0")}`).join(", ");
 
 /// The normal distribution, by the approximation 26.2.17 of Abramowitz and Stegun.
 function normal(z) {
@@ -112,7 +112,7 @@ export function alertDialog(facts) {
           name: "actions",
           only: ["slot:actions"],
           style: { padding: [first.y - words.height, first.x, frame.height - first.y - first.height, first.x], gap: second.x - first.x - first.width },
-          parts: [{ name: "action", style: { grow: 1, flexBasis: 0, direction: "column" }, repeat: "slot:actions", slot: "item" }],
+          parts: [{ name: "action", style: { grow: 1, flexBasis: 0, direction: "column" }, repeat: "slot:actions", slot: "item", stretch: true }],
         },
       ],
     }, ["The window around the dialog and its shadow"]),

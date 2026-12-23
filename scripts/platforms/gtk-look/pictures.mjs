@@ -54,6 +54,15 @@ export class Shot {
     return this.ink(device(x), device(y))[3];
   }
 
+  /// The highest opacity in a box: that of its text or icon where a pixel is all ink.
+  strongest(box) {
+    let best = 0;
+    for (let y = device(box.y); y < device(box.y + box.height); y += 1) {
+      for (let x = device(box.x); x < device(box.x + box.width); x += 1) best = Math.max(best, this.ink(x, y)[3]);
+    }
+    return round(best, 3);
+  }
+
   /// The paint at a point as #rrggbb, or #rrggbbaa when what is below shows through.
   paint({ x, y }) {
     const [r, g, b, alpha] = this.ink(device(x), device(y));
@@ -160,7 +169,7 @@ export function measure(base, one, scene) {
 
 /// The color of the window in both schemes, active and not, from a picture's corner.
 export function colorsOf(pictures) {
-  const [first] = readdirSync(pictures).filter((name) => /^button-light@2x/.test(name));
+  const [first] = readdirSync(pictures).filter((name) => name.startsWith("button-light@2x"));
   if (!first) throw new Error("the host drew no plain button");
   const corner = (scene) => new Shot(join(pictures, `button-${scene}`)).color({ x: 1 - MARGIN, y: 1 - MARGIN });
   return { window: { light: corner("light"), dark: corner("dark") }, windowInactive: { light: corner("light-inactive"), dark: corner("dark-inactive") } };

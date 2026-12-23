@@ -1,14 +1,14 @@
 // Fields that take text: one filled box, with a ring while it has the focus.
-import { DISABLED, look, mark, ringInside } from "./shared.mjs";
+import { DISABLED, FAINT, look, mark, ringInside } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
 
 const DIMMED = 0.7;
 const line = { grow: 1, shrink: 1, minWidth: 0, whiteSpace: "nowrap" };
 
-const words = [
+const words = (facts) => [
   { name: "text", style: line, slot: "text" },
   { name: "content", style: line, slot: "content" },
-  { name: "placeholder", only: ["!slot:text|content"], style: { ...line, opacity: DISABLED }, slot: "placeholder" },
+  { name: "placeholder", only: ["!slot:text|content"], style: { ...line, opacity: facts.dims("text-field-placeholder", "$text", FAINT) }, slot: "placeholder" },
   { name: "space", only: ["!slot:text|content|placeholder"], style: { grow: 1 } },
 ];
 
@@ -45,14 +45,14 @@ function progress(facts) {
 
 const slotted = (name) => ({ name, only: [`slot:${name}`], style: { opacity: DIMMED }, when: [{ if: [`has:${name}-disabled`], style: { opacity: DIMMED * DISABLED } }], slot: name });
 
-export const textField = (facts) => box(facts, [slotted("leading-icon"), ...words, slotted("trailing-icon"), progress(facts)]);
+export const textField = (facts) => box(facts, [slotted("leading-icon"), ...words(facts), slotted("trailing-icon"), progress(facts)]);
 
 const SHAPE = "The outline of the symbolic icon; an equivalent simple shape is drawn";
 
-export const passwordField = (facts) => box(facts, [...words, { ...mark("peek", "eye", { opacity: DIMMED }), only: ["!has:plain"] }], [SHAPE]);
+export const passwordField = (facts) => box(facts, [...words(facts), { ...mark("peek", "eye", { opacity: DIMMED }), only: ["!has:plain"] }], [SHAPE]);
 
 export const searchField = (facts) =>
-  box(facts, [mark("search", "search", { opacity: DIMMED }), ...words, { ...mark("clear", "clear", { opacity: DIMMED }), only: ["slot:text|content"] }], [SHAPE]);
+  box(facts, [mark("search", "search", { opacity: DIMMED }), ...words(facts), { ...mark("clear", "clear", { opacity: DIMMED }), only: ["slot:text|content"] }], [SHAPE]);
 
 /// A button of a spin button that has nowhere to go is dimmer than a disabled control.
 const AT_END = 0.3;

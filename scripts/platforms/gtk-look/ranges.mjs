@@ -1,10 +1,13 @@
 // Controls that show a number as a length.
-import { DISABLED, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
+import { FAINT, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
 
 const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;
 const share = { times: "value", percent: 100 };
+
+/// A slider that is held looks like one that is pointed at.
+const moved = (style) => ["hovered", "pressed"].map((state) => ({ if: [state], style: style(state) }));
 
 /// The trough with the part that is done and the knob, `top` below the edge of its row.
 function track(facts, conditions, top) {
@@ -16,14 +19,14 @@ function track(facts, conditions, top) {
     only: conditions,
     style: { grow: 1 },
     parts: [
-      { name: "track", style: { ...bar, right: 0, background: facts.share("slider", "trough") }, when: [{ if: ["hovered"], style: { background: facts.share("slider-hovered", "trough") } }] },
+      { name: "track", style: { ...bar, right: 0, background: facts.share("slider", "trough") }, when: moved((state) => ({ background: facts.share(`slider-${state}`, "trough") })) },
       { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, background: facts.paint("slider-fill", "level", "$text/0.15", { ground: facts.share("slider", "trough") }) } },
-      { name: "fill", style: { ...bar, width: share, background: facts.paint("slider", "highlight", "$accent") }, when: [{ if: ["hovered"], style: { background: facts.paint("slider-hovered", "highlight", "#ffffff/0.1 over $accent") } }] },
+      { name: "fill", style: { ...bar, width: share, background: facts.paint("slider", "highlight", "$accent") }, when: moved((state) => ({ background: facts.paint(`slider-${state}`, "highlight", "#ffffff/0.1 over $accent") })) },
       {
         name: "knob",
         style: { position: "absolute", top: top + (height - knob.height) / 2, left: { ...share, plus: -knob.width / 2 }, square: knob.width, borderRadius: knob.width / 2, background: facts.paint("slider", "knob", "$knob"), boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
         when: [
-          { if: ["hovered"], style: { background: facts.paint("slider-hovered", "knob", "#ffffff") } },
+          ...moved((state) => ({ background: facts.paint(`slider-${state}`, "knob", "#ffffff") })),
           { if: ["disabled"], style: { boxShadow: "none" } },
         ],
       },
@@ -36,15 +39,14 @@ const following = (facts, side) => ({
   name: `value-${side}`,
   only: [`variant:value-${side}`],
   style: { position: "absolute", left: 0, right: 0, top: facts.node(caseOf(side), "value").y },
-  parts: [{ name: "at", style: { position: "absolute", left: share, width: 0, justifyContent: "center" }, parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: DIM }, slot: "value" }] }],
+  parts: [{ name: "at", style: { position: "absolute", left: share, width: 0, justifyContent: "center" }, parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
 });
-const DIM = 0.55;
 
 /// The number at one end of the trough, a fixed gap away from it.
 function beside(facts, side) {
   const [value, trough] = [facts.node(caseOf(side), "value"), facts.node(caseOf(side), "trough")];
   const gap = side === "left" ? { marginEnd: trough.x - value.x - value.width } : { marginStart: value.x - trough.x - trough.width };
-  return { name: `value-${side}`, only: [`variant:value-${side}`], type: "body", style: { whiteSpace: "nowrap", opacity: DIM, ...gap }, slot: "value" };
+  return { name: `value-${side}`, only: [`variant:value-${side}`], type: "body", style: { whiteSpace: "nowrap", opacity: FAINT, ...gap }, slot: "value" };
 }
 
 /// The trough of an upright slider starts at the top.
@@ -97,14 +99,36 @@ export function slider(facts) {
 const centered = (part) => ({ ...part, style: { ...part.style, alignSelf: "center" } });
 
 /// A filled part of a rounded trough.
-function bar(facts, id, node, whens = []) {
+function bar(facts, id, conditions, whens = []) {
   const { height } = facts.node(id, "trough");
   const radius = facts.radius(id);
   return {
     name: "track",
+    only: conditions,
     style: { height, borderRadius: radius, background: facts.share(id, "track"), overflow: "hidden" },
     parts: [{ name: "fill", only: ["has:value", "!indeterminate"], style: { height, width: share, background: facts.paint(id, "fill", "$accent"), borderRadius: radius }, when: whens }],
   };
+}
+
+/// The bar in a cell of a tree view fills the cell but for a gap at its sides. Its text stands
+/// where the app puts it: two shares of the room that is left, across and down.
+function cellBar(facts) {
+  const id = "tree-progress-center";
+  const cover = { position: "absolute", top: 0, bottom: 0, left: 0 };
+  const room = (name, after) => ({ name: `${after ? "after" : "before"}-${name}`, style: { grow: after ? { times: name, by: -1, plus: 1 } : { times: name } } });
+  const row = { name: "line", parts: [room("textX", false), { name: "words", type: "body", style: { whiteSpace: "nowrap" }, slot: "text" }, room("textX", true)] };
+  return [
+    { name: "cell", only: [CELL], style: { ...cover, right: 0, background: facts.paint(id, "track", "$text/0.1", { ground: "$view" }) } },
+    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, background: facts.paint(id, "fill", "$accent") } },
+    { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: [room("textY", false), row, room("textY", true)] },
+  ];
+}
+const CELL = "variant:cell";
+
+/// A tree view with a header and two rows gives a cell without a size of its own this height.
+function cellHeight(facts) {
+  const id = "tree-progress-natural";
+  return (facts.size(id).height - facts.node(id, "button").height) / 2;
 }
 
 export function progress(facts) {
@@ -115,13 +139,30 @@ export function progress(facts) {
       {
         name: "box",
         style: { direction: "column", width: "fill", minWidth: 150, color: "$text" },
-        when: [disabled],
-        parts: [{ name: "text", type: "small", style: { justifyContent: "center", height: label.frame.height, opacity: DIM }, slot: "text" }, bar(facts, "progress-bar", "progress")],
+        when: [disabled, { if: [CELL], style: { width: "auto", grow: 1, minWidth: 0, minHeight: cellHeight(facts), marginX: facts.probe("tree-progress-natural", "bar.start") - facts.label("tree", 1).frame.x } }],
+        parts: [{ name: "text", only: [`!${CELL}`], type: "small", style: { justifyContent: "center", height: label.frame.height, opacity: FAINT }, slot: "text" }, bar(facts, "progress-bar", [`!${CELL}`]), ...cellBar(facts)],
       },
-      [{ if: ["indeterminate"], what: "The moving block of an unknown progress is motion" }],
+      [
+        { if: ["indeterminate"], what: "The moving block of an unknown progress is motion" },
+        { if: [CELL, "slot:text"], what: "GTK draws the text white where it lies on the part that is done" },
+      ],
     ),
-    defaults: { maximum: 1 },
+    // GTK documents the middle as the place of a cell's text.
+    defaults: { maximum: 1, textX: 0.5, textY: 0.5 },
   };
+}
+
+/// A gauge of whole steps is a row of blocks.
+function blocks(facts, full) {
+  const id = "gauge-discrete";
+  const [first, second] = [facts.node(id, "block"), facts.node(id, "block", 1)];
+  const block = {
+    name: "block",
+    style: { grow: 1, flexBasis: 0, background: facts.share(id, "track") },
+    when: [{ if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
+    repeat: "maximum",
+  };
+  return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap: second.x - first.x - first.width, borderRadius: facts.radius(id), overflow: "hidden" }, parts: [block] };
 }
 
 export function gauge(facts) {
@@ -131,7 +172,7 @@ export function gauge(facts) {
       name: "box",
       style: { direction: "column", width: "fill", minWidth: 150, gap: 4, color: "$text" },
       when: [disabled],
-      parts: [{ name: "text", type: "body", style: { justifyContent: "center" }, slot: "text" }, bar(facts, "gauge-20", "block", [full])],
+      parts: [{ name: "text", type: "body", style: { justifyContent: "center" }, slot: "text" }, bar(facts, "gauge-20", ["!variant:discrete"], [full]), blocks(facts, full)],
     },
     [{ if: ["!has:value"], what: "The level is not known" }],
   );

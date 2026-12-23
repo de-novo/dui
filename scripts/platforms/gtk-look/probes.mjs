@@ -18,8 +18,10 @@ const plain = (one) => !has(one, "focused");
 function boxAt(shot, one, frame) {
   const middle = frame.x + frame.width / 2;
   const fill = shot.paint({ x: middle, y: frame.y + 3.5 });
+  const inked = one.parts.labels[0]?.frame ?? nodesOf(one, "image")[0];
   return {
     fill,
+    ...(inked ? { strength: shot.strongest(inked) } : {}),
     ...(plain(one) && fill !== "#00000000" ? { radius: shot.radius(frame) } : {}),
     ...(has(one, "focused") ? { ring: shot.paint({ x: middle, y: frame.y + 1 }), ringOutside: shot.paint({ x: middle, y: frame.y - 2 }) } : {}),
   };
@@ -65,7 +67,7 @@ const choice = (node) => (shot, one) => {
     edge: shot.paint({ x: middle.x, y: frame.y + 1 }),
     fill: shot.paint({ x: middle.x, y: frame.y + 2.5 }),
     ...(has(one, "checked", "mixed") ? { mark: shot.mark(inner) } : {}),
-    ...(plain(one) ? { radius: shot.radius(frame) } : { ring: shot.paint({ x: one.geometry.frame.width / 2, y: 1 }) }),
+    ...(plain(one) ? { radius: shot.radius(frame) } : { ring: shot.paint({ x: one.geometry.frame.width / 2, y: 1 }), ringRadius: shot.radius(whole(one)) }),
   };
 };
 
@@ -87,7 +89,8 @@ const slider = (shot, one) => {
 
 const bar = (fill) => (shot, one) => {
   const trough = nodeOf(one, "trough");
-  const done = nodeOf(one, fill, -1);
+  // The first block of a gauge with steps, and the one that lies on the others of a smooth one.
+  const done = nodeOf(one, fill, one.variant === "discrete" ? 0 : -1);
   const y = trough.y + trough.height / 2;
   return {
     track: shot.paint({ x: trough.x + trough.width - 10, y }),
@@ -157,15 +160,25 @@ const dialog = (shot, one) => {
   return { fill: shot.paint({ x: 30, y: 5 }), action: shot.paint({ x: cancel.x + 40, y: cancel.y + 3.5 }), actionRadius: shot.radius(cancel) };
 };
 
+/// Where a progress cell begins and ends: its part that is done and the rest, between the gaps.
+const barOf = (shot, one, { x, y }) => {
+  const end = one.geometry.frame.width;
+  const view = shot.color({ x: x + 0.5, y });
+  const runs = shot.runs("x", y, x, end).filter(([, , color]) => color !== view);
+  const last = runs.at(-1);
+  return { start: runs[0][0] - x, end: end - last[0] - last[1] };
+};
+
 /// Below the header the tree draws its cells itself, without nodes: the marks of its arrow, of
 /// the two numbers in the second column, and of the arrow of the sorted column.
 const tree = (shot, one) => {
+  const cell = { x: nodeOf(one, "button").x, y: one.geometry.frame.height - 5 };
   const [second, head] = [nodeOf(one, "button"), nodesOf(one, "sort-indicator").at(0)];
   const row = (at) => ({ x: second.x + 1, y: second.height + 1 + at * 22, width: 60, height: 20 });
   return {
     ...lined({ view: [230, 45], headerLine: [110, 30.5] })(shot),
     arrow: shot.mark({ x: 0, y: second.height + 1, width: 20, height: 20 }),
-    ...(one.source.includes("Progress") ? {} : { numbers: [shot.mark(row(0)), shot.mark(row(1))] }),
+    ...(one.source.includes("Progress") ? { fill: shot.paint({ ...cell, x: cell.x + 5 }), track: shot.paint({ ...cell, x: one.geometry.frame.width - 5 }), bar: barOf(shot, one, cell) } : { numbers: [shot.mark(row(0)), shot.mark(row(1))] }),
     ...(head ? { sorted: shot.mark(head) } : {}),
   };
 };

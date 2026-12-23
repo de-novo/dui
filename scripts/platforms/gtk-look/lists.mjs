@@ -49,20 +49,25 @@ const sorted = (name, glyph, direction) => ({ ...mark(name, glyph, { color: "$te
 /// A column view's row. Between two cells lies one point that shows no line.
 export function tableRow(facts) {
   const [head, row] = [facts.node("table", "header"), facts.node("table", "row")];
+  const tree = treeHeader(facts);
   const [first, second, edge] = [facts.label("table").frame, facts.label("table", 1).frame, facts.node("table", "button", 1)];
   return look(
     {
       name: "row",
       type: "body",
       style: { width: "fill", minHeight: row.height, color: facts.ink("table", "label", "$text", 2) },
-      when: [{ if: ["variant:header"], type: "head", style: { minHeight: head.height, color: facts.ink("table", "label", "$text/0.4") } }, ...rowColors(facts)],
+      when: [{ if: ["variant:header"], type: "head", style: { minHeight: head.height, color: facts.ink("table", "label", "$text/0.4") } }, { if: ["variant:tree-header"], type: "head", style: { minHeight: tree.minHeight, color: facts.ink("tree", "label", "$text/0.4") } }, ...rowColors(facts)],
       parts: [
         {
           name: "cell",
           style: { alignItems: "center", paddingX: first.x, grow: 1, flexBasis: 0 },
-          when: [{ if: ["!first"], style: { paddingStart: second.x - edge.x } }],
+          when: [
+            { if: ["!first"], style: { paddingStart: second.x - edge.x } },
+            { if: ["variant:tree-header"], style: { paddingX: tree.padding } },
+            { if: ["variant:tree-header", "!first"], style: { paddingStart: tree.padding + tree.apart } },
+          ],
           repeat: "slot:content",
-          parts: [{ name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down", ["!is:descending=1"]), sorted("descending", "up", ["is:descending=1"])],
+          parts: [tree.line, { name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down", ["!is:descending=1"]), sorted("descending", "up", ["is:descending=1"])],
         },
       ],
     },
@@ -71,10 +76,18 @@ export function tableRow(facts) {
 }
 
 /// The text style, padding and height of a tree's header, whose cells have a line below them.
-export function treeHeader(facts) {
-  const { button, label } = { button: facts.node("tree", "button", 1), label: facts.label("tree", 1).frame };
-  facts.paint("tree", "headerLine", "$border over $view");
-  return { minHeight: button.height, padding: label.x - button.x };
+function treeHeader(facts) {
+  const [button, second] = [facts.node("tree", "button", 1), facts.node("tree", "button")];
+  const [label, beside] = [facts.label("tree", 1).frame, facts.label("tree").frame];
+  const padding = label.x - button.x;
+  const apart = beside.x - second.x - padding;
+  const line = {
+    name: "line",
+    only: ["variant:tree-header"],
+    style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, background: facts.paint("tree", "headerLine", "$border", { ground: "$view" }) },
+    when: [{ if: ["!first"], style: { left: apart } }],
+  };
+  return { minHeight: button.height, padding, apart, line };
 }
 
 /// The arrow of a row and the place it takes before the cell of the expander column. The same
@@ -104,10 +117,10 @@ export function treeItem(facts) {
         {
           name: "row",
           type: "body",
-          style: { height, width: "fill" },
+          style: { minHeight: height, width: "fill" },
           when: rowColors(facts),
           parts: [
-            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "nowrap" }, slot: "item" }] },
+            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "nowrap", grow: 1, minWidth: 0 }, slot: "item" }] },
             { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginEnd: 4 }, slot: "icon" }, text("label"), text("title")] },
           ],
         },
