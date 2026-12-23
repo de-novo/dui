@@ -51,8 +51,17 @@ function marked(own, marks) {
 
 const stepped = (own) => own.parts.some(({ name }) => name === "steps");
 
+/// The library draws at most one mark for every 8dp of the track, and none whose middle lies
+/// within the gap beside the handle. How many fit is known in the layout only, so a look can cut
+/// such a mark but not leave it out.
+const CUT = {
+  if: ["!is:steps=0"],
+  what: "With more steps than marks fit, a mark in the gap beside the handle is cut instead of left out",
+};
+const withOpen = (entry, one) => ({ ...entry, open: [...(entry.open ?? []), one] });
+
 export const slider = ({ compose, facts }) =>
-  rails(compose.slider, facts, "slider", ["handle"], (own) => {
+  withOpen(rails(compose.slider, facts, "slider", ["handle"], (own) => {
     Object.assign(part(own, "active").style, {
       left: -CORNER,
       right: amount("rest", GAP),
@@ -65,10 +74,10 @@ export const slider = ({ compose, facts }) =>
       facts.paint("slider-steps", "row.4.2", "$onPrimary");
       marked(own, [before("value", ACTIVE), after("rest", QUIET)]);
     } else own.parts = own.parts.map((one) => (one.name === "stop" ? stop(one, "right") : one));
-  });
+  }), CUT);
 
 export const rangeSlider = ({ compose, facts }) =>
-  rails(compose["range-slider"], facts, "range-slider", ["start-handle", "end-handle"], (own) => {
+  withOpen(rails(compose["range-slider"], facts, "range-slider", ["start-handle", "end-handle"], (own) => {
     Object.assign(part(own, "before").style, {
       left: -CORNER,
       width: amount("start", CORNER - GAP),
@@ -87,7 +96,7 @@ export const rangeSlider = ({ compose, facts }) =>
       own.parts = own.parts.map((one) =>
         one.name === "stop" ? stop(one, "right") : one.name === "start" ? stop(one, "left") : one,
       );
-  });
+  }), CUT);
 
 /// A wavy line lies flat near both ends: the library's `waveAmplitudeRampProgressMin` and `Max`.
 const WAVES = ["above:0.1", "!above:0.9"];

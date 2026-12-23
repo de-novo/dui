@@ -27,6 +27,11 @@ export function agrees(value, measured, what) {
   return value;
 }
 
+/// Whether a text keeps room for the tallest glyphs of its font. A view of text does; a chip and
+/// a field draw their text themselves and do not. A line of Roboto is 1.17 of its size high, and
+/// 1.33 with that room.
+export const paddingOf = ({ frame, font }) => (frame.height / font.size > 1.25 ? "font-extents" : "none");
+
 /// Gives every part of an entry whose name is in `names` more style.
 export function restyle(root, names, style) {
   for (const name of names) {

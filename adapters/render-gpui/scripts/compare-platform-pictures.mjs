@@ -19,6 +19,8 @@
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
 // another color is `textColor`, whatever the pixels around it say.
+// The shift of each text that stands elsewhere than in the host's picture is reported too
+// (picture-shifts.mjs), as a number of its own that changes no verdict.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
@@ -32,7 +34,8 @@ import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
-import { colorAt, compareTexts, spread, textFrames } from "./picture-texts.mjs";
+import { movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
@@ -118,6 +121,8 @@ const HOSTS = {
     look: () => "adwaita",
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
   // The same host with GTK's own theme (DUI_GTK_THEME=gtk).
   "gtk-default": {
@@ -128,6 +133,8 @@ const HOSTS = {
     look: () => "gtk",
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
   // Android's own views, drawn by layoutlib in the device's own theme; see
   // scripts/platforms/android-host.
@@ -144,6 +151,8 @@ const HOSTS = {
     // Each view sizes itself in the room its frame gives.
     framesRoom: () => true,
     fonts: () => path.join(repoRoot, "target/android-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
 };
 // Material Components for Android, drawn by the same host (android-controls.mjs --material).
@@ -414,7 +423,8 @@ function compare(job, limit) {
   const faint = faintEdges(job, dui, platform, limit);
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
-  return { pixels, text, textColor, texts, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
+  return { pixels, text, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -458,7 +468,7 @@ fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).w
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
-await drawInDui(list);
+await drawInDui(list, { plainGlyphs: host.plainGlyphs });
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
@@ -486,6 +496,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
+for (const line of reportMoved(rows, look)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));

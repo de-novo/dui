@@ -1347,6 +1347,12 @@
           {
             "name": "texts",
             "style": {"direction": "column", "grow": 1, "shrink": 1},
+            "when": [
+              {
+                "if": ["slot:supporting-text"],
+                "style": {"alignSelf": "start", "marginTop": 8}
+              }
+            ],
             "parts": [
               {
                 "name": "title",
@@ -1924,6 +1930,7 @@
       "root": {
         "name": "bar",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "minHeight": 56,
           "width": "fill",
@@ -2845,7 +2852,8 @@
                   "alignItems": "center",
                   "grow": 1,
                   "height": 48,
-                  "paddingStart": 8
+                  "paddingStart": 8,
+                  "paddingBottom": 1
                 },
                 "parts": [
                   {

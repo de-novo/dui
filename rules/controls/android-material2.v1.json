@@ -3318,7 +3318,8 @@
                           "display": "inline"
                         }
                       }
-                    ]
+                    ],
+                    "type": "bodyLarge"
                   },
                   {
                     "name": "line",
@@ -7154,7 +7155,8 @@
                           "display": "inline"
                         }
                       }
-                    ]
+                    ],
+                    "type": "bodyLarge"
                   },
                   {
                     "name": "line",
@@ -7659,7 +7661,14 @@
           },
           {
             "name": "time",
-            "style": {"position": "absolute", "left": 24, "top": 52},
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "top": 52,
+              "width": 216,
+              "height": 80,
+              "overflow": "hidden"
+            },
             "parts": [
               {
                 "name": "hour",
@@ -7669,7 +7678,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -7760,7 +7769,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "color": "$onSurface",
                   "width": 24,
@@ -7776,7 +7785,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -8246,7 +8255,14 @@
           },
           {
             "name": "time",
-            "style": {"position": "absolute", "left": 24, "top": 53},
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "top": 53,
+              "width": 216,
+              "height": 80,
+              "overflow": "hidden"
+            },
             "parts": [
               {
                 "name": "hour",
@@ -8256,7 +8272,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -8265,6 +8281,13 @@
                   "color": "$onChip"
                 },
                 "when": [
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {"elevation": 3}
+                  },
                   {
                     "if": [
                       "has:touched-hour",
@@ -8340,7 +8363,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "color": "$onSurface",
                   "width": 24,
@@ -8356,7 +8379,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": 0,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -8365,6 +8388,13 @@
                   "color": "$onChip"
                 },
                 "when": [
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {"elevation": 3}
+                  },
                   {
                     "if": [
                       "has:touched-minute",
