@@ -4,6 +4,7 @@ use crate::{
     layout::{MapLayout, compute_layout},
     options::ViewMode,
 };
+use gpui_kit::{Pixels, Point, ScrollDelta, ScrollEvent};
 
 impl DuiDesktopView {
     pub(super) fn current_layout(&self) -> MapLayout {
@@ -92,5 +93,50 @@ impl DuiDesktopView {
         let anchor_x = left_inset + ((self.viewport_w - left_inset - right_inset).max(240.0) * 0.5);
         let anchor_y = self.viewport_h * 0.5;
         self.adjust_zoom_at(factor, anchor_x, anchor_y);
+    }
+
+    /// Scrolling moves the map; with the command or control key it zooms at the pointer.
+    pub(super) fn scroll_map(&mut self, event: &ScrollEvent) {
+        let (dx, dy) = match event.delta {
+            ScrollDelta::Pixels(by) => (f32::from(by.x), f32::from(by.y)),
+            ScrollDelta::Lines(by) => (by.x * 24.0, by.y * 24.0),
+        };
+        if event.modifiers.platform || event.modifiers.control {
+            let factor = (1.0 + dy * 0.008).clamp(0.75, 1.35);
+            let at = event.position;
+            self.adjust_zoom_at(factor, f32::from(at.x), f32::from(at.y));
+        } else {
+            self.auto_fit = false;
+            self.pan_x += dx;
+            self.pan_y += dy;
+        }
+    }
+
+    pub(super) fn start_drag(&mut self, at: Point<Pixels>) {
+        self.dragging = true;
+        self.drag_moved = false;
+        self.drag_last = at;
+    }
+
+    pub(super) fn drag_to(&mut self, at: Point<Pixels>) {
+        let dx = f32::from(at.x) - f32::from(self.drag_last.x);
+        let dy = f32::from(at.y) - f32::from(self.drag_last.y);
+        if dx.abs() > 2.0 || dy.abs() > 2.0 {
+            self.drag_moved = true;
+        }
+        if dx != 0.0 || dy != 0.0 {
+            self.auto_fit = false;
+        }
+        self.pan_x += dx;
+        self.pan_y += dy;
+        self.drag_last = at;
+    }
+
+    /// Ends a drag, and says whether it was a click instead.
+    pub(super) fn end_drag(&mut self) -> bool {
+        let clicked = self.dragging && !self.drag_moved;
+        self.dragging = false;
+        self.drag_moved = false;
+        clicked
     }
 }
