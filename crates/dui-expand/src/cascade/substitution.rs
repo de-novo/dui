@@ -2,11 +2,13 @@
 
 use super::calc::parse_calc_length_viewport;
 use super::candidates::Candidates;
-use super::custom_properties::{Substitution, substitute_vars};
+use super::custom_properties::{Substitution, find_var_call, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
 use super::line_widths::{border_width_keyword_value, outline_width_keyword_value};
+use super::property_names::is_border_image_part;
+use super::rule_lookup::{exact_rule_ids, singleton_cached};
 use super::shadow::{
     declaration_value_without_importance, parse_backdrop_blur_text, parse_box_shadow_text,
     typed_math_substitution,
@@ -16,342 +18,303 @@ use super::substituted_value::{
     normalize_font_family_list, parse_substituted_value,
 };
 use super::value_text::{css_wide_keyword_name, raw_text};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;
 
-pub(super) fn resolve_custom_properties(
-    decision: Decision,
-    property: sm::StyleProperty,
-    css_properties: &BTreeSet<String>,
-    ctx: ElementCascadeCtx<'_>,
-) -> Decision {
-    let Decision::Winner {
-        value,
-        from,
-        rule_id,
-        declaration_css_property,
-    } = decision
-    else {
-        return decision;
-    };
-    let sm::StyleValue::Unresolved { text, reason, .. } = &value else {
-        return Decision::Winner {
-            value,
+impl ElementCascadeCtx<'_> {
+    pub(super) fn resolve_custom_properties(
+        self,
+        decision: Decision,
+        property: sm::StyleProperty,
+        css_properties: &BTreeSet<String>,
+    ) -> Decision {
+        let Decision::Winner {
+            value: sm::StyleValue::Unresolved { text, reason, .. },
             from,
-            rule_id,
             declaration_css_property,
+            ..
+        } = &decision
+        else {
+            return decision;
         };
-    };
-    if !text.to_ascii_lowercase().contains("var(") {
-        return Decision::Winner {
-            value,
+        if !text.to_ascii_lowercase().contains("var(") {
+            return decision;
+        }
+        let declaration = SubstitutedDeclaration {
+            property,
+            css_properties,
+            css_property: declaration_css_property,
             from,
-            rule_id,
-            declaration_css_property,
+            viewport: self.viewport,
+            pending_shorthand: reason
+                == "CSS custom property substitution is required before shorthand decomposition",
         };
-    }
-    let pending_shorthand =
-        reason == "CSS custom property substitution is required before shorthand decomposition";
-    let mut active = BTreeSet::new();
-    let substitution = substitute_vars(text, ctx, &mut active, 0);
-    match substitution {
-        Substitution::Invalid => match (property == sm::StyleProperty::MaskLayers)
-            .then(|| super::substitution::invalid_substitution(css_properties))
-            .flatten()
-        {
-            Some(value) => Decision::Winner {
-                value,
-                from,
-                rule_id,
-                declaration_css_property,
-            },
-            None => Decision::Absent,
-        },
-        Substitution::Unknown => Decision::Winner {
-            value,
-            from,
-            rule_id,
-            declaration_css_property,
-        },
-        Substitution::Value {
-            text, exact_typed, ..
-        } => {
+        let value = match substitute_vars(text, self, &mut BTreeSet::new(), 0) {
+            Substitution::Unknown => return decision,
+            Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
+                .then(|| invalid_mask_geometry(css_properties))
+                .flatten(),
             // `!important` is declaration metadata, not part of the declaration value
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
-            let text = declaration_value_without_importance(&text).to_owned();
-            if property == sm::StyleProperty::MaskLayers
-                && let Some(value) = super::substitution::substituted(
-                    &declaration_css_property,
-                    &text,
-                    css_properties,
-                )
-            {
-                return Decision::Winner {
-                    value,
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                };
-            }
-            // A layer-aligned longhand keeps its text: the fill layers apply it per layer,
-            // and one substituted keyword such as `screen` is no fill layer value.
-            if declaration_css_property == "background-size"
-                || property == sm::StyleProperty::FillLayers
-                    && FillGeometry::ALL
-                        .iter()
-                        .any(|geometry| geometry.css_property() == declaration_css_property)
-            {
-                return Decision::Winner {
-                    value: sm::StyleValue::Unresolved {
-                        text,
-                        reason: "Cannot determine style value locally from built CSS".into(),
-                        refinement: None,
-                    },
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                };
-            }
-            if css_token_stream_empty(&text) {
-                if let Some(value) = invalid_substitution_value(property) {
-                    return Decision::Winner {
-                        value,
-                        from,
-                        rule_id,
-                        declaration_css_property,
-                    };
-                }
-                return Decision::Winner {
-                    value: sm::StyleValue::Unresolved {
-                        text,
-                        reason: "CSS custom property substitution makes the declaration invalid at computed-value time".into(),
-                        refinement: None,
-                    },
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                };
-            }
-            // A substituted reflection without the declared shape is invalid at
-            // computed-value time and computes to the initial `none`.
-            if property == sm::StyleProperty::Reflection && dui_css::reflection::invalid(&text) {
-                return Decision::Winner {
-                    value: sm::StyleValue::Keyword {
-                        value: "none".into(),
-                    },
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                };
-            }
-            let exact_typed =
-                exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
-            let typed = if pending_shorthand {
-                Some(
-                    decomposed_shorthand_value(
-                        &declaration_css_property,
-                        &text,
-                        css_properties,
-                        &from,
-                        ctx.viewport,
-                    )
-                    .unwrap_or_else(|| sm::StyleValue::Unresolved {
-                        text: text.clone(),
-                        reason: "Cannot decompose CSS shorthand locally".into(),
-                        refinement: None,
-                    }),
-                )
-            } else if matches!(
-                declaration_css_property.as_str(),
-                "display"
-                    | "zoom"
-                    | "grid-auto-flow"
-                    | "grid-auto-columns"
-                    | "grid-auto-rows"
-                    | "color"
-                    | "background-color"
-                    | "border-color"
-                    | "border-top-color"
-                    | "border-right-color"
-                    | "border-bottom-color"
-                    | "border-left-color"
-                    | "border-image-slice"
-                    | "border-image-width"
-                    | "border-image-outset"
-                    | "border-image-repeat"
-            ) {
-                // A custom property's scalar value must still match the consuming grammar.
-                // A single length becomes a one-track implicit pattern, a bare identifier
-                // can name a color without being one in other contexts, and display/zoom
-                // preserve canonicalization and unsupported-value errors rather than
-                // dropping the declaration.
-                Some(dui_css::cascade::typed_value(
-                    &declaration_css_property,
-                    &text,
-                ))
-            } else {
-                // A parse must fit the consuming grammar before it can win.
-                // Scalar-shaped first parses of a compound value (such as a
-                // border-spacing pair) fall through to the property-aware
-                // parser instead of dropping the substituted declaration.
-                let fits_property = |value: &sm::StyleValue| {
-                    accepts_style_value(property, value)
-                        || border_width_keyword_value(property, value)
-                        || (matches!(
-                            property,
-                            sm::StyleProperty::DotRadius
-                                | sm::StyleProperty::DotColor
-                                | sm::StyleProperty::TileWidth
-                                | sm::StyleProperty::TileHeight
-                        ) && matches!(value, sm::StyleValue::FillLayers { .. }))
-                };
-                let mut first_unfit = None;
-                let mut accepted = None;
-                for candidate in [
-                    exact_typed,
-                    (property == sm::StyleProperty::FontFamily)
-                        .then(|| normalize_font_family_list(&text))
-                        .flatten()
-                        .map(|value| sm::StyleValue::Keyword { value }),
-                    parse_calc_length_viewport(&text, ctx.viewport),
-                    typed_math_substitution(&declaration_css_property, &text).and_then(Result::ok),
-                    dui_css::declaration(&declaration_css_property, &text)
-                        .map(|(_, value)| value)
-                        .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
-                    parse_substituted_value(&text, ctx.viewport),
-                    (property == sm::StyleProperty::BoxShadow)
-                        .then(|| parse_box_shadow_text(&text))
-                        .flatten(),
-                    (property == sm::StyleProperty::BackdropBlur)
-                        .then(|| parse_backdrop_blur_text(&text, ctx.viewport))
-                        .flatten(),
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    if fits_property(&candidate) {
-                        accepted = Some(candidate);
-                        break;
-                    }
-                    if first_unfit.is_none() {
-                        first_unfit = Some(candidate);
-                    }
-                }
-                accepted.or(first_unfit)
-            };
-            if let Some(typed) = typed {
-                let fill_scalar_context = matches!(
-                    property,
-                    sm::StyleProperty::DotRadius
-                        | sm::StyleProperty::DotColor
-                        | sm::StyleProperty::TileWidth
-                        | sm::StyleProperty::TileHeight
-                ) && matches!(typed, sm::StyleValue::FillLayers { .. });
-                let display_or_zoom_passthrough = matches!(
-                    property,
-                    sm::StyleProperty::Display | sm::StyleProperty::Zoom
-                ) && (css_wide_keyword_name(&typed).is_some()
-                    || matches!(typed, sm::StyleValue::Unresolved { .. }));
-                // A border-image or mask-box-image part is checked when it is written
-                // into the source winner.
-                let border_image_part = property == sm::StyleProperty::BorderImage
-                    && css_properties
-                        .iter()
-                        .any(|name| super::property_names::is_border_image_part(name))
-                    || property == sm::StyleProperty::MaskBorder
-                        && css_properties.iter().any(|name| {
-                            dui_css::mask_border::longhand(name)
-                                && name != "-webkit-mask-box-image-source"
-                        });
-                if accepts_style_value(property, &typed)
-                    || border_width_keyword_value(property, &typed)
-                    || outline_width_keyword_value(property, &typed)
-                    || fill_scalar_context
-                    || display_or_zoom_passthrough
-                    || border_image_part
-                {
-                    Decision::Winner {
-                        value: typed,
-                        from,
-                        rule_id,
-                        declaration_css_property,
-                    }
-                } else if matches!(
-                    property,
-                    sm::StyleProperty::Display | sm::StyleProperty::Zoom
-                ) {
-                    Decision::Winner {
-                        value: sm::StyleValue::Unresolved {
-                            text,
-                            reason: format!(
-                                "Unsupported {declaration_css_property} value after custom-property substitution"
-                            ),
-                            refinement: None,
-                        },
-                        from,
-                        rule_id,
-                        declaration_css_property,
-                    }
-                } else {
-                    Decision::Absent
-                }
-            } else {
-                let reason = typed_math_substitution(&declaration_css_property, &text)
-                    .and_then(Result::err)
-                    .unwrap_or_else(|| {
-                        "CSS value after custom-property substitution requires unsupported evaluation"
-                            .into()
-                    });
-                Decision::Winner {
-                    value: sm::StyleValue::Unresolved {
-                        text,
-                        reason,
-                        refinement: None,
-                    },
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                }
-            }
+            Substitution::Value {
+                text, exact_typed, ..
+            } => declaration.value(declaration_value_without_importance(&text), exact_typed),
+        };
+        match value {
+            Some(value) => decision.with_value(value),
+            None => Decision::Absent,
         }
+    }
+}
+
+/// A winning declaration whose text has its `var()` references replaced.
+struct SubstitutedDeclaration<'a> {
+    /// The model property the decision is for.
+    property: sm::StyleProperty,
+    /// The CSS properties that write it.
+    css_properties: &'a BTreeSet<String>,
+    /// The property the winning declaration names.
+    css_property: &'a str,
+    from: &'a sm::StyleSource,
+    viewport: Option<Viewport>,
+    /// The declaration is a shorthand that substitution kept from being split.
+    pending_shorthand: bool,
+}
+
+impl SubstitutedDeclaration<'_> {
+    /// The value `text` gives the property; `None` when it cannot hold such a value.
+    fn value(&self, text: &str, exact_typed: Option<sm::StyleValue>) -> Option<sm::StyleValue> {
+        let property = self.property;
+        if property == sm::StyleProperty::MaskLayers
+            && let Some(value) = substituted_mask(self.css_property, text, self.css_properties)
+        {
+            return Some(value);
+        }
+        if self.is_layer_aligned() {
+            return Some(unresolved(
+                text,
+                "Cannot determine style value locally from built CSS",
+            ));
+        }
+        if css_token_stream_empty(text) {
+            return Some(invalid_substitution_value(property).unwrap_or_else(|| {
+                unresolved(
+                    text,
+                    "CSS custom property substitution makes the declaration invalid at computed-value time",
+                )
+            }));
+        }
+        // A substituted reflection without the declared shape is invalid at
+        // computed-value time and computes to the initial `none`.
+        if property == sm::StyleProperty::Reflection && dui_css::reflection::invalid(text) {
+            return Some(sm::StyleValue::Keyword {
+                value: "none".into(),
+            });
+        }
+        let Some(typed) = self.typed(text, exact_typed) else {
+            let reason = typed_math_substitution(self.css_property, text).and_then(Result::err);
+            return Some(unresolved(
+                text,
+                reason.as_deref().unwrap_or(
+                    "CSS value after custom-property substitution requires unsupported evaluation",
+                ),
+            ));
+        };
+        if self.holds(&typed) {
+            return Some(typed);
+        }
+        matches!(
+            property,
+            sm::StyleProperty::Display | sm::StyleProperty::Zoom
+        )
+        .then(|| {
+            let css_property = self.css_property;
+            unresolved(
+                text,
+                &format!("Unsupported {css_property} value after custom-property substitution"),
+            )
+        })
+    }
+
+    /// A layer-aligned longhand keeps its text: the fill layers apply it per layer,
+    /// and one substituted keyword such as `screen` is no fill layer value.
+    fn is_layer_aligned(&self) -> bool {
+        self.css_property == "background-size"
+            || self.property == sm::StyleProperty::FillLayers
+                && FillGeometry::ALL
+                    .iter()
+                    .any(|geometry| geometry.css_property() == self.css_property)
+    }
+
+    fn typed(&self, text: &str, exact_typed: Option<sm::StyleValue>) -> Option<sm::StyleValue> {
+        if self.pending_shorthand {
+            return Some(
+                decomposed_shorthand_value(
+                    self.css_property,
+                    text,
+                    self.css_properties,
+                    self.from,
+                    self.viewport,
+                )
+                .unwrap_or_else(|| unresolved(text, "Cannot decompose CSS shorthand locally")),
+            );
+        }
+        // A custom property's scalar value must still match the consuming grammar.
+        // A single length becomes a one-track implicit pattern, a bare identifier
+        // can name a color without being one in other contexts, and display/zoom
+        // preserve canonicalization and unsupported-value errors rather than
+        // dropping the declaration.
+        if matches!(
+            self.css_property,
+            "display"
+                | "zoom"
+                | "grid-auto-flow"
+                | "grid-auto-columns"
+                | "grid-auto-rows"
+                | "color"
+                | "background-color"
+                | "border-color"
+                | "border-top-color"
+                | "border-right-color"
+                | "border-bottom-color"
+                | "border-left-color"
+                | "border-image-slice"
+                | "border-image-width"
+                | "border-image-outset"
+                | "border-image-repeat"
+        ) {
+            return Some(dui_css::cascade::typed_value(self.css_property, text));
+        }
+        self.fitting_parse(text, exact_typed)
+    }
+
+    /// A parse must fit the consuming grammar before it can win. Scalar-shaped first parses
+    /// of a compound value (such as a border-spacing pair) fall through to the property-aware
+    /// parser instead of dropping the substituted declaration. When none fits, the first one
+    /// stays, so that the caller can tell a wrong value from an unread one.
+    fn fitting_parse(
+        &self,
+        text: &str,
+        exact_typed: Option<sm::StyleValue>,
+    ) -> Option<sm::StyleValue> {
+        let property = self.property;
+        let resolved = |value: &sm::StyleValue| !matches!(value, sm::StyleValue::Unresolved { .. });
+        let mut parses = [
+            exact_typed.filter(resolved),
+            (property == sm::StyleProperty::FontFamily)
+                .then(|| normalize_font_family_list(text))
+                .flatten()
+                .map(|value| sm::StyleValue::Keyword { value }),
+            parse_calc_length_viewport(text, self.viewport),
+            typed_math_substitution(self.css_property, text).and_then(Result::ok),
+            dui_css::declaration(self.css_property, text)
+                .map(|(_, value)| value)
+                .filter(resolved),
+            parse_substituted_value(text, self.viewport),
+            (property == sm::StyleProperty::BoxShadow)
+                .then(|| parse_box_shadow_text(text))
+                .flatten(),
+            (property == sm::StyleProperty::BackdropBlur)
+                .then(|| parse_backdrop_blur_text(text, self.viewport))
+                .flatten(),
+        ]
+        .into_iter()
+        .flatten();
+        let first = parses.next()?;
+        if self.fits_grammar(&first) {
+            return Some(first);
+        }
+        Some(
+            parses
+                .find(|value| self.fits_grammar(value))
+                .unwrap_or(first),
+        )
+    }
+
+    fn fits_grammar(&self, value: &sm::StyleValue) -> bool {
+        accepts_style_value(self.property, value)
+            || border_width_keyword_value(self.property, value)
+            || self.reads_fill_layers(value)
+    }
+
+    /// The scalars of a single generated image are derived from its fill layers later.
+    fn reads_fill_layers(&self, value: &sm::StyleValue) -> bool {
+        matches!(
+            self.property,
+            sm::StyleProperty::DotRadius
+                | sm::StyleProperty::DotColor
+                | sm::StyleProperty::TileWidth
+                | sm::StyleProperty::TileHeight
+        ) && matches!(value, sm::StyleValue::FillLayers { .. })
+    }
+
+    /// Whether the property, or the later step that reads this declaration, takes the value.
+    fn holds(&self, typed: &sm::StyleValue) -> bool {
+        let property = self.property;
+        let display_or_zoom_passthrough = matches!(
+            property,
+            sm::StyleProperty::Display | sm::StyleProperty::Zoom
+        ) && (css_wide_keyword_name(typed).is_some()
+            || matches!(typed, sm::StyleValue::Unresolved { .. }));
+        // A border-image or mask-box-image part is checked when it is written
+        // into the source winner.
+        let border_image_part = property == sm::StyleProperty::BorderImage
+            && self
+                .css_properties
+                .iter()
+                .any(|name| is_border_image_part(name))
+            || property == sm::StyleProperty::MaskBorder
+                && self.css_properties.iter().any(|name| {
+                    dui_css::mask_border::longhand(name) && name != "-webkit-mask-box-image-source"
+                });
+        self.fits_grammar(typed)
+            || outline_width_keyword_value(property, typed)
+            || display_or_zoom_passthrough
+            || border_image_part
+    }
+}
+
+fn unresolved(text: &str, reason: &str) -> sm::StyleValue {
+    sm::StyleValue::Unresolved {
+        text: text.to_owned(),
+        reason: reason.to_owned(),
+        refinement: None,
     }
 }
 
 /// The winning value text of a property on this element, with `var()` substituted. `None`
 /// when nothing declares it.
 pub(super) fn property_text(
-    ctx: super::element_ctx::ElementCascadeCtx<'_>,
+    ctx: ElementCascadeCtx<'_>,
     property: &str,
 ) -> Result<Option<String>, String> {
-    let rule_ids = super::rule_lookup::exact_rule_ids(ctx.table, ctx.tree.table_identity, property);
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, property);
     if rule_ids.is_empty() {
         return Ok(None);
     }
-    let decision = super::decide_simple::decide_simple(
-        ctx,
-        Candidates::interned(&rule_ids, &super::rule_lookup::singleton_cached(property)),
-    );
+    let decision = ctx.decide_simple(Candidates::interned(&rule_ids, &singleton_cached(property)));
     let unproven = || format!("the {property} value is not proven");
     let value = match decision {
-        super::evidence::Decision::Absent => return Ok(None),
-        super::evidence::Decision::Unresolved { reason, .. } => return Err(reason),
-        super::evidence::Decision::Winner { value, .. } => value,
+        Decision::Absent => return Ok(None),
+        Decision::Unresolved { reason, .. } => return Err(reason),
+        Decision::Winner { value, .. } => value,
     };
     let raw = raw_text(&value).ok_or_else(unproven)?;
-    if super::custom_properties::find_var_call(raw).is_none() {
+    if find_var_call(raw).is_none() {
         return Ok(Some(raw.to_owned()));
     }
-    match super::custom_properties::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
-        super::custom_properties::Substitution::Value { text, .. } => Ok(Some(text)),
-        super::custom_properties::Substitution::Invalid => Ok(Some("unset".to_owned())),
-        super::custom_properties::Substitution::Unknown => Err(unproven()),
+    match substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+        Substitution::Value { text, .. } => Ok(Some(text)),
+        Substitution::Invalid => Ok(Some("unset".to_owned())),
+        Substitution::Unknown => Err(unproven()),
     }
 }
 
 /// The one mask longhand a decision is about.
-fn target(css_properties: &std::collections::BTreeSet<String>) -> Option<&str> {
+fn decided_longhand(css_properties: &BTreeSet<String>) -> Option<&str> {
     if css_properties.contains("mask-image") {
         return Some("mask-image");
     }
@@ -363,24 +326,19 @@ fn target(css_properties: &std::collections::BTreeSet<String>) -> Option<&str> {
 /// A mask longhand after `var()` substitution. Geometry longhands keep their text, which
 /// `compose_decision` reads once the layer count is known; a substituted `mask` shorthand
 /// is split into its longhands first. `None` leaves the value to the general path.
-pub(super) fn substituted(
+fn substituted_mask(
     declaration_css_property: &str,
     text: &str,
-    css_properties: &std::collections::BTreeSet<String>,
+    css_properties: &BTreeSet<String>,
 ) -> Option<sm::StyleValue> {
-    let target = target(css_properties)?;
+    let target = decided_longhand(css_properties)?;
     if !dui_css::mask::LONGHANDS.contains(&target) {
         return None;
     }
-    let unresolved = |text: String, reason: &str| sm::StyleValue::Unresolved {
-        text,
-        reason: reason.to_owned(),
-        refinement: None,
-    };
     let longhand = if declaration_css_property == "mask" {
         let Some(longhands) = dui_css::mask::shorthand_longhands(text) else {
             return Some(unresolved(
-                text.to_owned(),
+                text,
                 "the mask shorthand after custom-property substitution is outside the modeled grammar",
             ));
         };
@@ -396,21 +354,19 @@ pub(super) fn substituted(
     if target == "mask-image" {
         return Some(match dui_css::mask::parse_images(&longhand) {
             Some(layers) => sm::StyleValue::FillLayers { layers },
-            None => unresolved(longhand, "mask-image value is outside the modeled grammar"),
+            None => unresolved(&longhand, "mask-image value is outside the modeled grammar"),
         });
     }
     Some(unresolved(
-        longhand,
+        &longhand,
         "mask geometry is applied once the mask layers are known",
     ))
 }
 
 /// A mask geometry longhand whose substitution failed computes to its initial value
 /// (CSS Variables 1 §3.1). The image list keeps the general handling.
-pub(super) fn invalid_substitution(
-    css_properties: &std::collections::BTreeSet<String>,
-) -> Option<sm::StyleValue> {
-    let target = target(css_properties)?;
+fn invalid_mask_geometry(css_properties: &BTreeSet<String>) -> Option<sm::StyleValue> {
+    let target = decided_longhand(css_properties)?;
     (target != "mask-image" && dui_css::mask::LONGHANDS.contains(&target)).then(|| {
         sm::StyleValue::Keyword {
             value: "initial".to_owned(),

@@ -11,11 +11,11 @@ use super::list_style::parse_list_style;
 use super::targets::shorthand_targets;
 use super::text_decoration::parse_text_decoration;
 use super::text_wrap::expand_text_wrap;
-use super::words::{css_words, fixed_shape_var_shorthand};
+use super::words::fixed_shape_var_shorthand;
 use super::{box_sides, grid};
 use crate::cascade::container::names::container_shorthand_parts;
-use crate::cascade::ident::css_wide_keyword;
 use crate::cascade::unresolved::unresolved_declaration;
+use crate::css_text::{css_wide_keyword, css_words};
 use crate::legacy::LegacyValue;
 use dui_core::source_model as m;
 

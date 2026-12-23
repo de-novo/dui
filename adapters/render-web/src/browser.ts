@@ -3,6 +3,7 @@ type Json = Record<string, any>;
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
+declare const boxPathCss: typeof import("./box-path-css.js").boxPathCss;
 declare const symbolNode: typeof import("./symbols.js").symbolNode;
 declare const installSymbolFonts: typeof import("./symbols.js").installSymbolFonts;
 declare const nativeText: typeof import("./native-text.js").nativeText;
@@ -298,6 +299,9 @@ const INHERITED_PROPERTIES = new Set([
   "strokeDashArray",
   "strokeDashOffset",
   "strokeOpacity",
+  "pathMarkerStart",
+  "pathMarkerMid",
+  "pathMarkerEnd",
 ]);
 
 const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
@@ -2024,7 +2028,8 @@ function pathDataCss(segments: Json[]): string {
         case "quadratic":
           return `Q${x1} ${y1} ${x} ${y}`;
         case "arc": {
-          const flags = [segment.large_arc ?? segment.largeArc, segment.sweep].map(Number);
+          // `largeArc` is the schema name; models written before 2026-12-23 say `large_arc`.
+          const flags = [segment.largeArc ?? segment.large_arc, segment.sweep].map(Number);
           return `A${segment.rx} ${segment.ry} ${segment.rotation} ${flags.join(" ")} ${x} ${y}`;
         }
         default:
@@ -2162,6 +2167,7 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
     const rule = shape.path.fillRule ? `${shape.path.fillRule}, ` : "";
     return `path(${rule}"${pathDataCss(shape.path.segments ?? [])}")`;
   }
+  if (shape.boxPath) return boxPathCss(shape.boxPath, (length) => clipLengthCss(length, input));
   if (shape.ray) {
     const { angle, size, contain, center } = shape.ray;
     const parts = [`${angle}deg`];
@@ -2322,6 +2328,19 @@ function applyVectorPaint(
   }
   const dashOffset = scalarCss(values.strokeDashOffset, input);
   if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
+  // A marker is `none` or a same-document reference `#id` (SVG 2 §13.7.2).
+  for (const [cssProperty, property] of [
+    ["marker-start", "pathMarkerStart"],
+    ["marker-mid", "pathMarkerMid"],
+    ["marker-end", "pathMarkerEnd"],
+  ] as const) {
+    const marker = keywordCss(values[property]);
+    if (marker === "none") style.setProperty(cssProperty, "none");
+    else if (marker && /^#[A-Za-z_][\w-]*$/.test(marker))
+      style.setProperty(cssProperty, `url(${marker})`);
+    else if (values[property] !== undefined)
+      unsupported(property, values[property], "a marker reference outside this document");
+  }
 }
 
 /**

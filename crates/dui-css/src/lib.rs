@@ -6,6 +6,7 @@
 pub mod animation;
 pub mod animation_list;
 pub mod border_image;
+mod box_path;
 pub mod box_shape;
 pub mod candidate;
 pub mod cascade;
@@ -15,6 +16,7 @@ mod colorspace;
 pub mod combine;
 pub mod content;
 pub mod corner_radius;
+pub mod css_text;
 mod declaration;
 pub mod easing;
 pub mod evaluation;

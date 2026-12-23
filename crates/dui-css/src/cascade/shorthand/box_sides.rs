@@ -1,7 +1,8 @@
 //! Shorthands of the four sides and two axes of a box.
 
 use super::expansion::Expansion;
-use super::words::{css_words, four_sides};
+use super::words::four_sides;
+use crate::css_text::css_words;
 
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 

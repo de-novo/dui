@@ -36732,7 +36732,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": true,
+      "affectsGeometry": false,
       "canonicalCssProperty": "border-bottom-left-radius",
       "cssInputNames": [
         "-webkit-border-bottom-left-radius",
@@ -36961,7 +36961,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": true,
+      "affectsGeometry": false,
       "canonicalCssProperty": null,
       "cssInputNames": [],
       "directChromeCssInputNames": [],

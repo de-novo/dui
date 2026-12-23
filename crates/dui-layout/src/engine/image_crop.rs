@@ -89,6 +89,7 @@ pub(super) fn view_box(
         | sm::ClipShape::Ellipse(_)
         | sm::ClipShape::Polygon(_)
         | sm::ClipShape::Path(_)
+        | sm::ClipShape::BoxPath(_)
         | sm::ClipShape::Ray(_) => None,
     };
     match area {

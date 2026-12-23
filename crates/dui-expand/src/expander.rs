@@ -3,8 +3,11 @@
 mod builtin;
 mod class_text;
 mod component;
+mod created_element;
 mod element;
 mod expr;
+mod inline_style;
+mod invocation;
 mod layout_chain;
 mod node;
 mod program;

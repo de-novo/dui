@@ -1,7 +1,7 @@
 //! `text-wrap`.
 
 use super::expansion::Expansion;
-use super::words::css_words;
+use crate::css_text::css_words;
 use dui_core::source_model as m;
 
 /// The mode and the style that a value names, each at most once.

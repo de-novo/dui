@@ -1,10 +1,11 @@
 //! What an element's `style` attribute may declare: custom properties, sizes, containers and
 //! animations.
 
-use super::animation_values::canonical_animation_property;
+use super::property_names::canonical_animation_property;
 use super::shadow::declaration_value_without_importance;
 use super::value_text::custom_declaration_raw_text;
 use dui_core::source_model as sm;
+use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,7 +33,7 @@ fn inline_custom_scalar(value: &Value) -> Option<String> {
     }
 }
 
-pub(super) fn inline_style_possible(element: &sm::Element) -> bool {
+fn inline_style_possible(element: &sm::Element) -> bool {
     element.props.contains_key("style")
         || !element.prop_sources.is_empty()
         || element
@@ -62,7 +63,7 @@ pub(super) fn inline_declaration_text_property(text: &str) -> Option<String> {
     (!property.is_empty()).then(|| inline_style_token(property))
 }
 
-pub(super) fn inline_style_property_evidence(element: &sm::Element) -> (bool, BTreeSet<String>) {
+fn inline_style_property_evidence(element: &sm::Element) -> (bool, BTreeSet<String>) {
     let mut open = !element.prop_sources.is_empty();
     let mut properties = BTreeSet::new();
     if let Some(expr) = element.props.get("style") {
@@ -117,38 +118,67 @@ pub(super) fn inline_style_property_evidence(element: &sm::Element) -> (bool, BT
     (open, properties)
 }
 
-pub(super) fn inline_axis_override_possible(element: &sm::Element) -> bool {
-    let (open, properties) = inline_style_property_evidence(element);
-    open || ["all", "direction", "writingmode", "webkitwritingmode"]
-        .into_iter()
-        .any(|property| properties.contains(property))
+/// Which properties the `style` attribute of an element may declare.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub(super) struct InlinePossible {
+    pub(super) style: bool,
+    pub(super) axis: bool,
+    pub(super) animation: bool,
+    pub(super) logical_size: bool,
+    pub(super) container_type: bool,
+    pub(super) container_name: bool,
 }
 
-pub(super) fn inline_logical_size_override_possible(element: &sm::Element) -> bool {
-    let (open, properties) = inline_style_property_evidence(element);
-    open || [
-        "inlinesize",
-        "blocksize",
-        "mininlinesize",
-        "minblocksize",
-        "maxinlinesize",
-        "maxblocksize",
-    ]
-    .into_iter()
-    .any(|property| properties.contains(property))
-}
-
-pub(super) fn inline_container_property_possible(
-    element: &sm::Element,
-    container_type: bool,
-) -> bool {
-    let (open, properties) = inline_style_property_evidence(element);
-    open || properties.contains("container")
-        || if container_type {
-            properties.contains("containertype")
-        } else {
-            properties.contains("containername")
+impl InlinePossible {
+    pub(super) fn all(possible: bool) -> Self {
+        Self {
+            style: possible,
+            axis: possible,
+            animation: possible,
+            logical_size: possible,
+            container_type: possible,
+            container_name: possible,
         }
+    }
+
+    pub(super) fn of(element: &sm::Element) -> Self {
+        let (open, properties) = inline_style_property_evidence(element);
+        let declares = |names: &[&str]| open || names.iter().any(|name| properties.contains(*name));
+        Self {
+            style: inline_style_possible(element),
+            axis: declares(&["all", "direction", "writingmode", "webkitwritingmode"]),
+            // An inline animation keeps the forwards-filled value from being the settled value
+            // unless its own proof names the value a finished animation leaves on it. Other
+            // inline declarations leave the proof alone.
+            animation: open
+                || properties.iter().any(|property| {
+                    property == "all"
+                        || property.starts_with("animation")
+                        || property.starts_with("webkitanimation")
+                }),
+            logical_size: declares(&[
+                "inlinesize",
+                "blocksize",
+                "mininlinesize",
+                "minblocksize",
+                "maxinlinesize",
+                "maxblocksize",
+            ]),
+            container_type: declares(&["container", "containertype"]),
+            container_name: declares(&["container", "containername"]),
+        }
+    }
+
+    pub(super) fn or(self, other: Self) -> Self {
+        Self {
+            style: self.style || other.style,
+            axis: self.axis || other.axis,
+            animation: self.animation || other.animation,
+            logical_size: self.logical_size || other.logical_size,
+            container_type: self.container_type || other.container_type,
+            container_name: self.container_name || other.container_name,
+        }
+    }
 }
 
 pub(super) fn inline_animation_declarations(element: &sm::Element) -> Vec<(String, String, bool)> {

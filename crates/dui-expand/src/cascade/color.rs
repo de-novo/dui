@@ -1,6 +1,7 @@
 //! Colour text after substitution, as canonical hex.
 
 use dui_core::source_model as sm;
+use dui_css::css_text::split_top_level_commas;
 
 #[derive(Clone, Copy, Debug)]
 struct RgbaColor {
@@ -54,28 +55,6 @@ fn rgb_channel(text: &str) -> Option<f64> {
     }
     let value = text.parse::<f64>().ok()?;
     (value.is_finite()).then_some(value.clamp(0.0, 255.0))
-}
-
-fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    for (index, character) in text.char_indices() {
-        match character {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.checked_sub(1)?,
-            ',' if depth == 0 => {
-                out.push(text[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if depth != 0 {
-        return None;
-    }
-    out.push(text[start..].trim());
-    Some(out)
 }
 
 pub(super) fn split_top_level_whitespace(text: &str) -> Vec<&str> {

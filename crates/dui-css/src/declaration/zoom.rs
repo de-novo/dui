@@ -1,6 +1,6 @@
 //! `zoom`.
 
-use super::keyword::css_wide_keyword;
+use crate::css_text::css_wide_keyword;
 use dui_core::source_model as m;
 use dui_core::source_model::StyleValue as V;
 
@@ -10,7 +10,9 @@ use dui_core::source_model::StyleValue as V;
 /// supported by current engines.
 pub(super) fn zoom_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let lower = trimmed.to_ascii_lowercase();
