@@ -1,15 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  adapterRoot,
-  cellFileName,
-  deriveCells,
-  repoRoot,
-  type Cell,
-  type Json,
-  type PropertyAcceptance,
-} from "./cells.js";
+import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { cellRow, type CellRow } from "./cell-rows/index.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "./cell-rows/kit.js";
 import { withoutProofReason } from "./cell-rows/without-proof.js";
@@ -18,6 +10,7 @@ import { isPendingRow } from "./cell-rows/pending.js";
 import { chromeExecutable } from "./chrome.js";
 import { bareLength, clip, clipShapeCellValue } from "./clip-shape-values.js";
 import { buildSpecialCell } from "./special.js";
+import { FixtureWriter } from "./fixture-store.js";
 import {
   BASELINE_STAGE,
   LENGTH_EXAMPLES,
@@ -1535,26 +1528,13 @@ function sourceModelCommit(): string {
   throw new Error("unable to resolve git commit for sourceModelCommit");
 }
 
-function pruneStaleFixtures(dir: string, keep: Set<string>): void {
-  for (const name of readdirSync(dir)) {
-    if (name.endsWith(".json") && !keep.has(name)) {
-      rmSync(resolve(dir, name), { force: true });
-    }
-  }
-}
-
-function main(): void {
-  const refreshMetadata = process.argv.includes("--refresh-metadata");
-  const derived = deriveCells();
-  const cellsDir = resolve(adapterRoot, "fixtures/cells");
-  const specsDir = resolve(adapterRoot, "fixtures/specs");
-  mkdirSync(cellsDir, { recursive: true });
-  mkdirSync(specsDir, { recursive: true });
-  const rows: Json[] = [];
-  const writtenFiles = new Set<string>();
-  let generated = 0;
+/** Why a cell is unsupported, if it is, and whether it gets no fixture at all. */
+function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
+  unsupportedReason: (cell: Cell) => string | undefined;
+  skipsFixture: (cell: Cell) => boolean;
+} {
   const isInvalidInherit = (cell: Cell): boolean =>
-    cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
+    cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
@@ -1584,14 +1564,25 @@ function main(): void {
     if (cell.value?.kind === "unresolved") return "placeholder-only";
     return undefined;
   };
+  const skipsFixture = (cell: Cell): boolean =>
+    isInvalidInherit(cell) ||
+    isUnimplementedStyle(cell) ||
+    isWithoutProof(cell) ||
+    isPending(cell) ||
+    multicolWithoutOfficialProof.has(cell.id);
+  return { unsupportedReason, skipsFixture };
+}
+
+function main(): void {
+  const refreshMetadata = process.argv.includes("--refresh-metadata");
+  const derived = deriveCells();
+  const fixtures = new FixtureWriter();
+  const rows: Json[] = [];
+  let generated = 0;
+  const { unsupportedReason, skipsFixture } = cellClassifier(derived.acceptance);
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
-    const skipFixture =
-      isInvalidInherit(cell) ||
-      isUnimplementedStyle(cell) ||
-      isWithoutProof(cell) ||
-      isPending(cell) ||
-      multicolWithoutOfficialProof.has(cell.id);
+    const skipFixture = skipsFixture(cell);
     const styleBuilt =
       !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);
@@ -1604,21 +1595,10 @@ function main(): void {
       });
       continue;
     }
-    const file = cellFileName(cell.id);
-    writtenFiles.add(file);
-    writeFileSync(
-      resolve(cellsDir, file),
-      `${JSON.stringify(built.model, null, 2)}
-`,
-    );
-    writeFileSync(
-      resolve(specsDir, file),
-      `${JSON.stringify(built.spec, null, 2)}
-`,
-    );
+    const fixture = fixtures.write(cell.id, { model: built.model, spec: built.spec });
     const proof = {
       mapping: styleBuilt ? mappingFor(cell.property ?? cell.id) : specialBuilt?.mapping,
-      fixture: `adapters/render-web/fixtures/cells/${file}`,
+      fixture,
       check: `npm --prefix adapters/render-web run check -- --cell ${cell.id}`,
     };
     rows.push(
@@ -1628,8 +1608,7 @@ function main(): void {
     );
     generated += 1;
   }
-  pruneStaleFixtures(cellsDir, writtenFiles);
-  pruneStaleFixtures(specsDir, writtenFiles);
+  fixtures.finish();
   const columnPath = resolve(repoRoot, "rules/render/web.json");
   const existing =
     !refreshMetadata && existsSync(columnPath)
