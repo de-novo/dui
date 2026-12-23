@@ -414,8 +414,14 @@ fn over(top: &str, under: &str) -> String {
     }
 }
 
-/// Colour tokens inside a complete model value, such as the stops of a gradient.
+/// Colour tokens, and numbers that follow one of the control's, inside a complete model value,
+/// such as the stops of a gradient.
 fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
+    if value.get("times").is_some() {
+        let linear: Linear = serde_json::from_value(value.take()).map_err(|e| e.to_string())?;
+        *value = rounded(line(times(&linear, context)?, &linear, context)?).into();
+        return Ok(());
+    }
     match value {
         Value::String(text) if text.starts_with('$') => *text = color(text, context)?,
         Value::Array(items) => {

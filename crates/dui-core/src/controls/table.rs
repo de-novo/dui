@@ -149,7 +149,9 @@ impl Part {
             .control
             .iter()
             .flat_map(|control| control.slots.values());
+        let repeats = matches!(&self.repeat, Some(Repeat::Named(name)) if name.strip_prefix("slot:") == Some(slot));
         self.slot.as_deref() == Some(slot)
+            || repeats
             || inner.into_iter().any(|outer| outer == slot)
             || self.parts.iter().any(|part| part.holds_slot(slot))
     }

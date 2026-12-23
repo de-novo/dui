@@ -6,7 +6,7 @@
 
 > 2026-12-24：英文版的图片填充新增了只用图片一部分作为图块的 `part`。本译文尚未同步。
 > 2026-12-24：英文版的粒子（`particles`）新增了图片、叠加的光、深度、绘制顺序以及粒子放出的粒子。本译文尚未同步。
-> 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
+> 2026-12-24：英文版新增了外观的数值 `start-rest`、`whole-名称` 和相除的 `名称/名称`，以及弧线的方形端点 `square`。本译文尚未同步。
 
 > 2026-12-24：英文版的 `executedDocument.determinism` 新增 `unseeded`：列出种子无法覆盖、结果仍为随机的操作（页面与服务器渲染）。存在该字段时会附加 `random-values-unseeded` 诊断，界面保持未验证。本译文尚未同步。
 > 2026-12-24：英文版新增了表示公式层级的 `mathDepth`，以及 `fontSize` 的 `math`、`textTransform` 的 `math-auto`、`display` 的 `math` 和 `block math`，并修改了“不布局公式”的说明。本翻译尚未同步。

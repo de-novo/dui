@@ -41,9 +41,14 @@ impl Scene<'_> {
             }
             "level" => self.raw("value").map(|value| value - low),
             // How often the part that another number tells fits into the range.
-            _ => match name.strip_prefix("whole-") {
-                Some(part) => self.computed(part)?.map(turned),
-                None => self.stated(name)?,
+            _ => match (name.strip_prefix("whole-"), name.rsplit_once('/')) {
+                (Some(part), _) => self.computed(part)?.map(turned),
+                // One number in as many parts as another tells.
+                (None, Some((whole, parts))) => self
+                    .computed(whole)?
+                    .zip(self.computed(parts)?.filter(|parts| *parts != 0.0))
+                    .map(|(whole, parts)| whole / parts),
+                (None, None) => self.stated(name)?,
             },
         })
     }

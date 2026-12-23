@@ -387,7 +387,10 @@ impl Scene<'_> {
         let mut nodes = Vec::new();
         match repeat {
             Repeat::Named(name) if name.starts_with("slot:") => {
-                let items = slots.take(name.trim_start_matches("slot:"));
+                let slot = name.trim_start_matches("slot:");
+                let items = slots.take(slot);
+                // What this part leaves out stays for another part of the look.
+                let mut left = Vec::new();
                 let count = items.len();
                 let known = items.iter().map(Item::of).collect();
                 let outer = std::mem::replace(&mut self.items, known);
@@ -395,12 +398,14 @@ impl Scene<'_> {
                     self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
+                    left.extend(slots.take("item"));
                     slots.nodes.remove("item");
                     slots
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
                 self.items = outer;
+                slots.nodes.insert(slot.to_owned(), left);
             }
             Repeat::Named(name) if name.starts_with("each:") => {
                 let family = name.trim_start_matches("each:");

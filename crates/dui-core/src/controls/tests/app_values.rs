@@ -274,3 +274,72 @@ fn content_that_a_look_hides_in_this_state_does_not_show_elsewhere() {
     assert_eq!(hidden(&drawn(json!([]))), [true, false]);
     assert_eq!(hidden(&drawn(json!(["focused"]))), [false, false]);
 }
+
+#[test]
+fn items_that_one_row_leaves_out_stay_for_the_other_row() {
+    let row = |name: &str, only: &str| {
+        json!({
+            "name": name, "repeat": "slot:content", "slot": "item", "only": [only],
+            "style": { "height": if name == "wide" { 40 } else { 20 } },
+        })
+    };
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            row("wide", "focused"), row("small", "!focused"),
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let rows = |state: Value| {
+        let control = json!({ "kind": "text-field", "look": "test", "state": state });
+        let mut model = model(control, &["content"], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        let one =
+            |node: &Node| matches!(node, Node::Element(element) if element.children.len() == 1);
+        let ids = root(&model)
+            .children
+            .iter()
+            .filter(|node| one(node))
+            .map(|node| node.id().to_owned());
+        ids.collect::<Vec<_>>()
+    };
+    assert_eq!(rows(json!(["focused"])).len(), 1);
+    let resting = rows(json!([]));
+    assert_eq!(resting.len(), 1);
+    assert!(resting[0].contains("small"), "{resting:?}");
+}
+
+#[test]
+fn a_gradient_follows_the_numbers_of_the_control() {
+    let end = |name: &str| json!({ "value": { "times": name }, "unit": "dp" });
+    let stop = |name: &str| json!({ "color": "$ink", "start": end(name), "end": end(name) });
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": { "ink": { "light": "#102030", "dark": "#102030", "source": "own" } },
+        "controls": { "grid-paper": { "source": "own", "defaults": { "interval": 100, "divisions": 4 },
+            "root": { "name": "root", "style": { "fillLayers": { "kind": "fillLayers", "layers": [
+                { "paint": { "kind": "linearGradient", "angle": 90, "stops": [
+                    stop("interval/divisions"), stop("interval"),
+                ] } },
+            ] } } } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let ends = |numbers: Value| {
+        let control = json!({ "kind": "grid-paper", "look": "test", "numbers": numbers });
+        let mut model = model(control, &[], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the paper is drawn");
+        let layers = root(&model)
+            .style
+            .iter()
+            .find(|one| one.property == P::FillLayers);
+        let value = serde_json::to_value(&layers.expect("the layers").value).expect("a value");
+        let stop = |at: usize| value["layers"][0]["paint"]["stops"][at]["end"]["value"].as_f64();
+        (stop(0), stop(1))
+    };
+    assert_eq!(ends(json!({})), (Some(25.0), Some(100.0)));
+    assert_eq!(
+        ends(json!({ "interval": 60, "divisions": 3 })),
+        (Some(20.0), Some(60.0))
+    );
+}
