@@ -1,5 +1,5 @@
-// Plays the animations of the model for the tests: where the corners of a box are, how opaque it
-// is and how dark a shade lies over it at one moment. It knows what the converter writes for
+// Plays the animations of the model for the tests: where the corners of a box are, how opaque and
+// blurred it is and how dark a shade lies over it at one moment. It knows what the converter writes for
 // transitions; the model has its own sampler in crates/dui-core.
 
 const bezier = (one, two, at) => 3 * one * at * (1 - at) ** 2 + 3 * two * at ** 2 * (1 - at) + at ** 3;
@@ -33,6 +33,7 @@ function sprung({ mass, stiffness, damping }, seconds) {
 function eased(easing, share) {
   if (!easing || easing.kind === "linear") return easing?.points ? through(easing.points, share) : share;
   if (easing.kind === "cubicBezier") return cubic(easing.points, share);
+  if (easing.kind === "flipped") return 1 - eased(easing.easing, 1 - share);
   if (easing.kind === "steps") return share < 1 ? 0 : 1;
   throw new Error(`no such easing: ${easing.kind}`);
 }
@@ -55,6 +56,7 @@ function number(track, timing, time) {
   return mix(from.value?.value ?? rest, to.value?.value ?? rest, share);
 }
 
+const radiusOf = ({ value }) => value.operations[0].radius.value;
 const alphaOf = ({ value }) => (value.value.length === 9 ? Number.parseInt(value.value.slice(7), 16) / 255 : 1);
 
 const length = ({ value, unit }, size) => (unit === "percent" ? (value / 100) * size : value);
@@ -63,6 +65,7 @@ const RADIANS = Math.PI / 180;
 /** A point moved by one operation; the last operation of a list comes first. `at` is how much
  * of the operation there is. */
 const MOVES = {
+  scale: ({ x, y }, at, [px, py, pz, w]) => [px * at(x), py * at(y), pz, w],
   translate: ({ x, y, z }, at, [px, py, pz, w], box) => [px + at(length(x, box.width)), py + at(length(y, box.height)), pz + at(z ? length(z) : 0), w],
   rotate3d: ({ x, degrees }, at, [px, py, pz, w]) => {
     const [cos, sin] = [Math.cos(at(degrees) * RADIANS), Math.sin(at(degrees) * RADIANS)];
@@ -77,6 +80,7 @@ function moved(from, to, share, point, box) {
   const [, other] = Object.entries(to ?? from)[0];
   const [start, end] = [(from ? 1 : 0) * (1 - share), (to ? 1 : 0) * share];
   if (name === "perspective") return MOVES.perspective(one, undefined, point);
+  if (name === "scale") return MOVES.scale({ x: mix(from?.scale.x ?? 1, to?.scale.x ?? 1, share), y: mix(from?.scale.y ?? 1, to?.scale.y ?? 1, share) }, (value) => value, point);
   const values = Object.fromEntries(Object.entries(one).map(([key, value]) => [key, blend(value, other[key], start, end, key, box)]));
   return MOVES[name](values, (value) => value, point, box);
 }
@@ -109,5 +113,7 @@ export function shownAt(animations, time, box) {
   const corners = [[-x, -y], [x, -y], [x, y], [-x, y]].map((corner) => placed(transforms, own[0]?.timing, time, corner, box));
   const veil = tracks.find(({ track }) => track.property === "background");
   const [from, to, share] = veil ? around(veil.track, veil.timing, time) : [];
-  return { corners, opacity, shade: veil ? mix(alphaOf(from), alphaOf(to), share) : 0 };
+  const filter = own.find(({ track }) => track.property === "filter");
+  const [sharp, soft, way] = filter ? around(filter.track, filter.timing, time) : [];
+  return { corners, opacity, blur: filter ? mix(radiusOf(sharp), radiusOf(soft), way) : 0, shade: veil ? mix(alphaOf(from), alphaOf(to), share) : 0 };
 }

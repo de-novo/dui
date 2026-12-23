@@ -5,7 +5,7 @@ import { flipEffects } from "./motion-flips.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
 import { veilEffect } from "./motion-veils.mjs";
-import { argumentsOf, gap, isNode, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
 const HORIZONTAL = { left: 0, center: 0.5, right: 1 };
@@ -98,6 +98,7 @@ function effectOf(rule, values, phase, context) {
   if (rule.holds) return { tracks: [constant("opacity", 1)] };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
+  if (rule.blur) return { tracks: [{ property: "filter", keyframes: blurring(phase, rule.blur, motionTable(platform).unit) }] };
   if (rule.part === "scale") return { tracks: scaleTracks(platform, both(phase, end), pointOf(values[rule.pivot] ?? CENTER, rtl), context.origin) };
   if (rule.mirrors && rtl) return effectOf({ ...rule, mirrors: false, end: undefined, [phase]: [-end[0], end[1]] }, values, phase, context);
   const isSide = isRecord(end) ? "edge" in end : typeof end === "string";
@@ -118,6 +119,12 @@ function fading(phase, share) {
   const shown = (offset, value) => ({ offset, value: { kind: "number", value } });
   if (share === true) return both(phase, { kind: "number", value: 0 });
   return phase === "enter" ? [shown(0, 0), shown(share, 1), shown(1, 1)] : [shown(0, 1), shown(1 - share, 1), shown(1, 0)];
+}
+
+/** The content is blurred by `radius` while it is away. */
+function blurring(phase, radius, unit) {
+  const blurred = (offset, value) => ({ offset, value: { kind: "filters", operations: [{ kind: "blur", radius: { value, unit } }] } });
+  return phase === "enter" ? [blurred(0, radius), blurred(1, 0)] : [blurred(0, 0), blurred(1, radius)];
 }
 
 /** A track that keeps one value while the animation lasts. */
@@ -163,7 +170,7 @@ export function transitionEffects(platform, value, context) {
   const values = argumentsOf(rule, value.arguments);
   const inner = (transition, changes) => transitionEffects(platform, transition, { ...context, ...changes });
   if (rule.all) return (Array.isArray(rule.all) ? rule.all : values[rule.all]).flatMap((transition) => inner(transition));
-  if (rule.named) return namedTransitions(rule, values).flatMap(({ timing, ...chosen }) => inner(chosen, { timing: values[timing] }));
+  if (rule.named) return namedTransitions(rule, values).flatMap(({ timing, ...chosen }) => inner(chosen, timing ? { timing: values[timing] } : {}));
   if (rule.timed) return inner(values[rule.of], { timing: values[rule.timed] });
   if (rule.optional) return optional(platform, rule, values, inner);
   if (!rule.phase) return ["enter", "exit"].flatMap((phase) => inner(values[rule[phase]]).filter((effect) => effect.phase === phase));

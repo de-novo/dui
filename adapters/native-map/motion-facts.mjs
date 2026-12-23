@@ -10,6 +10,7 @@
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
+// - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { alongPath } from "./motion-along.mjs";
@@ -18,6 +19,7 @@ import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { scrolled } from "./motion-scrolls.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
@@ -243,7 +245,13 @@ function effect(fact, options) {
 
 const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platform, animation));
 
-const KINDS = { change, animate, group, transition, widget, shared, effect, bodies };
+/** An effect that follows the scroll position. */
+function scroll(fact, options) {
+  const { frames, ...run } = scrolled(fact);
+  return [{ ...run, tracks: tracksOf(fact, frames, options) }];
+}
+
+const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

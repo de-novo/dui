@@ -16,6 +16,8 @@
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
     "noDuration": "No duration is given and the platform's automatic one is not documented",
+    "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
+    "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
     "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
@@ -1355,12 +1357,25 @@
         "UITableView.RowAnimation.bottom": {"timed": "$spec", "of": "$way", "defaults": {"$way": "$stays", "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
         "UITableView.RowAnimation.middle": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "offset", "arguments": {"offset": [0, {"fraction": -0.5}]}}]}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
         "UITableView.RowAnimation.automatic": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": {"type": "move", "arguments": {"edge": "top"}}, "removal": "$stays"}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
-        "blurReplace": {
-          "open": "noNumber"
-        },
+        "$blurred": {"phase": "both", "blur": 7},
+        "$blurDown": {"all": "$parts", "defaults": {"$parts": ["opacity", {"type": "scale", "arguments": {"scale": 0.9}}, "$blurred"]}},
+        "$blurUp": {"all": "$parts", "defaults": {"$parts": ["opacity", {"type": "scale", "arguments": {"scale": 1.1}}, "$blurred"]}},
+        "blurReplace": {"of": "configuration", "named": {"downup": {"type": "$blurDown"}, "upup": {"type": "asymmetric", "arguments": {"insertion": "$blurDown", "removal": "$blurUp"}}}, "defaults": {"configuration": "downUp"}},
+        "BlurReplaceTransition": {"same": "blurReplace"},
+        "ContentTransition.identity": {"same": "identity"},
+        "ContentTransition.opacity": {"same": "opacity"},
+        "ContentTransition.interpolate": {"open": "addedTexts"},
+        "ContentTransition.numericText": {"open": "movingGlyphs"},
         "symbolEffect": {
           "open": "noNumber"
         }
+      },
+      "scrolls": {
+        "interactive": {"easing": "timingCurve", "threshold": "threshold", "defaults": {"timingCurve": "UnitCurve.easeInOut", "threshold": {"type": "visible", "arguments": {"amount": 1}}}}
+      },
+      "thresholds": {
+        "visible": {"visible": "amount", "defaults": {"amount": 1}},
+        "centered": {"share": 0.5}
       },
       "behaviors": {
         "UIGravityBehavior": {"law": "gravity", "reads": ["gravityDirection", "angle", "magnitude"]},

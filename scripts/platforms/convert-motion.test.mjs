@@ -160,7 +160,7 @@ test("SwiftUI transitions move by the node's own size", () => {
   assert.deepEqual(mixed.map(({ trigger, tracks }) => [trigger.phase, tracks[0].property]), [["enter", "opacity"], ["exit", "transform"]]);
   const own = transition(call("animation", { transition: "opacity", animation: call("linear", { duration: 1 }) }));
   assert.equal(own[0].timing.durationMs, 1000);
-  assert.match(reason({ platform: "iOS", motion: "transition", transition: "blurReplace", spec: "default" }), /without a number/);
+  assert.match(reason({ platform: "iOS", motion: "transition", transition: "symbolEffect", spec: "default" }), /without a number/);
   assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
 });
 
