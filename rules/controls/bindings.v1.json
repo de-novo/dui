@@ -1697,14 +1697,29 @@
         },
         "AppKit.NSSplitViewController": {"kind": "split-view"},
         "AppKit.NSStatusItem": {"kind": "status-item"},
+        "AppKit.NSSplitView": {
+          "kind": "split-view",
+          "absent": {"dividerStyle": {"variant": "thick"}, "isVertical": {"number": "stacked"}},
+          "arguments": {
+            "dividerStyle": {"variant": {"thick": "thick", "thin": "thin", "paneSplitter": "pane-splitter"}},
+            "isVertical": {"numberWhen": ["stacked", false]}
+          }
+        },
         "AppKit.NSStepper": {"kind": "stepper", "arguments": {"valueWraps": {"numberWhen": ["bounded", false]}}},
         "AppKit.NSStepperCell": {"kind": "stepper", "arguments": {"valueWraps": {"numberWhen": ["bounded", false]}}},
         "AppKit.NSSwitch": {"kind": "switch"},
-        "AppKit.NSTabView": {"kind": "page"},
+        "AppKit.NSTabView": {"kind": "page", "arguments": {"tabViewType": {"variant": {"bottomTabsBezelBorder": "bottom", "leftTabsBezelBorder": "left", "rightTabsBezelBorder": "right", "noTabsBezelBorder": "bezel", "noTabsLineBorder": "line"}}}},
         "AppKit.NSTabViewController": {"kind": "page"},
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
-        "AppKit.NSTableRowView": {"kind": "list-row"},
-        "AppKit.NSTableView": {"kind": "table"},
+        "AppKit.NSTableColumn": {"kind": "table-column"},
+        "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"small": "small", "large": "large"}}}},
+        "AppKit.NSTableView": {
+          "kind": "table",
+          "arguments": {
+            "style": {"variant": {"plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]}
+          }
+        },
         "AppKit.NSTextField": {
           "kind": "text-field",
           "arguments": {
@@ -1722,6 +1737,7 @@
           }
         },
         "AppKit.NSTextView": {"kind": "text-area"},
+        "AppKit.NSTextFinder": {"kind": "find-bar"},
         "AppKit.NSTokenField": {"kind": "token-field"},
         "AppKit.NSToolbar": {"kind": "toolbar"},
         "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
@@ -1774,6 +1790,10 @@
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
         "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.Tab": {"kind": "tab-bar-item"},
+        "SwiftUI.TabView": {"kind": "page"},
+        "SwiftUI.NavigationSplitView": {"kind": "split-view"},
+        "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"field": "field", "compact": "compact"}}}

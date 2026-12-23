@@ -60,7 +60,7 @@ export function withSelected(items, select) {
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "gap"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
   if (!LENGTHS.has(property)) return { kind: typeof value === "number" ? "number" : "keyword", value };
