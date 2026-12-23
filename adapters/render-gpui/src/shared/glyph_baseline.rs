@@ -6,12 +6,26 @@
 //! half toward zero, one row higher, so the painter places the baseline on its row before
 //! handing the line over. A baseline on a whole row, as in every unscaled line, does not move.
 
+use dui_layout::PixelSnapping;
+
 /// The baseline `y`, in points, moved onto the device row Chrome draws it on.
 pub(crate) fn on_device_row(y: f32, device: f32) -> f32 {
     if device <= 0.0 || !y.is_finite() {
         return y;
     }
     row(f64::from(y) * f64::from(device)) as f32 / device
+}
+
+/// The baseline `y`, in points, of the text of a box with this `pixelSnapping`. With
+/// `half-down` a baseline halfway between two rows stays there: GPUI draws it on the upper one,
+/// as AppKit does.
+pub(super) fn snapped(y: f32, device: f32, snapping: PixelSnapping) -> f32 {
+    match snapping {
+        PixelSnapping::HalfDown => y,
+        PixelSnapping::Auto | PixelSnapping::Round | PixelSnapping::None => {
+            on_device_row(y, device)
+        }
+    }
 }
 
 /// The device row of a baseline at `y` device pixels.
@@ -21,7 +35,8 @@ pub(super) fn row(y: f64) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::on_device_row;
+    use super::{on_device_row, snapped};
+    use dui_layout::PixelSnapping;
 
     #[test]
     fn a_half_row_goes_down_and_whole_rows_stay() {
@@ -30,5 +45,11 @@ mod tests {
         assert_eq!(on_device_row(47.75, 1.0), 48.0);
         assert_eq!(on_device_row(19.0, 1.0), 19.0);
         assert_eq!(on_device_row(19.25, 2.0), 19.5);
+    }
+
+    #[test]
+    fn a_half_row_stays_for_a_box_that_rounds_halves_down() {
+        assert_eq!(snapped(14.5, 1.0, PixelSnapping::HalfDown), 14.5);
+        assert_eq!(snapped(14.5, 1.0, PixelSnapping::Auto), 15.0);
     }
 }

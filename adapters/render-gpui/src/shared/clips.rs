@@ -174,7 +174,7 @@ mod tests {
             tests::{rect, values_with_radius},
         },
     };
-    use dui_layout::{BoxNode, PixelSnapping};
+    use dui_layout::BoxNode;
     use gpui::{px, size};
     use serde_json::json;
     use std::collections::BTreeMap;
