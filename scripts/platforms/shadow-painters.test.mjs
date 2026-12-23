@@ -75,3 +75,16 @@ test("round corners keep their radius, and a path is grown by a band along it", 
   const inward = band(inner({ kind: "generic", rect, path }, { spread: 6 }));
   assert.equal(inward.paint.blend, "destination-out");
 });
+
+test("a shadow with a brush is inked with the brush in place of a color", () => {
+  const shader = {
+    kind: "linear",
+    from: { x: 40, y: 0 },
+    to: { x: 120, y: 0 },
+    colors: ["#ff0000ff", "#0000ffff"],
+  };
+  const commands = drop(rectangle, { radius: 4, color: undefined, shader });
+  assert.deepEqual(of(commands, "unsupported"), []);
+  const { source, blend } = of(commands, "fill")[1].paint;
+  assert.deepEqual([source.kind, blend], ["linearGradient", "source-in"]);
+});

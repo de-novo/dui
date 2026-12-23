@@ -3977,13 +3977,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "listMarkerFormat: marker shapes and nesting beyond the CSS list styles",
-     "inputs": [
-      "UIKit.NSMutableParagraphStyle.textLists"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "meshGradient: colors spread over a grid of points",
      "inputs": [
       "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
@@ -3999,13 +3992,6 @@
      "inputs": [
       "QuartzCore.CAEmitterCell.minificationFilter",
       "QuartzCore.CAEmitterCell.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "paragraphSpacingBefore: space above a paragraph that is not the first line of the text",
-     "inputs": [
-      "UIKit.NSMutableParagraphStyle.paragraphSpacingBefore"
      ]
     },
     {

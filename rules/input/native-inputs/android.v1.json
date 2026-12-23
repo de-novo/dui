@@ -3208,12 +3208,14 @@
      "inputs": [
       "androidx.compose.ui.draw.ShadowScope.alpha",
       "androidx.compose.ui.draw.ShadowScope.blendMode",
+      "androidx.compose.ui.draw.ShadowScope.brush",
       "androidx.compose.ui.draw.ShadowScope.color",
       "androidx.compose.ui.draw.ShadowScope.offset",
       "androidx.compose.ui.draw.ShadowScope.radius",
       "androidx.compose.ui.draw.ShadowScope.spread",
       "androidx.compose.ui.graphics.shadow.Shadow.alpha",
       "androidx.compose.ui.graphics.shadow.Shadow.blendMode",
+      "androidx.compose.ui.graphics.shadow.Shadow.brush",
       "androidx.compose.ui.graphics.shadow.Shadow.color",
       "androidx.compose.ui.graphics.shadow.Shadow.offset",
       "androidx.compose.ui.graphics.shadow.Shadow.radius",
@@ -3671,14 +3673,6 @@
      "needs": "the start and end values of an enter and exit animation",
      "inputs": [
       "androidx.compose.animation.AnimatedContentTransitionScope.contentAlignment",
-      "androidx.compose.animation.ChangeSizeConfig.alignment",
-      "androidx.compose.animation.ChangeSizeConfig.clip",
-      "androidx.compose.animation.ChangeSizeConfig.size",
-      "androidx.compose.animation.EnterExitTransitionConfig.scale",
-      "androidx.compose.animation.FadeConfig.alpha",
-      "androidx.compose.animation.ScaleConfig.scale",
-      "androidx.compose.animation.ScaleConfig.transformOrigin",
-      "androidx.compose.animation.SizeTransform.clip",
       "androidx.compose.animation.TransformScope.alpha",
       "androidx.compose.animation.TransformScope.offset",
       "androidx.compose.animation.TransformScope.scale",
@@ -3720,25 +3714,10 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "boxShadow with a brush",
-     "inputs": [
-      "androidx.compose.ui.draw.ShadowScope.brush",
-      "androidx.compose.ui.graphics.shadow.Shadow.brush"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "a mesh gradient",
      "inputs": [
       "androidx.compose.ui.graphics.MeshGradientScope.columns",
       "androidx.compose.ui.graphics.MeshGradientScope.rows"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "triangles with a color per vertex",
-     "inputs": [
-      "androidx.compose.ui.graphics.Vertices.colors"
      ]
     },
     {
@@ -4001,15 +3980,9 @@
      "reason": "component",
      "needs": "PolygonShapeScope.polygon",
      "inputs": [
-      "androidx.compose.foundation.shape.PolygonShapeGeometry.vertices"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "rounded polygon vertices (CornerRounding radius and smoothing on a polygon outline)",
-     "inputs": [
       "androidx.compose.foundation.shape.PolygonShapeGeometry.perVertexRounding",
-      "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding"
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding",
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.vertices"
      ]
     },
     {
@@ -4099,6 +4072,27 @@
      "needs": "LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
      "inputs": [
       "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed.calculateCrossAxisCellSizes"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Canvas.drawVertices",
+     "inputs": [
+      "androidx.compose.ui.graphics.Vertices.colors"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "motion: where content starts or ends as it appears or goes; the motion table converts it",
+     "inputs": [
+      "androidx.compose.animation.ChangeSizeConfig.alignment",
+      "androidx.compose.animation.ChangeSizeConfig.clip",
+      "androidx.compose.animation.ChangeSizeConfig.size",
+      "androidx.compose.animation.EnterExitTransitionConfig.scale",
+      "androidx.compose.animation.FadeConfig.alpha",
+      "androidx.compose.animation.ScaleConfig.scale",
+      "androidx.compose.animation.ScaleConfig.transformOrigin",
+      "androidx.compose.animation.SizeTransform.clip"
      ]
     }
    ]
