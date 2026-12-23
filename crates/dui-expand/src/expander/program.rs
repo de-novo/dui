@@ -14,6 +14,49 @@ use std::rc::Rc;
 /// The most items a local collection or a loop may have.
 const MAX_LOCAL_ITEMS: usize = 16_384;
 
+fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
+    match pattern {
+        sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+            out.insert(name.clone());
+        }
+        sm::BindingPattern::Default { pattern, .. } => pattern_names(pattern, out),
+        sm::BindingPattern::Object {
+            properties, rest, ..
+        } => {
+            out.extend(properties.values().cloned());
+            out.extend(rest.clone());
+        }
+        sm::BindingPattern::Array { items, rest } => {
+            out.extend(items.iter().cloned());
+            out.extend(rest.clone());
+        }
+    }
+}
+
+/// Binds a name, or hides an outer binding of it when its value is not known.
+fn bind_name(scope: &mut Scope, name: &str, value: Option<RuntimeValue>) {
+    match value {
+        Some(value) => scope.bindings.insert(name.to_owned(), value),
+        None => scope.bindings.remove(name),
+    };
+}
+
+/// The rest object of a destructuring that takes the named properties.
+fn object_without(object: &RuntimeObject, properties: &BTreeMap<String, String>) -> RuntimeValue {
+    let mut excluded_keys = object.excluded_keys.clone();
+    excluded_keys.extend(properties.keys().cloned());
+    RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys,
+        fields: object
+            .fields
+            .iter()
+            .filter(|(key, _)| !properties.contains_key(*key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        closed: object.closed,
+    }))
+}
+
 impl<'a> Expander<'a> {
     pub(crate) fn bind_pure_parameters(
         scope: &mut Scope,
@@ -53,53 +96,20 @@ impl<'a> Expander<'a> {
         parameter: &sm::BindingPattern,
         argument: Option<Eval>,
     ) {
-        fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
-            match pattern {
-                sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
-                    out.insert(name.clone());
-                }
-                sm::BindingPattern::Default { pattern, .. } => pattern_names(pattern, out),
-                sm::BindingPattern::Object {
-                    properties, rest, ..
-                } => {
-                    out.extend(properties.values().cloned());
-                    if let Some(rest) = rest {
-                        out.insert(rest.clone());
-                    }
-                }
-                sm::BindingPattern::Array { items, rest } => {
-                    out.extend(items.iter().cloned());
-                    if let Some(rest) = rest {
-                        out.insert(rest.clone());
-                    }
-                }
-            }
-        }
         pattern_names(parameter, &mut scope.pure_parameters);
+        let known = |argument: Option<Eval>| {
+            argument
+                .filter(|argument| argument.known)
+                .map(|argument| argument.value)
+        };
         match parameter {
-            sm::BindingPattern::Identifier { name } => {
-                scope.bindings.remove(name);
-                if let Some(argument) = argument
-                    && argument.known
-                {
-                    scope.bindings.insert(name.clone(), argument.value);
-                }
-            }
-            sm::BindingPattern::Rest { name } => {
-                scope.bindings.remove(name);
-                if let Some(argument) = argument
-                    && argument.known
-                {
-                    scope.bindings.insert(name.clone(), argument.value);
-                }
+            sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+                bind_name(scope, name, known(argument));
             }
             sm::BindingPattern::Default { pattern, default } => {
-                let missing = match &argument {
-                    None => true,
-                    Some(argument) => {
-                        argument.known && matches!(argument.value, RuntimeValue::Undefined)
-                    }
-                };
+                let missing = argument.as_ref().is_none_or(|argument| {
+                    argument.known && matches!(argument.value, RuntimeValue::Undefined)
+                });
                 let argument = if missing {
                     default
                         .clone()
@@ -115,88 +125,52 @@ impl<'a> Expander<'a> {
                 defaults,
                 unsupported_defaults,
             } => {
-                let object = argument
-                    .filter(|argument| argument.known)
-                    .and_then(|argument| match argument.value {
-                        RuntimeValue::Object(object) => Some(object),
-                        _ => None,
-                    });
+                let object = known(argument).and_then(|value| match value {
+                    RuntimeValue::Object(object) => Some(object),
+                    _ => None,
+                });
                 for (key, name) in properties {
-                    scope.bindings.remove(name);
-                    let Some(object) = &object else {
-                        continue;
-                    };
-                    let value = object.fields.get(key).cloned().or_else(|| {
-                        if object.fields.contains_key(key) {
-                            None
-                        } else if object.closed {
-                            Some(RuntimeValue::Undefined)
-                        } else {
-                            None
+                    let value = object.as_ref().and_then(|object| {
+                        let given = object
+                            .fields
+                            .get(key)
+                            .cloned()
+                            .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+                        if !matches!(given, None | Some(RuntimeValue::Undefined)) {
+                            return given;
                         }
+                        if unsupported_defaults.contains(key) {
+                            return None;
+                        }
+                        defaults.get(key).map(exact_json_runtime).or(given)
                     });
-                    let value = match value {
-                        Some(RuntimeValue::Undefined) | None => {
-                            if unsupported_defaults.contains(key) {
-                                None
-                            } else {
-                                defaults.get(key).map(exact_json_runtime).or(value)
-                            }
-                        }
-                        value => value,
-                    };
-                    if let Some(value) = value
-                        && !matches!(value, RuntimeValue::Unknown)
-                    {
-                        scope.bindings.insert(name.clone(), value);
-                    }
+                    bind_name(
+                        scope,
+                        name,
+                        value.filter(|value| !matches!(value, RuntimeValue::Unknown)),
+                    );
                 }
                 if let Some(rest) = rest {
-                    scope.bindings.remove(rest);
-                    if let Some(object) = &object {
-                        let fields = object
-                            .fields
-                            .iter()
-                            .filter(|(key, _)| !properties.contains_key(*key))
-                            .map(|(key, value)| (key.clone(), value.clone()))
-                            .collect();
-                        let mut excluded_keys = object.excluded_keys.clone();
-                        excluded_keys.extend(properties.keys().cloned());
-                        scope.bindings.insert(
-                            rest.clone(),
-                            RuntimeValue::Object(Rc::new(RuntimeObject {
-                                excluded_keys,
-                                fields,
-                                closed: object.closed,
-                            })),
-                        );
-                    }
+                    let value = object.map(|object| object_without(&object, properties));
+                    bind_name(scope, rest, value);
                 }
             }
             sm::BindingPattern::Array { items, rest } => {
-                let values = argument
-                    .filter(|argument| argument.known)
-                    .and_then(|argument| array_items(&argument.value));
+                let values = known(argument).and_then(|value| array_items(&value));
                 for (index, name) in items.iter().enumerate() {
-                    scope.bindings.remove(name);
-                    if let Some(values) = &values {
-                        scope.bindings.insert(
-                            name.clone(),
-                            values
-                                .get(index)
-                                .cloned()
-                                .unwrap_or(RuntimeValue::Undefined),
-                        );
-                    }
+                    let value = values.as_ref().map(|values| {
+                        values
+                            .get(index)
+                            .cloned()
+                            .unwrap_or(RuntimeValue::Undefined)
+                    });
+                    bind_name(scope, name, value);
                 }
                 if let Some(rest) = rest {
-                    scope.bindings.remove(rest);
-                    if let Some(values) = &values {
-                        scope.bindings.insert(
-                            rest.clone(),
-                            RuntimeValue::Array(values.iter().skip(items.len()).cloned().collect()),
-                        );
-                    }
+                    let value = values.map(|values| {
+                        RuntimeValue::Array(values.iter().skip(items.len()).cloned().collect())
+                    });
+                    bind_name(scope, rest, value);
                 }
             }
         }
