@@ -19,10 +19,10 @@ protocol Raster {
 /// stroked shape reaches. When `filled`, the ink is instead the most frequent color that is
 /// not the background, and it may lie closer to the background, as a light bezel on a white
 /// field does. When `onFill`, the background is the rect's most frequent color instead of
-/// the one at `point`.
+/// the one at `point`. `least` replaces how far the ink must differ to count as one.
 func mark(
   _ rep: some Raster, in rect: CGRect, on point: (CGFloat, CGFloat),
-  filled: Bool = false, onFill: Bool = false
+  filled: Bool = false, onFill: Bool = false, least: Int? = nil
 ) -> Facts? {
   let scale = rep.scale
   let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
@@ -46,7 +46,7 @@ func mark(
   }
   let differences = (0..<3).map { abs(ink[$0] - background[$0]) }
   guard let channel = (0..<3).max(by: { differences[$0] < differences[$1] }),
-    differences[channel] > (filled ? 6 : 24)
+    differences[channel] > (least ?? (filled ? 6 : 24))
   else { return nil }
   let coverage = { (x: Int, y: Int) -> Double in
     let value = Double(rep.pixel(x, y)[channel] - background[channel])

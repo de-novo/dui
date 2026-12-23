@@ -330,30 +330,33 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | Kind | Equal | Near | Different | Open |
 |---|---|---|---|---|
 | `switch` | 16 | 0 | 0 | the knob's shadow |
-| `slider` | 21 | 1 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
+| `slider` | 22 | 0 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
 | `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
-| `button` | 376 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn; 8 have a text in another color: in an inactive window in light mode, UIKit turns the text of prominent glass white and the look leaves it cyan |
+| `button` | 388 | 4 | 8 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
 | `text-field` | 20 | 0 | 0 | focus ring and cursor |
-| `progress-bar` | 4 | 0 | 0 | a progress view without a value |
-| `segmented-control` | 4 | 4 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
-| `stepper` | 4 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
-| `progress-ring` | 8 | 0 | 0 | |
+| `progress-bar` | 12 | 0 | 0 | a progress view without a value |
+| `segmented-control` | 10 | 6 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
+| `stepper` | 12 | 0 | 0 | |
+| `progress-ring` | 16 | 0 | 0 | the words under a large ring |
 | `list-row` | 40 | 0 | 0 | a disabled row; the wider space around a symbol |
-| `calendar` | 20 | 0 | 0 | a chosen week, which UIKit does not draw offscreen; decorations under a day |
-| `table` | 22 | 2 | 0 | |
+| `calendar` | 52 | 0 | 0 | today's number, because the model does not say which day it is; a chosen week in rows of another height |
+| `table` | 22 | 2 | 0 | a table in a compact width |
 | `empty-state` | 12 | 0 | 0 | |
 | `tab-bar` | 16 | 0 | 0 | glass blur and shadow |
-| `tab-sidebar` | 4 | 4 | 0 | glass blur and shadow; the edges of the header text in the SwiftUI sidebar |
+| `tab-sidebar` | 8 | 0 | 0 | glass blur and shadow |
 | `alert-dialog` | 10 | 10 | 0 | glass blur and shadow |
-| `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
+| `date-picker` | 41 | 3 | 0 | 8 with a missing text, see [below](#uikit-text-check); the compact style, which Mac Catalyst draws as a Mac's text field |
 | `color-button` | 16 | 0 | 0 | |
 | `gauge` | 8 | 0 | 0 | the labels of marked values, which the default style does not draw |
 | `group-box` | 12 | 0 | 0 | |
-| `navigation-bar` | 50 | 9 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font; 1 has a text in another color: the prominent item in an inactive window |
+| `navigation-bar` | 59 | 9 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
 | `page-indicator` | 8 | 0 | 0 | |
-| `toolbar` | 8 | 0 | 0 | glass blur and shadow |
+| `toolbar` | 11 | 1 | 0 | glass blur and shadow |
+| `list` | 40 | 8 | 0 | a `List` of SwiftUI in its own style; an index longer than the table |
+| `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
+| `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
 
-UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. A pressed row, in a table or a collection view, is the same picture as one that is not.
+UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. UIKit covers a pixel by the share of it that lies inside a shape, so the look sets [`pixelSnapping`](source-model.md#6-style) to `none`; tables, bars, search fields and SwiftUI's sliders stand on whole pixels and keep `auto`. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
 
 `scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), the colors of Material's scheme, and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). For a widget made of others, such as a dialog, it also records each text, icon and box in paint order (`described`). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so the host loads the one of the Mac it runs on, and `cupertino_icons` from the package; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
 
@@ -603,20 +606,19 @@ Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 differe
 
 Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
 
-Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
-- AppKit: 200 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
-- UIKit: 16 buttons, 13 table texts, 5 tab bar texts and an alert text.
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
 
-- **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. No case of the four hosts has this verdict now.
-- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has 29 such cases and UIKit 9; the tables name them.
+- **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. AppKit, Compose and Flutter have no such case. UIKit has 8, all in the wheels of its date picker.
+- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has 29 such cases, and its table names them.
 
-A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 240 in AppKit (200 of them in segmented controls, 32 in path controls), 16 in UIKit, 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
+<a id="uikit-text-check"></a>In UIKit's 8 cases the text is the outermost row of a wheel, a strip two pixels high that has almost faded. UIKit's strip lies 11 steps from the ground and ours 17, and the check's limit of 12 lies between them.
+
+A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 240 in AppKit (200 of them in segmented controls, 32 in path controls), 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
 
 A smaller difference does not change the verdict and is reported per kind: texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out. Those are still open:
 
 - AppKit: 160 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
-- UIKit: 33 navigation bar texts, 16 buttons, 13 table texts, 5 tab bar texts, 4 color buttons, 2 toolbar texts, an alert text and an empty state's;
+- UIKit: 33 navigation bar texts, 5 tab bar texts, and 4 texts each of calendars, color buttons, date pickers and toolbars. The bold titles in light mode are the same color in the 2x picture; at 1x UIKit draws their stems darker;
 - Flutter: 9 texts in the wheels of the pickers and 2 in text fields.
 
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
@@ -635,7 +637,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `find-bar`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
+| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
 | `appkit` | `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `file-picker`, `font-picker`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `popover`, `radio-group`, `rule-editor`, `ruler`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. Menus, popovers, status items and the open and save panels give no picture offscreen. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
@@ -658,7 +660,7 @@ GTK icon names keep their name and use the installed theme. Apple symbol names k
 
 [`rules/input/content.v1.json`](../../rules/input/content.v1.json) says for each argument of a native widget where its content goes: child elements, an image source, a symbol, a named slot, a state or a number. A platform control reads its own arguments first. An argument that no table explains goes to `unresolvedStyle`.
 
-Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source. A modifier with `beside`, such as `.safeAreaInset(edge:)`, puts its content next to the view.
+Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source. A modifier with `beside`, such as `.safeAreaInset(edge:)`, puts its content next to the view. One with `around`, such as `.inspector(isPresented:content:)`, puts the view into a widget of the named class, at the argument that `as` names. `$gathers` lets a container take what the widgets inside it say: a `List` collects the `sectionIndexLabel` of its sections for its index.
 
 `composes` names the control that a class builds into itself. `SwitchListTile` is a row with a `Switch` at its end, so `value` and `thumbIcon` move to that switch, and `controlAffinity` puts it at the start. `CupertinoTextFormFieldRow` is a form row that keeps `prefix` and gives its text field everything else.
 

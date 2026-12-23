@@ -1,4 +1,6 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-23：英文版更新了 UIKit 对比表，加入新测量的种类（日期选择器、滚轮、列表、查找栏）和文字检查结果，并新增 `around` 与 `$gathers` 规则，以及 Mac Catalyst 无法测量的种类及其原因；还说明了落在像素之间的边缘按 UIKit 的方式分摊绘制。本译文尚未同步。
+
 > 2026-12-23：英文版新增了 GTK `GtkRevealer` 与 `GtkStack` 过渡的实测曲线、颜色选择器的编辑器、滑块刻度、日历中前后月份的日期以及新的比较数字。本译文尚未同步。
 
 # 平台清单

@@ -71,6 +71,10 @@ let navigationSpecs: [Spec] = [
   navigation("dot", "UIBarButtonItem.Badge.indicator()", ["trailing": [button(nil, ["icon": [block], "badge": [""]])]]) {
     $0.rightBarButtonItem = badged { .indicator() }
   },
+  navigation("back", item + "backAction", ["leading": [inner("back-button", [:])]]) { $0.backAction = UIAction { _ in } },
+  navigation("back-text", item + "backAction", ["leading": [inner("back-button", ["label": ["Home"]])]]) {
+    $0.backAction = UIAction(title: "Home") { _ in }
+  },
   navigation("subtitle", item + "subtitle", ["subtitle": ["Subtitle"]]) { $0.subtitle = "Subtitle" },
   navigation("prompt", item + "prompt", height: 88, ["prompt": ["Prompt"], "trailing": [button()]]) {
     $0.prompt = "Prompt"
@@ -110,4 +114,7 @@ let toolbarSpecs: [Spec] = [
     [pictureItem(), pictureItem(), .flexibleSpace(), textItem("Edit")]
   },
   toolbar("middle", [button()]) { [pictureItem()] },
+  toolbar("mixed", [labelled("One"), group([shared, shared]), button("prominent"), button()]) {
+    [textItem("One"), pictureItem(), pictureItem(), pictureItem { $0.style = .prominent }, pictureItem()]
+  },
 ]

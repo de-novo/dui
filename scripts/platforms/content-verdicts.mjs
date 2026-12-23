@@ -196,7 +196,10 @@ export function verdicts(rows, proven = provenInputs()) {
     if (said?.verdict === "needs-context") return [platform, path, said];
     const where = found?.where ?? "";
     const reason = found?.verdict === "converted" ? said?.note || "a table names it, but no case proves the conversion" : [...new Set([withoutLookAt(platform, where), found?.note])].filter(Boolean).join("; ");
-    return [platform, path, { verdict: "needs-control", where, note: (proof?.reason ?? reason) || "no rule of the converter reads it yet" }];
+    // Why the control cannot be measured, where the list says so for this control.
+    const why = listedVerdict(platform, path);
+    const more = why?.where === where && why.note !== found?.note ? why.note : "";
+    return [platform, path, { verdict: "needs-control", where, note: [proof?.reason ?? reason, more].filter(Boolean).join("; ") || "no rule of the converter reads it yet" }];
   });
 }
 

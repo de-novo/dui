@@ -15,6 +15,29 @@ func listRowProbes(_ view: UIView) -> [String: Probe] {
   return probes
 }
 
+/// The grounds of a table and of its rows, the line under the first row and the edge above it,
+/// and the disc before a row that is edited, with the sign on it.
+func listProbes(_ view: UIView) -> [String: Probe] {
+  guard let table = view as? UITableView, let title = labelFrame("Title", in: view) else { return [:] }
+  let row = table.rectForRow(at: IndexPath(row: 0, section: 0))
+  let last = table.rectForRow(at: IndexPath(row: 1, section: 0))
+  var probes: [String: Probe] = [
+    "ground": .color(CGPoint(x: 1, y: view.bounds.height - 1)),
+    "row": .color(CGPoint(x: 240, y: title.midY)),
+    "top": .extent(CGPoint(x: 240, y: row.minY + 0.25)),
+    // The corner is a smooth curve: a circle through its middle is closest to it.
+    "corner": .extent(CGPoint(x: 240, y: row.minY + 7.75)),
+    "line": .extent(CGPoint(x: 240, y: row.maxY - 0.75)),
+    "bottom": .extent(CGPoint(x: 240, y: last.maxY - 0.25)),
+  ]
+  if table.isEditing {
+    let disc = CGRect(x: 8, y: row.minY + 6, width: 36, height: 36)
+    probes["disc"] = .fill(disc, background: disc.origin)
+    probes["sign"] = .markOnFill(CGRect(x: 21, y: title.midY - 7, width: 14, height: 14))
+  }
+  return probes
+}
+
 /// The disc of a chosen day, and the chevrons of the header.
 func calendarProbes(_ view: UIView) -> [String: Probe] {
   let width = view.bounds.width
@@ -29,6 +52,16 @@ func calendarProbes(_ view: UIView) -> [String: Probe] {
   if let day = labelFrame("15", in: view) {
     let cell = CGRect(x: day.midX - 23, y: day.midY - 23, width: 46, height: 46)
     probes["selected"] = .fill(cell, background: cell.origin)
+  }
+  if view is UICalendarView, let day = labelFrame("11", in: view), day.midX < 50 {
+    probes["week"] = .extent(CGPoint(x: 5, y: day.midY))
+    probes["week.corner"] = .extent(CGPoint(x: day.midX, y: day.midY - 18.75))
+    for (at, size) in ["small", "medium", "large"].enumerated() {
+      let room = CGRect(x: day.midX + 40 + CGFloat(at) * 50, y: day.midY - 48, width: 20, height: 18)
+      probes["dot.\(size)"] = .fill(room, background: room.origin)
+    }
+    // The view of the application under day 20 is larger than its room.
+    probes["room"] = .extent(CGPoint(x: day.midX + 100, y: day.midY + 118))
   }
   return probes
 }
@@ -92,7 +125,7 @@ func accessoryProbes(_ view: UIView) -> [String: Probe] {
 func tabSidebarProbes(_ view: UIView) -> [String: Probe] {
   guard let chosen = labelFrame("One", in: view) else { return [:] }
   guard let group = labelFrame("Group", in: view) else {
-    return ["header": .text(CGRect(x: 24, y: 20, width: 120, height: 36), "Header"), "bottom": .text(CGRect(x: 60, y: view.bounds.maxY - 34, width: 180, height: 24), "Bottom")]
+    return ["words.header": .text(CGRect(x: 24, y: 20, width: 120, height: 36), "Header"), "words.bottom": .text(CGRect(x: 60, y: view.bounds.maxY - 34, width: 180, height: 24), "Bottom")]
   }
   var probes: [String: Probe] = [
     "glass": .extent(CGPoint(x: 200, y: group.midY)),
