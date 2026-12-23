@@ -60,6 +60,7 @@ export const SOURCES = {
   colorSheet: `${DOCS}uikit/uicolorpickerviewcontroller`,
   fontSheet: `${DOCS}uikit/uifontpickerviewcontroller`,
   dictionarySheet: `${DOCS}uikit/uireferencelibraryviewcontroller`,
+  shareSheet: `${DOCS}uikit/uiactivityviewcontroller`,
   formats: `${DOCS}uikit/uitextformattingviewcontroller`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
@@ -122,7 +123,10 @@ const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-fiel
 /// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
 /// inactive window.
 function panelFacts(facts, measured) {
-  const panels = new Facts(measured, facts.system);
+  // The window of the table is not behind a panel, so only an opaque color of the system can be
+  // told from a picture.
+  const opaque = Object.entries(facts.system.tokens).filter(([, color]) => [color.light, color.dark].every((value) => value.length === "#rrggbb".length));
+  const panels = new Facts(measured, { ...facts.system, tokens: Object.fromEntries(opaque) });
   Object.assign(panels, { tokens: facts.tokens, glyphs: facts.glyphs, inactive: facts.inactive });
   panels.color = (token, id, name, field, under) => Facts.prototype.color.call(panels, token, id, name, field, under, { inactive: false });
   return panels;

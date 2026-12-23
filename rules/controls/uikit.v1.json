@@ -47,6 +47,7 @@
     "colorSheet": "https://developer.apple.com/documentation/uikit/uicolorpickerviewcontroller",
     "fontSheet": "https://developer.apple.com/documentation/uikit/uifontpickerviewcontroller",
     "dictionarySheet": "https://developer.apple.com/documentation/uikit/uireferencelibraryviewcontroller",
+    "shareSheet": "https://developer.apple.com/documentation/uikit/uiactivityviewcontroller",
     "formats": "https://developer.apple.com/documentation/uikit/uitextformattingviewcontroller",
     "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied"
   },
@@ -1106,6 +1107,56 @@
       "dark": "#ffffff19",
       "source": "elementColors"
     },
+    "shareDisc": {
+      "light": "#e1e1df",
+      "dark": "#2d2f2d",
+      "source": "measured"
+    },
+    "shareDiscMiddle": {
+      "light": "#d7d6d6",
+      "dark": "#2b2d2b",
+      "source": "measured"
+    },
+    "shareInk": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "shareLine": {
+      "light": "#dfdfe0",
+      "dark": "#313234",
+      "source": "measured"
+    },
+    "shareMark": {
+      "light": "#8b8b8b",
+      "dark": "#8b8b8b",
+      "source": "measured"
+    },
+    "shareRim0": {
+      "light": "#fffffd",
+      "dark": "#313931",
+      "source": "measured"
+    },
+    "shareRim1": {
+      "light": "#fcfcfb",
+      "dark": "#292d29",
+      "source": "measured"
+    },
+    "shareRim2": {
+      "light": "#f9f9f9",
+      "dark": "#202320",
+      "source": "measured"
+    },
+    "shareSecond": {
+      "light": "#868686",
+      "dark": "#939693",
+      "source": "measured"
+    },
+    "shareSheet": {
+      "light": "#f5f5f5",
+      "dark": "#0f110f",
+      "source": "measured"
+    },
     "sheetInk": {
       "light": "#000000",
       "dark": "#ffffff",
@@ -1652,6 +1703,41 @@
       "d": "M3.89 3.2a2.45 2.45 0 0 1 4.9 0v6a2.45 2.45 0 0 1 -4.9 0ZM0.75 7.1v1.2a5.59 5.59 0 0 0 11.17 0v-1.2M6.34 13.88V17.58M2.34 17.58h8",
       "source": "drawn",
       "stroke": 1.5
+    },
+    "share-typed": {
+      "viewBox": "0 0 27.33 28.67",
+      "d": "M1.2 23.2L8.2 5.4L15.3 23.2M3.6 17.6H12.9",
+      "source": "drawn",
+      "stroke": 2.4
+    },
+    "share-cursor": {
+      "viewBox": "0 0 27.33 28.67",
+      "d": "M22.4 .9V27.77M18.4 .9H26.4M18.4 27.77H26.4",
+      "source": "drawn",
+      "stroke": 1.8
+    },
+    "share-compass": {
+      "viewBox": "0 0 28 28",
+      "d": "M0 14a14 14 0 1 1 28 0a14 14 0 1 1 -28 0ZM2.3 14a11.7 11.7 0 1 0 23.4 0a11.7 11.7 0 1 0 -23.4 0ZM20.9 6.4L17 15.8L7.1 21.5L11 11.5ZM12.3 14a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z",
+      "source": "drawn"
+    },
+    "share-pages": {
+      "viewBox": "0 0 26.67 33",
+      "d": "M7.5 6.5V3.05a2 2 0 0 1 2 -2H16.1L25.9 10.85V23.35a2 2 0 0 1 -2 2H20.4M16.1 1.05V9.85a1 1 0 0 0 1 1H25.9M1.05 9.6a2 2 0 0 1 2 -2H9.65L19.45 17.4V29.9a2 2 0 0 1 -2 2H3.05a2 2 0 0 1 -2 -2ZM9.65 7.6V16.4a1 1 0 0 0 1 1H19.45",
+      "source": "drawn",
+      "stroke": 2.1
+    },
+    "share-folder": {
+      "viewBox": "0 0 32.67 25.67",
+      "d": "M1.05 3.45a2.4 2.4 0 0 1 2.4 -2.4H8.8L12.6 3.5H29.22a2.4 2.4 0 0 1 2.4 2.4V22.22a2.4 2.4 0 0 1 -2.4 2.4H3.45a2.4 2.4 0 0 1 -2.4 -2.4ZM4.3 7.6H28.4",
+      "source": "drawn",
+      "stroke": 2.1
+    },
+    "share-glasses": {
+      "viewBox": "0 0 43.67 17.33",
+      "d": "M3.95 8.66a7.46 7.46 0 1 1 14.93 0a7.46 7.46 0 1 1 -14.93 0ZM24.79 8.66a7.46 7.46 0 1 1 14.93 0a7.46 7.46 0 1 1 -14.93 0ZM1.2 8.66H3.95M42.47 8.66H39.72M18.88 8.07q2.96 -1.6 5.91 0",
+      "source": "drawn",
+      "stroke": 2.4
     },
     "format-cross": {
       "viewBox": "0 0 17 16.67",
@@ -12788,6 +12874,617 @@
                   "color": "$tintInactive"
                 }
               }
+            ]
+          }
+        ]
+      }
+    },
+    "share-sheet": {
+      "source": "shareSheet",
+      "open": [
+        {
+          "what": "The pictures of applications are their own artwork; which of them stand in the row depends on the device"
+        },
+        {
+          "if": [
+            "variant:link",
+            "!slot:title"
+          ],
+          "what": "The title and the picture that iOS loads from the page of a link"
+        },
+        {
+          "if": [
+            "slot:activities"
+          ],
+          "what": "Where iOS places the actions of the application among its own"
+        },
+        {
+          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+        },
+        {
+          "what": "Every mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "sheet",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 366.66,
+          "borderTopLeftRadius": 48.5,
+          "borderTopRightRadius": 48.5,
+          "borderBottomLeftRadius": 68.5,
+          "borderBottomRightRadius": 68.5,
+          "cornerTopLeftShape": 1.52,
+          "cornerTopRightShape": 1.52,
+          "cornerBottomRightShape": 1.52,
+          "cornerBottomLeftShape": 1.52,
+          "background": "$shareSheet",
+          "boxShadow": "inset 0px 0px 0px 0.33px $shareRim0, inset 0px 0px 0px 0.67px $shareRim1, inset 0px 0px 0px 1px $shareRim2"
+        },
+        "parts": [
+          {
+            "name": "shared",
+            "source": "measured",
+            "parts": [
+              {
+                "name": "card",
+                "style": {
+                  "position": "absolute",
+                  "left": 24.33,
+                  "top": 24.33,
+                  "width": 64,
+                  "height": 64,
+                  "borderTopLeftRadius": 19,
+                  "borderTopRightRadius": 19,
+                  "borderBottomLeftRadius": 19,
+                  "borderBottomRightRadius": 19,
+                  "cornerTopLeftShape": 1.45,
+                  "cornerTopRightShape": 1.45,
+                  "cornerBottomRightShape": 1.45,
+                  "cornerBottomLeftShape": 1.45,
+                  "background": "#ffffff",
+                  "color": "$shareMark",
+                  "overflow": "hidden"
+                },
+                "parts": [
+                  {
+                    "name": "picture",
+                    "only": [
+                      "slot:image"
+                    ],
+                    "style": {
+                      "width": "fill",
+                      "height": "fill",
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "slot": "image"
+                  },
+                  {
+                    "name": "text",
+                    "only": [
+                      "!slot:image",
+                      "!variant:link"
+                    ],
+                    "parts": [
+                      {
+                        "name": "share-typed",
+                        "glyph": "share-typed",
+                        "style": {
+                          "position": "absolute",
+                          "left": 18.34,
+                          "top": 17.67,
+                          "width": 27.33,
+                          "height": 28.67
+                        }
+                      },
+                      {
+                        "name": "share-cursor",
+                        "glyph": "share-cursor",
+                        "style": {
+                          "position": "absolute",
+                          "left": 18.34,
+                          "top": 17.67,
+                          "width": 27.33,
+                          "height": 28.67
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "link",
+                    "only": [
+                      "!slot:image",
+                      "variant:link"
+                    ],
+                    "parts": [
+                      {
+                        "name": "share-compass",
+                        "glyph": "share-compass",
+                        "style": {
+                          "position": "absolute",
+                          "left": 18,
+                          "top": 18,
+                          "width": 28,
+                          "height": 28
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "words",
+                "style": {
+                  "position": "absolute",
+                  "left": 104,
+                  "right": 24.33,
+                  "top": 24.93,
+                  "height": 64,
+                  "direction": "column",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "only": [
+                      "slot:title"
+                    ],
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 15,
+                      "lineHeight": 20,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 600,
+                      "color": "$shareInk"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "label",
+                    "only": [
+                      "slot:label"
+                    ],
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 15,
+                      "lineHeight": 20,
+                      "whiteSpace": "nowrap",
+                      "color": "$shareSecond"
+                    },
+                    "slot": "label"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 24.33,
+              "right": 24.33,
+              "top": 104.33,
+              "height": 1,
+              "background": "$shareLine"
+            }
+          },
+          {
+            "name": "application",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 24.33,
+              "top": 120.33,
+              "width": 70,
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "plate",
+                "style": {
+                  "position": "relative",
+                  "width": 68,
+                  "height": 68,
+                  "shrink": 0,
+                  "borderTopLeftRadius": 18,
+                  "borderTopRightRadius": 18,
+                  "borderBottomLeftRadius": 18,
+                  "borderBottomRightRadius": 18,
+                  "cornerTopLeftShape": 1.4,
+                  "cornerTopRightShape": 1.4,
+                  "cornerBottomRightShape": 1.4,
+                  "cornerBottomLeftShape": 1.4,
+                  "background": "#ffffff",
+                  "boxShadow": "0px 0px 16px 0px #00000010"
+                },
+                "parts": []
+              },
+              {
+                "name": "name",
+                "text": "Reminders",
+                "style": {
+                  "letterSpacing": 0.12,
+                  "fontSize": 12,
+                  "lineHeight": 16,
+                  "textAlign": "center",
+                  "color": "$shareInk",
+                  "marginTop": 7.3,
+                  "width": 74,
+                  "shrink": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "more",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 112.66,
+              "top": 120.33,
+              "width": 70,
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "plate",
+                "style": {
+                  "position": "relative",
+                  "width": 68,
+                  "height": 68,
+                  "shrink": 0,
+                  "borderTopLeftRadius": 18,
+                  "borderTopRightRadius": 18,
+                  "borderBottomLeftRadius": 18,
+                  "borderBottomRightRadius": 18,
+                  "cornerTopLeftShape": 1.4,
+                  "cornerTopRightShape": 1.4,
+                  "cornerBottomRightShape": 1.4,
+                  "cornerBottomLeftShape": 1.4,
+                  "background": "#ffffff",
+                  "boxShadow": "0px 0px 16px 0px #00000010"
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "style": {
+                      "position": "absolute",
+                      "left": 17.67,
+                      "top": 29.67,
+                      "width": 8.33,
+                      "height": 8.33,
+                      "borderRadius": 4.165,
+                      "background": "#686871"
+                    }
+                  },
+                  {
+                    "name": "dot",
+                    "style": {
+                      "position": "absolute",
+                      "left": 30.01,
+                      "top": 29.67,
+                      "width": 8.33,
+                      "height": 8.33,
+                      "borderRadius": 4.165,
+                      "background": "#686871"
+                    }
+                  },
+                  {
+                    "name": "dot",
+                    "style": {
+                      "position": "absolute",
+                      "left": 42.34,
+                      "top": 29.67,
+                      "width": 8.33,
+                      "height": 8.33,
+                      "borderRadius": 4.165,
+                      "background": "#686871"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "name",
+                "text": "More",
+                "style": {
+                  "letterSpacing": 0.12,
+                  "fontSize": 12,
+                  "lineHeight": 16,
+                  "textAlign": "center",
+                  "color": "$shareInk",
+                  "marginTop": 7.3,
+                  "width": 74,
+                  "shrink": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 24.33,
+              "right": 24.33,
+              "top": 227.33,
+              "height": 1,
+              "background": "$shareLine"
+            }
+          },
+          {
+            "name": "copy",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 24.33,
+              "top": 244.33,
+              "width": 70,
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "disc",
+                "style": {
+                  "position": "relative",
+                  "width": 70,
+                  "height": 70,
+                  "shrink": 0,
+                  "borderRadius": 35,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "closestSide",
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$shareDiscMiddle",
+                              "start": {
+                                "value": 30,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$shareDisc",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "color": "$shareInk"
+                },
+                "parts": [
+                  {
+                    "name": "share-pages",
+                    "glyph": "share-pages",
+                    "style": {
+                      "position": "absolute",
+                      "left": 21.67,
+                      "top": 18.34,
+                      "width": 26.67,
+                      "height": 33
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "name",
+                "text": "Copy",
+                "style": {
+                  "letterSpacing": 0.12,
+                  "fontSize": 12,
+                  "lineHeight": 16,
+                  "textAlign": "center",
+                  "color": "$shareInk",
+                  "marginTop": 5.3,
+                  "width": 74,
+                  "shrink": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "save",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 112.66,
+              "top": 244.33,
+              "width": 70,
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "disc",
+                "style": {
+                  "position": "relative",
+                  "width": 70,
+                  "height": 70,
+                  "shrink": 0,
+                  "borderRadius": 35,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "closestSide",
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$shareDiscMiddle",
+                              "start": {
+                                "value": 30,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$shareDisc",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "color": "$shareInk"
+                },
+                "parts": [
+                  {
+                    "name": "share-folder",
+                    "glyph": "share-folder",
+                    "style": {
+                      "position": "absolute",
+                      "left": 18.67,
+                      "top": 22,
+                      "width": 32.67,
+                      "height": 25.67
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "name",
+                "text": "Save to Files",
+                "style": {
+                  "letterSpacing": 0.12,
+                  "fontSize": 12,
+                  "lineHeight": 16,
+                  "textAlign": "center",
+                  "color": "$shareInk",
+                  "marginTop": 5.3,
+                  "width": 74,
+                  "shrink": 0
+                }
+              }
+            ],
+            "only": [
+              "!variant:link"
+            ]
+          },
+          {
+            "name": "read",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 112.66,
+              "top": 244.33,
+              "width": 70,
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "disc",
+                "style": {
+                  "position": "relative",
+                  "width": 70,
+                  "height": 70,
+                  "shrink": 0,
+                  "borderRadius": 35,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "closestSide",
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$shareDiscMiddle",
+                              "start": {
+                                "value": 30,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$shareDisc",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "color": "$shareInk"
+                },
+                "parts": [
+                  {
+                    "name": "share-glasses",
+                    "glyph": "share-glasses",
+                    "style": {
+                      "position": "absolute",
+                      "left": 13.01,
+                      "top": 26.34,
+                      "width": 43.67,
+                      "height": 17.33
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "name",
+                "text": "Add to Reading List",
+                "style": {
+                  "letterSpacing": 0.12,
+                  "fontSize": 12,
+                  "lineHeight": 16,
+                  "textAlign": "center",
+                  "color": "$shareInk",
+                  "marginTop": 5.3,
+                  "width": 74,
+                  "shrink": 0
+                }
+              }
+            ],
+            "only": [
+              "variant:link"
             ]
           }
         ]

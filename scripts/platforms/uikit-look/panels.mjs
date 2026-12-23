@@ -3,12 +3,14 @@
 import { colorSheet } from "./color-sheet.mjs";
 import { dictionarySheet } from "./dictionary-sheet.mjs";
 import { fontSheet } from "./font-sheet.mjs";
+import { shareSheet } from "./share-sheet.mjs";
 import { formatItem, formatPanel, formatRow, formatStyle } from "./formats.mjs";
 
 export const PANELS = {
   "color-picker": colorSheet,
   "font-picker": fontSheet,
   "dictionary-panel": dictionarySheet,
+  "share-sheet": shareSheet,
   "text-format-panel": formatPanel,
   "text-format-row": formatRow,
   "text-format-item": formatItem,

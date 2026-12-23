@@ -28,6 +28,7 @@ const SHEET = { x: 0, y: 72, width: 402, height: 802 };
 const COLORS = { kind: "color-picker", frame: SHEET, window: [200, -4], words: { title: [170, 16, 70, 24] } };
 /// The button that closes a sheet, a circle of glass.
 const CLOSE = { points: { close: [348, 38], ...rim(38, 342) }, marks: { cross: [350, 28, 24, 22] } };
+const SHARE = { kind: "share-sheet", frame: { x: 9, y: 498, width: 384, height: 367 }, window: [200, -4] };
 /// The colors in the grid of the color panel.
 export const CELLS = { columns: 12, rows: 10 };
 const cells = Object.fromEntries(Array.from({ length: CELLS.columns * CELLS.rows }, (_, at) => {
@@ -117,5 +118,21 @@ export const PANELS = {
     points: { ...CLOSE.points, sheet: [40, 300] },
     marks: CLOSE.marks,
     words: { title: [170, 25, 64, 30], none: [100, 345, 200, 26], search: [140, 388, 130, 26], manage: [105, 434, 200, 28] },
+  },
+  "share-sheet": {
+    ...SHARE,
+    slots: { label: ["Hello"] },
+    texts: { fixed: ["Copy", "More", "Save to Files"] },
+    points: { sheet: [300, 60], ...rim(120), line: [200, 104.8], disc: [31, 292], discMiddle: [59, 287] },
+    marks: { typed: [38, 36, 38, 40], more: [130, 140, 38, 28], pages: [45, 262, 30, 38], folder: [129, 264, 38, 31] },
+    words: { label: [100, 44, 60, 26], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], save: [108, 318, 90, 18] },
+  },
+  "share-sheet-link": {
+    ...SHARE,
+    variant: "link",
+    slots: { title: ["Example Domain"], label: ["example.com"] },
+    texts: { fixed: ["Copy", "More"] },
+    marks: { compass: [38, 36, 38, 40], glasses: [122, 266, 52, 26] },
+    words: { title: [100, 36, 140, 20.5], label: [100, 57, 120, 20], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], read: [108, 318, 90, 34] },
   },
 };

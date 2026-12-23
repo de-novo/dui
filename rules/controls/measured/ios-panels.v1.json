@@ -3101,6 +3101,484 @@
      }
     }
    }
+  },
+  "share-sheet": {
+   "source": "UIActivityViewController",
+   "states": [],
+   "kind": "share-sheet",
+   "slots": {
+    "label": [
+     "Hello"
+    ]
+   },
+   "texts": {
+    "fixed": [
+     "Copy",
+     "More",
+     "Save to Files"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 384,
+     "height": 367
+    }
+   },
+   "points": {
+    "sheet": {
+     "x": 300,
+     "y": 60
+    },
+    "rim.0": {
+     "x": 0.16666666666666666,
+     "y": 120
+    },
+    "rim.1": {
+     "x": 0.5,
+     "y": 120
+    },
+    "rim.2": {
+     "x": 0.8333333333333334,
+     "y": 120
+    },
+    "line": {
+     "x": 200,
+     "y": 104.8
+    },
+    "disc": {
+     "x": 31,
+     "y": 292
+    },
+    "discMiddle": {
+     "x": 59,
+     "y": 287
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ebebea",
+     "measured": {
+      "sheet": "#f5f5f5",
+      "rim.0": "#fffffd",
+      "rim.1": "#fcfcfb",
+      "rim.2": "#f9f9f9",
+      "line": "#dfdfe0",
+      "disc": "#e1e1df",
+      "discMiddle": "#d7d6d6",
+      "typed": {
+       "x": 42.6667,
+       "y": 42,
+       "width": 27.3333,
+       "height": 28.6667,
+       "area": 187.7692,
+       "leftY": 65.2973,
+       "rightY": 56.402,
+       "topX": 65,
+       "bottomX": 65,
+       "color": "#8b8b8b"
+      },
+      "more": {
+       "x": 131.3333,
+       "y": 150,
+       "width": 33,
+       "height": 8.3333,
+       "area": 147.6416,
+       "leftY": 154.1448,
+       "rightY": 154.1479,
+       "topX": 147.849,
+       "bottomX": 147.8365,
+       "color": "#686871"
+      },
+      "pages": {
+       "x": 45,
+       "y": 262,
+       "width": 30,
+       "height": 38,
+       "area": 803.3279,
+       "leftY": 281.0208,
+       "rightY": 281.0166,
+       "topX": 60.0057,
+       "bottomX": 60.0029,
+       "color": "#e0e0e0"
+      },
+      "folder": {
+       "x": 129,
+       "y": 264,
+       "width": 38,
+       "height": 31,
+       "area": 901.4892,
+       "leftY": 279.4993,
+       "rightY": 279.5017,
+       "topX": 148.0054,
+       "bottomX": 148.0049,
+       "color": "#dddddb"
+      },
+      "words.label": {
+       "x": 104.6667,
+       "y": 51.6667,
+       "width": 33.3333,
+       "height": 11.3333,
+       "area": 115.4865,
+       "leftY": 57.381,
+       "rightY": 58.7037,
+       "topX": 126.0676,
+       "bottomX": 126.4682,
+       "color": "#868686"
+      },
+      "words.more": {
+       "x": 134,
+       "y": 199,
+       "width": 27.3333,
+       "height": 9,
+       "area": 74.2199,
+       "leftY": 203.4351,
+       "rightY": 204.2924,
+       "topX": 138.2524,
+       "bottomX": 152.5778,
+       "color": "#000000"
+      },
+      "words.copy": {
+       "x": 45.3333,
+       "y": 323,
+       "width": 28.3333,
+       "height": 11,
+       "area": 71.8286,
+       "leftY": 327.4294,
+       "rightY": 325.5,
+       "topX": 49.146,
+       "bottomX": 66.5472,
+       "color": "#000000"
+      },
+      "words.save": {
+       "x": 112.6667,
+       "y": 322.6667,
+       "width": 70,
+       "height": 9.3333,
+       "area": 161.8122,
+       "leftY": 328.6678,
+       "rightY": 329.5181,
+       "topX": 166.9602,
+       "bottomX": 136.6655,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000300",
+     "measured": {
+      "sheet": "#0f110f",
+      "rim.0": "#313931",
+      "rim.1": "#292d29",
+      "rim.2": "#202320",
+      "line": "#313234",
+      "disc": "#2d2f2d",
+      "discMiddle": "#2b2d2b",
+      "typed": {
+       "x": 42.6667,
+       "y": 42,
+       "width": 27.3333,
+       "height": 28.6667,
+       "area": 187.7692,
+       "leftY": 65.2973,
+       "rightY": 56.402,
+       "topX": 65,
+       "bottomX": 65,
+       "color": "#8b8b8b"
+      },
+      "more": {
+       "x": 131.3333,
+       "y": 150,
+       "width": 33,
+       "height": 8.3333,
+       "area": 147.6416,
+       "leftY": 154.1448,
+       "rightY": 154.1479,
+       "topX": 147.849,
+       "bottomX": 147.8365,
+       "color": "#686871"
+      },
+      "pages": {
+       "x": 46,
+       "y": 262.6667,
+       "width": 26.6667,
+       "height": 33,
+       "area": 313.4832,
+       "leftY": 282.435,
+       "rightY": 279.5813,
+       "topX": 58.8914,
+       "bottomX": 56.1664,
+       "color": "#ffffff"
+      },
+      "folder": {
+       "x": 131.3333,
+       "y": 266.3333,
+       "width": 32.6667,
+       "height": 25.6667,
+       "area": 246.9376,
+       "leftY": 279.1826,
+       "rightY": 280.5827,
+       "topX": 137.3462,
+       "bottomX": 147.6134,
+       "color": "#ffffff"
+      },
+      "words.label": {
+       "x": 104.6667,
+       "y": 51.6667,
+       "width": 33.3333,
+       "height": 11.3333,
+       "area": 115.452,
+       "leftY": 57.3808,
+       "rightY": 58.7011,
+       "topX": 126.0669,
+       "bottomX": 126.4698,
+       "color": "#939693"
+      },
+      "words.more": {
+       "x": 134,
+       "y": 199,
+       "width": 27.3333,
+       "height": 9,
+       "area": 73.9065,
+       "leftY": 203.4432,
+       "rightY": 204.2962,
+       "topX": 138.2447,
+       "bottomX": 152.5886,
+       "color": "#ffffff"
+      },
+      "words.copy": {
+       "x": 45.3333,
+       "y": 323,
+       "width": 28.3333,
+       "height": 11,
+       "area": 71.8222,
+       "leftY": 327.4308,
+       "rightY": 325.5,
+       "topX": 49.1472,
+       "bottomX": 66.5589,
+       "color": "#ffffff"
+      },
+      "words.save": {
+       "x": 112.6667,
+       "y": 322.6667,
+       "width": 70,
+       "height": 9.3333,
+       "area": 161.7319,
+       "leftY": 328.6647,
+       "rightY": 329.5145,
+       "topX": 166.9325,
+       "bottomX": 136.7031,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "share-sheet-link": {
+   "source": "UIActivityViewController",
+   "states": [],
+   "kind": "share-sheet",
+   "variant": "link",
+   "slots": {
+    "title": [
+     "Example Domain"
+    ],
+    "label": [
+     "example.com"
+    ]
+   },
+   "texts": {
+    "fixed": [
+     "Copy",
+     "More"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 384,
+     "height": 367
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ebebea",
+     "measured": {
+      "compass": {
+       "x": 42.3333,
+       "y": 42.3333,
+       "width": 28,
+       "height": 28,
+       "area": 263.4454,
+       "leftY": 56.3871,
+       "rightY": 56.382,
+       "topX": 56.2846,
+       "bottomX": 56.2795,
+       "color": "#8b8b8b"
+      },
+      "glasses": {
+       "x": 122,
+       "y": 266,
+       "width": 52,
+       "height": 26,
+       "area": 1087.9459,
+       "leftY": 278.9982,
+       "rightY": 279.0004,
+       "topX": 148.0036,
+       "bottomX": 148.0046,
+       "color": "#e2e2e0"
+      },
+      "words.title": {
+       "x": 104.6667,
+       "y": 40,
+       "width": 116.6667,
+       "height": 14.3333,
+       "area": 480.381,
+       "leftY": 46.3812,
+       "rightY": 48.8436,
+       "topX": 211.3875,
+       "bottomX": 144.0216,
+       "color": "#000000"
+      },
+      "words.label": {
+       "x": 104,
+       "y": 60.6667,
+       "width": 89.3333,
+       "height": 13.6667,
+       "area": 270.7858,
+       "leftY": 67.7504,
+       "rightY": 68.4973,
+       "topX": 150.5676,
+       "bottomX": 141.4914,
+       "color": "#868686"
+      },
+      "words.more": {
+       "x": 134,
+       "y": 199,
+       "width": 27.3333,
+       "height": 9,
+       "area": 74.2199,
+       "leftY": 203.4351,
+       "rightY": 204.2924,
+       "topX": 138.2524,
+       "bottomX": 152.5778,
+       "color": "#000000"
+      },
+      "words.copy": {
+       "x": 45.3333,
+       "y": 323,
+       "width": 28.3333,
+       "height": 11,
+       "area": 71.8286,
+       "leftY": 327.4294,
+       "rightY": 325.5,
+       "topX": 49.146,
+       "bottomX": 66.5472,
+       "color": "#000000"
+      },
+      "words.read": {
+       "x": 113.6667,
+       "y": 322.6667,
+       "width": 68.3333,
+       "height": 27.3333,
+       "area": 262.2168,
+       "leftY": 343.4379,
+       "rightY": 344.5471,
+       "topX": 146.1893,
+       "bottomX": 154.9554,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000300",
+     "measured": {
+      "compass": {
+       "x": 42.3333,
+       "y": 42.3333,
+       "width": 28,
+       "height": 28,
+       "area": 263.4454,
+       "leftY": 56.3871,
+       "rightY": 56.382,
+       "topX": 56.2846,
+       "bottomX": 56.2795,
+       "color": "#8b8b8b"
+      },
+      "glasses": {
+       "x": 125.6667,
+       "y": 270.6667,
+       "width": 43.6667,
+       "height": 17.3333,
+       "area": 242.7509,
+       "leftY": 278.947,
+       "rightY": 278.9461,
+       "topX": 147.5002,
+       "bottomX": 147.5086,
+       "color": "#ffffff"
+      },
+      "words.title": {
+       "x": 104.6667,
+       "y": 40,
+       "width": 116.6667,
+       "height": 14.3333,
+       "area": 480.387,
+       "leftY": 46.3815,
+       "rightY": 48.8458,
+       "topX": 211.3875,
+       "bottomX": 144.0214,
+       "color": "#ffffff"
+      },
+      "words.label": {
+       "x": 104,
+       "y": 60.6667,
+       "width": 89.3333,
+       "height": 13.6667,
+       "area": 270.5931,
+       "leftY": 67.7482,
+       "rightY": 68.4963,
+       "topX": 150.5669,
+       "bottomX": 141.4899,
+       "color": "#939693"
+      },
+      "words.more": {
+       "x": 134,
+       "y": 199,
+       "width": 27.3333,
+       "height": 9,
+       "area": 73.9065,
+       "leftY": 203.4432,
+       "rightY": 204.2962,
+       "topX": 138.2447,
+       "bottomX": 152.5886,
+       "color": "#ffffff"
+      },
+      "words.copy": {
+       "x": 45.3333,
+       "y": 323,
+       "width": 28.3333,
+       "height": 11,
+       "area": 71.8222,
+       "leftY": 327.4308,
+       "rightY": 325.5,
+       "topX": 49.1472,
+       "bottomX": 66.5589,
+       "color": "#ffffff"
+      },
+      "words.read": {
+       "x": 113.6667,
+       "y": 322.6667,
+       "width": 68.3333,
+       "height": 27.3333,
+       "area": 262.2167,
+       "leftY": 343.4378,
+       "rightY": 344.5479,
+       "topX": 146.1706,
+       "bottomX": 154.9555,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
   }
  }
 }
