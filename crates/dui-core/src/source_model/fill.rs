@@ -125,6 +125,18 @@ pub enum FilterOperation {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<String>,
     },
+    /// The picture of the border box pulled away from one edge, most of all beside it, as
+    /// Android and Flutter show a scroller that is pulled past its end. Along each axis `s` is
+    /// how much, from -1 to 1: a positive one holds the start edge (left or top), a negative
+    /// one the end edge. The point at the share `y` of the length from the held edge shows the
+    /// one at `1 / (1 + |s|) - (1 - y) / (1 + |s| (0.3 + 0.7 (1 - y)))`. What leaves the box is
+    /// cut off.
+    EdgeStretch {
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

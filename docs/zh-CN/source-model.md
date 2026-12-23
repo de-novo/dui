@@ -1,5 +1,5 @@
 # dui 源码模型
-> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`。本译文尚未同步。
+> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`，以及在滚动尽头拉伸内容的滤镜函数 `edgeStretch`。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了绘制元素自身内容的 `content` 命令、图片的 `anchor`、`sourceRect` 与 `interpolation`、图层的 `projection`、线性光 `colorSpace`、图片填充与合成填充、`shadow` 与 `alphaThreshold` 滤镜、模糊的 `past`、`modulate` 混合，以及汇总各平台实测规则的“Measured rules of native drawings”一节。本译文尚未同步。
 > 2026-12-23：英文版的外观表新增了 `slot:each:`、可列出多个数字的 `has:a|b`、重复 `each:NAME` 与滑块刻度（`mark-after-N`、`mark-before-N`）、数字 `each`、`whole`、`hue`、`saturation`、`brightness`、`"as": "hue"`、`"floor"` 以及文本中的 `{accent}`。本译文尚未同步。
 > 2026-12-23：英文版外观表的条件新增了查看应用所给颜色的 `accent:`。本译文尚未同步。

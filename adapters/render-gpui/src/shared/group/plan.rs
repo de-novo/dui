@@ -175,7 +175,7 @@ pub(super) fn reach(
     values: &Values,
     area: Rect,
 ) -> Rect {
-    let area = effects::filter_reach(area, values, painter.env, painter.scale);
+    let area = effects::filter_reach(area, frame(node), values, painter.env, painter.scale);
     match reflection(values)
         .and_then(|value| mirror(value, frame(node), painter.env, painter.scale))
     {

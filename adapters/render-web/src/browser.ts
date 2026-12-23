@@ -1861,9 +1861,21 @@ function applyMaskLayers(
   style.maskComposite = list.composites.join(", ") || "add";
 }
 
-/** Filter functions in the order they apply (Filter Effects 1 §6). */
-function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+/** Filter functions in the order they apply (Filter Effects 1 §6). CSS has none for a stretch. */
+function filterCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
   if (value?.kind !== "filters") return undefined;
+  if (value.operations?.some(({ kind }: Json) => kind === "edgeStretch")) {
+    unresolved.push({
+      property: "filter",
+      text: "filter: edgeStretch",
+      reason: "CSS has no filter function that stretches a box from its edge",
+    });
+    return undefined;
+  }
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
       case "blur":
@@ -3913,7 +3925,7 @@ function applyResolvedStyle(
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
-  const filter = filterCss(values.filter, input);
+  const filter = filterCss(values.filter, input, unresolved);
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);

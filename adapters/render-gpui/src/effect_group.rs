@@ -5,6 +5,7 @@
 //! premultiplied sRGB pixels and clamps its result, as each filter primitive does.
 use crate::color_filter::Step;
 use crate::raster::{Pixel, Raster, over, premultiply};
+use gpui::{Bounds, Pixels};
 
 /// How far the steps move paint beyond the box: left, top, right, bottom, in CSS pixels.
 pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
@@ -27,7 +28,7 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
                 out[2] += (reach + x).max(0.0);
                 out[3] += (reach + y).max(0.0);
             }
-            Step::Color(_) | Step::Opacity(_) => {}
+            Step::Color(_) | Step::Opacity(_) | Step::EdgeStretch(_) => {}
         }
     }
     out
@@ -149,8 +150,14 @@ fn blur_along(raster: &mut Raster, deviation: f32, horizontal: bool) {
 }
 
 /// Applies `steps` in order. `scale` turns CSS pixels into device pixels; `current` is the
-/// element's `color`, the default shadow colour.
-pub(crate) fn apply(raster: &mut Raster, steps: &[Step], scale: f32, current: u32) {
+/// element's `color`, the default shadow colour, and `frame` its border box on the raster.
+pub(crate) fn apply(
+    raster: &mut Raster,
+    steps: &[Step],
+    scale: f32,
+    current: u32,
+    frame: Bounds<Pixels>,
+) {
     for step in steps {
         match *step {
             Step::Color(matrix) => {
@@ -166,6 +173,7 @@ pub(crate) fn apply(raster: &mut Raster, steps: &[Step], scale: f32, current: u3
                 }
             }
             Step::Blur(deviation) => blur(raster, [deviation * scale; 2]),
+            Step::EdgeStretch(amounts) => crate::edge_stretch::apply(raster, frame, amounts),
             Step::DropShadow {
                 x,
                 y,
@@ -203,7 +211,7 @@ pub(crate) fn apply(raster: &mut Raster, steps: &[Step], scale: f32, current: u3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{Bounds, point, px, size};
+    use gpui::{point, px, size};
 
     fn square(width: f32) -> Raster {
         let mut raster = Raster::new(
@@ -240,7 +248,13 @@ mod tests {
     #[test]
     fn large_blurs_use_box_passes_and_keep_their_total() {
         let mut raster = square(81.0);
-        apply(&mut raster, &[Step::Blur(6.0)], 1.0, 0x000000ff);
+        apply(
+            &mut raster,
+            &[Step::Blur(6.0)],
+            1.0,
+            0x000000ff,
+            Bounds::default(),
+        );
         let total: f32 = raster.pixels.iter().map(|pixel| pixel[3]).sum();
         assert!((total - 1.0).abs() < 1.0e-3, "{total}");
         // Symmetric around the centre and close to a Gaussian of deviation 6.
@@ -258,7 +272,13 @@ mod tests {
     #[test]
     fn blur_spreads_paint_and_keeps_its_total() {
         let mut raster = square(21.0);
-        apply(&mut raster, &[Step::Blur(2.0)], 1.0, 0x000000ff);
+        apply(
+            &mut raster,
+            &[Step::Blur(2.0)],
+            1.0,
+            0x000000ff,
+            Bounds::default(),
+        );
         let total: f32 = raster.pixels.iter().map(|pixel| pixel[3]).sum();
         assert!((total - 1.0).abs() < 1.0e-4, "{total}");
         let centre = raster.pixels[(10 * 21 + 10) as usize];
@@ -278,6 +298,7 @@ mod tests {
             }],
             1.0,
             0x000000ff,
+            Bounds::default(),
         );
         assert_eq!(raster.pixels[(10 * 21 + 10) as usize], [1.0, 0.0, 0.0, 1.0]);
         let shadow = raster.pixels[(8 * 21 + 13) as usize];
@@ -311,6 +332,7 @@ mod tests {
             &[Step::Color(brighter), Step::Color(half), Step::Opacity(0.5)],
             1.0,
             0,
+            Bounds::default(),
         );
         // Red clamps to 1 after doubling, so halving gives 0.5, not 1.
         assert_eq!(raster.pixels[4], [0.25, 0.0, 0.0, 0.5]);

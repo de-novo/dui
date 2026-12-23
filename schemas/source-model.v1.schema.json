@@ -9077,6 +9077,30 @@
                 "required": [
                   "kind",
                   "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeStretch"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
                   "y",
                   "blur"
                 ],
