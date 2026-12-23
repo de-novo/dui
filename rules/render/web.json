@@ -34839,23 +34839,31 @@
     },
     {
       "cell": "style.initialLetterSize=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=number"
     },
     {
       "cell": "style.initialLetterSize=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=normal"
     },
     {
       "cell": "style.initialLetterSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=inherit"
     },
     {
       "cell": "style.initialLetterSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=token"
     },
     {
       "cell": "style.initialLetterSize=unresolved",
@@ -34867,18 +34875,24 @@
     },
     {
       "cell": "style.initialLetterSink=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=number"
     },
     {
       "cell": "style.initialLetterSink=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=inherit"
     },
     {
       "cell": "style.initialLetterSink=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=token"
     },
     {
       "cell": "style.initialLetterSink=unresolved",
@@ -36138,183 +36152,255 @@
     },
     {
       "cell": "style.lineStrutFontSize=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:px"
     },
     {
       "cell": "style.lineStrutFontSize=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:rem"
     },
     {
       "cell": "style.lineStrutFontSize=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:em"
     },
     {
       "cell": "style.lineStrutFontSize=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:ch"
     },
     {
       "cell": "style.lineStrutFontSize=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:ex"
     },
     {
       "cell": "style.lineStrutFontSize=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cap"
     },
     {
       "cell": "style.lineStrutFontSize=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:ic"
     },
     {
       "cell": "style.lineStrutFontSize=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:lh"
     },
     {
       "cell": "style.lineStrutFontSize=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:rlh"
     },
     {
       "cell": "style.lineStrutFontSize=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:rex"
     },
     {
       "cell": "style.lineStrutFontSize=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:rch"
     },
     {
       "cell": "style.lineStrutFontSize=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:rcap"
     },
     {
       "cell": "style.lineStrutFontSize=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:ric"
     },
     {
       "cell": "style.lineStrutFontSize=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:pt"
     },
     {
       "cell": "style.lineStrutFontSize=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:dp"
     },
     {
       "cell": "style.lineStrutFontSize=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:vw"
     },
     {
       "cell": "style.lineStrutFontSize=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:vh"
     },
     {
       "cell": "style.lineStrutFontSize=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:svw"
     },
     {
       "cell": "style.lineStrutFontSize=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:svh"
     },
     {
       "cell": "style.lineStrutFontSize=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:lvw"
     },
     {
       "cell": "style.lineStrutFontSize=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:lvh"
     },
     {
       "cell": "style.lineStrutFontSize=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:dvw"
     },
     {
       "cell": "style.lineStrutFontSize=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:dvh"
     },
     {
       "cell": "style.lineStrutFontSize=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:vmin"
     },
     {
       "cell": "style.lineStrutFontSize=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:vmax"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqw"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqh"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqi"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqb"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqmin"
     },
     {
       "cell": "style.lineStrutFontSize=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:cqmax"
     },
     {
       "cell": "style.lineStrutFontSize=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=length:sp"
     },
     {
       "cell": "style.lineStrutFontSize=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=clamp"
     },
     {
       "cell": "style.lineStrutFontSize=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=auto"
     },
     {
       "cell": "style.lineStrutFontSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=inherit"
     },
     {
       "cell": "style.lineStrutFontSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=token"
     },
     {
       "cell": "style.lineStrutFontSize=unresolved",
@@ -36327,22 +36413,22 @@
     {
       "cell": "style.lineStrutFontWeight=number",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontWeight=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontWeight=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontWeight=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontWeight=unresolved",
@@ -36355,27 +36441,27 @@
     {
       "cell": "style.lineStrutFontStyle=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontStyle=normal",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontStyle=italic",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontStyle=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontStyle=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.lineStrutFontStyle=unresolved",
@@ -36387,28 +36473,39 @@
     },
     {
       "cell": "style.lineStrutLineHeight=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLineHeight=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=number"
     },
     {
       "cell": "style.lineStrutLineHeight=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLineHeight=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=auto"
     },
     {
       "cell": "style.lineStrutLineHeight=normal",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLineHeight=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=normal"
     },
     {
       "cell": "style.lineStrutLineHeight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLineHeight=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=inherit"
     },
     {
       "cell": "style.lineStrutLineHeight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLineHeight=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=token"
     },
     {
       "cell": "style.lineStrutLineHeight=unresolved",
@@ -36420,18 +36517,24 @@
     },
     {
       "cell": "style.lineStrutLeading=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeading=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=number"
     },
     {
       "cell": "style.lineStrutLeading=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeading=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=inherit"
     },
     {
       "cell": "style.lineStrutLeading=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeading=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=token"
     },
     {
       "cell": "style.lineStrutLeading=unresolved",
@@ -36443,23 +36546,31 @@
     },
     {
       "cell": "style.lineStrutLeadingDistribution=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=number"
     },
     {
       "cell": "style.lineStrutLeadingDistribution=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=auto"
     },
     {
       "cell": "style.lineStrutLeadingDistribution=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=inherit"
     },
     {
       "cell": "style.lineStrutLeadingDistribution=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=token"
     },
     {
       "cell": "style.lineStrutLeadingDistribution=unresolved",
@@ -36471,13 +36582,17 @@
     },
     {
       "cell": "style.lineStrutMode=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutMode=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutMode=inherit"
     },
     {
       "cell": "style.lineStrutMode=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutMode=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutMode=token"
     },
     {
       "cell": "style.lineStrutMode=unresolved",

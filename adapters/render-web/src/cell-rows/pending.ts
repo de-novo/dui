@@ -19,21 +19,10 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
-    group: "Text: native line boxes, glyph transforms, fitting, initial letters, math, ruby",
-    properties: ["initialLetterSize", "initialLetterSink"],
-  },
-  {
-    group: "Line strut (the adapter writes it as the block's font and line height)",
-    properties: [
-      "lineStrutFontFamily",
-      "lineStrutFontSize",
-      "lineStrutFontWeight",
-      "lineStrutFontStyle",
-      "lineStrutLineHeight",
-      "lineStrutLeading",
-      "lineStrutLeadingDistribution",
-      "lineStrutMode",
-    ],
+    // A family shows only through its line metrics, which differ too little between the
+    // families every machine has; it waits for a fixture font of metrics of its own.
+    group: "Line strut font family",
+    properties: ["lineStrutFontFamily"],
   },
   {
     group: "Strokes and edge cutouts",

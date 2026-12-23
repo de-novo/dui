@@ -1321,12 +1321,13 @@ function referenceAttributes(node: SceneNode, own: Record<string, string> = {}):
   return attributes.length ? ` ${attributes.join(" ")}` : "";
 }
 
-function referenceHtmlNode(
+/** The reference CSS of an element and the markup attributes its rows draw with. */
+function referenceNodeCss(
   node: SceneNode,
   parentValues: Record<string, Json>,
   tokens: Map<string, Json>,
   view: View,
-): string {
+): { values: Record<string, Json>; css: string[]; attributes: Record<string, string> } {
   const values = nodeValues(node, parentValues, tokens);
   const tag = referenceTag(node);
   const css: string[] = [];
@@ -1359,6 +1360,58 @@ function referenceHtmlNode(
     const childCss = cellRow(property)?.childCss;
     if (childCss) css.push(...childCss(parentValues[property], parentValues, values));
   }
+  return { values, css, attributes };
+}
+
+/** The pseudo-elements of the model's `generatedBoxes` the reference writes as rules. */
+const REFERENCE_PSEUDO_BOXES: [key: string, pseudo: string][] = [
+  ["firstLetter", "first-letter"],
+  ["firstLine", "first-line"],
+];
+
+/**
+ * `::first-letter` and `::first-line` rules for an element's generated boxes, written from
+ * their own reference CSS. Each rule's selector names the CSS it holds, so the reference
+ * and the baseline, which share one page, never match each other's rules.
+ */
+function referencePseudoRules(
+  node: SceneNode,
+  values: Record<string, Json>,
+  tokens: Map<string, Json>,
+  view: View,
+): { key?: string; html: string } {
+  const rules: string[] = [];
+  for (const [key, pseudo] of REFERENCE_PSEUDO_BOXES) {
+    const box = node.generatedBoxes?.[key];
+    if (box)
+      rules.push(`::${pseudo}{${referenceNodeCss(box, values, tokens, view).css.join("; ")}}`);
+  }
+  if (!rules.length) return { html: "" };
+  const name = `p${textHash(rules.join(""))}`;
+  const html = rules.map((rule) => `[data-dui-reference-pseudo="${name}"]${rule}`).join("");
+  return { key: name, html: `<style>${html.replace(/</g, "\\3c ")}</style>` };
+}
+
+/** A short hexadecimal FNV-1a hash of a text. */
+function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
+function referenceHtmlNode(
+  node: SceneNode,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+  view: View,
+): string {
+  const { values, css, attributes } = referenceNodeCss(node, parentValues, tokens, view);
+  const tag = referenceTag(node);
+  const pseudo = referencePseudoRules(node, values, tokens, view);
+  if (pseudo.key) attributes["data-dui-reference-pseudo"] = pseudo.key;
   const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
   // A table row that draws on the glyphs writes the element's own text in its construction.
@@ -1380,8 +1433,8 @@ function referenceHtmlNode(
   }
   const style = css.length ? ` style="${attrEscape(css.join("; "))}"` : "";
   const markup = referenceAttributes(node, attributes);
-  if (["img", "input", "br"].includes(tag)) return `<${tag}${markup}${style}>`;
-  return `<${tag}${markup}${style}>${children.join("")}</${tag}>`;
+  if (["img", "input", "br"].includes(tag)) return `${pseudo.html}<${tag}${markup}${style}>`;
+  return `${pseudo.html}<${tag}${markup}${style}>${children.join("")}</${tag}>`;
 }
 
 export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string {
@@ -1585,9 +1638,14 @@ export type PreparedScene = {
   input: Json;
 };
 
+/** An element's children and then its generated boxes, the nodes a cell's target may be. */
+export function sceneChildren(node: SceneNode): SceneNode[] {
+  return [...(node.children ?? []), ...Object.values(node.generatedBoxes ?? {})];
+}
+
 function collectCellTargets(node: SceneNode, out: SceneNode[] = []): SceneNode[] {
   if (node.target || node.cellTarget) out.push(node);
-  for (const child of node.children ?? []) collectCellTargets(child, out);
+  for (const child of sceneChildren(node)) collectCellTargets(child, out);
   return out;
 }
 
