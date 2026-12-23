@@ -24600,7 +24600,9 @@
           "property": "materialUnionDistance",
           "kind": "dp",
           "field": "spacing",
-          "automatic": "The value names the platform's own spacing, which the SDK does not state"
+          "values": {
+            "null": "8dp"
+          }
         }
       ],
       "ignore": [

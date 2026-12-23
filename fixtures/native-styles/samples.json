@@ -44031,17 +44031,15 @@
   "input": "iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)",
   "value": {
    "spacing": {
-    "value": 2,
-    "unit": "dp"
+    "value": null
    }
   },
   "style": [
    [
     "materialUnionDistance",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "8dp"
     }
    ]
   ],
