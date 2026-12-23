@@ -1,15 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  adapterRoot,
-  cellFileName,
-  deriveCells,
-  repoRoot,
-  type Cell,
-  type Json,
-  type PropertyAcceptance,
-} from "./cells.js";
+import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { cellRow, type CellRow } from "./cell-rows/index.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "./cell-rows/kit.js";
 import { withoutProofReason } from "./cell-rows/without-proof.js";
@@ -18,6 +10,7 @@ import { isPendingRow } from "./cell-rows/pending.js";
 import { chromeExecutable } from "./chrome.js";
 import { bareLength, clip, clipShapeCellValue } from "./clip-shape-values.js";
 import { buildSpecialCell } from "./special.js";
+import { FixtureWriter } from "./fixture-store.js";
 import {
   BASELINE_STAGE,
   LENGTH_EXAMPLES,
@@ -40,6 +33,7 @@ import {
   svgPaintScene,
   prepareScene,
   sceneArtifacts,
+  sceneChildren,
   tableScene,
   textScene,
   type SceneNode,
@@ -794,6 +788,8 @@ function rowContrast(row: CellRow, test: Json): Json | undefined {
   const same = (left: Json, right: Json) => JSON.stringify(left) === JSON.stringify(right);
   if (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
     return row.contrast;
+  const own = test.kind === "keyword" ? row.keywordContrast?.[String(test.value)] : undefined;
+  if (own) return own;
   return same(test, row.value) ? row.contrast : row.value;
 }
 
@@ -828,6 +824,13 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // Without pages or regions, `avoid-page` and `avoid-region` break a column as `auto` does.
+  if (
+    property === "breakInside" &&
+    test.kind === "keyword" &&
+    (test.value === "avoid-page" || test.value === "avoid-region")
+  )
+    return keyword("avoid");
   // `keep-all` breaks Latin words as `normal` does; `break-all` splits the unbroken label.
   if (property === "wordBreak" && test.kind === "keyword" && test.value === "keep-all")
     return keyword("break-all");
@@ -962,7 +965,7 @@ function differentValue(
 
 function findTarget(node: SceneNode): SceneNode | undefined {
   if (node.target) return node;
-  for (const child of node.children ?? []) {
+  for (const child of sceneChildren(node)) {
     const found = findTarget(child);
     if (found) return found;
   }
@@ -970,7 +973,7 @@ function findTarget(node: SceneNode): SceneNode | undefined {
 }
 
 function findParentOfTarget(node: SceneNode): SceneNode | undefined {
-  for (const child of node.children ?? []) {
+  for (const child of sceneChildren(node)) {
     if (child.target) return node;
     const found = findParentOfTarget(child);
     if (found) return found;
@@ -1421,7 +1424,7 @@ function buildStyleCell(
   const contrast = differentValue(property, test, acceptance.get(property));
   target.style = [...(target.style ?? []), decl(property, contrast)];
   const copyContrast = (node: SceneNode): void => {
-    for (const child of node.children ?? []) {
+    for (const child of sceneChildren(node)) {
       if (child.cellTarget) child.style = [...(child.style ?? []), decl(property, contrast)];
       copyContrast(child);
     }
@@ -1480,6 +1483,7 @@ function buildStyleCell(
     property === "scrollbarColor" ||
     property === "scrollbarGutter" ||
     cellRow(property)?.classicScrollbars === true;
+  const stagesInTurn = cellRow(property)?.stagesInTurn === true;
   const referenceGeometry = replacedReferenceGeometry(property, cell);
   return {
     model: first.model,
@@ -1488,7 +1492,14 @@ function buildStyleCell(
       input: prepared.input,
       ...(referenceGeometry ? { referenceGeometry } : {}),
       views,
-      ...(classicScrollbars ? { capture: { scrollbarType: "classic" } } : {}),
+      ...(classicScrollbars || stagesInTurn
+        ? {
+            capture: {
+              ...(classicScrollbars ? { scrollbarType: "classic" } : {}),
+              ...(stagesInTurn ? { stagesInTurn } : {}),
+            },
+          }
+        : {}),
     },
   };
 }
@@ -1526,26 +1537,13 @@ function sourceModelCommit(): string {
   throw new Error("unable to resolve git commit for sourceModelCommit");
 }
 
-function pruneStaleFixtures(dir: string, keep: Set<string>): void {
-  for (const name of readdirSync(dir)) {
-    if (name.endsWith(".json") && !keep.has(name)) {
-      rmSync(resolve(dir, name), { force: true });
-    }
-  }
-}
-
-function main(): void {
-  const refreshMetadata = process.argv.includes("--refresh-metadata");
-  const derived = deriveCells();
-  const cellsDir = resolve(adapterRoot, "fixtures/cells");
-  const specsDir = resolve(adapterRoot, "fixtures/specs");
-  mkdirSync(cellsDir, { recursive: true });
-  mkdirSync(specsDir, { recursive: true });
-  const rows: Json[] = [];
-  const writtenFiles = new Set<string>();
-  let generated = 0;
+/** Why a cell is unsupported, if it is, and whether it gets no fixture at all. */
+function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
+  unsupportedReason: (cell: Cell) => string | undefined;
+  skipsFixture: (cell: Cell) => boolean;
+} {
   const isInvalidInherit = (cell: Cell): boolean =>
-    cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
+    cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
@@ -1553,13 +1551,6 @@ function main(): void {
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
     unimplementedProperties.has(cell.property ?? "");
-  const multicolAssertionFailures = new Set([
-    "style.columnFill=auto",
-    "style.columnSpan=all",
-    "style.breakInside=auto",
-    "style.breakInside=avoid-page",
-    "style.breakInside=avoid-region",
-  ]);
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
@@ -1575,7 +1566,6 @@ function main(): void {
     if (isWithoutProof(cell)) return "no-official-renderer-proof";
     if (isPending(cell)) return "not-implemented";
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
-    if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
     if (findingReason(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
@@ -1583,14 +1573,25 @@ function main(): void {
     if (cell.value?.kind === "unresolved") return "placeholder-only";
     return undefined;
   };
+  const skipsFixture = (cell: Cell): boolean =>
+    isInvalidInherit(cell) ||
+    isUnimplementedStyle(cell) ||
+    isWithoutProof(cell) ||
+    isPending(cell) ||
+    multicolWithoutOfficialProof.has(cell.id);
+  return { unsupportedReason, skipsFixture };
+}
+
+function main(): void {
+  const refreshMetadata = process.argv.includes("--refresh-metadata");
+  const derived = deriveCells();
+  const fixtures = new FixtureWriter();
+  const rows: Json[] = [];
+  let generated = 0;
+  const { unsupportedReason, skipsFixture } = cellClassifier(derived.acceptance);
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
-    const skipFixture =
-      isInvalidInherit(cell) ||
-      isUnimplementedStyle(cell) ||
-      isWithoutProof(cell) ||
-      isPending(cell) ||
-      multicolWithoutOfficialProof.has(cell.id);
+    const skipFixture = skipsFixture(cell);
     const styleBuilt =
       !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);
@@ -1603,21 +1604,10 @@ function main(): void {
       });
       continue;
     }
-    const file = cellFileName(cell.id);
-    writtenFiles.add(file);
-    writeFileSync(
-      resolve(cellsDir, file),
-      `${JSON.stringify(built.model, null, 2)}
-`,
-    );
-    writeFileSync(
-      resolve(specsDir, file),
-      `${JSON.stringify(built.spec, null, 2)}
-`,
-    );
+    const fixture = fixtures.write(cell.id, { model: built.model, spec: built.spec });
     const proof = {
       mapping: styleBuilt ? mappingFor(cell.property ?? cell.id) : specialBuilt?.mapping,
-      fixture: `adapters/render-web/fixtures/cells/${file}`,
+      fixture,
       check: `npm --prefix adapters/render-web run check -- --cell ${cell.id}`,
     };
     rows.push(
@@ -1627,8 +1617,7 @@ function main(): void {
     );
     generated += 1;
   }
-  pruneStaleFixtures(cellsDir, writtenFiles);
-  pruneStaleFixtures(specsDir, writtenFiles);
+  fixtures.finish();
   const columnPath = resolve(repoRoot, "rules/render/web.json");
   const existing =
     !refreshMetadata && existsSync(columnPath)

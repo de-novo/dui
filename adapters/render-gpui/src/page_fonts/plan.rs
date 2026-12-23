@@ -185,6 +185,10 @@ fn sources(entries: &[Value]) -> (Vec<Source>, Vec<String>, bool) {
                     "{label}: the remote font was not fetched, so the archive has no bytes for it"
                 ));
             }
+            (Some("unavailable"), ..) => {
+                gap = true;
+                skipped.push(format!("{label}: the archive does not ship the font file"));
+            }
             _ => {
                 gap = true;
                 skipped.push(format!(
@@ -320,6 +324,7 @@ mod tests {
             {"kind": "external", "url": "https://x.test/c.woff2"},
             {"kind": "local", "name": "Brand Sans"},
             {"kind": "asset", "path": "d.ttf", "asset": "asset-d.ttf", "sha256": "d", "bytes": 1, "format": "truetype"},
+            {"kind": "unavailable", "path": "e.woff2", "format": "woff2"},
         ]);
         let plan = plan(
             &json!({"documentStyle": {"fontFaces": [face(0, "B", json!({"sources": sources}))]}}),
@@ -332,8 +337,9 @@ mod tests {
                 Source::Asset("asset-d.ttf".to_owned())
             ]
         );
-        assert_eq!(face.skipped.len(), 3);
+        assert_eq!(face.skipped.len(), 4);
         assert!(face.skipped[2].contains("not fetched"));
+        assert!(face.skipped[3].contains("e.woff2: the archive does not ship"));
     }
 
     #[test]

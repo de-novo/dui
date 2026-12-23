@@ -26,7 +26,8 @@ const listOf = (value) => (value === undefined ? [] : [value].flat());
 
 function* ofControl(before, after) {
   for (const name of ["variant", "size"])
-    if (before[name] !== after[name]) yield* listOf(before[name] ?? after[name]).map((value) => `${name} ${value}`);
+    // From one variant to another, a look that knows either one draws the change.
+    if (before[name] !== after[name]) yield* [before[name], after[name]].filter(Boolean).map((value) => `${name} ${value}`);
   const states = [before, after].map((control) => new Set(control.state));
   for (const state of new Set([...states[0], ...states[1]])) if (states[0].has(state) !== states[1].has(state)) yield `state ${state}`;
   const numbers = [before, after].map((control) => control.numbers ?? {});

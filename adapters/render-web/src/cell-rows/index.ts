@@ -3,16 +3,37 @@
 // `src/fixturelib.ts` (CSS). The rows are built on first use, so that the tables may use
 // the scene helpers of `fixturelib.ts`, which imports this module.
 import type { CellRow } from "./kit.js";
+import { anchorRows } from "./anchor.js";
 import { boxRows } from "./boxes.js";
+import { depthRows } from "./depth.js";
+import { layoutRows } from "./layout.js";
+import { lineRows } from "./lines.js";
+import { motionRows } from "./motion.js";
+import { scrollRows } from "./scroll.js";
+import { strutRows } from "./strut.js";
 import { effectRows } from "./effects.js";
 import { textRows } from "./text.js";
+import { typesettingRows } from "./typesetting.js";
 import { vectorRows } from "./vector.js";
 
 let rows: Map<string, CellRow> | undefined;
 
 function build(): Map<string, CellRow> {
   const out = new Map<string, CellRow>();
-  for (const table of [textRows(), vectorRows(), effectRows(), boxRows()]) {
+  for (const table of [
+    textRows(),
+    vectorRows(),
+    effectRows(),
+    boxRows(),
+    layoutRows(),
+    depthRows(),
+    motionRows(),
+    scrollRows(),
+    anchorRows(),
+    typesettingRows(),
+    lineRows(),
+    strutRows(),
+  ]) {
     for (const [property, entry] of Object.entries(table)) {
       if (out.has(property)) throw new Error(`two cell rows for ${property}`);
       out.set(property, entry);

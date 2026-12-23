@@ -47,10 +47,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: cargo test --locked --workspace
+  parts:
+    name: cargo test ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every test of the workspace is in one part: the slowest test binary, the other
+        # targets of its crate, and the other crates.
+        part: [browserless-expand, dui, libraries]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -76,5 +82,32 @@ jobs:
         with:
           cache-on-failure: true
           cache-workspace-crates: true
-      - name: Run every workspace crate test
-        run: cargo test --locked --workspace
+      - name: Run the tests of this part
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            browserless-expand)
+              cargo test --locked -p dui --test browserless_expand_cli ;;
+            dui)
+              # Named one by one from the files, so that a new test file is run here.
+              targets=(--bins)
+              for file in crates/dui/tests/*.rs crates/dui/tests/*/main.rs; do
+                name="${file#crates/dui/tests/}"
+                name="${name%/main.rs}"
+                name="${name%.rs}"
+                [ "$name" = browserless_expand_cli ] || targets+=(--test "$name")
+              done
+              cargo test --locked -p dui "${targets[@]}" ;;
+            libraries)
+              cargo test --locked --workspace --exclude dui ;;
+          esac
+  # One check of the name used before the split, green only when every part is.
+  test:
+    name: cargo test --locked --workspace
+    needs: parts
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.parts.result }}" = success

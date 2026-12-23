@@ -2046,16 +2046,49 @@ function applyOffsetPath(
     const mode = keywordCss(values.offsetRotateMode) ?? "auto";
     style.offsetRotate = `${mode === "fixed" ? "" : mode} ${values.offsetRotateAngle?.value ?? 0}deg`;
   }
-  for (const [css, x, y] of [
-    ["offset-anchor", values.offsetAnchorX, values.offsetAnchorY],
-    ["offset-position", values.offsetPositionX, values.offsetPositionY],
-  ] as const) {
-    if (!x && !y) continue;
-    const axes = [x, y].map((axis) => (axis ? scalarCss(axis, input) : "50%"));
-    style.setProperty(
-      css,
-      axes[0] === axes[1] && x?.kind === "keyword" ? axes[0]! : axes.join(" "),
-    );
+  applyOffsetPoints(style, values, input, unresolved);
+}
+
+/**
+ * `offset-anchor` and `offset-position` from their axes. CSS has their keywords only for both
+ * axes at once: an axis left unset takes its initial keyword, an `auto` anchor axis is the
+ * transform origin's axis, a `normal` position axis is the centre (Motion Path 1 §2.1, §2.4),
+ * and a position with one `auto` axis has no CSS value.
+ */
+function applyOffsetPoints(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const origin = (axis: Json | undefined) => (axis ? scalarCss(axis, input) : "50%");
+  const points = [
+    ["offset-anchor", "offsetAnchor", "auto", [values.transformOriginX, values.transformOriginY]],
+    ["offset-position", "offsetPosition", "normal", [undefined, undefined]],
+  ] as const;
+  for (const [css, property, initial, origins] of points) {
+    const set = [values[`${property}X`], values[`${property}Y`]];
+    if (!set[0] && !set[1]) continue;
+    const axes = set.map((axis) => keywordCss(axis) ?? (axis ? undefined : initial));
+    if (axes[0] !== undefined && axes[0] === axes[1]) {
+      style.setProperty(css, axes[0]);
+      continue;
+    }
+    if (axes.includes("auto") && property === "offsetPosition") {
+      unresolved.push({
+        property: set[0] && axes[0] === "auto" ? "offsetPositionX" : "offsetPositionY",
+        text: "offset position",
+        reason: "CSS offset-position has auto only for both axes",
+      });
+      continue;
+    }
+    const parts = set.map((axis, index) => {
+      const keyword = axes[index];
+      if (keyword === "auto") return origin(origins[index]);
+      if (keyword === "normal") return "50%";
+      return scalarCss(axis, input);
+    });
+    if (parts.every(Boolean)) style.setProperty(css, parts.join(" "));
   }
 }
 
@@ -3756,7 +3789,11 @@ function applyResolvedStyle(
     style.rotate = "none";
     style.scale = "none";
   }
-  if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
+  // A depth alone also needs the declaration, with the planar axes at their center initial.
+  if (
+    (values.transformOriginX || values.transformOriginY || values.transformOriginZ) &&
+    originIsKnown
+  ) {
     const z = scalarCss(values.transformOriginZ, input);
     style.transformOrigin = z ? `${x} ${y} ${z}` : `${x} ${y}`;
   }
@@ -3902,7 +3939,11 @@ function placeholder(reason: string, locationText: string, subject = "placeholde
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignObject", "desc", "title"]);
-type NamespaceContext = "html" | "svg";
+// MathML Core §2.1: the contents of these token elements are HTML again, as the HTML parser
+// builds them (HTML §13.2.6.5, MathML text integration points).
+const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
+const MATHML_TEXT_INTEGRATION_POINTS = new Set(["mi", "mo", "mn", "ms", "mtext"]);
+type NamespaceContext = "html" | "svg" | "math";
 
 const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   accentHeight: "accent-height",
@@ -3984,10 +4025,15 @@ function createElementForTag(tag: string, parentNamespace: NamespaceContext): HT
   if (parentNamespace === "svg" || tag === "svg") {
     return document.createElementNS(SVG_NAMESPACE, tag) as unknown as HTMLElement;
   }
+  if (parentNamespace === "math" || tag === "math") {
+    return document.createElementNS(MATHML_NAMESPACE, tag) as unknown as HTMLElement;
+  }
   return document.createElement(tag);
 }
 
 function childNamespaceContext(element: HTMLElement): NamespaceContext {
+  if (element.namespaceURI === MATHML_NAMESPACE)
+    return MATHML_TEXT_INTEGRATION_POINTS.has(element.localName) ? "html" : "math";
   if (element.namespaceURI !== SVG_NAMESPACE) return "html";
   return SVG_HTML_INTEGRATION_POINTS.has(element.localName) ? "html" : "svg";
 }

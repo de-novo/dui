@@ -72,6 +72,9 @@ pub(super) struct Look {
     pub plain: Vec<String>,
     #[serde(default)]
     pub open: Vec<Open>,
+    /// What the controls inside take from this one unless they state it: `size`, `variant` and states.
+    #[serde(default)]
+    pub hands: Vec<String>,
     pub root: Part,
 }
 
@@ -112,12 +115,16 @@ pub(super) struct Part {
     /// The controls of the slot are as wide as this part.
     #[serde(default)]
     pub stretch: bool,
+    /// Each repetition of the parts around holds the slot's nodes, copied.
+    #[serde(default)]
+    pub copies: bool,
     pub text: Option<String>,
     /// One text per repetition.
     #[serde(default)]
     pub texts: Vec<String>,
     pub glyph: Option<String>,
     pub arc: Option<Arc>,
+    pub morph: Option<Morph>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
     #[serde(default)]
@@ -167,6 +174,27 @@ pub(super) struct Arc {
     pub to: Amount,
     #[serde(default)]
     pub round: bool,
+    pub wave: Option<Wave>,
+}
+
+/// An arc whose radius swings between two lengths, `count` times in a turn, and starts at the
+/// outer one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Wave {
+    pub count: f64,
+    pub inner: f64,
+    pub outer: f64,
+}
+
+/// A shape on its way from one glyph to another: `at` is 0 for the first and 1 for the
+/// second. Both have the same commands.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Morph {
+    pub from: String,
+    pub to: String,
+    pub at: Amount,
 }
 
 /// Another control of the same look inside this one.
@@ -183,6 +211,9 @@ pub(super) struct Use {
     pub inherit: Vec<String>,
     #[serde(default)]
     pub numbers: BTreeMap<String, Amount>,
+    /// Numbers of the outer control that the inner one shares, as far as they are known.
+    #[serde(default)]
+    pub shared: Vec<String>,
     /// Inner slot name to the outer slot whose nodes fill it.
     #[serde(default)]
     pub slots: BTreeMap<String, String>,
@@ -200,11 +231,11 @@ pub(super) enum Amount {
 }
 
 /// `times × by + plus`, or for a length `times × percent` of the parent plus
-/// `times × dp + plus`.
+/// `times × dp + plus`. Without `times` the number is one.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Linear {
-    pub times: String,
+    pub times: Option<String>,
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,

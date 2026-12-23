@@ -7,16 +7,35 @@ let around = CGPoint(x: -margin / 2, y: -margin / 2)
 
 func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   switch spec.kind {
-  case "button": return buttonProbes
+  case "button": return joined(buttonProbes, spec.example == nil ? nil : buttonPartProbes)
   case "switch": return toggleProbes
-  case "slider": return sliderProbes
+  case "slider": return joined(sliderProbes, spec.example == nil ? nil : sliderPartProbes)
   case "segmented-control": return segmentedProbes
-  case "stepper": return stepperProbes
+  case "stepper": return spec.example == nil ? stepperProbes : { ["words.label": .text(CGRect(x: 0, y: 0, width: 60, height: $0.bounds.height), "Label")] }
   case "progress-bar": return barProbes
-  case "text-field": return fieldProbes
-  case "search-field": return searchProbes
+  case "progress-ring": return ringProbes
+  case "text-field": return joined(fieldProbes, spec.example == nil ? nil : fieldIconProbes)
+  case "search-field": return spec.variant == "bar" ? searchBarProbes : searchProbes
+  case "list-row": return listRowProbes
+  case "calendar": return calendarProbes
+  case "empty-state": return emptyProbes
+  case "alert-dialog": return alertProbes
+  case "tab-bar": return spec.example == "accessory" ? accessoryProbes : tabProbes
+  case "tab-sidebar": return tabSidebarProbes
+  case "table": return tableProbes
+  case "gauge": return gaugeProbes
+  case "navigation-bar", "toolbar": return glassBarProbes
+  case "color-button": return wellProbes
+  case "page-indicator": return dotProbes
+  case "group-box": return boxProbes
   default: return rowProbes
   }
+}
+
+/// Both sets of probes, for a control whose parts have probes of their own.
+private func joined(_ first: @escaping (UIView) -> [String: Probe], _ second: ((UIView) -> [String: Probe])?) -> (UIView) -> [String: Probe] {
+  guard let second else { return first }
+  return { view in first(view).merging(second(view)) { $1 } }
 }
 
 /// The bezel as one filled shape on the window, its fill and edge as colors, and the title
@@ -109,6 +128,24 @@ func barProbes(_ view: UIView) -> [String: Probe] {
   ]
 }
 
+func ringProbes(_ view: UIView) -> [String: Probe] {
+  ringProbes(of: pictureFrames(in: view).first ?? view.bounds)
+}
+
+/// The tick at the top of a ring, and the color of each of its eight ticks, clockwise from the
+/// top. `box` is the picture UIKit draws the ring in.
+func ringProbes(of box: CGRect) -> [String: Probe] {
+  let size = box.width
+  let top = CGRect(x: box.minX + size * 0.42, y: box.minY, width: size * 0.16, height: size * 0.36)
+  var probes: [String: Probe] = ["tick": .mark(top, background: around)]
+  for turn in 0..<8 {
+    let (angle, radius) = (CGFloat(turn) * .pi / 4, size * 0.35)
+    probes["tick\(turn)"] = .color(
+      CGPoint(x: box.midX + radius * sin(angle) - 0.25, y: box.midY - radius * cos(angle) - 0.25))
+  }
+  return probes
+}
+
 /// A bordered field: its fill, its border and its outline as a shape.
 func fieldProbes(_ view: UIView) -> [String: Probe] {
   let size = view.bounds.size
@@ -129,5 +166,20 @@ func searchProbes(_ view: UIView) -> [String: Probe] {
     "magnifier": .markOnFill(CGRect(x: 2, y: 2, width: text.minX - 3, height: size.height - 4)),
   ]
   probes.merge(surfaceProbes(view, clearX: size.width - size.height / 2)) { first, _ in first }
+  for words in ["One", "Two"] {
+    guard let label = labelFrame(words, in: view) else { continue }
+    probes["token.\(words)"] = .extent(CGPoint(x: label.minX - 2, y: label.midY))
+  }
   return probes
+}
+
+/// Ink runs across the middle of a view. A split view's two panes are flat colors, so
+/// their extents give the sidebar's width.
+func rowProbes(_ view: UIView) -> [String: Probe] {
+  let size = view.frame.size
+  if size.width >= 1000 {
+    return ["sidebar": .extent(CGPoint(x: 24, y: size.height * 0.6)),
+            "detail": .extent(CGPoint(x: size.width - 4, y: size.height / 2))]
+  }
+  return ["segments": .segments(size.height / 2)]
 }

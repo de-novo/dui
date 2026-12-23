@@ -33,7 +33,7 @@ npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
-`generate` 从 `schemas/source-model.v1.schema.json` 和 `src/cells.ts` 中的接受规则镜像推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。
+`generate` 从 `schemas/source-model.v1.schema.json` 和 `src/cells.ts` 中的接受规则镜像推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。已有独立文件的单元仍把模型放在 `fixtures/cells`、把截图规格放在 `fixtures/specs`。其他所有单元都是 `fixtures/cell-sets` 中其属性族单元集的条目（例如 `style.border*` 单元在 `style.border.json` 中），列中的行以 `<单元集文件>#<单元>` 指向它。若一个单元同时以两种形式存储，或某个已存储的夹具没有列行指向它，`check` 失败。Chrome 会按页面位置对 3D 旋转的盒子做略有不同的光栅化，因此规格中设置了 `capture.stagesInTurn` 的单元会依次在目标的位置截取参考和基线，再比较这些像素。
 
 验证器 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 

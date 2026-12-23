@@ -96,6 +96,23 @@ impl Node {
         }
     }
 
+    pub fn id_mut(&mut self) -> &mut String {
+        match self {
+            Self::Fragment(node) => &mut node.id,
+            Self::Element(node) => &mut node.id,
+            Self::Layer(node) => &mut node.id,
+            Self::Instance(node) => &mut node.id,
+            Self::Text(node) => &mut node.id,
+            Self::Branch(node) => &mut node.id,
+            Self::List(node) => &mut node.id,
+            Self::Outlet(node) => &mut node.id,
+            Self::RenderFunction(node) => &mut node.id,
+            Self::Invoke(node) => &mut node.id,
+            Self::CreateElement(node) => &mut node.id,
+            Self::Placeholder(node) => &mut node.id,
+        }
+    }
+
     /// Mutable direct child nodes, including every branch arm.
     pub fn children_mut(&mut self) -> Vec<&mut Node> {
         match self {

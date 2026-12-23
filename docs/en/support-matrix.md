@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 458
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 181
+- Model properties with zero supported renderer cells anywhere: 120
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 3899/7034 |
+| `web` | 5073/7037 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -66,9 +66,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `columnGap` | `-webkit-column-gap`, `all`, `column-gap`, `gap`, `grid-column-gap`, `grid-gap` | conservative | yes | no | 14/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `columnCount` | `-webkit-column-count`, `-webkit-columns`, `all`, `column-count`, `columns` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `columnWidth` | `-webkit-column-width`, `-webkit-columns`, `all`, `column-width`, `columns` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
-| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | layout 0/6 |
-| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/5 |
-| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 4/8 | layout 0/8 |
+| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 0/6 |
+| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 6/8 | layout 0/8 |
 | `gap` | `all`, `gap`, `grid-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `paddingTop` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `paddingBottom` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
@@ -277,57 +277,57 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `overflowClipBox` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 3/6 |
 | `overflowClipMargin` | — | — | yes | no | 0/0 | 1/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 1/32 |
 | `resizeHandle` | `all`, `resize` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/7 |
-| `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
-| `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
-| `perspectiveOriginY` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
-| `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout 0/5 |
-| `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `perspectiveOriginY` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/5 |
+| `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
 | `verticalGlyphOrientation` | `-webkit-text-orientation`, `all`, `text-orientation` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/6 |
 | `combinedUprightText` | `-webkit-text-combine`, `all`, `text-combine-upright` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `bidiMode` | `all`, `unicode-bidi` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/9 |
-| `rubyPosition` | `-webkit-ruby-position`, `all`, `ruby-position` | conservative | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/9 |
-| `rubyAlign` | `all`, `ruby-align` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/7 |
-| `rubyOverhang` | `all`, `ruby-overhang` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/6 |
-| `breakBefore` | `-webkit-column-break-before`, `all`, `break-before`, `page-break-before` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/17 |
-| `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/17 |
-| `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
-| `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `rubyPosition` | `-webkit-ruby-position`, `all`, `ruby-position` | conservative | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/9 |
+| `rubyAlign` | `all`, `ruby-align` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/7 |
+| `rubyOverhang` | `all`, `ruby-overhang` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/6 |
+| `breakBefore` | `-webkit-column-break-before`, `all`, `break-before`, `page-break-before` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 9/12 | layout 0/17 |
+| `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 9/12 | layout 0/17 |
+| `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 1/4 |
-| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 3/10 |
-| `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
-| `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
-| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 1/6 |
+| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 3/10 |
+| `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 1/6 |
 | `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/8 |
 | `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/6 |
-| `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
+| `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout |
+| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout |
 | `imageSlice` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `foregroundLayers` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | — |
 | `boxShape` | `all`, `border-shape` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | — |
-| `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout 0/7 |
+| `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/7 |
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
-| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
 | `initialScrollPosition` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
-| `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout |
-| `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
-| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
-| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
-| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
-| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout |
+| `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout |
+| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
+| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
+| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
+| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
 | `scrollMarkerGroup` | `all`, `scroll-marker-group` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
-| `anchorName` | `all`, `anchor-name` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
-| `anchorScope` | `all`, `anchor-scope` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `placementAnchor` | `all`, `position-anchor` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
-| `placementArea` | `all`, `position-area` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout |
-| `placementFallbacks` | `all`, `position-try`, `position-try-fallbacks` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout |
-| `placementFallbackOrder` | `all`, `position-try`, `position-try-order` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `anchorName` | `all`, `anchor-name` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
+| `anchorScope` | `all`, `anchor-scope` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `placementAnchor` | `all`, `position-anchor` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout |
+| `placementArea` | `all`, `position-area` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | layout |
+| `placementFallbacks` | `all`, `position-try`, `position-try-fallbacks` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | layout |
+| `placementFallbackOrder` | `all`, `position-try`, `position-try-order` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
 | `topLayer` | `all`, `overlay` | conservative, transition | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/34 |
 | `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/8 |
@@ -353,9 +353,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textSizeAdjust` | `-webkit-text-size-adjust`, `all`, `text-size-adjust` | conservative, text-inflation | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `textAlignLast` | `all`, `text-align-last` | conservative | yes | yes | 0/0 | 6/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | layout 6/10 |
 | `textJustify` | `all`, `text-justify` | conservative | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 3/9 |
-| `textFit` | — | — | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/10 |
-| `textFitMinimumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/34 |
-| `textFitMaximumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/34 |
+| `textFit` | — | — | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/10 |
+| `textFitMinimumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 5/38 | layout 0/34 |
+| `textFitMaximumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 5/38 | layout 0/34 |
 | `textBoxTrim` | `all`, `text-box`, `text-box-trim` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/7 |
 | `textBoxEdge` | `all`, `text-box`, `text-box-edge` | conservative | yes | yes | 0/0 | 0/24 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/24 |
 | `textEmphasisMark` | `-webkit-text-emphasis`, `-webkit-text-emphasis-style`, `all`, `text-emphasis`, `text-emphasis-style` | conservative | yes | yes | 0/0 | 0/15 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/15 |
@@ -365,40 +365,40 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textDecorationInsetEnd` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/34 |
 | `textAutospace` | `all`, `text-autospace` | conservative | yes | yes | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/11 |
 | `textSpacingTrim` | `all`, `text-spacing-trim` | conservative | yes | yes | 0/0 | 0/16 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/16 |
-| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `baselineSource` | `all`, `baseline-source` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/6 |
-| `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/5 |
 | `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
 | `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 0/32 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
-| `elevationLight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `elevationLight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | — |
 | `contentTintColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `contentTintMode` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | 0/9 |
 | `surfaceMaterial` | — | — | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/13 |
 | `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `contentVibrancy` | — | — | no | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/12 |
-| `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
-| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
-| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
+| `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/5 |
+| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
 | `lineHeightMultiple` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `lineStrutFontFamily` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
-| `lineStrutFontSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
+| `lineStrutFontSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout |
 | `lineStrutFontWeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `lineStrutFontStyle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
-| `lineStrutLineHeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
-| `lineStrutLeading` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
-| `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `lineStrutMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
+| `lineStrutLineHeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout |
+| `lineStrutLeading` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
+| `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `lineStrutMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
 | `truncationPosition` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
-| `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout 0/5 |
-| `paragraphSpacing` | — | — | yes | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/32 |
-| `glyphScaleX` | — | — | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `glyphSkewX` | — | — | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/5 |
+| `paragraphSpacing` | — | — | yes | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 0/32 |
+| `glyphScaleX` | — | — | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `glyphSkewX` | — | — | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `truncationTightening` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
 | `subtreeFit` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/11 |
 | `opacityCompositing` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 0/5 |
@@ -409,26 +409,26 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `controlTrackColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `controlThumbColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `controlSize` | — | — | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/9 |
-| `firstBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
-| `lastBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
+| `firstBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `lastBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `concentricCornerMinimum` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/33 |
 | `contentRedaction` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/6 |
 | `backgroundExtension` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/5 |
 | `contentMirroring` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
 | `spacePriority` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `lineThroughColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
-| `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 6/9 |
-| `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 1/4 |
+| `lineThroughColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
+| `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | 6/9 |
+| `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 1/4 |
 | `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 | — |
 | `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/3 | layout |
-| `offsetPath` | `offset-path` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout |
-| `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
-| `offsetRotateMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `offsetRotateAngle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
-| `offsetAnchorX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `offsetAnchorY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `offsetPositionX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout |
-| `offsetPositionY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout |
+| `offsetPath` | `offset-path` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
+| `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout |
+| `offsetRotateMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `offsetRotateAngle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
+| `offsetAnchorX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `offsetAnchorY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `offsetPositionX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/39 | layout |
+| `offsetPositionY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/39 | layout |
 | `shadowBlurStyle` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
 | `grainTexture` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `materialUnion` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |

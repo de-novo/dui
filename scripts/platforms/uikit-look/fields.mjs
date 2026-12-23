@@ -1,7 +1,7 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
-// border, the corner and the magnifier come from the host's pictures.
-import { magnifier } from "../shapes.mjs";
-import { cornerAt, text, unmeasured } from "./shared.mjs";
+// border and the corner come from the host's pictures.
+import { round } from "../look-facts.mjs";
+import { cornerAt, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of
 /// `border` points.
@@ -23,9 +23,15 @@ const words = [
 export function field(facts) {
   const border = facts.probe("text-field", "border");
   const width = border.height;
+  const icons = facts.case("text-field.icons");
+  const [start] = icons.parts.pictures;
+  const color = tinted(facts, "fieldIcon", "text-field.icons", "icon");
   return {
     source: "field",
-    open: [{ if: ["focused"], what: "The focus ring and the text cursor" }],
+    open: [
+      { if: ["focused"], what: "The focus ring and the text cursor" },
+      unmeasured("The space between a picture and the words without a border", "variant:borderless", "slot:leading-icon"),
+    ],
     root: {
       name: "field",
       source: "measured",
@@ -33,64 +39,24 @@ export function field(facts) {
         alignItems: "center",
         width: "fill",
         height: facts.frame("text-field").height,
+        fontSize: facts.case("text-field").parts.font.pointSize,
         ...padding(facts, "text-field", 0),
         borderRadius: cornerAt(border.x, width / 2),
         boxShadow: `inset 0px 0px 0px ${width}px ${facts.color("fieldBorder", "text-field", "border", "color")}`,
         background: facts.color("fieldFill", "text-field", "fill"),
         color: "$label",
       },
-      when: [{ if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } }],
-      parts: words,
-    },
-  };
-}
-
-/// A search field: a glass capsule with a 1-point edge, the magnifier where it was measured,
-/// and the words where the text rect starts.
-export function search(facts) {
-  const id = "search-field";
-  const { height } = facts.frame(id);
-  const mark = facts.probe(id, "magnifier");
-  facts.glyph("magnifier", magnifier(mark, "drawn"));
-  return {
-    source: "search",
-    open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
-      {
-        what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves",
-      },
-      unmeasured("The clear button"),
-    ],
-    root: {
-      name: "field",
-      source: "measured",
-      style: {
-        position: "relative",
-        alignItems: "center",
-        width: "fill",
-        height,
-        ...padding(facts, id, 1),
-        borderRadius: height / 2,
-        borderWidth: 1,
-        borderStyle: "solid",
-        borderColor: facts.color("searchEdge", id, "edge"),
-        background: facts.color("searchFill", id, "fill"),
-        color: "$label",
-      },
+      when: [
+        { if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } },
+        { if: ["variant:borderless"], style: { height: facts.frame("text-field.borderless").height, ...padding(facts, "text-field.borderless", 0), borderRadius: 0, boxShadow: "none", background: "#00000000" } },
+        // A picture stands at the very edge, and the words keep their space from it.
+        { if: ["slot:leading-icon"], style: { paddingStart: 0 } },
+        { if: ["slot:trailing-icon"], style: { paddingEnd: 0 } },
+      ],
       parts: [
-        {
-          name: "magnifier",
-          glyph: "magnifier",
-          style: {
-            position: "absolute",
-            left: mark.x - 1,
-            top: mark.y - 1,
-            width: mark.width,
-            height: mark.height,
-            color: facts.color("magnifier", id, "magnifier", "color", { light: facts.probe(id, "fill"), dark: facts.probe(id, "fill", "dark") }),
-          },
-        },
-        ...words,
+        { name: "leading-icon", style: { marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
+        { name: "words", style: { alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words },
+        { name: "trailing-icon", style: { color }, slot: "trailing-icon" },
       ],
     },
   };

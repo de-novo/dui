@@ -4,13 +4,16 @@
 //! `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, as for `draw-models`; the render report of
 //! each card goes to `OUT.png.json`.
 
-use crate::model_card::{self, CardModel, ModelLoad, PaintedCard, RunModel};
+use crate::{
+    model_card::{self, CardModel, ModelLoad, PaintedCard, RunModel},
+    snapshot::headless_app,
+};
 use gpui_kit::{
     AppContext, Context, HeadlessAppContext, IntoElement, ParentElement, Render, Styled, Window,
-    WindowHandle, assets::Assets, div, px, size,
+    WindowHandle, div, px, size,
 };
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs, path::Path, rc::Rc, sync::Arc};
+use std::{collections::BTreeMap, fs, path::Path, rc::Rc};
 
 #[derive(Default)]
 struct Sheet(Option<Rc<PaintedCard>>);
@@ -92,16 +95,7 @@ fn draw(
 /// Draw every card of `list`. A card that cannot be drawn writes its reason as the report.
 pub fn draw_cards(list: &Path) -> Result<(), String> {
     let list = fs::read_to_string(list).map_err(|error| error.to_string())?;
-    let fonts = gpui_kit::platform::current_platform(true).text_system();
-    let mut cx = HeadlessAppContext::with_platform(
-        fonts.clone(),
-        Arc::new(Assets),
-        gpui_kit::platform::current_headless_renderer,
-    );
-    cx.update(|app| {
-        dui_render_gpui::register_text_system(app, fonts);
-        gpui_kit::init(app);
-    });
+    let mut cx = headless_app();
     let mut windows: BTreeMap<(u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();

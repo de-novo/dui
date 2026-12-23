@@ -4715,6 +4715,33 @@
           "additionalProperties": false,
           "required": [
             "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unavailable"
+            },
+            "path": {
+              "$ref": "#/$defs/path"
+            },
+            "format": {
+              "$ref": "#/$defs/text"
+            },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "license": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
             "url"
           ],
           "properties": {

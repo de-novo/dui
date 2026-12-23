@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -13,6 +13,15 @@ import {
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
+import {
+  CELLS_DIR,
+  cellSetEntries,
+  fixtureReference,
+  hasOwnFiles,
+  loadCell,
+  SPECS_DIR,
+  type StoredCell,
+} from "./fixture-store.js";
 import {
   elementScrollScript,
   resolvedRenderColorScheme,
@@ -235,17 +244,53 @@ function assertPixels(image: PngImage, assertion: Assertion, errors: string[]): 
   }
 }
 
+/**
+ * Chrome rasterizes a box turned in 3D a little differently at different places on the page,
+ * so a cell whose spec asks for it captures its reference and its baseline in turn at the
+ * target's place: each is moved there while the other stages are hidden, and its pixels are
+ * copied back to its own stage of the picture the assertions read.
+ */
+async function captureStagesInTurn(
+  cdp: ChromeCdp,
+  page: ChromePage,
+  view: Json,
+  first: PngImage,
+): Promise<{ image: PngImage; shots: [string, Buffer][]; staleFrames: string[] }> {
+  const image = { ...first, data: Uint8Array.from(first.data) };
+  const shots: [string, Buffer][] = [];
+  const staleFrames: string[] = [];
+  const place = view.targetStage as Rect;
+  for (const [id, stage] of [
+    ["reference", view.referenceStage],
+    ["baseline", view.baselineStage],
+  ] as [string, Rect][]) {
+    const moved = await cdp.evaluate(
+      page,
+      `(() => { const ids = ["dui-target", "reference", "baseline"]; for (const id of ids) { const el = document.getElementById(id); if (!el) return false; el.style.visibility = id === ${JSON.stringify(id)} ? "visible" : "hidden"; } const el = document.getElementById(${JSON.stringify(id)}); el.style.left = "${place.x}px"; el.style.top = "${place.y}px"; return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))); })()`,
+      true,
+    );
+    if (!moved) throw new Error("a stage is missing from the page");
+    const shot = await provenScreenshot(cdp, page);
+    staleFrames.push(...shot.staleFrames);
+    shots.push([id, shot.png]);
+    for (let y = 0; y < stage.height; y += 1) {
+      const from = ((place.y + y) * shot.image.width + place.x) * 4;
+      const to = ((stage.y + y) * image.width + stage.x) * 4;
+      image.data.set(shot.image.data.subarray(from, from + stage.width * 4), to);
+    }
+  }
+  return { image, shots, staleFrames };
+}
+
 async function checkCell(
   cell: string,
+  stored: StoredCell,
   cdp: ChromeCdp,
   browserJs: string,
   outRoot: string,
 ): Promise<{ cell: string; captures: string[]; staleFrames: string[] }> {
   const file = cellFileName(cell);
-  const fixturePath = resolve(adapterRoot, "fixtures/cells", file);
-  const specPath = resolve(adapterRoot, "fixtures/specs", file);
-  const model = readJson(fixturePath);
-  const spec = readJson(specPath);
+  const { model, spec } = stored;
   assert.equal(spec.cell, cell);
   const captures: string[] = [];
   const staleFrames: string[] = [];
@@ -266,7 +311,8 @@ async function checkCell(
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
       const proven = await provenScreenshot(cdp, page);
-      const { png, image } = proven;
+      const { png } = proven;
+      let { image } = proven;
       if (proven.staleFrames.length) {
         staleFrames.push(`${cell} ${view.width}x${view.height}`);
         console.error(
@@ -277,6 +323,16 @@ async function checkCell(
       mkdirSync(join(outRoot, "captures"), { recursive: true });
       writeFileSync(capturePath, png);
       captures.push(capturePath);
+      if (spec.capture?.stagesInTurn === true) {
+        const turn = await captureStagesInTurn(cdp, page, view, image);
+        image = turn.image;
+        staleFrames.push(...turn.staleFrames.map((frame) => `${cell} ${frame}`));
+        for (const [stage, shot] of turn.shots) {
+          const shotPath = capturePath.replace(/\.png$/, `.${stage}.png`);
+          writeFileSync(shotPath, shot);
+          captures.push(shotPath);
+        }
+      }
       if (image.width !== view.width || image.height !== view.height) {
         errors.push(
           `capture size ${image.width}x${image.height}, expected ${view.width}x${view.height}`,
@@ -319,6 +375,68 @@ function validateColumn(cells: string[]): void {
   }
 }
 
+/**
+ * Every stored fixture belongs to a column row that names it, in exactly one form: a file of a
+ * cell that has no row, a set entry left behind, or a cell in both forms fails the run.
+ */
+function checkStoredForms(rows: Json[], sets: ReturnType<typeof cellSetEntries>): void {
+  const named = new Map(
+    rows.filter((row) => typeof row.fixture === "string").map((row) => [row.cell as string, row]),
+  );
+  const errors: string[] = [];
+  for (const [cell, row] of named) {
+    const inSet = sets.has(cell);
+    if (inSet && hasOwnFiles(cell)) errors.push(`${cell}: stored both in its own files and a set`);
+    if (row.fixture !== fixtureReference(cell, inSet))
+      errors.push(
+        `${cell}: the column names ${String(row.fixture)}, stored as ${fixtureReference(cell, inSet)}`,
+      );
+  }
+  for (const cell of sets.keys())
+    if (!named.has(cell)) errors.push(`${cell}: a stale cell set entry`);
+  const byFile = new Map([...named.keys()].map((cell) => [cellFileName(cell), cell]));
+  for (const dir of [CELLS_DIR, SPECS_DIR])
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".json")))
+      if (!byFile.has(file)) errors.push(`${dir}/${file}: a stale fixture file`);
+  if (errors.length)
+    throw new Error(`stored fixtures disagree with the column:\n${errors.join("\n")}`);
+}
+
+/**
+ * Reads the fixtures of the cells to check, in either stored form, after the stored forms are
+ * found to agree with the column, and validates their models.
+ */
+function loadValidFixtures(
+  cells: string[],
+  rows: Json[],
+  outRoot: string,
+): Map<string, StoredCell> {
+  const sets = cellSetEntries();
+  checkStoredForms(rows, sets);
+  const stored = new Map(cells.map((cell) => [cell, loadCell(cell, sets)]));
+  // The validator reads files: a cell from a set is written out to a file of its own first.
+  const modelsDir = join(outRoot, "models");
+  rmSync(modelsDir, { recursive: true, force: true });
+  mkdirSync(modelsDir, { recursive: true });
+  const fixturePaths = cells.map((cell) => {
+    const entry = stored.get(cell);
+    if (!entry?.inSet) return resolve(CELLS_DIR, cellFileName(cell));
+    const path = join(modelsDir, cellFileName(cell));
+    writeFileSync(path, JSON.stringify(entry.model));
+    return path;
+  });
+  if (fixturePaths.length) {
+    const validation = JSON.parse(
+      execFileSync(validatorBinary, ["validate", ...fixturePaths], {
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+      }),
+    ) as Json;
+    if (!validation.ok) throw new Error(`fixture validation failed: ${JSON.stringify(validation)}`);
+  }
+  return stored;
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const cellIndex = args.indexOf("--cell");
@@ -355,30 +473,16 @@ async function main(): Promise<void> {
     return row?.status === "supported" || typeof row?.fixture === "string";
   });
   const executable = new Set(executableCells);
-  const fixturePaths = executableCells.map((cell) =>
-    resolve(adapterRoot, "fixtures/cells", cellFileName(cell)),
-  );
-  for (const file of fixturePaths) {
-    if (!existsSync(file)) throw new Error(`missing fixture ${file}`);
-  }
-  if (fixturePaths.length) {
-    const validation = JSON.parse(
-      execFileSync(validatorBinary, ["validate", ...fixturePaths], {
-        encoding: "utf8",
-        maxBuffer: 32 * 1024 * 1024,
-      }),
-    ) as Json;
-    if (!validation.ok) throw new Error(`fixture validation failed: ${JSON.stringify(validation)}`);
-  }
-  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
   const outRoot = resolve(adapterRoot, "out");
+  const stored = loadValidFixtures(executableCells, rows, outRoot);
+  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
   rmSync(join(outRoot, "html"), { recursive: true, force: true });
   mkdirSync(outRoot, { recursive: true });
   // A cell's fixture spec can require a capture browser whose scrollbars differ from the
   // hidden default: scroll-indicator effects are invisible when scrollbars are hidden.
   const captureScrollbars = new Map<string, "hidden" | "classic">();
   for (const cell of executableCells) {
-    const spec = readJson(resolve(adapterRoot, "fixtures/specs", cellFileName(cell)));
+    const spec = stored.get(cell)?.spec ?? {};
     captureScrollbars.set(cell, spec.capture?.scrollbarType === "classic" ? "classic" : "hidden");
   }
   console.log(
@@ -424,15 +528,17 @@ async function main(): Promise<void> {
           continue;
         }
         const expectedSupported = supported.has(cell);
+        const fixture = stored.get(cell);
+        if (!fixture) throw new Error(`missing fixture ${cell}`);
         const cdp = await browserFor(captureScrollbars.get(cell) ?? "hidden");
         try {
           let result;
           try {
-            result = await checkCell(cell, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
           } catch (error) {
             if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
             console.error(`${cell}: retrying once after a CDP timeout`);
-            result = await checkCell(cell, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
           }
           staleFrames.push(...result.staleFrames);
           if (expectedSupported) {

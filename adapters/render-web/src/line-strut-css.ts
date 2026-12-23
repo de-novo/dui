@@ -43,6 +43,16 @@ export function lineStrut(
     if (existing) existing.replaceWith(...existing.childNodes);
     return;
   }
+  // An element whose content is all block boxes has no line boxes of its own for a strut
+  // to start, like the parent of an inherit cell; it keeps its own style.
+  const lineless = [...element.childNodes].every(
+    (node) =>
+      node.nodeType === Node.COMMENT_NODE ||
+      (node.nodeType === Node.ELEMENT_NODE &&
+        node !== existing &&
+        !/^(inline|ruby|contents)/.test(getComputedStyle(node as Element).display)),
+  );
+  if (lineless && element.firstChild) return;
   const height = strutLineHeight(values, auto);
   if (typeof height === "object") {
     report(height.property, height.reason);

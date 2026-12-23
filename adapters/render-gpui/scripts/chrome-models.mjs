@@ -17,8 +17,22 @@ export const option = (name, fallback) => {
 
 /// The folders whose models are compared by default: the generated cells, and the models of
 /// properties that have no generated cell.
-const MODEL_DIRS = ["cells", "pictures"].map((name) =>
+const MODEL_DIRS = ["cells", "cell-sets", "pictures"].map((name) =>
   path.join(repoRoot, "adapters/render-web/fixtures", name));
+
+/// The models of one folder as `[file name, model]`. A cell set file (`fixtures/cell-sets`)
+/// holds many cells; each is named as the file of its own would be.
+function modelsIn(dir) {
+  const models = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (!name.endsWith(".json") || name.endsWith(".assert.json") || name === "manifest.json") continue;
+    const json = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+    if (path.basename(dir) !== "cell-sets") { models.push([name, json]); continue; }
+    for (const [cell, { model }] of Object.entries(json.cells))
+      models.push([`${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`, model]);
+  }
+  return models;
+}
 
 /// Writes the images a model carries as `data:` URLs next to it, as extraction does, so that
 /// both sides read the same file.
@@ -52,9 +66,9 @@ export function prepareModels(out) {
   for (const dir of dirs) {
     for (const name of fs.readdirSync(dir)) {
       if (name.startsWith("asset-")) fs.copyFileSync(path.join(dir, name), path.join(prepared, name));
-      if (!name.endsWith(".json") || name.endsWith(".assert.json") || name === "manifest.json") continue;
+    }
+    for (const [name, model] of modelsIn(dir)) {
       if (filters && !filters.some((part) => name.includes(part))) continue;
-      const model = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
       for (const { root } of model.components ?? []) {
         if (!root?.style) continue;
         const from = { syntax: "inline", text: "comparison default", location: root.location };
@@ -94,6 +108,19 @@ export const run = (command, args, options = {}) => new Promise((resolve, reject
   child.on("error", reject);
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
+
+/// Draws a job list with the picture tool. The tool draws one picture after another, so the
+/// list is dealt out to a few of them side by side.
+export async function drawInDui(list) {
+  const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
+  const jobs = fs.readFileSync(list, "utf8").split("\n").filter(Boolean);
+  const count = Math.max(1, Math.min(4, os.availableParallelism() - 2, jobs.length));
+  await Promise.all(Array.from({ length: count }, (_, index) => {
+    const share = `${list}.${index}`;
+    fs.writeFileSync(share, jobs.filter((_, at) => at % count === index).join("\n"));
+    return run(tool, [share]);
+  }));
+}
 
 /// Playwright's own Chrome, when the machine has no other.
 export function preferCachedChrome() {

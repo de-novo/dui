@@ -5,7 +5,7 @@ import AppKit
 /// The probes of a kind of control.
 func probes(for kind: String) -> (NSView) -> [String: Probe] {
   switch kind {
-  case "button", "toggle-button", "split-button": return bezel
+  case "button", "toggle-button": return bezel
   case "drop-down-list", "menu-button": return popUp
   case "checkbox", "radio-button": return choice
   case "switch": return toggle
@@ -15,9 +15,15 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "text-field", "password-field": return field
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
+  case "split-button": return comboParts
+  case "path-control": return pathParts
+  case "date-picker": return dateField
+  case "calendar": return monthGrid
   case "stepper": return stepper
   case "group-box": return box
   case "progress-ring": return ring
+  case "gauge": return level
+  case "rating-bar": return stars
   case "list-row":
     return { view in
       let (x, y) = (view.frame.width / 2, view.frame.height / 2)
@@ -73,7 +79,11 @@ func edges(_ view: NSView) -> [String: Probe] {
 func stepper(_ view: NSView) -> [String: Probe] {
   let size = view.frame.size
   return bezel(view).merging(arrows(view, from: 2, apart: 1, onFill: true)) { $1 }.merging(
-    ["middle": .extent(size.width / 2, size.height / 2 - 0.25)]) { $1 }
+    [
+      "middle": .extent(size.width / 2, size.height / 2 - 0.25),
+      "middleUpper": .color(size.width / 2, size.height / 2 - 0.25),
+      "middleLower": .color(size.width / 2, size.height / 2 + 0.25),
+    ]) { $1 }
 }
 
 /// The box or circle of a checkbox or radio button, and the mark inside it.
@@ -186,18 +196,6 @@ func field(_ view: NSView) -> [String: Probe] {
     "border": .color(size.width / 2, -0.5),
     "edgeStart": .edgeStart(y: -0.5, x: -1, at: (size.width / 2, -0.5)),
     "background": .color(size.width - 6, size.height / 2),
-  ]
-}
-
-/// The selected first segment, the track and the divider between unselected segments.
-func segments(_ view: NSView) -> [String: Probe] {
-  guard let control = view as? NSSegmentedControl else { return [:] }
-  let size = view.frame.size
-  return [
-    "selectedEnd": .edgeStart(y: 3, x: 4, at: (size.width - 3, 3)),
-    "selected": .color(4, size.height / 2),
-    "track": .color(size.width - 3, size.height / 2),
-    "corner": .corner(fill: (size.height / 2, size.height / 2), column: control.width(forSegment: 0) / 2 + 4),
   ]
 }
 

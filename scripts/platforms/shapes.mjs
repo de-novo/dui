@@ -39,8 +39,14 @@ function polyline(mark, vertices, source) {
   return glyph(mark, `M${first}${rest.map((point) => `L${point}`).join("")}`, stroke, source);
 }
 
-/// A chevron that points `up` or `down`; its tip is at the measured top or bottom middle.
+/// A chevron that points `up`, `down` or `right`; its tip is where the host measured the middle
+/// of that side.
 export function chevron(mark, direction, source) {
+  if (direction === "right") {
+    const middle = mark.rightY - mark.y;
+    const points = (stroke) => [[stroke / 2, stroke / 2], [mark.width - stroke / 2, middle], [stroke / 2, mark.height - stroke / 2]];
+    return polyline(mark, points, source);
+  }
   const tip = (direction === "down" ? mark.bottomX : mark.topX) - mark.x;
   return polyline(
     mark,
@@ -50,6 +56,23 @@ export function chevron(mark, direction, source) {
         [stroke / 2, base],
         [tip, apex],
         [mark.width - stroke / 2, base],
+      ];
+    },
+    source,
+  );
+}
+
+/// A chevron that points `left` or `right`; its tip is at the measured left or right middle.
+export function sideChevron(mark, direction, source) {
+  const tip = (direction === "right" ? mark.rightY : mark.leftY) - mark.y;
+  return polyline(
+    mark,
+    (stroke) => {
+      const [base, apex] = direction === "right" ? [stroke / 2, mark.width - stroke / 2] : [mark.width - stroke / 2, stroke / 2];
+      return [
+        [base, stroke / 2],
+        [apex, tip],
+        [base, mark.height - stroke / 2],
       ];
     },
     source,
@@ -116,6 +139,17 @@ export function plus(mark, source) {
   return glyph(mark, across + down, stroke, source);
 }
 
+/// A cross: the two diagonals of the box. As in `plus`, the strokes overlap in a square of
+/// the stroke and add a second pair of round caps.
+export function cross(mark, source) {
+  const shape = (stroke) => ({
+    length: 2 * Math.hypot(mark.width - stroke, mark.height - stroke) + (Math.PI * stroke) / 4 - stroke,
+  });
+  const stroke = strokeFor(mark.area, shape);
+  const [near, right, bottom] = [stroke / 2, mark.width - stroke / 2, mark.height - stroke / 2].map(round);
+  return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
+}
+
 /// A question mark: a half ellipse over the top from the left end to the right, a straight
 /// line in to the stem, the stem down, and a dot. The ellipse meets the measured top middle
 /// (`topX`) and left middle (`leftY`); the stem and the dot stand at the bottom middle
@@ -144,4 +178,31 @@ export function question(mark, runs, source) {
     `M${point([cx - rx, cy])}A${round(rx)} ${round(ry)} 0 0 1 ${point(right)}` +
     `L${point(stemTop)}L${point(stemEnd)}M${point([stemX, dot[0]])}L${point([stemX, dot[1]])}`;
   return glyph(mark, d, stroke, source);
+}
+
+/// A filled triangle that points `left` or `right`, over the whole of its box.
+export function triangle(mark, direction, source) {
+  const [width, height] = [round(mark.width), round(mark.height)];
+  const [tip, base] = direction === "left" ? [0, width] : [width, 0];
+  return { viewBox: `0 0 ${width} ${height}`, d: `M${tip} ${round(height / 2)}L${base} 0L${base} ${height}Z`, source };
+}
+
+/// A filled circle over the whole of its box.
+export function disc(mark, source) {
+  const [side, radius] = [round(mark.width), round(mark.width / 2)];
+  const arc = `A${radius} ${radius} 0 1 1`;
+  return { viewBox: `0 0 ${side} ${side}`, d: `M0 ${radius}${arc} ${side} ${radius}${arc} 0 ${radius}Z`, source };
+}
+
+/// A regular five-pointed star of the measured area, with its feet on the lower edge of a square
+/// place of `side` that it stands in the middle of. An outer radius r covers 1.1226 r².
+export function star(mark, side, source) {
+  const outer = Math.sqrt(mark.area / 1.1226);
+  const inner = outer * (Math.sin(Math.PI / 10) / Math.sin((7 * Math.PI) / 10));
+  const middle = side - outer * Math.cos(Math.PI / 5);
+  const points = Array.from({ length: 10 }, (_, at) => {
+    const [turn, radius] = [(at * Math.PI) / 5, at % 2 ? inner : outer];
+    return `${round(side / 2 + radius * Math.sin(turn))} ${round(middle - radius * Math.cos(turn))}`;
+  });
+  return { viewBox: `0 0 ${side} ${side}`, d: `M${points.join("L")}Z`, source };
 }
