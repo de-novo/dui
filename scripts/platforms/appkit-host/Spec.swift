@@ -114,9 +114,20 @@ func apply(_ state: String, to view: NSView) -> Bool {
   return true
 }
 
+private func swiftUISize(_ size: NSControl.ControlSize) -> ControlSize {
+  switch size {
+  case .mini: .mini
+  case .small: .small
+  case .large: .large
+  case .extraLarge: .extraLarge
+  default: .regular
+  }
+}
+
 /// Gives a control the size and, as Interface Builder and SwiftUI do, the matching font.
 func resize(_ view: NSView, to size: NSControl.ControlSize) {
   if let progress = view as? NSProgressIndicator { progress.controlSize = size }
+  if let host = view as? NSHostingView<AnyView> { host.rootView = AnyView(host.rootView.controlSize(swiftUISize(size))) }
   guard let control = view as? NSControl else { return }
   control.controlSize = size
   if let scroller = view as? NSScroller {

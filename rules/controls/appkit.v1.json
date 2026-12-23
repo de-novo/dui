@@ -17,6 +17,7 @@
     "button": "https://developer.apple.com/documentation/appkit/nsbutton",
     "checkbox": "https://developer.apple.com/documentation/appkit/nsbutton/init(checkboxwithtitle:target:action:)",
     "radio": "https://developer.apple.com/documentation/appkit/nsbutton/init(radiobuttonwithtitle:target:action:)",
+    "radioGroup": "https://developer.apple.com/documentation/swiftui/radiogrouppickerstyle",
     "switch": "https://developer.apple.com/documentation/appkit/nsswitch",
     "menu": "https://developer.apple.com/documentation/appkit/nsmenu",
     "menuItem": "https://developer.apple.com/documentation/appkit/nsmenuitem",
@@ -13423,6 +13424,440 @@
                 ],
                 "style": {
                   "background": "$radioOnDisabledInactive"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "dot",
+                "source": "measured",
+                "only": [
+                  "checked"
+                ],
+                "style": {
+                  "square": 4.89,
+                  "borderRadius": 2.44,
+                  "background": "$radioMark"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$radioMarkInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$radioMarkDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$radioMarkDisabledInactive"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "radio-group": {
+      "source": "radioGroup",
+      "hands": [
+        "size",
+        "disabled"
+      ],
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "if": [
+            "size:extra-large"
+          ],
+          "what": "The size, which the host has not measured; it is drawn as the large one"
+        }
+      ],
+      "root": {
+        "name": "group",
+        "source": "measured",
+        "style": {
+          "alignItems": "start",
+          "color": "$label",
+          "whiteSpace": "nowrap",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "caption",
+            "style": {
+              "alignItems": "center",
+              "marginEnd": 8,
+              "height": 16,
+              "marginTop": 0.5
+            },
+            "slot": "caption",
+            "only": [
+              "slot:caption"
+            ],
+            "source": "measured",
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "height": 12
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 14
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "height": 18
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "height": 18
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "choices",
+            "source": "measured",
+            "style": {
+              "direction": "column",
+              "alignItems": "start",
+              "paddingTop": 0.5,
+              "gap": 6.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "paddingTop": 0,
+                  "gap": 6
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "paddingTop": 0,
+                  "gap": 6.25
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "paddingTop": 0,
+                  "gap": 6
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "paddingTop": 0,
+                  "gap": 6
+                }
+              },
+              {
+                "if": [
+                  "variant:horizontal"
+                ],
+                "style": {
+                  "direction": "row",
+                  "gap": 8
+                }
+              }
+            ],
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "radio-item": {
+      "source": "radioGroup",
+      "plain": [
+        "regular"
+      ],
+      "open": [],
+      "root": {
+        "name": "root",
+        "style": {
+          "alignItems": "start",
+          "color": "$controlText",
+          "height": 16,
+          "gap": 5,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 12,
+              "gap": 4,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 14,
+              "gap": 4,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "gap": 1
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "gap": 4
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "box",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "justifyContent": "center",
+              "background": "$radioFill",
+              "square": 16,
+              "borderRadius": 8,
+              "marginTop": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "square": 12,
+                  "borderRadius": 6,
+                  "marginTop": 0.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "square": 14,
+                  "borderRadius": 7
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 9.01
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 9.01
+                }
+              },
+              {
+                "if": [
+                  "checked"
+                ],
+                "style": {
+                  "background": "$radioOn"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$radioOnInactive"
+                }
+              },
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$radioPressed"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$radioDisabled"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$radioOnDisabled"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$radioOnDisabledInactive"
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 0
                 }
               }
             ],

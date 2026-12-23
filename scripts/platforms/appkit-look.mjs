@@ -25,6 +25,7 @@ export const SOURCES = {
   button: `${DOCS}nsbutton`,
   checkbox: `${DOCS}nsbutton/init(checkboxwithtitle:target:action:)`,
   radio: `${DOCS}nsbutton/init(radiobuttonwithtitle:target:action:)`,
+  radioGroup: "https://developer.apple.com/documentation/swiftui/radiogrouppickerstyle",
   switch: `${DOCS}nsswitch`,
   menu: `${DOCS}nsmenu`,
   menuItem: `${DOCS}nsmenuitem`,

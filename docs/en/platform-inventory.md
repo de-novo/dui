@@ -378,6 +378,7 @@ AppKit lays a view out for the screen of the Mac, which has two pixels for a poi
 | `progress-bar` | 20 | 0 | 0 | 0 | |
 | `progress-ring` | 20 | 0 | 0 | 20 | spinners are layers the host cannot capture |
 | `radio-button` | 100 | 0 | 0 | 0 | |
+| `radio-group` | 44 | 0 | 0 | 0 | |
 | `rating-bar` | 24 | 0 | 0 | 0 | |
 | `rule-editor` | 12 | 0 | 0 | 0 | |
 | `ruler` | 24 | 0 | 0 | 0 | |
@@ -811,7 +812,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | Look | Kinds | Why |
 | --- | --- | --- |
 | `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
-| `appkit` | `circular-slider`, `custom-box`, `file-picker`, `old-style-box`, `palette`, `radio-group`, `text-area`, `token-field` | The open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. |
+| `appkit` | `circular-slider`, `custom-box`, `file-picker`, `old-style-box`, `palette`, `text-area`, `token-field` | The open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
 | `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured for `compose`, and `time-input` also for `flutter` |

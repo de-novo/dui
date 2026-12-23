@@ -375,7 +375,7 @@ export const ACTIONS = {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
     const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+    found.select = { rule: { select: rule.is, on: rule.on, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
   },
   // How many parts a place of the control has: those the application left out are empty.
   length(found, value, { rule }) {
