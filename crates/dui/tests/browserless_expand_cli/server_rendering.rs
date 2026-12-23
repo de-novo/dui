@@ -422,7 +422,17 @@ export function create_server() { return { async init() {}, async respond() { tr
             r#"export function create_server(manifest) { return { async init() {}, async respond(request) { const path = new URL(request.url).pathname; if (path !== manifest.route) return new Response('missing', { status: 404, headers: { 'content-type': 'text/html' } }); const html = `<!doctype html><html lang="en"><head><title>server fixture</title></head><body><div style="display: contents"><main><h1>Server demo</h1></main></div><script>window.__boot={};\nimport('./entry.js').then((mod) => mod.boot());</script></body></html>`; return new Response(html, { status: 200, headers: { 'content-type': 'text/html', 'x-sveltekit-page': 'true' } }); } }; }"#
         }
     };
-    fs::write(output.join("server/index.js"), server).expect("server entry");
+    let unseeded = match mode {
+        "random" => {
+            "import { createECDH } from 'node:crypto';\ncreateECDH('prime256v1').generateKeys();\n"
+        }
+        _ => "",
+    };
+    fs::write(
+        output.join("server/index.js"),
+        format!("{unseeded}{server}"),
+    )
+    .expect("server entry");
     let matcher_source = if mode == "wrong-route" {
         "\\/different\\/?"
     } else {
@@ -544,6 +554,24 @@ fn sveltekit_server_output_renders_then_hydrates_in_browserless_execution() {
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("Server hydration executed"), "{expanded}");
     assert!(expanded.contains("data-hydrated"), "{expanded}");
+}
+
+#[test]
+fn what_the_server_draws_at_random_leaves_the_screen_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "random");
+    let out = directory.path().join("random.json");
+    let response = run_sveltekit_fixture(directory.path(), "random", &out);
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "random-values-unseeded"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(&out).expect("output")).expect("model");
+    assert_eq!(
+        model["executedDocument"]["determinism"]["unseeded"],
+        serde_json::json!(["generateKeys"])
+    );
 }
 
 #[test]

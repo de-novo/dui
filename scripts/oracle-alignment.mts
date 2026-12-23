@@ -69,19 +69,27 @@ export const NEVER_SETTLED_TIME_DEPENDENT_REASON = "never-settled time-dependent
 export const SCRIPT_ANIMATION_UNVERIFIED = "script-animation-unverified";
 export const SCRIPT_ANIMATION_REASON = "script animation not interpolated";
 
+/** Diagnostic code, and `unverified` reason, of an execution that used random values no seed
+ * reaches. */
+export const RANDOM_VALUES_UNSEEDED = "random-values-unseeded";
+export const RANDOM_VALUES_UNSEEDED_REASON = "random values without a seed";
+
 export type UnverifiedExecutionScreen = {
   reason:
     | typeof LAYOUT_READ_UNKNOWN
     | typeof NEVER_SETTLED_TIME_DEPENDENT
-    | typeof SCRIPT_ANIMATION_UNVERIFIED;
+    | typeof SCRIPT_ANIMATION_UNVERIFIED
+    | typeof RANDOM_VALUES_UNSEEDED;
   rowReason:
     | typeof LAYOUT_READ_UNKNOWN_REASON
     | typeof NEVER_SETTLED_TIME_DEPENDENT_REASON
-    | typeof SCRIPT_ANIMATION_REASON;
+    | typeof SCRIPT_ANIMATION_REASON
+    | typeof RANDOM_VALUES_UNSEEDED_REASON;
   countKey:
     | "unverifiedLayoutReadUnknown"
     | "unverifiedNeverSettledTimeDependent"
-    | "unverifiedScriptAnimation";
+    | "unverifiedScriptAnimation"
+    | "unverifiedRandomValues";
 };
 
 export type MeasurementColorScheme = "light" | "dark";
@@ -175,6 +183,13 @@ export function unverifiedExecutionScreen(
         reason: SCRIPT_ANIMATION_UNVERIFIED,
         rowReason: SCRIPT_ANIMATION_REASON,
         countKey: "unverifiedScriptAnimation",
+      };
+    }
+    if (diagnostic?.code === RANDOM_VALUES_UNSEEDED) {
+      return {
+        reason: RANDOM_VALUES_UNSEEDED,
+        rowReason: RANDOM_VALUES_UNSEEDED_REASON,
+        countKey: "unverifiedRandomValues",
       };
     }
     if (diagnostic?.code === NEVER_SETTLED_TIME_DEPENDENT) {

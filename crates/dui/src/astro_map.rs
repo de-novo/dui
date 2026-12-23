@@ -740,8 +740,11 @@ fn link_routes(graph: &mut Value, routes: &[Value]) {
     let mut existing = BTreeSet::new();
     if let Some(edges) = graph["edges"].as_array() {
         for edge in edges {
-            if edge["kind"] == "linksTo" {
-                existing.insert(format!("{}->{}", edge["source"], edge["target"]));
+            if edge["kind"] == "linksTo"
+                && let (Some(source), Some(target)) =
+                    (edge["source"].as_str(), edge["target"].as_str())
+            {
+                existing.insert((source.to_owned(), target.to_owned()));
             }
         }
     }
@@ -761,8 +764,7 @@ fn link_routes(graph: &mut Value, routes: &[Value]) {
             if source_id == target_id || !route_ids.contains(&target_id) {
                 continue;
             }
-            let key = format!("{source_id}->{target_id}");
-            if existing.insert(key) {
+            if existing.insert((source_id.clone(), target_id.clone())) {
                 additions.push(json!({
                     "source": source_id,
                     "target": target_id,
@@ -883,6 +885,29 @@ mod tests {
         )
         .expect("package");
         assert!(is_astro_project(dir.path()));
+    }
+
+    #[test]
+    fn a_link_the_graph_already_has_is_not_added_again() {
+        let mut graph = json!({"edges": [
+            {"source": "route:/", "target": "route:/about", "kind": "linksTo", "selector": "a.nav"},
+        ]});
+        let routes = [
+            json!({"route": "/", "links": ["/about", "/about", "/", "/missing"]}),
+            json!({"route": "/about", "links": ["/"]}),
+        ];
+        link_routes(&mut graph, &routes);
+        let links: Vec<_> = graph["edges"]
+            .as_array()
+            .expect("edges")
+            .iter()
+            .map(|edge| (&edge["source"], &edge["target"]))
+            .collect();
+        assert_eq!(
+            json!(links),
+            json!([["route:/", "route:/about"], ["route:/about", "route:/"]])
+        );
+        assert_eq!(graph["edges"][0]["selector"], "a.nav");
     }
 
     fn write(path: &Path, body: &str) {

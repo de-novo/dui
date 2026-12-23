@@ -1,8 +1,9 @@
-// Bodies made of the document's own FormData, Blob and URLSearchParams. Node knows only its own
-// classes, and sends any other object as the text of its name.
+// Bodies and the document's own FormData, Blob and URLSearchParams. Node knows only its own
+// classes: it sends any other object as the text of its name, and reads a body into its own.
 import Blob from 'jsdom/lib/generated/idl/Blob.js';
 import FormData from 'jsdom/lib/generated/idl/FormData.js';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import { window } from '../host/sandbox.mjs';
 
 const BOUNDARY = '----dui-form-boundary';
 
@@ -45,4 +46,30 @@ export function documentBody(body) {
     return { bytes: Buffer.from(String(body)), type: 'application/x-www-form-urlencoded;charset=UTF-8' };
   }
   return undefined;
+}
+
+const { Blob: DocumentBlob, File: DocumentFile, FormData: DocumentFormData } = window;
+
+async function documentBlob(blob) {
+  return new DocumentBlob([await blob.arrayBuffer()], { type: blob.type });
+}
+async function documentForm(form) {
+  const result = new DocumentFormData();
+  for (const [name, value] of form) {
+    result.append(name, typeof value === 'string'
+      ? value
+      : new DocumentFile([await value.arrayBuffer()], value.name, { type: value.type }));
+  }
+  return result;
+}
+/** Makes `blob` and `formData` of Node's `Request` or `Response` answer with the document's classes. */
+export function readBodiesForDocument({ prototype }) {
+  const { blob, formData } = prototype;
+  const members = {
+    async blob() { return documentBlob(await Reflect.apply(blob, this, [])); },
+    async formData() { return documentForm(await Reflect.apply(formData, this, [])); },
+  };
+  for (const [name, value] of Object.entries(members)) {
+    Object.defineProperty(prototype, name, { value, configurable: true, enumerable: true, writable: true });
+  }
 }

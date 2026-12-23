@@ -3,7 +3,7 @@
 use super::{
     evidence_values::record_evidence,
     executed_model::model_with_executed_root,
-    execution_evidence::bind_executed_styles,
+    execution_evidence::{add_server_randomness, bind_executed_styles},
     navigation::archive_navigation_target,
     probe_context::{ProbeContext, ProbeFailure},
     routes::RedirectExpectation,
@@ -105,6 +105,9 @@ pub(super) fn execute_probe_detailed(
                 }
             })?
             .output;
+    if let Some(server_output) = &context.server_output {
+        add_server_randomness(&mut output, server_output);
+    }
     let reads = output
         .as_object_mut()
         .and_then(|map| map.remove("artifactReads"));

@@ -125,6 +125,7 @@ export const UNVERIFIED_EXECUTION_DIAGNOSTICS = new Set([
   "layout-read-unknown",
   "never-settled-time-dependent",
   "script-animation-unverified",
+  "random-values-unseeded",
 ]);
 
 /**
