@@ -35520,18 +35520,24 @@
     },
     {
       "cell": "style.leadingDistribution=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.leading.json#style.leadingDistribution=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.leadingDistribution=number"
     },
     {
       "cell": "style.leadingDistribution=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.leading.json#style.leadingDistribution=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.leadingDistribution=inherit"
     },
     {
       "cell": "style.leadingDistribution=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.leading.json#style.leadingDistribution=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.leadingDistribution=token"
     },
     {
       "cell": "style.leadingDistribution=unresolved",
@@ -35543,183 +35549,255 @@
     },
     {
       "cell": "style.minLineBoxHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:px"
     },
     {
       "cell": "style.minLineBoxHeight=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:rem"
     },
     {
       "cell": "style.minLineBoxHeight=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:em"
     },
     {
       "cell": "style.minLineBoxHeight=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:ch"
     },
     {
       "cell": "style.minLineBoxHeight=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:ex"
     },
     {
       "cell": "style.minLineBoxHeight=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cap"
     },
     {
       "cell": "style.minLineBoxHeight=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:ic"
     },
     {
       "cell": "style.minLineBoxHeight=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:lh"
     },
     {
       "cell": "style.minLineBoxHeight=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:rlh"
     },
     {
       "cell": "style.minLineBoxHeight=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:rex"
     },
     {
       "cell": "style.minLineBoxHeight=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:rch"
     },
     {
       "cell": "style.minLineBoxHeight=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:rcap"
     },
     {
       "cell": "style.minLineBoxHeight=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:ric"
     },
     {
       "cell": "style.minLineBoxHeight=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:pt"
     },
     {
       "cell": "style.minLineBoxHeight=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:dp"
     },
     {
       "cell": "style.minLineBoxHeight=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:vw"
     },
     {
       "cell": "style.minLineBoxHeight=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:vh"
     },
     {
       "cell": "style.minLineBoxHeight=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:svw"
     },
     {
       "cell": "style.minLineBoxHeight=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:svh"
     },
     {
       "cell": "style.minLineBoxHeight=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:lvw"
     },
     {
       "cell": "style.minLineBoxHeight=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:lvh"
     },
     {
       "cell": "style.minLineBoxHeight=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:dvw"
     },
     {
       "cell": "style.minLineBoxHeight=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:dvh"
     },
     {
       "cell": "style.minLineBoxHeight=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:vmin"
     },
     {
       "cell": "style.minLineBoxHeight=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:vmax"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqw"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqh"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqi"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqb"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqmin"
     },
     {
       "cell": "style.minLineBoxHeight=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:cqmax"
     },
     {
       "cell": "style.minLineBoxHeight=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=length:sp"
     },
     {
       "cell": "style.minLineBoxHeight=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=clamp"
     },
     {
       "cell": "style.minLineBoxHeight=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=none"
     },
     {
       "cell": "style.minLineBoxHeight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=inherit"
     },
     {
       "cell": "style.minLineBoxHeight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLineBoxHeight=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLineBoxHeight=token"
     },
     {
       "cell": "style.minLineBoxHeight=unresolved",
@@ -35731,183 +35809,255 @@
     },
     {
       "cell": "style.maxLineBoxHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:px"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:rem"
     },
     {
       "cell": "style.maxLineBoxHeight=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:em"
     },
     {
       "cell": "style.maxLineBoxHeight=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:ch"
     },
     {
       "cell": "style.maxLineBoxHeight=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:ex"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cap"
     },
     {
       "cell": "style.maxLineBoxHeight=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:ic"
     },
     {
       "cell": "style.maxLineBoxHeight=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:lh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:rlh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:rex"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:rch"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:rcap"
     },
     {
       "cell": "style.maxLineBoxHeight=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:ric"
     },
     {
       "cell": "style.maxLineBoxHeight=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:pt"
     },
     {
       "cell": "style.maxLineBoxHeight=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:dp"
     },
     {
       "cell": "style.maxLineBoxHeight=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:vw"
     },
     {
       "cell": "style.maxLineBoxHeight=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:vh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:svw"
     },
     {
       "cell": "style.maxLineBoxHeight=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:svh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:lvw"
     },
     {
       "cell": "style.maxLineBoxHeight=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:lvh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:dvw"
     },
     {
       "cell": "style.maxLineBoxHeight=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:dvh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:vmin"
     },
     {
       "cell": "style.maxLineBoxHeight=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:vmax"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqw"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqh"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqi"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqb"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqmin"
     },
     {
       "cell": "style.maxLineBoxHeight=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:cqmax"
     },
     {
       "cell": "style.maxLineBoxHeight=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=length:sp"
     },
     {
       "cell": "style.maxLineBoxHeight=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=clamp"
     },
     {
       "cell": "style.maxLineBoxHeight=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=none"
     },
     {
       "cell": "style.maxLineBoxHeight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=inherit"
     },
     {
       "cell": "style.maxLineBoxHeight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.max.json#style.maxLineBoxHeight=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=token"
     },
     {
       "cell": "style.maxLineBoxHeight=unresolved",
@@ -36377,13 +36527,17 @@
     },
     {
       "cell": "style.textWidthBasis=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthBasis=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthBasis=inherit"
     },
     {
       "cell": "style.textWidthBasis=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthBasis=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthBasis=token"
     },
     {
       "cell": "style.textWidthBasis=unresolved",
@@ -36395,178 +36549,248 @@
     },
     {
       "cell": "style.paragraphSpacing=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:px"
     },
     {
       "cell": "style.paragraphSpacing=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:rem"
     },
     {
       "cell": "style.paragraphSpacing=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:em"
     },
     {
       "cell": "style.paragraphSpacing=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:ch"
     },
     {
       "cell": "style.paragraphSpacing=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:ex"
     },
     {
       "cell": "style.paragraphSpacing=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cap"
     },
     {
       "cell": "style.paragraphSpacing=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:ic"
     },
     {
       "cell": "style.paragraphSpacing=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:lh"
     },
     {
       "cell": "style.paragraphSpacing=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:rlh"
     },
     {
       "cell": "style.paragraphSpacing=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:rex"
     },
     {
       "cell": "style.paragraphSpacing=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:rch"
     },
     {
       "cell": "style.paragraphSpacing=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:rcap"
     },
     {
       "cell": "style.paragraphSpacing=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:ric"
     },
     {
       "cell": "style.paragraphSpacing=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:pt"
     },
     {
       "cell": "style.paragraphSpacing=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:dp"
     },
     {
       "cell": "style.paragraphSpacing=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:vw"
     },
     {
       "cell": "style.paragraphSpacing=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:vh"
     },
     {
       "cell": "style.paragraphSpacing=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:svw"
     },
     {
       "cell": "style.paragraphSpacing=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:svh"
     },
     {
       "cell": "style.paragraphSpacing=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:lvw"
     },
     {
       "cell": "style.paragraphSpacing=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:lvh"
     },
     {
       "cell": "style.paragraphSpacing=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:dvw"
     },
     {
       "cell": "style.paragraphSpacing=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:dvh"
     },
     {
       "cell": "style.paragraphSpacing=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:vmin"
     },
     {
       "cell": "style.paragraphSpacing=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:vmax"
     },
     {
       "cell": "style.paragraphSpacing=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqw"
     },
     {
       "cell": "style.paragraphSpacing=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqh"
     },
     {
       "cell": "style.paragraphSpacing=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqi"
     },
     {
       "cell": "style.paragraphSpacing=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqb"
     },
     {
       "cell": "style.paragraphSpacing=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqmin"
     },
     {
       "cell": "style.paragraphSpacing=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:cqmax"
     },
     {
       "cell": "style.paragraphSpacing=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=length:sp"
     },
     {
       "cell": "style.paragraphSpacing=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=clamp"
     },
     {
       "cell": "style.paragraphSpacing=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=inherit"
     },
     {
       "cell": "style.paragraphSpacing=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paragraph.json#style.paragraphSpacing=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paragraphSpacing=token"
     },
     {
       "cell": "style.paragraphSpacing=unresolved",
@@ -36578,18 +36802,24 @@
     },
     {
       "cell": "style.glyphScaleX=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphScaleX=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphScaleX=number"
     },
     {
       "cell": "style.glyphScaleX=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphScaleX=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphScaleX=inherit"
     },
     {
       "cell": "style.glyphScaleX=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphScaleX=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphScaleX=token"
     },
     {
       "cell": "style.glyphScaleX=unresolved",
@@ -36601,18 +36831,24 @@
     },
     {
       "cell": "style.glyphSkewX=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphSkewX=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphSkewX=number"
     },
     {
       "cell": "style.glyphSkewX=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphSkewX=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphSkewX=inherit"
     },
     {
       "cell": "style.glyphSkewX=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphSkewX=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphSkewX=token"
     },
     {
       "cell": "style.glyphSkewX=unresolved",
@@ -37079,183 +37315,255 @@
     },
     {
       "cell": "style.firstBaselineOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:px"
     },
     {
       "cell": "style.firstBaselineOffset=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:rem"
     },
     {
       "cell": "style.firstBaselineOffset=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:em"
     },
     {
       "cell": "style.firstBaselineOffset=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:ch"
     },
     {
       "cell": "style.firstBaselineOffset=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:ex"
     },
     {
       "cell": "style.firstBaselineOffset=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cap"
     },
     {
       "cell": "style.firstBaselineOffset=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:ic"
     },
     {
       "cell": "style.firstBaselineOffset=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:lh"
     },
     {
       "cell": "style.firstBaselineOffset=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:rlh"
     },
     {
       "cell": "style.firstBaselineOffset=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:rex"
     },
     {
       "cell": "style.firstBaselineOffset=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:rch"
     },
     {
       "cell": "style.firstBaselineOffset=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:rcap"
     },
     {
       "cell": "style.firstBaselineOffset=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:ric"
     },
     {
       "cell": "style.firstBaselineOffset=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:pt"
     },
     {
       "cell": "style.firstBaselineOffset=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:dp"
     },
     {
       "cell": "style.firstBaselineOffset=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:vw"
     },
     {
       "cell": "style.firstBaselineOffset=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:vh"
     },
     {
       "cell": "style.firstBaselineOffset=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:svw"
     },
     {
       "cell": "style.firstBaselineOffset=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:svh"
     },
     {
       "cell": "style.firstBaselineOffset=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:lvw"
     },
     {
       "cell": "style.firstBaselineOffset=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:lvh"
     },
     {
       "cell": "style.firstBaselineOffset=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:dvw"
     },
     {
       "cell": "style.firstBaselineOffset=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:dvh"
     },
     {
       "cell": "style.firstBaselineOffset=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:vmin"
     },
     {
       "cell": "style.firstBaselineOffset=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:vmax"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqw"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqh"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqi"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqb"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqmin"
     },
     {
       "cell": "style.firstBaselineOffset=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:cqmax"
     },
     {
       "cell": "style.firstBaselineOffset=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=length:sp"
     },
     {
       "cell": "style.firstBaselineOffset=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=clamp"
     },
     {
       "cell": "style.firstBaselineOffset=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=none"
     },
     {
       "cell": "style.firstBaselineOffset=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=inherit"
     },
     {
       "cell": "style.firstBaselineOffset=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.first.json#style.firstBaselineOffset=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.firstBaselineOffset=token"
     },
     {
       "cell": "style.firstBaselineOffset=unresolved",
@@ -37267,183 +37575,255 @@
     },
     {
       "cell": "style.lastBaselineOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:px"
     },
     {
       "cell": "style.lastBaselineOffset=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:rem"
     },
     {
       "cell": "style.lastBaselineOffset=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:em"
     },
     {
       "cell": "style.lastBaselineOffset=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:ch"
     },
     {
       "cell": "style.lastBaselineOffset=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:ex"
     },
     {
       "cell": "style.lastBaselineOffset=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cap"
     },
     {
       "cell": "style.lastBaselineOffset=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:ic"
     },
     {
       "cell": "style.lastBaselineOffset=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:lh"
     },
     {
       "cell": "style.lastBaselineOffset=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:rlh"
     },
     {
       "cell": "style.lastBaselineOffset=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:rex"
     },
     {
       "cell": "style.lastBaselineOffset=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:rch"
     },
     {
       "cell": "style.lastBaselineOffset=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:rcap"
     },
     {
       "cell": "style.lastBaselineOffset=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:ric"
     },
     {
       "cell": "style.lastBaselineOffset=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:pt"
     },
     {
       "cell": "style.lastBaselineOffset=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:dp"
     },
     {
       "cell": "style.lastBaselineOffset=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:vw"
     },
     {
       "cell": "style.lastBaselineOffset=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:vh"
     },
     {
       "cell": "style.lastBaselineOffset=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:svw"
     },
     {
       "cell": "style.lastBaselineOffset=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:svh"
     },
     {
       "cell": "style.lastBaselineOffset=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:lvw"
     },
     {
       "cell": "style.lastBaselineOffset=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:lvh"
     },
     {
       "cell": "style.lastBaselineOffset=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:dvw"
     },
     {
       "cell": "style.lastBaselineOffset=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:dvh"
     },
     {
       "cell": "style.lastBaselineOffset=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:vmin"
     },
     {
       "cell": "style.lastBaselineOffset=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:vmax"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqw"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqh"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqi"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqb"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqmin"
     },
     {
       "cell": "style.lastBaselineOffset=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:cqmax"
     },
     {
       "cell": "style.lastBaselineOffset=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=length:sp"
     },
     {
       "cell": "style.lastBaselineOffset=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=clamp"
     },
     {
       "cell": "style.lastBaselineOffset=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=none"
     },
     {
       "cell": "style.lastBaselineOffset=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=inherit"
     },
     {
       "cell": "style.lastBaselineOffset=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.last.json#style.lastBaselineOffset=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lastBaselineOffset=token"
     },
     {
       "cell": "style.lastBaselineOffset=unresolved",
@@ -37748,28 +38128,38 @@
     },
     {
       "cell": "style.lineThroughColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughColor=color",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughColor=color"
     },
     {
       "cell": "style.lineThroughColor=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughColor=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughColor=auto"
     },
     {
       "cell": "style.lineThroughColor=currentcolor",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughColor=currentcolor",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughColor=currentcolor"
     },
     {
       "cell": "style.lineThroughColor=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughColor=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughColor=inherit"
     },
     {
       "cell": "style.lineThroughColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughColor=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughColor=token"
     },
     {
       "cell": "style.lineThroughColor=unresolved",
@@ -37781,43 +38171,59 @@
     },
     {
       "cell": "style.lineThroughStyle=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=auto"
     },
     {
       "cell": "style.lineThroughStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=dotted",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=dotted"
     },
     {
       "cell": "style.lineThroughStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=dashed",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=dashed"
     },
     {
       "cell": "style.lineThroughStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=solid",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=solid"
     },
     {
       "cell": "style.lineThroughStyle=double",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=double",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=double"
     },
     {
       "cell": "style.lineThroughStyle=wavy",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=wavy",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=wavy"
     },
     {
       "cell": "style.lineThroughStyle=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=inherit"
     },
     {
       "cell": "style.lineThroughStyle=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineThroughStyle=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineThroughStyle=token"
     },
     {
       "cell": "style.lineThroughStyle=unresolved",
@@ -37829,18 +38235,24 @@
     },
     {
       "cell": "style.minLines=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLines=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLines=number"
     },
     {
       "cell": "style.minLines=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLines=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLines=inherit"
     },
     {
       "cell": "style.minLines=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minLines=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minLines=token"
     },
     {
       "cell": "style.minLines=unresolved",

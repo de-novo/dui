@@ -40,6 +40,13 @@ export type CellRow = {
   ) => string[];
   /** Markup the reference appends as the element's last child for a winning value. */
   appendHtml?: (value: Json, view: View) => string;
+  /**
+   * The element's own text, already escaped, as the reference writes it when the element
+   * declares the property: for constructions on the glyphs rather than on the box.
+   */
+  textHtml?: (text: string, values: Record<string, Json>, view: View) => string;
+  /** The reference writes the row's CSS only on an element with text of its own. */
+  ownTextOnly?: boolean;
   /** The contrast of a keyword cell, where neither `value` nor `contrast` differs from it. */
   keywordContrast?: Record<string, Json>;
   /** Render input of every cell of the property. */

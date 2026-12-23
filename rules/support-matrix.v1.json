@@ -30909,7 +30909,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -30951,7 +30951,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 36,
           "total": 37
         }
       },
@@ -30993,7 +30993,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 36,
           "total": 37
         }
       },
@@ -31497,7 +31497,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 2,
           "total": 3
         }
       },
@@ -31539,7 +31539,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -31581,7 +31581,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -31623,7 +31623,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -32085,7 +32085,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 36,
           "total": 37
         }
       },
@@ -32127,7 +32127,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 36,
           "total": 37
         }
       },
@@ -32379,7 +32379,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         }
       },
@@ -32421,7 +32421,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 8,
           "total": 9
         }
       },
@@ -32463,7 +32463,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -39208,7 +39208,7 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 457,
-    "modelPropertiesWithoutRendererSupport": 133,
+    "modelPropertiesWithoutRendererSupport": 126,
     "renderers": {
       "android": {
         "supported": 211,
@@ -39235,7 +39235,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 4811,
+        "supported": 5017,
         "total": 7034
       }
     },

@@ -4312,6 +4312,1159 @@
         ]
       }
     },
+    "style.lineThroughColor=color": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"color","value":"#ff00aa"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"color","value":"#0080ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughColor=color",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0080ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff00aa; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0080ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff00aa; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughColor=auto": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"color","value":"#ff0000"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"keyword","value":"auto"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughColor=auto",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughColor=currentcolor": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"color","value":"#ff0000"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"keyword","value":"currentcolor"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughColor=currentcolor",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: currentcolor; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: currentcolor; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughColor=inherit": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "lineThroughColor",
+                  "value": {"kind":"color","value":"#ff0000"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "lineThroughColor: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"keyword","value":"auto"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"keyword","value":"inherit"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughColor=inherit",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughColor=token": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {"kind":"keyword","value":"auto"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughColor",
+                      "value": {
+                        "kind": "token",
+                        "token": "src/Fixture.tsx#cellToken",
+                        "resolved": {"kind":"color","value":"#ff0000"}
+                      },
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "id": "src/Fixture.tsx#cellToken",
+            "name": "cellToken",
+            "group": "other",
+            "value": {"kind":"color","value":"#ff0000"},
+            "syntax": "theme",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughColor=token",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #ff0000; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
     "style.lineThroughColor=unresolved": {
       "model": {
         "schemaVersion": 1,
@@ -4505,6 +5658,1837 @@
             "baselineHtml": "",
             "actions": [],
             "assertions": [{"type":"rectColor","color":"#d97706"},{"type":"rectColor","color":"#fff7ed"}]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=auto": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"auto"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=auto",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=dotted": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"dotted"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=dotted",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: dotted\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: dotted\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=dashed": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"dashed"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=dashed",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: dashed\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: dashed\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=solid": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"solid"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=solid",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=double": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"double"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=double",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: double\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: double\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=wavy": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"solid"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"wavy"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=wavy",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=inherit": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "lineThroughStyle",
+                  "value": {"kind":"keyword","value":"wavy"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "lineThroughStyle: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"solid"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"inherit"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=inherit",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.lineThroughStyle=token": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "position",
+                  "value": {"kind":"keyword","value":"relative"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "position: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "root.0",
+                  "tag": "div",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "background",
+                      "value": {"kind":"color","value":"#ddddff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "fontSize",
+                      "value": {"kind":"length","value":16,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontSize: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineHeight",
+                      "value": {"kind":"length","value":20,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineHeight: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationLine",
+                      "value": {"kind":"keyword","value":"underline line-through"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationLine: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "textDecorationColor",
+                      "value": {"kind":"color","value":"#0000ff"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "textDecorationColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {"kind":"keyword","value":"solid"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "lineThroughStyle",
+                      "value": {
+                        "kind": "token",
+                        "token": "src/Fixture.tsx#cellToken",
+                        "resolved": {"kind":"keyword","value":"wavy"}
+                      },
+                      "from": {
+                        "syntax": "inline",
+                        "text": "lineThroughStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "id": "root.0/text",
+                      "parts": [{"kind":"literal","value":"Struck text"}],
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "id": "src/Fixture.tsx#cellToken",
+            "name": "cellToken",
+            "group": "other",
+            "value": {"kind":"keyword","value":"wavy"},
+            "syntax": "theme",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.lineThroughStyle=token",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: wavy\">Struck text</span></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 150px; background-color: #ddddff; font-size: 16px; line-height: 20px; text-decoration-line: underline line-through; text-decoration-color: #0000ff; text-decoration-line: underline; color: #111111\"><span style=\"text-decoration-line: line-through; text-decoration-color: #0000ff; text-decoration-style: solid\">Struck text</span></div></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
           }
         ]
       }

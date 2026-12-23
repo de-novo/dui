@@ -1342,6 +1342,7 @@ function referenceHtmlNode(
     );
     if (!resolved) continue;
     declared.add(declaration.property);
+    if (cellRow(declaration.property)?.ownTextOnly && node.text === undefined) continue;
     css.push(...referenceCssFor(declaration.property, resolved, view, values, tag));
     const own = cellRow(declaration.property)?.attributes?.(
       values[declaration.property] ?? resolved,
@@ -1360,7 +1361,12 @@ function referenceHtmlNode(
   }
   const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
-  if (node.text !== undefined) children.push(htmlEscape(node.text));
+  // A table row that draws on the glyphs writes the element's own text in its construction.
+  const textHtml = [...new Set((node.style ?? []).map((entry) => entry.property))]
+    .map((property) => cellRow(property)?.textHtml)
+    .find((hook) => hook !== undefined);
+  if (node.text !== undefined)
+    children.push(textHtml ? textHtml(htmlEscape(node.text), values, view) : htmlEscape(node.text));
   for (const child of node.children ?? []) {
     let html = referenceHtmlNode(child, values, tokens, view);
     if (overlay) html = html.replace('style="', 'style="grid-area: 1/1; ');
