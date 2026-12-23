@@ -128,6 +128,8 @@ export function menuItem({ base, facts }) {
   return extend(base["menu-item"], ({ root }) => {
     root.style.paddingX = facts.label("menu-item").frame.x;
     for (const name of ["label", "content"]) part(root, name).type = "bodyLarge";
+    const LAYERS = { hover: "$rowHovered", press: "$rowPressed", focus: "$rowFocused" };
+    for (const [name, color] of Object.entries(LAYERS)) part(root, name).style.background = color;
   });
 }
 

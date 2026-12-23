@@ -17,6 +17,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     }
     match ValueType::of(property) {
         ValueType::Scalar(scalar) => accepts_scalar(property, scalar, value),
+        ValueType::BackdropFilters => {
+            accepts_scalar(property, Scalar::LENGTH, value)
+                || matches!(value, StyleValue::Filters { .. })
+        }
         structured => accepts_structured(structured, value),
     }
 }
@@ -28,7 +32,7 @@ const INHERIT: &[&str] = &["inherit"];
 fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
     let keyword = |allowed: &[&str]| matches!(value, StyleValue::Keyword { value } if allowed.contains(&value.as_str()));
     match value_type {
-        ValueType::Scalar(_) => false,
+        ValueType::Scalar(_) | ValueType::BackdropFilters => false,
         ValueType::Tracks => matches!(value, StyleValue::Tracks { .. }),
         ValueType::GridAreas => {
             matches!(value, StyleValue::GridAreas { rows } if crate::source_model::grid_template_area_rects(rows).is_ok())
@@ -73,7 +77,7 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_float_area))
                 || keyword(NONE)
         }
-        ValueType::ImageCrop => {
+        ValueType::Rectangle => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_view_box))
                 || keyword(NONE)
         }

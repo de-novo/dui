@@ -6,7 +6,6 @@ use crate::motion::effect;
 use crate::motion::interpolate::Blend;
 use crate::motion::moment::{Moment, Places};
 use crate::motion::placement::Placement;
-use crate::motion::room::{self, Taken};
 use crate::motion::running::{Running, running, token_values, without_token};
 use crate::source_model::animation::{Animation, AnimationTrack, TransformPart};
 use crate::source_model::{
@@ -53,7 +52,7 @@ pub fn sample(
     let places = if moment.boxes.is_empty() {
         Places::new()
     } else {
-        room::places(model, moment, &mut layout)
+        layout(&screen(model, moment, Stage::Draft).model)
     };
     screen(model, moment, Stage::Drawn(&places))
 }
@@ -62,12 +61,12 @@ pub fn sample(
 #[derive(Clone, Copy)]
 pub(super) enum Stage<'a> {
     /// To be laid out: every box has the size that the boxes around it see.
-    Draft(&'a BTreeMap<String, Taken>),
+    Draft,
     /// To be drawn, with the boxes from the layout of the draft.
     Drawn(&'a Places),
 }
 
-pub(super) fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
+fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
     let running = running(model, moment, &tokens, &mut notes);

@@ -88,6 +88,86 @@ fn package_declares_framework(project: &Path) -> bool {
     crate::stacks::package_declares_any(&package, crate::stacks::route_inventory_packages(), true)
 }
 
+/// Writes the adapter and the facts it reads; the answer is the program to run.
+fn write_adapter(work: &Path) -> Result<PathBuf, (u8, Value)> {
+    for (name, text) in [
+        (
+            "inventory.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
+        ),
+        (
+            "navigation.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
+        ),
+        (
+            "server-contracts.json",
+            include_str!("../../../rules/server-render.json"),
+        ),
+        ("stacks-metadata.json", crate::stacks::METADATA_JSON),
+        (
+            "build-configs.json",
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
+        ),
+        (
+            "route-records.json",
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
+        ),
+    ] {
+        fs::write(work.join(name), text).map_err(io)?;
+    }
+    Ok(work.join("inventory.mjs"))
+}
+
+/// Executes the prepared module and leaves what it told for the adapter.
+fn probe_routes(
+    project: &Path,
+    work: &Path,
+    artifact_root: PathBuf,
+    html: PathBuf,
+    module: String,
+) -> Result<(), (u8, Value)> {
+    let execution = execute_browserless_probe(
+        artifact_root,
+        html,
+        Some(module),
+        Some(project.to_path_buf()),
+        Some(PROBE_GLOBAL.into()),
+        Duration::from_secs(10),
+    )
+    .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
+    let probe = execution
+        .output
+        .get("probe")
+        .cloned()
+        .unwrap_or(Value::Null);
+    write_json(&work.join("probe.json"), &probe)?;
+    let execution_evidence = json!({
+        "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
+        "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
+        "modules": execution.output.get("modules").cloned().unwrap_or(Value::Null),
+        "network": execution.output.get("network").cloned().unwrap_or(Value::Null),
+    });
+    write_json(&work.join("execution-evidence.json"), &execution_evidence)
+}
+
+fn inventory_model(model: &Value) -> Result<SourceModel, (u8, Value)> {
+    let text = serde_json::to_string(model).map_err(|e| failure(3, &e.to_string()))?;
+    SourceModel::from_json(&text).map_err(|errors| {
+        failure(
+            3,
+            &format!(
+                "framework route inventory produced an invalid model: {}",
+                errors
+                    .iter()
+                    .take(8)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        )
+    })
+}
+
 fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
     // Unrelated projects must not need a Node installation merely to answer `unsupported`.
     // Framework projects repeat the exact detection in the adapter; this static prefilter only
@@ -96,37 +176,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         return Ok(None);
     }
     let work = tempfile::tempdir().map_err(io)?;
-    let script = work.path().join("inventory.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("navigation.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("server-contracts.json"),
-        include_str!("../../../rules/server-render.json"),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("stacks-metadata.json"),
-        crate::stacks::METADATA_JSON,
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("build-configs.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("route-records.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
-    )
-    .map_err(io)?;
+    let script = write_adapter(work.path())?;
 
     let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
     if prepared["status"] == "unsupported" {
@@ -152,31 +202,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     let html = work.path().join("index.html");
     fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
 
-    let execution = execute_browserless_probe(
-        artifact_root,
-        html,
-        Some(module),
-        Some(project.to_path_buf()),
-        Some(PROBE_GLOBAL.into()),
-        Duration::from_secs(10),
-    )
-    .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
-    let probe = execution
-        .output
-        .get("probe")
-        .cloned()
-        .unwrap_or(Value::Null);
-    write_json(&work.path().join("probe.json"), &probe)?;
-    let execution_evidence = json!({
-        "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
-        "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
-        "modules": execution.output.get("modules").cloned().unwrap_or(Value::Null),
-        "network": execution.output.get("network").cloned().unwrap_or(Value::Null),
-    });
-    write_json(
-        &work.path().join("execution-evidence.json"),
-        &execution_evidence,
-    )?;
+    probe_routes(project, work.path(), artifact_root, html, module)?;
 
     let body = checked_body(run_inventory_step(
         &script,
@@ -184,21 +210,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         work.path(),
         "finalize",
     )?)?;
-    let text = serde_json::to_string(&body["model"]).map_err(|e| failure(3, &e.to_string()))?;
-    let model = SourceModel::from_json(&text).map_err(|errors| {
-        failure(
-            3,
-            &format!(
-                "framework route inventory produced an invalid model: {}",
-                errors
-                    .iter()
-                    .take(8)
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            ),
-        )
-    })?;
+    let model = inventory_model(&body["model"])?;
     Ok(Some((model, body["discovery"].clone())))
 }
 
@@ -816,35 +828,10 @@ pub(crate) fn enrich_web_manifest(profile: &mut Value, inventory: &RouteInventor
     profile["screenDiscovery"] = discovery;
 }
 
-/// Attach the framework route-inventory source model, navigation edges, redirects, and template
-/// screens to a runtime capture/plan archive before atomic publication.
-pub(crate) fn attach_to_runtime_archive(
-    out: &Path,
-    inventory: &RouteInventory,
-    report: &mut Value,
-) -> Result<(), (u8, Value)> {
-    let graph_path = out.join("graph.json");
-    if !graph_path.is_file() {
-        return Ok(());
-    }
-    analysis::store_serialized(&out.join("source-model.json"), &inventory.model)?;
-    let mut inputs = crate::source_inputs::configured(&inventory.app, &inventory.model)?;
-    if let Some(inputs) = inputs.as_mut() {
-        attach_server_execution_inputs(
-            &inventory.app,
-            out,
-            &inventory.model,
-            inputs,
-            &inventory.discovery,
-        )?;
-        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
-    }
-
-    let mut graph: Value = serde_json::from_slice(&fs::read(&graph_path).map_err(io)?)
-        .map_err(|e| failure(3, &e.to_string()))?;
-
-    let by_id: BTreeMap<&str, &dui_core::source_model::Screen> = inventory
-        .model
+/// Puts what the source model says about each screen on its node, and adds the screens the
+/// capture did not reach.
+fn attach_model_screens(graph: &mut Value, model: &SourceModel) -> Result<(), (u8, Value)> {
+    let by_id: BTreeMap<&str, &dui_core::source_model::Screen> = model
         .screens
         .iter()
         .map(|screen| (screen.id.as_str(), screen))
@@ -870,15 +857,18 @@ pub(crate) fn attach_to_runtime_archive(
                 }
             }
         }
-        for screen in &inventory.model.screens {
+        for screen in &model.screens {
             if !seen_nodes.contains(&screen.id) {
                 nodes.push(screen_node(screen));
             }
         }
     }
+    Ok(())
+}
 
-    let (nav_edges, unresolved) = navigation_graph_edges(&inventory.model);
-    let redirect_edges = redirect_graph_edges(&inventory.model);
+/// Adds the navigation the source declares. An edge the capture observed keeps its evidence
+/// and receives the declaration.
+fn attach_model_edges(graph: &mut Value, nav_edges: &[Value], redirect_edges: Vec<Value>) {
     if graph.get("edges").and_then(Value::as_array).is_none() {
         graph["edges"] = json!([]);
     }
@@ -895,7 +885,7 @@ pub(crate) fn attach_to_runtime_archive(
                 ));
             }
         }
-        for nav in &nav_edges {
+        for nav in nav_edges {
             let source = nav["source"].as_str().unwrap_or_default();
             let target = nav["target"].as_str().unwrap_or_default();
             let model_edge = nav["modelEdge"].as_str().unwrap_or_default();
@@ -932,7 +922,17 @@ pub(crate) fn attach_to_runtime_archive(
             }
         }
     }
+}
 
+/// Names the source model, its screens and its relations in the graph and the report.
+fn describe_inventory(
+    graph: &mut Value,
+    report: &mut Value,
+    inventory: &RouteInventory,
+    resolved: usize,
+    unresolved: &[ScreenEdge],
+    has_inputs: bool,
+) {
     let source_entries: serde_json::Map<String, Value> = inventory
         .model
         .screens
@@ -958,7 +958,7 @@ pub(crate) fn attach_to_runtime_archive(
     if let Some(discovery) = report["screenDiscovery"].as_object_mut() {
         discovery.insert("kind".into(), json!("framework-route-inventory"));
         discovery.insert("declared".into(), json!(inventory.model.screens.len()));
-        discovery.insert("resolvedRelations".into(), json!(nav_edges.len()));
+        discovery.insert("resolvedRelations".into(), json!(resolved));
         discovery.insert("unresolvedRelations".into(), json!(unresolved));
         discovery.insert(
             "redirectEdges".into(),
@@ -972,15 +972,60 @@ pub(crate) fn attach_to_runtime_archive(
     graph["screenDiscovery"] = report["screenDiscovery"].clone();
     graph["sourceModel"] = json!("source-model.json");
     graph["sourceEntries"] = json!(source_entries);
-    if inputs.is_some() {
+    if has_inputs {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntries"] = json!(source_entries);
     report["sourceFiles"] = json!(source_files.into_iter().collect::<Vec<_>>());
-    if inputs.is_some() {
+    if has_inputs {
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+}
+
+/// Attach the framework route-inventory source model, navigation edges, redirects, and template
+/// screens to a runtime capture/plan archive before atomic publication.
+pub(crate) fn attach_to_runtime_archive(
+    out: &Path,
+    inventory: &RouteInventory,
+    report: &mut Value,
+) -> Result<(), (u8, Value)> {
+    let graph_path = out.join("graph.json");
+    if !graph_path.is_file() {
+        return Ok(());
+    }
+    analysis::store_serialized(&out.join("source-model.json"), &inventory.model)?;
+    let mut inputs = crate::source_inputs::configured(&inventory.app, &inventory.model)?;
+    if let Some(inputs) = inputs.as_mut() {
+        attach_server_execution_inputs(
+            &inventory.app,
+            out,
+            &inventory.model,
+            inputs,
+            &inventory.discovery,
+        )?;
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
+    }
+
+    let mut graph: Value = serde_json::from_slice(&fs::read(&graph_path).map_err(io)?)
+        .map_err(|e| failure(3, &e.to_string()))?;
+
+    attach_model_screens(&mut graph, &inventory.model)?;
+    let (nav_edges, unresolved) = navigation_graph_edges(&inventory.model);
+    attach_model_edges(
+        &mut graph,
+        &nav_edges,
+        redirect_graph_edges(&inventory.model),
+    );
+
+    describe_inventory(
+        &mut graph,
+        report,
+        inventory,
+        nav_edges.len(),
+        &unresolved,
+        inputs.is_some(),
+    );
     crate::expanded_archive::attach_to_archive(
         out,
         &inventory.model,

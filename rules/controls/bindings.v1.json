@@ -111,6 +111,7 @@
         "android.widget.ZoomControls": {"kind": "zoom-controls"},
         "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
         "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
+        "com.google.android.material.bottomappbar.BottomAppBar": {"kind": "toolbar", "look": "android-material", "variant": "bottom"},
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
         "com.google.android.material.button.MaterialButton": {
           "kind": "button",
@@ -153,7 +154,15 @@
             "DockedToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
             "DockedToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"},
             "FloatingToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
-            "FloatingToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"}
+            "FloatingToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"},
+            "DockedToolbar.Button": {"variant": "toolbar"},
+            "DockedToolbar.TextButton": {"variant": "toolbar"},
+            "DockedToolbar.Button.Vibrant": {"variant": "toolbar-vibrant"},
+            "DockedToolbar.TextButton.Vibrant": {"variant": "toolbar-vibrant"},
+            "FloatingToolbar.Button": {"variant": "toolbar"},
+            "FloatingToolbar.TextButton": {"variant": "toolbar"},
+            "FloatingToolbar.Button.Vibrant": {"variant": "toolbar-vibrant"},
+            "FloatingToolbar.TextButton.Vibrant": {"variant": "toolbar-vibrant"}
           }
         },
         "com.google.android.material.button.MaterialButtonToggleGroup": {"kind": "segmented-control", "look": "android-material"},
@@ -289,8 +298,8 @@
         "com.google.android.material.materialswitch.MaterialSwitch": {"kind": "switch", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.navigation.NavigationView": {"kind": "navigation-drawer", "look": "android-material", "variant": "permanent"},
         "com.google.android.material.navigationrail.NavigationRailView": {"kind": "navigation-rail", "look": "android-material"},
-        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}},
-        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}, "styles": {"CircularProgressIndicator.Wavy": {"variant": "wavy"}}},
+        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}, "styles": {"LinearProgressIndicator.Wavy": {"variant": "wavy"}}},
         "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
         "com.google.android.material.search.SearchView": {"kind": "search-view", "look": "android-material", "variant": "full-screen"},
@@ -300,7 +309,8 @@
           "arguments": {
             "valueFrom": {"number": "minimum"},
             "valueTo": {"number": "maximum"},
-            "values": {"range": ["start", "value"]}
+            "values": {"range": ["start", "value"]},
+            "steps": {"number": "steps"}
           }
         },
         "com.google.android.material.slider.Slider": {
@@ -309,7 +319,8 @@
           "arguments": {
             "value": {"number": "value"},
             "valueFrom": {"number": "minimum"},
-            "valueTo": {"number": "maximum"}
+            "valueTo": {"number": "maximum"},
+            "steps": {"number": "steps"}
           }
         },
         "com.google.android.material.snackbar.Snackbar": {"kind": "snack-bar", "look": "android-material"},
@@ -330,11 +341,16 @@
           "arguments": {
             "hint": {"slot": "label"},
             "placeholderText": {"slot": "placeholder"},
-            "helperText": {"slot": "supporting-text"}
+            "helperText": {"slot": "supporting-text"},
+            "endIconMode": {"kindWhen": {"dropdown_menu": "drop-down-list"}}
           },
           "styles": {
             "textInputFilledStyle": {"variant": "filled"},
-            "TextInputLayout.FilledBox": {"variant": "filled"}
+            "TextInputLayout.FilledBox": {"variant": "filled"},
+            "textInputFilledExposedDropdownMenuStyle": {"kind": "drop-down-list", "variant": "filled"},
+            "TextInputLayout.FilledBox.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "filled"},
+            "textInputOutlinedExposedDropdownMenuStyle": {"kind": "drop-down-list"},
+            "TextInputLayout.OutlinedBox.ExposedDropdownMenu": {"kind": "drop-down-list"}
           }
         },
         "com.google.android.material.timepicker.MaterialTimePicker": {"kind": "time-picker", "look": "android-material"}
@@ -364,11 +380,26 @@
       "prefixes": ["com.google.android.material."],
       "extends": "android",
       "classes": {
-        "appbar.MaterialToolbar": {"kind": "navigation-bar", "styles": {"Toolbar.Primary": {"variant": "primary"}}},
+        "appbar.MaterialToolbar": {
+          "kind": "navigation-bar",
+          "styles": {
+            "Toolbar.Primary": {"variant": "primary"},
+            "Toolbar.PrimarySurface": {"variant": "primary-surface"},
+            "Toolbar.Surface": {"variant": "surface"}
+          }
+        },
         "badge.BadgeDrawable": {"kind": "badge"},
+        "bottomappbar.BottomAppBar": {
+          "kind": "toolbar",
+          "variant": "bottom",
+          "styles": {
+            "BottomAppBar.Colored": {"variant": "bottom-primary"},
+            "BottomAppBar.PrimarySurface": {"variant": "bottom-primary-surface"}
+          }
+        },
         "bottomnavigation.BottomNavigationView": {
           "kind": "tab-bar",
-          "styles": {"BottomNavigationView.Colored": {"variant": "primary"}}
+          "styles": {"BottomNavigationView.Colored": {"variant": "primary"}, "BottomNavigationView.PrimarySurface": {"variant": "primary-surface"}}
         },
         "bottomsheet.BottomSheetDialog": {"kind": "bottom-sheet", "variant": "plain"},
         "bottomsheet.BottomSheetDialogFragment": {"kind": "bottom-sheet", "variant": "plain"},
@@ -428,7 +459,7 @@
         "navigation.NavigationView": {"kind": "navigation-drawer", "variant": "permanent"},
         "navigationrail.NavigationRailView": {
           "kind": "navigation-rail",
-          "styles": {"NavigationRailView.Colored": {"variant": "primary"}}
+          "styles": {"NavigationRailView.Colored": {"variant": "primary"}, "NavigationRailView.PrimarySurface": {"variant": "primary-surface"}}
         },
         "progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "numbers": {"maximum": 100}},
         "progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "numbers": {"maximum": 100}},
@@ -438,7 +469,8 @@
           "arguments": {
             "valueFrom": {"number": "minimum"},
             "valueTo": {"number": "maximum"},
-            "values": {"range": ["start", "value"]}
+            "values": {"range": ["start", "value"]},
+            "steps": {"number": "steps"}
           }
         },
         "slider.Slider": {
@@ -446,13 +478,14 @@
           "arguments": {
             "value": {"number": "value"},
             "valueFrom": {"number": "minimum"},
-            "valueTo": {"number": "maximum"}
+            "valueTo": {"number": "maximum"},
+            "steps": {"number": "steps"}
           }
         },
         "snackbar.Snackbar": {"kind": "snack-bar"},
         "switchmaterial.SwitchMaterial": {"kind": "switch", "arguments": {"text": {"slot": "label"}}},
         "tabs.TabItem": {"kind": "tab", "arguments": {"text": {"slot": "label"}}},
-        "tabs.TabLayout": {"kind": "tab-strip", "styles": {"TabLayout.Colored": {"variant": "primary"}}},
+        "tabs.TabLayout": {"kind": "tab-strip", "styles": {"TabLayout.Colored": {"variant": "primary"}, "TabLayout.PrimarySurface": {"variant": "primary-surface"}}},
         "textfield.TextInputEditText": {"kind": "text-field"},
         "textfield.TextInputLayout": {
           "kind": "text-field",
@@ -460,7 +493,8 @@
           "arguments": {
             "hint": {"slot": "label"},
             "placeholderText": {"slot": "placeholder"},
-            "helperText": {"slot": "supporting-text"}
+            "helperText": {"slot": "supporting-text"},
+            "endIconMode": {"kindWhen": {"dropdown_menu": "drop-down-list"}}
           },
           "styles": {
             "textInputFilledDenseStyle": {"size": "dense"},
@@ -468,7 +502,13 @@
             "textInputOutlinedStyle": {"variant": "outlined"},
             "TextInputLayout.OutlinedBox": {"variant": "outlined"},
             "textInputOutlinedDenseStyle": {"variant": "outlined", "size": "dense"},
-            "TextInputLayout.OutlinedBox.Dense": {"variant": "outlined", "size": "dense"}
+            "TextInputLayout.OutlinedBox.Dense": {"variant": "outlined", "size": "dense"},
+            "textInputFilledExposedDropdownMenuStyle": {"kind": "drop-down-list"},
+            "TextInputLayout.FilledBox.ExposedDropdownMenu": {"kind": "drop-down-list"},
+            "TextInputLayout.FilledBox.Dense.ExposedDropdownMenu": {"kind": "drop-down-list", "size": "dense"},
+            "textInputOutlinedExposedDropdownMenuStyle": {"kind": "drop-down-list", "variant": "outlined"},
+            "TextInputLayout.OutlinedBox.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "outlined"},
+            "TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "outlined", "size": "dense"}
           }
         },
         "timepicker.MaterialTimePicker": {"kind": "time-picker"}

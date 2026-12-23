@@ -12,6 +12,8 @@ const DATES = {
   quiet: QUIET,
   weekday: "$textPrimary",
   day: "$dialogTitle",
+  year: "$dialogTitle",
+  thisYear: "$dialogTitle",
   bar: "$primary/0.12",
   line: "$onSurface",
   corner: 4,

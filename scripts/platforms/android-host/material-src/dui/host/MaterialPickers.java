@@ -16,6 +16,7 @@ import com.google.android.material.timepicker.TimeFormat;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** The pickers of Material Components, which are fragments of a dialog. */
@@ -27,6 +28,11 @@ final class MaterialPickers {
   private static final int LAST = 16;
   private static final int SCREEN_WIDTH = 360;
   private static final int SCREEN_HEIGHT = 640;
+  private static final int YEARS_HEIGHT = 564;
+  private static final int CURRENT = 2026;
+  /** The list opens at the row of the chosen year and has room for seven. */
+  private static final int FIRST_YEAR = 2023;
+  private static final int SHOWN_YEARS = 21;
 
   private MaterialPickers() {}
 
@@ -103,6 +109,23 @@ final class MaterialPickers {
     return spec;
   }
 
+  /** The library outlines the year of today, so the year of the picture is given. */
+  private static void inYear(int number) {
+    long first = LocalDate.of(number, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
+    Hidden.fixClock("com.google.android.material.datepicker", first);
+  }
+
+  /** The years that can be chosen, after a press on the name of the month. */
+  private static Spec years() {
+    return new Spec("date-picker", PLACE, (context, states) -> {
+      inYear(CURRENT);
+      View window = picker(context, false, false, true);
+      window.findViewById(R.id.month_navigation_fragment_toggle).performClick();
+      return window;
+    }).variant("years").number("index", 2025 - FIRST_YEAR).number("today", CURRENT - FIRST_YEAR).slot("month", "January 2025").slot("headline", "Jan 10, 2025")
+        .slot("years", IntStream.range(FIRST_YEAR, FIRST_YEAR + SHOWN_YEARS).mapToObj(Integer::toString).toArray()).given(SCREEN_WIDTH, YEARS_HEIGHT);
+  }
+
   private static Spec clock(String kind, String variant, boolean typed, boolean minutes, int hour, int minute) {
     boolean whole = "twenty-four".equals(variant);
     int shown = whole || hour <= 12 ? hour : hour - 12;
@@ -122,7 +145,7 @@ final class MaterialPickers {
   }
 
   static Stream<Spec> all() {
-    return Stream.of(dates(), clocks(), Stream.of(clock("time-picker", null, false, true, 9, 30).form("minutes").number("minute-dial", 1))).flatMap(one -> one);
+    return Stream.of(dates(), Stream.of(years()), clocks(), Stream.of(clock("time-picker", null, false, true, 9, 30).form("minutes").number("minute-dial", 1))).flatMap(one -> one);
   }
 
   private static Stream<Spec> dates() {

@@ -2,11 +2,11 @@
 
 use super::{
     blur_style, border_image, box_extras, box_shadow, box_shape, clip_path, content_limits,
-    control_value, corner_shape, edge_cutout, font_values, foreground, gap_rule, image_content,
-    image_slice, invisible_marks, layout_placed, line_rules, line_style, marker_image,
-    native_paint, platform_effects,
+    control_value, corner_shape, edge_cutout, font_values, foreground, gap_rule, group,
+    image_content, image_slice, invisible_marks, layout_placed, line_rules, line_style,
+    marker_image, native_paint, platform_effects,
     style_values::{Values, keyword},
-    symbol_image, text_background, tick_marks,
+    surface_light, symbol_image, text_background, tick_marks,
 };
 use crate::RenderEnv;
 use serde_json::Value;
@@ -34,6 +34,8 @@ pub(crate) fn support(
             .or_else(|| box_extras::support(values, property))
             .or_else(|| blur_style::support(values, property))
             .or_else(|| platform_effects::support(values, property))
+            .or_else(|| surface_light::support(values, property))
+            .or_else(|| group::ramp_support(values, property))
             .or_else(|| font_values::support(values, property))
             .or_else(|| line_rules::support(values, property))
             .or_else(|| invisible_marks::support(values, property))

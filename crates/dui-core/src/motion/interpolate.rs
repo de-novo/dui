@@ -173,6 +173,15 @@ fn between(property: P, from: &V, to: &V, p: f64, rules: Rules) -> Blend<V> {
         (V::Filters { operations: a }, V::Filters { operations: b }) => {
             filter::blend(a, b, p, how).map(|operations| V::Filters { operations })
         }
+        // A blur behind a box may be written as its radius alone.
+        (V::Length { value, unit }, V::Filters { operations: b }) => {
+            filter::blend(&[filter::blur(*value, *unit)], b, p, how)
+                .map(|operations| V::Filters { operations })
+        }
+        (V::Filters { operations: a }, V::Length { value, unit }) => {
+            filter::blend(a, &[filter::blur(*value, *unit)], p, how)
+                .map(|operations| V::Filters { operations })
+        }
         (V::FillLayers { layers: a }, V::FillLayers { layers: b }) => {
             paint::blend(a, b, p, rules).map(|layers| V::FillLayers { layers })
         }
@@ -353,10 +362,25 @@ fn limited_number(property: P, value: f64) -> f64 {
     value.clamp(low, high)
 }
 
+/// The part that both clips leave. The clips of a list cut one after the other.
+fn intersect(under: &V, over: &V) -> Blend<V> {
+    let (own, more) = match (under, over) {
+        (V::ClipShape { clips: own }, V::ClipShape { clips: more }) => (own, more),
+        (V::Keyword { value }, clip) | (clip, V::Keyword { value }) if value == "none" => {
+            return Blend::Value(clip.clone());
+        }
+        _ => return Blend::Unsupported("only clips cut each other"),
+    };
+    Blend::Value(V::ClipShape {
+        clips: own.iter().chain(more).cloned().collect(),
+    })
+}
+
 /// `over` combined with the value under it (Web Animations 1 §5.4).
 pub fn compose(property: P, under: &V, over: &V, how: AnimationComposition) -> Blend<V> {
     let accumulate = match how {
         AnimationComposition::Replace => return Blend::Value(over.clone()),
+        AnimationComposition::Intersect => return intersect(under, over),
         AnimationComposition::Add => false,
         AnimationComposition::Accumulate => true,
     };
@@ -452,6 +476,26 @@ mod tests {
             &right,
             Rules::default()
         ));
+    }
+
+    #[test]
+    fn a_blur_behind_a_box_blends_with_a_list_of_filters() {
+        use crate::source_model::{FilterOperation as F, LengthSum};
+        let list = |radius, amount| V::Filters {
+            operations: vec![
+                F::Blur {
+                    radius: LengthSum::px(radius),
+                },
+                F::Saturate { amount },
+            ],
+        };
+        let radius = V::Length {
+            value: 10.0,
+            unit: LengthUnit::Px,
+        };
+        let half = |from: &V, to: &V| value_at(P::BackdropBlur, from, to, 0.5);
+        assert_eq!(half(&radius, &list(30.0, 1.8)), list(20.0, 1.4));
+        assert_eq!(half(&list(30.0, 1.8), &radius), list(20.0, 1.4));
     }
 
     #[test]

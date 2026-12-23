@@ -3,6 +3,7 @@
 //! strings. Intrinsic sizing, positioned fragments and inline bounds use the
 //! same line builder.
 use super::{
+    glyph_space,
     inline::{
         items::{InlineItem, InlineLineEntry, InlineToken},
         line_box::{InlineLine, InlineStrut},
@@ -83,21 +84,27 @@ pub(super) fn finish(
     {
         return;
     }
+    // The word no longer ends a line, and the text before it does.
+    let mut word = word.clone();
+    let mut prior_width = previous.width - gap.width - word.width;
+    word.width -= std::mem::take(&mut word.end_change);
+    let mut kept = previous.entries[..previous.entries.len() - 2].to_vec();
+    glyph_space::end_line(
+        &mut kept,
+        &mut prior_width,
+        tokens,
+        previous.available_width,
+    );
     let space = tokens[w + 1].width;
     let next_width = word.width + space + last.width;
-    let prior_width = previous.width - gap.width - word.width;
     if next_width > last.available_width
         || prior_width <= 0.0
         || (prior_width - next_width).abs() >= (previous.width - last.width).abs()
     {
         return;
     }
-    last.entries = vec![
-        word.clone(),
-        InlineLineEntry::new(Some(w + 1), space),
-        end.clone(),
-    ];
-    previous.entries.truncate(previous.entries.len() - 2);
+    last.entries = vec![word, InlineLineEntry::new(Some(w + 1), space), end.clone()];
+    previous.entries = kept;
     previous.width = prior_width;
     last.width = next_width;
     previous.measure(tokens, floor, strut);

@@ -3314,7 +3314,10 @@
         "topLayerScope",
         "elevationUnderBox",
         "glyphAdvanceRounding",
-        "textWidthRounding"
+        "textWidthRounding",
+        "decorationArea",
+        "shrinkOrder",
+        "letterSpacingEdges"
       ]
     },
     "length": {
@@ -6343,7 +6346,8 @@
       "enum": [
         "replace",
         "add",
-        "accumulate"
+        "accumulate",
+        "intersect"
       ]
     },
     "animationTrack": {

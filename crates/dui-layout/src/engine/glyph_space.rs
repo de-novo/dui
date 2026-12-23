@@ -112,6 +112,9 @@ pub(super) struct Punctuation {
 pub(super) struct Glyph {
     /// The space `text-autospace` adds after it.
     pub after: f64,
+    /// The letter spacing in its advance that the end of a line leaves out
+    /// (`letterSpacingEdges: trim`).
+    pub trailing: f64,
     pub punctuation: Option<Punctuation>,
     /// Automatic hyphenation divides the word after it.
     pub divided: bool,
@@ -222,6 +225,47 @@ fn mark(ch: char) -> bool {
     matches!(ch as u32, 0x300..=0x36f | 0x1ab0..=0x1aff | 0x1dc0..=0x1dff | 0x20d0..=0x20ff
         | 0x302a..=0x302f | 0x3099..=0x309a | 0xfe00..=0xfe0f | 0xfe20..=0xfe2f
         | 0xe0100..=0xe01ef)
+}
+
+/// The letter spacing a line may leave out after each character. A tab, a line break and a box
+/// have none in their advance.
+pub(super) fn mark_trailing(chars: &mut [InlineChar]) {
+    let spaced = |part: &&mut InlineChar| {
+        part.rules.trim_letter_edges
+            && part.edge.is_none()
+            && !matches!(part.ch, '\t' | '\n' | '\r' | '\u{fffc}')
+    };
+    for part in chars.iter_mut().filter(spaced) {
+        part.glyph.trailing = part.style.font.letter_spacing;
+    }
+}
+
+/// The letter spacing in the width of a token that a line leaves out when it ends with it.
+pub(super) fn trailing(token: &InlineToken) -> f64 {
+    changing(token, true).map_or(0.0, |segment| segment.glyph.trailing)
+}
+
+/// The part of [`trailing`] that `entry` left out. A hyphen after the token gives up its own
+/// letter spacing instead.
+pub(super) fn end_spacing(token: &InlineToken, entry: &InlineLineEntry) -> f64 {
+    if entry.end_change != 0.0 && entry.hyphen == 0.0 {
+        trailing(token)
+    } else {
+        0.0
+    }
+}
+
+/// The part of [`end_spacing`] in `segment`.
+pub(super) fn left_out(
+    token: &InlineToken,
+    segment: &super::inline::items::InlineSegment,
+    entry: &InlineLineEntry,
+) -> f64 {
+    if changing(token, true).is_some_and(|part| std::ptr::eq(part, segment)) {
+        end_spacing(token, entry)
+    } else {
+        0.0
+    }
 }
 
 /// Find the space each character has after it, and draw the punctuation that is half-width
@@ -385,7 +429,7 @@ pub(super) fn end_slack(token: &InlineToken) -> f64 {
         .glyph
         .punctuation
         .filter(|part| !part.opens && !part.halved && part.trim.end != Trim::Never);
-    segment.glyph.after + closing.map_or(0.0, |part| part.half)
+    segment.glyph.after + segment.glyph.trailing + closing.map_or(0.0, |part| part.half)
 }
 
 /// Leave out what does not count at the end of a line.
@@ -410,7 +454,15 @@ pub(super) fn end_line(
         *line_width += segment.glyph.overhang;
         return;
     }
+    let trailing = segment.glyph.trailing;
     let mut change = -segment.glyph.after;
+    if entry.hyphen == 0.0 {
+        change -= trailing;
+    } else {
+        entry.hyphen -= trailing;
+        entry.width -= trailing;
+        *line_width -= trailing;
+    }
     if let Some(part) = segment.glyph.punctuation.filter(|part| !part.opens) {
         let over = *line_width + change > limit + 0.01;
         let wanted = match part.trim.end {
@@ -465,7 +517,8 @@ pub(super) fn segment_style(
     let is = |last: bool| text_segment(token, last).is_some_and(|part| std::ptr::eq(part, segment));
     let mut style = segment.style.clone();
     let turned = (entry.start_change != 0.0 && overhang(token, false).is_none() && is(false))
-        || (is(true) && entry.end_change + segment.glyph.after < -0.001);
+        || (is(true)
+            && entry.end_change + segment.glyph.after + left_out(token, segment, entry) < -0.001);
     if turned {
         style = other_form(&style);
     }

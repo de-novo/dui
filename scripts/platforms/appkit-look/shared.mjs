@@ -7,13 +7,16 @@ export const plain = (entries) =>
 
 /// A part whose colors change in an inactive window, from `twins` (token to the token of
 /// the inactive window): after each style that names such a token comes the same
-/// condition with `inactive`, so a later, narrower condition still wins.
+/// condition with `inactive`, so a later, narrower condition still wins. The light along the
+/// edge of glass is out there: the hosts read the color of the fill at the edge.
 export function withInactive(part, twins) {
   const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
   const twin = (value) =>
     JSON.parse(JSON.stringify(value).replace(/\$([A-Za-z]+)/g, (all, token) => (twins[token] ? `$${twins[token]}` : all)));
   const swap = (style) => {
-    const changed = Object.entries(style ?? {}).map(([key, value]) => [key, twin(value)]).filter(([key, value]) => !same(value, style[key]));
+    const changed = Object.entries(style ?? {})
+      .map(([key, value]) => [key, key === "surfaceLighting" ? "none" : twin(value)])
+      .filter(([key, value]) => !same(value, style[key]));
     return changed.length ? Object.fromEntries(changed) : null;
   };
   const when = [];

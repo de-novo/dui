@@ -41,7 +41,7 @@ final class Markup {
 
   /** The case of a view made from markup, which names its class and style. */
   static Spec spec(String kind, String type, String attributes) {
-    return new Spec(kind, type + (attributes.isEmpty() ? "" : " " + attributes.replace('"', '\'')), (context, states) -> view(context, type, attributes));
+    return new Spec(kind, type + (attributes.isEmpty() ? "" : " " + attributes.strip().replace('"', '\'')), (context, states) -> view(context, type, attributes));
   }
 
   static String style(String name) {

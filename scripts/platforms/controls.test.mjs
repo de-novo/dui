@@ -14,6 +14,7 @@ import { buildLook } from "./android-material-look/table.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
+import { table as uikitTable } from "./uikit-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
@@ -83,6 +84,16 @@ test("the compose look is what its generator writes from the Compose host's meas
   assert.deepEqual(outlined.style, { background: "#00000000", color: "$onSurfaceVariant", borderColor: "$outlineVariant" });
   // The slider pads to the 48 dp minimum interactive size the host measured.
   assert.equal(generated.controls.slider.root.style.minInteractiveSize, 48);
+});
+
+test("the uikit look is what its generator writes from the UIKit host's measurements", () => {
+  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"));
+  assert.deepEqual(read("rules/controls/uikit.v1.json"), generated);
+  // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
+  // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
+  assert.equal(generated.colors.glassLight.dark, "#464646");
+  const inactive = generated.controls.button.root.when.filter((rule) => rule.if.join() === "variant:glass,inactive");
+  assert.equal(inactive.at(-1).style.surfaceLighting, "none");
 });
 
 test("the adwaita look is what its generator writes from the GTK host's measurements", () => {
@@ -207,7 +218,7 @@ test("the style facts of a widget stay its own declarations", () => {
   const path = "androidx.compose.ui.draw.AlphaKt.alpha";
   const node = tree(compose("Switch", {}, { facts: [{ platform: "Compose", path, value: 0.5, from: { syntax: "modifier", text: "alpha(0.5f)", location } }] }));
   assert.equal(node.control.kind, "switch");
-  assert.deepEqual(node.style.map(({ property, value }) => [property, value.value]), [["opacity", 0.5]]);
+  assert.deepEqual(node.style.map(({ property }) => property), ["opacity", "clipShape"]);
 });
 
 test("the button texts of a WinUI dialog become buttons", () => {

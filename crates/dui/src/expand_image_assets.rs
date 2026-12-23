@@ -847,6 +847,111 @@ fn materialize_node(
     materialize_node_in(node, materializer, outcome, false);
 }
 
+/// The folder of the page of a static site a node is written in.
+fn page_folder(node: &Value) -> Option<String> {
+    let file = node.pointer("/location/file").and_then(Value::as_str)?;
+    Path::new(file)
+        .extension()
+        .filter(|extension| *extension == "html" || *extension == "htm")?;
+    Some(
+        file.rsplit_once('/')
+            .map_or("", |(folder, _)| folder)
+            .to_owned(),
+    )
+}
+
+/// The file an image shows: the one execution named, else the one its address names. A page of
+/// a static site names its images from its own folder.
+fn find_image(
+    props: &serde_json::Map<String, Value>,
+    materializer: &mut Materializer,
+    address: &str,
+    page: Option<&str>,
+    generated: bool,
+) -> Option<(String, Option<NaturalSize>)> {
+    if let Some(found) = props
+        .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
+        .and_then(literal_string)
+        .and_then(|path| materializer.materialize_served(path))
+    {
+        return Some(found);
+    }
+    if props.contains_key(crate::browserless_expand::EXECUTED_ASSET_PREFIX_PROP) {
+        return None;
+    }
+    let src = props.get(address).and_then(literal_string)?;
+    if generated
+        && let Some(found) =
+            materializer.materialize_served(&format!("/{}", src.trim_start_matches('/')))
+    {
+        return Some(found);
+    }
+    page.filter(|folder| !folder.is_empty() && !src.starts_with('/'))
+        .and_then(|folder| materializer.materialize(&format!("{folder}/{src}")))
+        .or_else(|| materializer.materialize(src))
+}
+
+/// Links the image an element shows to its file, or marks it as broken.
+fn materialize_own_image(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+    generated: bool,
+) {
+    let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
+    let is_input = node.get("tag").and_then(Value::as_str) == Some("input");
+    // A video that does not play shows its poster.
+    let is_poster = node.get("tag").and_then(Value::as_str) == Some("video")
+        && node.pointer("/props/poster").is_some();
+    let address = if is_poster { "poster" } else { "src" };
+    let page = page_folder(node);
+    let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let archived = props
+        .get("assetSrc")
+        .and_then(literal_string)
+        .map(str::to_owned);
+    if let Some(asset) = archived {
+        if let Some(dimensions) = materializer.copy_archived(&asset) {
+            if let Some(size) = dimensions {
+                set_natural_size(props, size);
+            }
+            outcome.linked += 1;
+        } else {
+            props.remove("assetSrc");
+        }
+    } else if (is_img || is_input || is_poster)
+        && let Some((asset, dimensions)) =
+            find_image(props, materializer, address, page.as_deref(), generated)
+    {
+        if let Some(size) = dimensions {
+            set_natural_size(props, size);
+        } else if let Some(bytes) = materializer.svg_bytes.get(&asset) {
+            natural_size::set_svg_size(props, bytes);
+        }
+        props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
+        outcome.linked += 1;
+    } else if (is_img || is_image_input(props, is_input))
+        && page.is_some()
+        && !["src", "srcSet", "srcset"]
+            .iter()
+            .any(|name| props.contains_key(*name))
+    {
+        props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
+    } else if (is_img || is_input || is_poster)
+        && let Some(url) = props
+            .get(address)
+            .and_then(literal_string)
+            .map(str::to_owned)
+    {
+        natural_size::set_data_url_size(props, &url);
+        if !is_poster && page.is_some() && materializer.is_missing(&url) {
+            props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
+        }
+    }
+}
+
 /// `generated` marks the image boxes of a `content: url()` list, whose URL is CSS and is
 /// served output first, like any other CSS image.
 fn materialize_node_in(
@@ -857,97 +962,10 @@ fn materialize_node_in(
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
-        let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
-        let is_input = node.get("tag").and_then(Value::as_str) == Some("input");
-        // A video that does not play shows its poster.
-        let is_poster = node.get("tag").and_then(Value::as_str) == Some("video")
-            && node.pointer("/props/poster").is_some();
-        let address = if is_poster { "poster" } else { "src" };
-        // A page of a static site names its images from its own folder.
-        let page = node
-            .pointer("/location/file")
-            .and_then(Value::as_str)
-            .filter(|file| {
-                Path::new(file)
-                    .extension()
-                    .is_some_and(|extension| extension == "html" || extension == "htm")
-            })
-            .map(|file| {
-                file.rsplit_once('/')
-                    .map_or("", |(folder, _)| folder)
-                    .to_owned()
-            });
-        if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
-            let archived = props
-                .get("assetSrc")
-                .and_then(literal_string)
-                .map(str::to_owned);
-            if let Some(asset) = archived {
-                if let Some(dimensions) = materializer.copy_archived(&asset) {
-                    if let Some(size) = dimensions {
-                        set_natural_size(props, size);
-                    }
-                    outcome.linked += 1;
-                } else {
-                    props.remove("assetSrc");
-                }
-            } else if (is_img || is_input || is_poster)
-                && let Some((asset, dimensions)) = props
-                    .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
-                    .and_then(literal_string)
-                    .map(str::to_owned)
-                    .and_then(|path| materializer.materialize_served(&path))
-                    .or_else(|| {
-                        if props.contains_key(crate::browserless_expand::EXECUTED_ASSET_PREFIX_PROP)
-                        {
-                            return None;
-                        }
-                        let src = props.get(address).and_then(literal_string)?.to_owned();
-                        if generated
-                            && let Some(found) = materializer
-                                .materialize_served(&format!("/{}", src.trim_start_matches('/')))
-                        {
-                            return Some(found);
-                        }
-                        page.as_ref()
-                            .filter(|folder| !folder.is_empty() && !src.starts_with('/'))
-                            .and_then(|folder| materializer.materialize(&format!("{folder}/{src}")))
-                            .or_else(|| materializer.materialize(&src))
-                    })
-            {
-                if let Some(size) = dimensions {
-                    set_natural_size(props, size);
-                } else if let Some(bytes) = materializer.svg_bytes.get(&asset) {
-                    natural_size::set_svg_size(props, bytes);
-                }
-                props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
-                outcome.linked += 1;
-            } else if (is_img || is_image_input(props, is_input))
-                && page.is_some()
-                && !["src", "srcSet", "srcset"]
-                    .iter()
-                    .any(|name| props.contains_key(*name))
-            {
-                props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
-            } else if (is_img || is_input || is_poster)
-                && let Some(url) = props
-                    .get(address)
-                    .and_then(literal_string)
-                    .map(str::to_owned)
-            {
-                natural_size::set_data_url_size(props, &url);
-                if !is_poster && page.is_some() && materializer.is_missing(&url) {
-                    props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
-                }
-            }
-        }
+        materialize_own_image(node, materializer, outcome, generated);
         materialize_generated_boxes(node, materializer, outcome);
-        if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
-            for child in children {
-                materialize_node_in(child, materializer, outcome, generated);
-            }
-        }
-    } else if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
             materialize_node_in(child, materializer, outcome, generated);
         }

@@ -57,8 +57,7 @@ export const menu = ({ facts }) => ({
 });
 
 export const menuItem = ({ base, facts }) =>
-  extend(base["menu-item"], (entry) => {
-    const { root } = entry;
+  extend(base["menu-item"], ({ root }) => {
     Object.assign(root.style, {
       minHeight: facts.size("menu-item").height,
       paddingX: facts.label("menu-item").frame.x,
@@ -68,11 +67,8 @@ export const menuItem = ({ base, facts }) =>
       rule(["disabled"], { color: facts.textColor("menu-item-disabled", "$textDisabled") }),
     ];
     for (const name of ["label", "content", "shortcut"]) part(root, name).type = "bodyLarge";
-    root.parts = root.parts.filter(({ name }) => !["hover", "press", "focus"].includes(name));
-    entry.open = ["hovered", "pressed", "focused"].map((state) => ({
-      if: [state],
-      what: "The highlight of an item was not drawn by the host",
-    }));
+    const LAYERS = { hover: "$rowHovered", press: "$rowPressed", focus: "$rowFocused" };
+    for (const [name, color] of Object.entries(LAYERS)) part(root, name).style.background = color;
   });
 
 export const snackBar = ({ facts }) => {

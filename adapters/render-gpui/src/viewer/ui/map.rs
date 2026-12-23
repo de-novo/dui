@@ -7,6 +7,7 @@ use gpui::{prelude::*, *};
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.inspector_focus.get_mut().visible = 0;
+        self.archive.follow_screen(&self.env, window);
         let small = self.small(window);
         let p = Palette::new(self.dark());
         self.follow_area(window);

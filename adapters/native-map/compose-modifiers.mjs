@@ -4,6 +4,7 @@
 // while one element's declarations have a fixed order: margin, background and outline, then
 // padding, with clip, opacity and transform around all of it. This module rewrites the
 // chains that the fixed order can express and leaves the rest unresolved with the reason.
+import { withLayerCuts } from "./layer-cuts.mjs";
 import { ruleFor } from "./style-facts.mjs";
 
 const PAINTS = new Set(["background", "fillLayers", "boxShadow", "elevation", "outlineWidth"]);
@@ -13,6 +14,7 @@ const SIDES = ["Top", "Bottom", "Start", "End"];
 const ALONG = { width: ["Start", "End"], height: ["Top", "Bottom"] };
 
 const INSIDE = "The element paints outside this effect, which needs a wrapper node";
+const MOVED = "The element moves inside this clip, which needs a wrapper node";
 const REDUCED = "The outer padding reduces this size by an amount that the facts do not give";
 
 const outer = (result) => ruleFor(result.input ?? "")?.modifier === "outer-first";
@@ -68,7 +70,7 @@ const PLACED =
 
 // Returns the rewritten results and the facts that `padding` and size order still read.
 export function arrangeModifiers(results, facts) {
-  results = appended(results);
+  results = withLayerCuts(appended(results));
   const chain = results.filter((r) => r.style && !r.placeholder && outer(r));
   if (!chain.length) return { results, facts };
   const replaced = new Map();
@@ -177,6 +179,14 @@ export function arrangeModifiers(results, facts) {
       kind: "transforms",
       operations: transforms.toReversed().flatMap((r) => r.style.value.operations),
     });
+  // A clip outside a transform stays where it is. The others cut one after the other.
+  const moved = of("transform").at(-1)?.index;
+  for (const clip of of("clipShape")) if (clip.index < moved) swap(clip, unresolved(clip, MOVED));
+  const clips = of("clipShape").filter((r) => r.style.value.kind === "clipShape");
+  if (clips.length > 1) {
+    const each = clips.flatMap((r) => r.style.value.clips);
+    joined(clips, { kind: "clipShape", clips: each.filter((clip, k) => each.findIndex((other) => same(other, clip)) === k) });
+  }
   // The same outline said twice, as by a clip, a background and a border.
   for (const property of new Set(chain.map((r) => r.style.property).filter((p) => RADII.test(p)))) {
     const list = of(property);
