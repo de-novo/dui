@@ -69,7 +69,8 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
   assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
-  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
+  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
+  assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "open");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");
@@ -159,7 +160,7 @@ test("SwiftUI transitions move by the node's own size", () => {
   assert.deepEqual(mixed.map(({ trigger, tracks }) => [trigger.phase, tracks[0].property]), [["enter", "opacity"], ["exit", "transform"]]);
   const own = transition(call("animation", { transition: "opacity", animation: call("linear", { duration: 1 }) }));
   assert.equal(own[0].timing.durationMs, 1000);
-  assert.match(reason({ platform: "iOS", motion: "transition", transition: "blurReplace", spec: "default" }), /without a number/);
+  assert.match(reason({ platform: "iOS", motion: "transition", transition: "symbolEffect", spec: "default" }), /without a number/);
   assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
 });
 
@@ -266,6 +267,58 @@ test("a box takes the way its spec or its change names", () => {
   assert.match(reason(android("pathMotion")), /builds the transition itself/);
 });
 
+/** The number that a keyframe of `track` has at `time`, on the straight way between two. */
+function numberAt({ timing, tracks: [{ keyframes }] }, time) {
+  const read = ({ value }) => value.operations?.[0].scale.x ?? value.value;
+  const share = Math.min(time / timing.durationMs, 1);
+  const next = Math.max(keyframes.findIndex(({ offset }) => offset >= share), 1);
+  const [from, to] = [keyframes[next - 1], keyframes[next]];
+  return read(from) + ((read(to) - read(from)) * (share - from.offset)) / (to.offset - from.offset);
+}
+
+test("a bar over a pulled list has the sizes of Flutter's own", () => {
+  const { space, title } = read("fixtures/native-motion/samples.json").flutter.pulledBars;
+  const spring = "BouncingScrollPhysics.rubberBandSpring";
+  const parts = (type, role, given, pull, more) =>
+    animations({ platform: "Flutter", motion: "widget", type, role, arguments: given, spec: call("BouncingScrollSimulation", { position: -pull, velocity: 0, leadingExtent: 0, trailingExtent: 1000, spring }), ...more });
+  // Flutter ends the movement at once when it is less than a device pixel from its end.
+  const moving = (samples) => samples.slice(1).filter(([height]) => height > samples[0][0]);
+  const same = (animation, samples, column, within) =>
+    moving(samples).forEach((sample, index) => {
+      const actual = numberAt(animation, index * 20);
+      assert.ok(Math.abs(actual - sample[column]) < within, `${animation.tracks[0].property} at ${index * 20}: ${actual}, not ${sample[column]}`);
+    });
+  const stretchModes = ["StretchMode.zoomBackground", "StretchMode.blurBackground", "StretchMode.fadeTitle"];
+  for (const { pull, samples } of space) {
+    const extent = samples[0][0];
+    const [bar] = parts("SliverAppBar", "bar", { stretch: true }, pull, { extent });
+    same(bar, samples, 0, 0.11);
+    const [grows, blurs] = parts("FlexibleSpaceBar", "background", { stretchModes }, pull, { extent });
+    same(grows, samples, 1, 0.11);
+    same(blurs, samples, 2, 0.05);
+    assert.match(blurs.target, /blur$/);
+    const [fades] = parts("FlexibleSpaceBar", "title", { stretchModes }, pull, {});
+    same(fades, samples, 3, 0.0025);
+    assert.equal(parts("FlexibleSpaceBar", "background", {}, pull, { extent }).length, 1);
+    assert.equal(parts("FlexibleSpaceBar", "title", {}, pull, {}).length, 0);
+  }
+  for (const { pull, samples } of title) {
+    const [[height, , content, container, extent]] = samples;
+    const sizes = { container: { width: container }, content: { width: content } };
+    same(parts("CupertinoSliverNavigationBar", "bar", { stretch: true }, pull, { extent: height })[0], samples, 0, 0.11);
+    const [magnified] = parts("CupertinoSliverNavigationBar", "title", { stretch: true }, pull, { extent, sizes });
+    if (content < container) same(magnified, samples, 1, 0.0005);
+    else assert.deepEqual([magnified, ...samples.map(([, scale]) => scale).filter((scale) => scale !== 1)], [undefined]);
+    assert.equal(parts("CupertinoSliverNavigationBar", "bar", {}, pull, { extent: height }).length, 0);
+  }
+});
+
+test("a stretch of Flutter follows the strength that the application animates", () => {
+  const [{ tracks: [{ property, keyframes }] }] = animations({ platform: "Flutter", motion: "animate", input: "widgets.StretchEffect.stretchStrength", axis: "Axis.vertical", values: { from: 0, to: -0.5 }, spec: { type: "ImplicitlyAnimatedWidget", arguments: { duration: 200 } } });
+  assert.equal(property, "filter");
+  assert.deepEqual(keyframes.map(({ value }) => value.operations), [[{ kind: "edgeStretch", x: 0, y: 0 }], [{ kind: "edgeStretch", x: 0, y: -0.5 }]]);
+});
+
 test("a simulation is where Flutter's own class is at each tenth of a second", () => {
   const { bouncing, clamped } = read("fixtures/native-motion/samples.json").flutter;
   const spring = call("SpringDescription", { mass: 0.5, stiffness: 100, ratio: 1.1 });
@@ -340,6 +393,88 @@ test("Flutter widgets animate their content", () => {
   assert.equal(out.timing.easing.kind, "flipped");
   const cross = widget("AnimatedCrossFade", { duration: 100 });
   assert.deepEqual(cross[2].geometry, { changes: "size", anchor: { x: 0.5, y: 0 }, clip: true });
+});
+
+test("an edge of Android glows before version 12", () => {
+  const glow = (more) => ({ platform: "Compose", motion: "widget", type: "OverscrollConfiguration", arguments: { glowColor: "#ff000080", drawPadding: { top: 8 } }, impact: { side: "top", velocity: 2000 }, ...more });
+  assert.match(reason(glow()), /does not say which one runs/);
+  assert.match(reason(glow({ apiLevel: 30, impact: { side: "top", pulled: 0.2 } })), /known only in playback/);
+  assert.match(reason(glow({ apiLevel: 30, impact: undefined })), /known only in playback/);
+  const { animations: [shown], parts: [{ style }] } = motion(glow({ apiLevel: 30 }));
+  const styled = Object.fromEntries(style.map(({ property, value }) => [property, value.value]));
+  // EdgeEffect gives the color an opacity of its own and pads the glow away from the edge.
+  assert.deepEqual([styled.background, styled.top, styled.left], ["#ff0000", 8, 0]);
+  assert.ok(Math.abs(styled.maxHeight - 120 * (1 - Math.cos(Math.PI / 6))) < 1e-9);
+  assert.equal(shown.timing.durationMs, 640.15);
+  const [scales, opacities] = shown.tracks.map(({ keyframes }) => keyframes.map(({ value }) => value.operations?.[0].scale.y ?? value.value));
+  assert.deepEqual([scales, opacities.map((one) => Number(one.toFixed(9)))], [[0, 1, 0], [0.09, 0.12, 0]]);
+  const view = (velocity) => animations({ platform: "Android", motion: "widget", type: "EdgeEffect", arguments: {}, apiLevel: 30, impact: { side: "bottom", velocity } })[0].tracks[1].keyframes[1].value.value;
+  assert.deepEqual([1000, -9000].map(view), [0.09, 0.15]);
+});
+
+// The strengths of the stretch at the edge of Android, by the time in seconds.
+function stretches(impact, more) {
+  const [animation, ...rest] = animations({ platform: "Compose", motion: "widget", type: "overscroll", arguments: {}, apiLevel: 34, impact, ...more });
+  assert.equal(rest.length, 0);
+  const { timing, tracks: [{ property, keyframes }] } = animation;
+  assert.equal(property, "filter");
+  return keyframes.map(({ offset, value: { operations: [{ kind, x, y }] } }) => ({ kind, x, y, time: (offset * timing.durationMs) / 1000 }));
+}
+
+test("an edge of Android stretches the content since version 12", () => {
+  // The equation of the spring in small steps, by the numbers of EdgeEffect.
+  const [frequency, ratio, length] = [24.657, 0.98, 2000];
+  const followed = (distance, speed) => {
+    const seen = [];
+    for (let step = 0; step < 200000; step++) {
+      if (step % 10 === 0) seen.push(0.016 * (distance + 1 - Math.exp((-distance * Math.E) / 0.33)));
+      if (speed < 0 && speed * length >= -200 && distance * length < 8) distance = Math.max(distance - (200 / length) * 1e-5, 0);
+      else {
+        speed -= (frequency * frequency * distance + 2 * ratio * frequency * speed) * 1e-5;
+        distance += speed * 1e-5;
+        if (distance > 1) [distance, speed] = [1, 0];
+      }
+    }
+    return (time) => seen[Math.round(time * 10000)];
+  };
+  for (const [impact, start] of [
+    [{ velocity: 4000 }, [0, (4000 * 13) / length]],
+    [{ velocity: -20000 }, [0, (20000 * 13) / length]],
+    [{ pulled: 0.4, velocity: 900 }, [0.4, 0]],
+  ]) {
+    const expected = followed(...start);
+    for (const { time, x, y } of stretches({ side: "top", length, ...impact })) {
+      assert.equal(x, 0);
+      assert.ok(Math.abs(y - expected(time)) < 3e-4, `${JSON.stringify(impact)} at ${time}: ${y}, not ${expected(time)}`);
+    }
+  }
+  const one = (side) => stretches({ side, length, velocity: 4000 })[2];
+  assert.ok(one("bottom").y < 0 && one("left").x > 0 && one("right").x < 0 && one("right").y === 0);
+  assert.deepEqual(stretches({ side: "bottom", length, velocity: 4000 }, { platform: "Android", type: "EdgeEffect" }), stretches({ side: "bottom", length, velocity: 4000 }));
+  assert.match(reason({ platform: "Compose", motion: "widget", type: "overscroll", arguments: {}, apiLevel: 34, impact: { side: "top", velocity: 1 } }), /length of the scroller/);
+});
+
+test("Compose draws the overscroll effect that the scroller has", () => {
+  const drawn = (overscrollEffect) => {
+    const { animations: made, unresolved } = convertMotion([{ from, platform: "Compose", motion: "widget", type: "overscroll", arguments: { overscrollEffect }, apiLevel: 34, impact: { side: "top", velocity: 4000, length: 2000 } }], { target: "list" });
+    return unresolved[0]?.reason ?? made.length;
+  };
+  const chosen = { type: "rememberOverscrollEffect" };
+  assert.deepEqual([undefined, chosen, { type: "ScrollableDefaults.overscrollEffect" }, { type: "OverscrollFactory.createOverscrollEffect" }].map(drawn), [1, 1, 1, 1]);
+  assert.equal(drawn({ type: "withoutEventHandling", arguments: { overscrollEffect: chosen } }), 1);
+  assert.deepEqual([null, { type: "withoutVisualEffect", arguments: { overscrollEffect: chosen } }].map(drawn), [0, 0]);
+  assert.match(drawn({ type: "MyEffect" }), /builds the transition itself/);
+});
+
+test("a glow of Flutter comes at the ends that its indicator shows", () => {
+  const sides = (given) => ["leading", "trailing"].map((side) => {
+    const made = convertMotion([{ from, platform: "Flutter", motion: "widget", type: "GlowingOverscrollIndicator", arguments: { color: "#ff0000", ...given }, impact: { side, velocity: 2000 } }], { target: "list" });
+    return made.parts?.map(({ id }) => id.replace("list/", "")).join() ?? "";
+  });
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down" }), ["glow-top", "glow-bottom"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.left" }), ["glow-right", "glow-left"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down", showLeading: false }), ["", "glow-bottom"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down", showTrailing: false }), ["glow-top", ""]);
 });
 
 test("Flutter builders convert where they return a transition of the framework", () => {

@@ -34,11 +34,20 @@ struct Drawn {
     page_features: Option<Vec<(String, u32)>>,
 }
 
+/// Whether `family` is drawn from face files: a page family, or, outside of a web page, an
+/// installed one the text system does not find. A browser does not find those either.
+fn from_file(text_system: &WindowTextSystem, family: &str, web: bool) -> bool {
+    crate::page_fonts::is_alias(family)
+        || (!web
+            && !family_is_available(text_system, family)
+            && crate::page_fonts::is_hidden(family))
+}
+
 /// The font of `family` that draws `character`, if it has a glyph for it.
 fn drawn_by(
     text_system: &WindowTextSystem,
     family: &str,
-    request: Option<&crate::page_fonts::Request>,
+    request: Option<&crate::page_fonts::Request>, // of a family drawn from a face file
     font: &dui_layout::TextFont,
     character: char,
 ) -> Option<Drawn> {
@@ -49,7 +58,7 @@ fn drawn_by(
             page_features: None,
         })
     };
-    match request.filter(|_| crate::page_fonts::is_alias(family)) {
+    match request {
         Some(request) => match crate::page_fonts::choose(text_system, family, request, character) {
             Choice::Face { family, features } => Some(Drawn {
                 family,
@@ -74,19 +83,19 @@ fn fallback_text_runs(
         return Vec::new();
     }
     let families = shared_text_families(&font.family, web);
-    let is_alias = |family: &String| crate::page_fonts::is_alias(family);
+    let is_file = |family: &String| from_file(text_system, family, web);
     let request = families
         .iter()
-        .any(is_alias)
+        .any(is_file)
         .then(|| crate::page_fonts::Request::of(font));
     let available_families: Vec<String> = families
         .iter()
-        .filter(|candidate| is_alias(candidate) || family_is_available(text_system, candidate))
+        .filter(|candidate| is_file(candidate) || family_is_available(text_system, candidate))
         .cloned()
         .collect();
     let installed: Vec<String> = available_families
         .iter()
-        .filter(|family| !is_alias(family))
+        .filter(|family| !is_file(family))
         .cloned()
         .collect();
     let default = Drawn {
@@ -103,9 +112,10 @@ fn fallback_text_runs(
         let selected = if joins_neighboring_glyphs(character) && current.is_some() {
             current.clone()
         } else {
-            available_families
-                .iter()
-                .find_map(|family| drawn_by(text_system, family, request.as_ref(), font, character))
+            available_families.iter().find_map(|family| {
+                let request = request.as_ref().filter(|_| is_file(family));
+                drawn_by(text_system, family, request, font, character)
+            })
         };
         if selected != current && !current_text.is_empty() {
             pieces.push((

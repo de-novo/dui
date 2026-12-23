@@ -48,6 +48,14 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
         // Paint transforms: see `crate::transform`.
         "transform"
+        | "shadowOutline"
+        | "borderDashLength"
+        | "borderDashGap"
+        | "rowStripeColor"
+        | "cornerFillColor"
+        | "edgeAntialiasing"
+        | "imageMinification"
+        | "imageMinificationBias"
         | "transformOriginX"
         | "transformOriginY"
         | "transformOriginZ"

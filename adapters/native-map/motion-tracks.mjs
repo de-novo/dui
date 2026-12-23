@@ -1,11 +1,13 @@
 // The values an animation writes: one track per style property (source model §9).
+import { added, placed } from "./motion-layers.mjs";
 import { inputWrites } from "./style-facts.mjs";
+import { stretchFilter } from "./motion-stretch.mjs";
 import { gap, isRecord, motionTable, numberOf, ruleOf } from "./motion-table.mjs";
 
 /** The operation a transform part of one or two axes has with this value. */
 const PARTS = {
-  translate: (x, y) => ({ translate: { x, y } }),
-  scale: (x, y) => ({ scale: { x, y } }),
+  translate: (x, y, z) => ({ translate: { x, y, ...z } }),
+  scale: (x, y, z) => ({ scale: { x, y, ...z } }),
   rotate: (degrees) => ({ rotate: { degrees } }),
 };
 
@@ -49,6 +51,8 @@ export function partValue(platform, { part, axis, ...rule }, value, unit) {
   const translate = part === "translate";
   const one = (number) => (translate ? lengthOf(platform, rule.fraction ? { fraction: number } : number, unit) : numberOf(platform, number, part));
   const rest = translate ? { value: 0, unit: "px" } : 1;
+  // Depth shows where a node above gives a perspective, and otherwise only through a turn.
+  if (axis === "z") return transform(PARTS[part](rest, rest, { z: one(value) }));
   const [x, y] = axesOf(value);
   return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y)));
 }
@@ -99,25 +103,34 @@ function convertedTracks({ platform, input, unit, from }, frames, convert) {
   return [...tracks].map(([property, keyframes]) => ({ property, keyframes }));
 }
 
-/** Places in the parent as distances from `place`, where layout puts the node by itself. */
-function fromPlace(frames, place, { axis }) {
-  const less = (value, one) => (Number.isFinite(place?.[one]) ? value - place[one] : gap("absolutePlace"));
-  const distance = (value) => (isRecord(value) ? { x: less(value.x, "x"), y: less(value.y, "y") } : less(value, axis));
-  return frames.map((entry) => (entry.value === undefined ? entry : { ...entry, value: distance(entry.value) }));
+/** The tracks of an input that is no part of the transform. */
+function valueTracks(fact, rule, frames, convert) {
+  const { platform, input } = fact;
+  const written = (property, valueOf) => [
+    { property, keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : valueOf(numberOf(platform, entry.value, input)))) },
+  ];
+  if (rule?.stretch) {
+    const axis = { horizontal: "x", vertical: "y" }[String(fact.axis).replace(/^.*\./, "")] ?? gap("A motion value is not known", "axis");
+    return written("filter", (value) => stretchFilter(axis, value));
+  }
+  if (rule?.property === "opacity") return written("opacity", (value) => ({ kind: "number", value }));
+  return convertedTracks(fact, frames, convert);
 }
 
 /** The tracks that give `input` the values of `frames`. */
-export function tracksOf(fact, frames, { convert, ownTransform }) {
-  const { platform, input, unit } = fact;
+export function tracksOf(fact, all, { convert, ownTransform, additive }) {
+  const { platform, input, unit, place } = fact;
   const rule = ruleOf(platform, "properties", input);
   if (rule?.open) gap(rule.open, input);
+  const own = rule?.placed ? placed(all, { place, axis: rule.axis, additive }) : all;
+  const frames = additive ? added(own, rule) : own;
   if (rule?.part) {
     if (ownTransform) gap("mixedTransform", input);
-    return [partTrack(platform, rule, rule.placed ? fromPlace(frames, fact.place, rule) : frames, unit)];
+    return [partTrack(platform, rule, frames, unit)];
   }
-  if (rule?.property === "opacity")
-    return [{ property: "opacity", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : { kind: "number", value: numberOf(platform, entry.value, input) })) }];
-  return convertedTracks(fact, frames, convert);
+  const tracks = valueTracks(fact, rule, frames, convert);
+  if (!additive) return tracks;
+  return tracks.map((track) => ({ ...track, keyframes: track.keyframes.map((keyframe) => ({ ...keyframe, composition: "add" })) }));
 }
 
 /** The properties that a change of these inputs moves, without values: the two states of

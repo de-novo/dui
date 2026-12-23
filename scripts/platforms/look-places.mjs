@@ -62,10 +62,19 @@ function* ofPart(part, outer = false) {
   for (const inner of part.parts ?? []) yield* ofPart(inner, repeated);
 }
 
+// What a control hands to the controls inside it, which draw it (crates/dui-core controls/hands.rs).
+function handedPlace(name) {
+  const [field, value] = name.split(":");
+  if (field === "first" || field === "last") return [];
+  if (field === "number") return [`number ${value}`];
+  return field === "size" || field === "variant" ? [] : [`state ${field}`];
+}
+
 /** Every fact the description of one control in a look table gives a place. */
 export function placesOf(control) {
   const places = new Set(ofPart(control.root));
   for (const name of control.plain ?? []) places.add(`variant ${name}`).add(`size ${name}`);
+  for (const place of (control.hands ?? []).flatMap(handedPlace)) places.add(place);
   // A range decides where its value lies.
   if (places.has("number value")) places.add("number minimum").add("number maximum");
   for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap((one) => ofCondition(one)).forEach((place) => places.add(place));

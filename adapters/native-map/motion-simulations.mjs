@@ -3,14 +3,14 @@
 import { argumentsOf, gap, isNode, numberOf, ruleOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
 
-const STEP_MS = 1000 / 120;
+// Fast enough that the way between two steps is straight for the fastest springs.
+const STEP_MS = 1000 / 480;
 const LONGEST_MS = 20000;
-/** Pixels that no one sees: how near its end a movement is at rest, and how far a straight
- * line between two keyframes may run from the movement. */
+/** Pixels that no one sees. */
 const REST = 0.05;
 
 /** A spring that starts `away` from its goal with a speed, as its distance over time. */
-function springFrom({ mass = 1, stiffness, damping }, away, speed) {
+export function springFrom({ mass = 1, stiffness, damping }, away, speed) {
   const slowing = damping / (2 * mass);
   const square = slowing * slowing - stiffness / mass;
   if (Math.abs(square) < 1e-9) return (t) => (away + (speed + slowing * away) * t) * Math.exp(-slowing * t);
@@ -58,7 +58,8 @@ const MOVEMENTS = {
   },
 };
 
-function movementOf(platform, call) {
+/** The movement that a call of the source computes. */
+export function movementOf(platform, call) {
   const name = isNode(call) ? call.type : undefined;
   const rule = (name && ruleOf(platform, "simulations", name)) || gap("The simulation is not known", name);
   const values = argumentsOf(rule, call.arguments);
@@ -70,34 +71,37 @@ function movementOf(platform, call) {
   });
 }
 
-/** The places that a straight line between the kept ones misses by too much. */
-function thinned(places) {
+/** The places that a straight line between the kept ones misses by more than `rest`. */
+function thinned(places, rest) {
   const [first, last] = [places[0], places.at(-1)];
   const line = ({ time }) => first.value + ((last.value - first.value) * (time - first.time)) / (last.time - first.time);
-  let [far, at] = [REST, 0];
+  let [far, at] = [rest, 0];
   places.forEach((place, index) => {
     const off = Math.abs(place.value - line(place));
     if (index && index < places.length - 1 && off > far) [far, at] = [off, index];
   });
-  return at ? [...thinned(places.slice(0, at + 1)).slice(0, -1), ...thinned(places.slice(at))] : [first, last];
+  return at ? [...thinned(places.slice(0, at + 1), rest).slice(0, -1), ...thinned(places.slice(at), rest)] : [first, last];
 }
 
 /** Whether the table knows this call as a simulation. */
 export const isSimulation = (platform, call) => isNode(call) && !!ruleOf(platform, "simulations", call.type);
 
-/** The keyframes of a simulation until it rests: `{ timing, frames }`. */
-export function simulated(platform, call) {
-  const { at, end } = movementOf(platform, call);
+/** The keyframes of a movement until it rests: `{ timing, frames }`. `rest` is how near its end
+ * it is at rest, and how far a straight line between two keyframes may run from it. */
+export function sampled({ at, end }, rest = REST) {
   const places = [];
   let moving = 0;
   for (let step = 0; step * STEP_MS <= LONGEST_MS; step++) {
     const value = at((step * STEP_MS) / 1000);
     places.push({ time: step * STEP_MS, value });
-    if (Math.abs(value - end) > REST) moving = step + 1;
+    if (Math.abs(value - end) > rest) moving = step + 1;
   }
   if (moving * STEP_MS > LONGEST_MS || !Number.isFinite(end)) gap("The movement of the simulation does not come to rest");
   if (!moving) return { timing: { durationMs: 0 }, frames: [{ offset: 0, value: end }, { offset: 1, value: end }] };
-  const kept = thinned([...places.slice(0, moving), { time: moving * STEP_MS, value: end }]);
+  const kept = thinned([...places.slice(0, moving), { time: moving * STEP_MS, value: end }], rest);
   const durationMs = moving * STEP_MS;
   return { timing: { durationMs }, frames: kept.map(({ time, value }) => ({ offset: time / durationMs, value })) };
 }
+
+/** The keyframes of a call of the source that is a simulation. */
+export const simulated = (platform, call) => sampled(movementOf(platform, call));

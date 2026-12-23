@@ -1479,17 +1479,17 @@
           {
             "name": "hover",
             "only": ["hovered", "!disabled", "!pressed"],
-            "style": {"inset": 0, "borderRadius": 16, "background": "$onPrimaryContainer/0.08"}
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onPrimaryContainer/0.08"}
           },
           {
             "name": "press",
             "only": ["pressed", "!disabled"],
-            "style": {"inset": 0, "borderRadius": 16, "background": "$onPrimaryContainer/0.1"}
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onPrimaryContainer/0.1"}
           },
           {
             "name": "focus",
             "only": ["focused", "!disabled", "!pressed", "!hovered"],
-            "style": {"inset": 0, "borderRadius": 16, "background": "$onPrimaryContainer/0.1"}
+            "style": {"inset": 0, "borderRadius": "inherit", "background": "$onPrimaryContainer/0.1"}
           },
           {"name": "icon", "style": {"square": 24}, "slot": "icon"},
           {"name": "content", "style": {"square": 24}, "slot": "content"},

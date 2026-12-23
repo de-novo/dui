@@ -37,6 +37,11 @@ final class PaneCases {
     }).text("string", text);
   }
 
+  /** What {@code View.setTooltipText} shows. */
+  static Spec tooltip() {
+    return inflated("tooltip", "tooltip", com.android.internal.R.layout.tooltip, "Tooltip");
+  }
+
   /** A clock with hands at 9:41. The view takes the system's clock when it comes to a page. */
   private static Spec clock() {
     return new Spec("clock", "android.widget.AnalogClock", (context, states) -> {
@@ -73,7 +78,7 @@ final class PaneCases {
         new Spec("zoom-controls", "android.widget.ZoomControls", (context, states) -> new ZoomControls(context)),
         toolbar(null),
         toolbar("Subtitle"),
-        inflated("tooltip", "tooltip", com.android.internal.R.layout.tooltip, "Tooltip"))
+        tooltip())
         .toList();
   }
 }

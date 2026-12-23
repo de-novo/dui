@@ -50,7 +50,12 @@ impl Area {
 
 /// The clips of a box's winning value.
 pub(super) fn clips(values: &Values) -> Option<Vec<sm::ClipShapeClip>> {
-    let Some(RValue::Transforms(value)) = values.get("clipShape") else {
+    shapes(values, "clipShape")
+}
+
+/// The shapes a property of a box holds.
+pub(super) fn shapes(values: &Values, property: &str) -> Option<Vec<sm::ClipShapeClip>> {
+    let Some(RValue::Transforms(value)) = values.get(property) else {
         return None;
     };
     serde_json::from_value(value.get("clips")?.clone()).ok()

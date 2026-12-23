@@ -145,6 +145,8 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
       facts[name] = edge(Bitmap(rep: rep, scale: scale), from: side, along: line)
     case .runs(let x, let top, let bottom):
       facts[name] = runs(Bitmap(rep: rep, scale: scale), x: x, from: top, to: bottom)
+    case .ticks(let top, let bottom):
+      facts[name] = ticks(Bitmap(rep: rep, scale: scale), under: top, to: bottom)
     }
   }
   return facts

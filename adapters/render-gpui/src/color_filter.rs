@@ -104,6 +104,8 @@ pub(crate) enum Step {
         /// `None` takes the element's `color`.
         color: Option<u32>,
     },
+    /// How much the picture of the box is pulled away from an edge along each axis.
+    EdgeStretch([f64; 2]),
 }
 
 /// The steps of a `filter` value, or `None` when one cannot be read. Lengths are already
@@ -157,6 +159,16 @@ pub(crate) fn steps(value: &Value, length: impl Fn(&Value) -> Option<f32>) -> Op
                         None => None,
                     },
                 },
+                "edgeStretch" => {
+                    let amount = |axis: &str| {
+                        let amount = operation.get(axis)?.as_f64()?;
+                        (-1.0..=1.0).contains(&amount).then_some(amount)
+                    };
+                    match [amount("x")?, amount("y")?] {
+                        [0.0, 0.0] => Step::Color(IDENTITY),
+                        amounts => Step::EdgeStretch(amounts),
+                    }
+                }
                 _ => return None,
             })
         })
@@ -207,7 +219,11 @@ impl Matrix {
 pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
     steps.iter().try_fold(IDENTITY, |total, step| match step {
         Step::Color(matrix) if matrix.keeps_cube() => Some(matrix.after(&total)),
-        Step::Color(_) | Step::Opacity(_) | Step::Blur(_) | Step::DropShadow { .. } => None,
+        Step::Color(_)
+        | Step::Opacity(_)
+        | Step::Blur(_)
+        | Step::DropShadow { .. }
+        | Step::EdgeStretch(_) => None,
     })
 }
 

@@ -1,7 +1,7 @@
 // A path control: the way to a file as pictures and titles, or its last step with arrows.
 import { chevron } from "../shapes.mjs";
 import { round, sized, sizeName } from "./facts.mjs";
-import { DRAWN, only } from "./marks.mjs";
+import { DRAWN, only, placed } from "./marks.mjs";
 import { plain, text } from "./shared.mjs";
 
 const POP_UP = "variant:pop-up";
@@ -11,29 +11,19 @@ const id = (size, variant = "", part = "") => [`path-control${variant && `.${var
 const measured = (size) => (MEASURED.includes(size) ? size : "regular");
 const heights = (facts, name) => sized((size) => ({ height: facts.frame(id(measured(size), ...name)).height }));
 
-/// The whole points around a mark: a drawing of this box is never scaled to whole pixels.
-function room({ x, y, width, height }) {
-  const [left, top] = [Math.floor(x), Math.floor(y)];
-  return { x: left, y: top, width: Math.ceil(x + width) - left, height: Math.ceil(y + height) - top };
-}
-
 /// The arrows at the end of the pop-up style, in the sizes the host measured.
 function arrows(facts, color) {
   return MEASURED.flatMap((size) =>
     ["up", "down"].map((direction) => {
       const arrow = facts.probe(id(size, "pop-up"), `${direction}Arrow`);
-      const mark = room(arrow.reach);
       const glyph = `path-${direction}-${sizeName(size)}`;
-      facts.glyph(glyph, {
-        ...chevron({ ...arrow, ...arrow.reach }, direction, "drawn"),
-        viewBox: [mark.x - arrow.reach.x, mark.y - arrow.reach.y, mark.width, mark.height].map(round).join(" "),
-      });
+      const { left, ...place } = placed(facts, glyph, arrow.reach, chevron({ ...arrow, ...arrow.reach }, direction, "drawn"));
       return {
         name: `${direction}-arrow`,
         source: "measured",
         only: [POP_UP, only(size)],
         glyph,
-        style: { position: "absolute", right: round(facts.frame(id(size, "pop-up")).width - mark.x - mark.width), top: mark.y, width: mark.width, height: mark.height, color },
+        style: { ...place, right: facts.frame(id(size, "pop-up")).width - left - place.width, color },
       };
     }),
   );

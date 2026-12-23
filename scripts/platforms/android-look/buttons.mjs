@@ -60,10 +60,19 @@ export function button(facts) {
 export function iconButton(facts) {
   const { width, height } = facts.size("icon-button");
   const [x, y] = [(width - 24) / 2, (height - 24) / 2];
+  // The style without a border gives the button the least size of a text button, and the picture fills its height.
+  const flat = "icon-button.borderless";
+  const [box, image] = [facts.size(flat), facts.drawable(flat, "ImageButton", "image")];
   return look({
     name: "button",
     style: { ...centred, padding: [y, x, y, x], color: "$textPrimary" },
-    parts: [face(facts, "icon-button"), highlight(facts, "icon-button"), { name: "icon", style: { square: 24 }, slot: "icon" }, text("content")],
+    when: [rule(["variant:borderless"], { padding: 0, minWidth: box.width, height: box.height })],
+    parts: [
+      face(facts, "icon-button", inVariant("borderless", [rule([], { background: facts.paint(flat, "fill", "#00000000"), elevation: facts.elevation(flat) })])),
+      highlight(facts, "icon-button"),
+      { name: "icon", style: { square: 24 }, when: [rule(["variant:borderless"], { square: image.width })], slot: "icon" },
+      text("content"),
+    ],
   });
 }
 

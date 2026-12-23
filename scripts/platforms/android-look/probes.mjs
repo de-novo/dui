@@ -143,7 +143,64 @@ const clock = (shot, one) => {
   };
 };
 
+/// A button of a bar: its round highlight, near the edge as for a checkbox.
+const spot = (shot, one) => {
+  const { x, y } = centre(one.parts.nodes[0].drawables.image ?? { x: 0, y: 0, ...one.geometry.frame });
+  return has(one, "focused") || has(one, "pressed") ? { halo: shot.paint({ x, y: y - 18 }) } : {};
+};
+
+/// The corner of a badge that has no picture: two colors with a slanted border.
+const badge = (shot, one) => {
+  const { width, height } = one.geometry.frame;
+  if (one.slots?.content) return {};
+  const steps = Array.from({ length: 2 * width }, (_, step) => step / 2);
+  const leg = (name) => width - steps.find((x) => shot.paint({ x, y: height - 0.5 }) === name);
+  const [edge, inner] = [shot.paint({ x: width - 0.5, y: height - 13 }), shot.paint({ x: width - 1, y: height - 1 })];
+  return { edge, inner, corner: { edge: leg(edge), corner: leg(inner) } };
+};
+
+const popup = (shot, one) => {
+  const { width, height } = one.geometry.frame;
+  return { fill: shot.paint({ x: width - 10, y: height - 10 }), row: shot.runs("x", height - 10, 0, width), column: shot.runs("y", width - 10, 0, height) };
+};
+
+const scroll = (shot, one) => {
+  const lying = one.variant === "horizontal";
+  const { width, height } = one.geometry.frame;
+  return { thumb: shot.paint(lying ? { x: 4, y: height - 2 } : { x: width - 2, y: 4 }), across: lying ? shot.runs("y", 4, height - 12, height) : shot.runs("x", 4, width - 12, width) };
+};
+
+const gallery = (shot, one) => ({ beside: shot.paint({ x: nodeOf(one, "View").frame.x + 4, y: 20 }) });
+
+const player = (shot, one) => {
+  const line = nodeOf(one, "SeekBar").drawables.progress;
+  const at = line.x + line.width * one.numbers.value;
+  return {
+    panel: shot.paint({ x: 2, y: 2 }),
+    // Between the two marks of the button at the start, on the line around them.
+    edge: shot.paint({ x: 31, y: 34 }),
+    track: shot.paint({ x: line.x + line.width - 10, y: line.y + line.height / 2 }),
+    bar: shot.runs("y", line.x + 10, line.y, line.y + line.height),
+    knob: shot.runs("y", at, line.y, line.y + line.height),
+  };
+};
+
+const separator = (shot, one) => {
+  const { x, y } = nodeOf(one, "ImageView").frame;
+  return { line: shot.paint({ x: x + 20, y }) };
+};
+
 export const PROBES = {
+  avatar: badge,
+  "back-button": spot,
+  "menu-button": spot,
+  "toolbar-button": spot,
+  popover: popup,
+  toast: surface,
+  scrollbar: scroll,
+  carousel: gallery,
+  "media-controls": player,
+  "menu-separator": separator,
   "alert-dialog": surface,
   menu: surface,
   button,

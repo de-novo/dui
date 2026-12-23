@@ -32,6 +32,16 @@ final class ButtonCases {
     }).size("small").text("title", "Button").states("", "disabled");
   }
 
+  /** A picture as high as the padding of a text button leaves, which is what a smaller one is scaled to. */
+  private static Spec flatImage() {
+    int size = 28;
+    return new Spec("icon-button", "android.widget.ImageButton style=?android:attr/borderlessButtonStyle", (context, states) -> {
+      ImageButton button = new ImageButton(context, null, R.attr.borderlessButtonStyle);
+      button.setImageDrawable(Piece.icon(context, size));
+      return button;
+    }).variant("borderless").slot("icon", Piece.icon(size)).states(STATES);
+  }
+
   private static View image(Context context, int attribute) {
     ImageButton button = new ImageButton(context, null, attribute);
     button.setImageDrawable(Piece.icon(context, ICON));
@@ -56,6 +66,7 @@ final class ButtonCases {
         button("borderless-colored", "android.widget.Button style=@android:style/Widget.DeviceDefault.Button.Borderless.Colored", R.style.Widget_DeviceDefault_Button_Borderless_Colored),
         small(),
         new Spec("icon-button", "android.widget.ImageButton", (context, states) -> image(context, R.attr.imageButtonStyle)).slot("icon", Piece.icon(ICON)).states(STATES),
+        flatImage(),
         toggle().text("title", "Off").states(STATES),
         toggle().text("title", "On").states("checked", "checked,disabled", "checked,pressed", "checked,focused"))
         .toList();

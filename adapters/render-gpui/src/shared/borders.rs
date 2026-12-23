@@ -3,7 +3,7 @@
 use super::{
     background::quad,
     border_sides::{Stroke, border_sides, side_points},
-    line_pattern, line_style,
+    dash_lengths, line_pattern, line_style,
     pixel_snapping::paint_split,
     radii::{EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_border_path, snap},
     style_values::{Rect, Values, edges, frame, with_opacity},
@@ -170,7 +170,8 @@ pub(super) fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window
     let rect = frame(node);
     let radii = elliptical_radii(values, rect);
     let widths = edges(node.border);
-    let sides = border_sides(values, widths);
+    let mut sides = border_sides(values, widths);
+    dash_lengths::paint(values, (rect, radii), &mut sides, opacity, window);
     let first = sides.iter().find(|side| side.width > px(0.));
     if let Some(first) = first.filter(|first| one_solid_line(first, &sides)) {
         let inner = inset(rect, radii, widths);

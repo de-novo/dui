@@ -12,6 +12,7 @@ export const segmentHeight = height;
 const corner = (facts, size) => Math.min(shapeRadius(facts, id(size, "none")), height(facts, size) / 2);
 
 /// The track, with a line before each segment that neither is chosen nor follows a chosen one.
+/// The segments are as wide as their labels ask for, or, with `equal`, all as the widest.
 export function segmentedControl(facts) {
   const { regular, entries } = sized((size) => ({ height: height(facts, size), borderRadius: corner(facts, size) }));
   const line = sized((size) => ({ height: facts.probe(id(size, "none"), "line").height }));
@@ -23,7 +24,7 @@ export function segmentedControl(facts) {
       name: "track",
       source: "measured",
       style: { ...regular, alignItems: "stretch", background: facts.color("segmentTrack", id("regular"), "track") },
-      when: entries,
+      when: [...entries, { if: ["has:equal"], style: { display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] } } }],
       parts: [
         {
           name: "place",

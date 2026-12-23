@@ -283,9 +283,10 @@ pub trait TextMeasurer {
         symbol: &dui_core::source_model::Symbol,
         weight: f64,
         variant: &str,
+        scale: &str,
     ) -> Option<(f64, f64)> {
         match self.inner() {
-            Some(inner) => inner.symbol_extent(symbol, weight, variant),
+            Some(inner) => inner.symbol_extent(symbol, weight, variant, scale),
             None => None,
         }
     }

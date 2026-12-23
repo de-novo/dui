@@ -1861,14 +1861,29 @@ function applyMaskLayers(
   style.maskComposite = list.composites.join(", ") || "add";
 }
 
-const UNWRITTEN_FILTERS = new Set(["colorMatrix", "alphaThreshold"]);
+/** Filter functions of the model that CSS has none for. */
+const FILTERS_BEYOND_CSS: Record<string, string> = {
+  colorMatrix: "a color matrix",
+  alphaThreshold: "an alpha threshold",
+  edgeStretch: "a stretch of a box from its edge",
+};
 
-/** Filter functions in the order they apply (Filter Effects 1 §6). */
-function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+/** Filter functions in the order they apply (Filter Effects 1 §6); reports those CSS lacks. */
+function filterCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
   if (value?.kind !== "filters") return undefined;
-  // CSS has no function for these two; the caller reports them.
-  if (value.operations?.some((operation: Json) => UNWRITTEN_FILTERS.has(operation.kind)))
+  const beyond = value.operations?.find(({ kind }: Json) => FILTERS_BEYOND_CSS[kind as string]);
+  if (beyond) {
+    unresolved.push({
+      property: "filter",
+      text: `filter: ${beyond.kind}`,
+      reason: `CSS has no filter function for ${FILTERS_BEYOND_CSS[beyond.kind as string]}`,
+    });
     return undefined;
+  }
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
       case "blur":
@@ -3958,14 +3973,8 @@ function applyResolvedStyle(
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
-  const filter = filterCss(values.filter, input);
+  const filter = filterCss(values.filter, input, unresolved);
   if (filter) style.filter = filter;
-  else if (values.filter?.kind === "filters")
-    unresolved.push({
-      property: "filter",
-      text: JSON.stringify(values.filter),
-      reason: "CSS has no function for a color matrix or an alpha threshold",
-    });
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);

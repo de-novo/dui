@@ -400,6 +400,15 @@ const additiveRejected: [string, (model: Json) => void][] = [
     },
   ],
   [
+    "stretch past the whole length",
+    (m) => {
+      m.components[0].root.style[0] = declaration("filter", {
+        kind: "filters",
+        operations: [{ kind: "edgeStretch", x: 0, y: 1.5 }],
+      });
+    },
+  ],
+  [
     "empty tracks",
     (m) => {
       m.components[0].root.style[0] = declaration("gridTemplateColumns", {

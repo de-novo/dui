@@ -105,7 +105,13 @@
     "onHeader": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"},
     "onHeaderFaint": {"light": "#a9aab5", "dark": "#a9aab5", "source": "measured"},
     "onTooltip": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"},
-    "controlFaintest": {"light": "#5d5f6811", "dark": "#a9aab517", "source": "measured"}
+    "controlFaintest": {"light": "#5d5f6811", "dark": "#a9aab517", "source": "measured"},
+    "scrollThumb": {"light": "#5d5f6884", "dark": "#a8aab684", "source": "measured"},
+    "badgeEdge": {"light": "#ffffffcc", "dark": "#000000cc", "source": "measured"},
+    "badgeCorner": {"light": "#34343499", "dark": "#aaaaaacc", "source": "measured"},
+    "mediaPanel": {"light": "#000000cc", "dark": "#000000cc", "source": "measured"},
+    "mediaEdge": {"light": "#7b7b7b7d", "dark": "#7b7b7b7d", "source": "measured"},
+    "mediaText": {"light": "#bebebe", "dark": "#bebebe", "source": "measured"}
   },
   "text": {
     "button": {"style": {"fontSize": 14, "fontWeight": 500, "textTransform": "uppercase"}, "source": "styles"},
@@ -210,11 +216,19 @@
       "d": "M24 34.5L36.4 42L33.1 27.9L44 18.5L29.6 17.2L24 4L18.4 17.2L4 18.5L14.9 27.9L11.6 42Z",
       "source": "rating"
     },
-    "play": {"viewBox": "0 0 24 24", "d": "M8 5V19L19 12Z", "source": "media"},
-    "previous": {"viewBox": "0 0 24 24", "d": "M6 6H8V18H6ZM18 6V18L9.5 12Z", "source": "media"},
-    "next": {"viewBox": "0 0 24 24", "d": "M16 6H18V18H16ZM6 6V18L14.5 12Z", "source": "media"},
-    "rewind": {"viewBox": "0 0 24 24", "d": "M11 6V18L2.5 12ZM20 6V18L11.5 12Z", "source": "media"},
-    "forward": {"viewBox": "0 0 24 24", "d": "M4 6V18L12.5 12ZM13 6V18L21.5 12Z", "source": "media"},
+    "play": {"viewBox": "0 0 64 64", "d": "M16 13.8V50.2L48.1 32Z", "source": "drawn"},
+    "previous": {"viewBox": "0 0 64 64", "d": "M20 17.2H24V46.8H20ZM44 17V47L20.4 32Z", "source": "drawn"},
+    "next": {"viewBox": "0 0 64 64", "d": "M40 17.2H44V46.8H40ZM20 17L43.6 32L20 47Z", "source": "drawn"},
+    "rewind": {
+      "viewBox": "0 0 64 64",
+      "d": "M32 18.6V45.4L10.6 32ZM52 18.6V45.4L30.6 32Z",
+      "source": "drawn"
+    },
+    "forward": {
+      "viewBox": "0 0 64 64",
+      "d": "M12 18.6V45.4L33.4 32ZM32 18.6V45.4L53.4 32Z",
+      "source": "drawn"
+    },
     "clockDial": {
       "viewBox": "0 0 380 380",
       "d": "M177.389,2.803C185.381,-0.934 194.619,-0.934 202.611,2.803L231.193,16.169C234.358,17.649 237.76,18.56 241.242,18.861L272.677,21.577C281.467,22.336 289.468,26.956 294.52,34.188L312.59,60.054C314.591,62.919 317.081,65.409 319.946,67.41L345.812,85.48C353.044,90.533 357.664,98.533 358.423,107.323L361.139,138.758C361.44,142.24 362.351,145.642 363.832,148.807L377.197,177.389C380.934,185.381 380.934,194.619 377.197,202.611L363.832,231.193C362.351,234.359 361.44,237.76 361.139,241.242L358.423,272.677C357.664,281.467 353.044,289.468 345.812,294.52L319.946,312.59C317.081,314.591 314.591,317.081 312.59,319.946L294.52,345.812C289.468,353.044 281.467,357.664 272.677,358.423L241.242,361.139C237.76,361.44 234.359,362.351 231.193,363.832L202.611,377.197C194.619,380.934 185.381,380.934 177.389,377.197L148.807,363.832C145.642,362.351 142.24,361.44 138.758,361.139L107.323,358.423C98.533,357.664 90.533,353.044 85.48,345.812L67.41,319.946C65.409,317.081 62.919,314.591 60.054,312.59L34.188,294.52C26.956,289.468 22.336,281.467 21.577,272.677L18.861,241.242C18.56,237.76 17.649,234.359 16.169,231.193L2.803,202.611C-0.934,194.619 -0.934,185.381 2.803,177.389L16.169,148.807C17.649,145.642 18.56,142.24 18.861,138.758L21.577,107.323C22.336,98.533 26.956,90.533 34.188,85.48L60.054,67.41C62.919,65.409 65.409,62.919 67.41,60.054L85.48,34.188C90.533,26.956 98.533,22.336 107.323,21.577L138.758,18.861C142.24,18.56 145.642,17.649 148.807,16.169L177.389,2.803Z",
@@ -249,7 +263,41 @@
       "viewBox": "0 0 48 48",
       "d": "M24 4.9V35.4L11.6 42.9L14.9 28.8L4 19.4L18.4 18.1Z",
       "source": "drawn"
-    }
+    },
+    "previousEdge": {
+      "viewBox": "0 0 64 64",
+      "d": "M20 17.2H24V46.8H20ZM44 17V47L20.4 32Z",
+      "source": "drawn",
+      "stroke": 6.6
+    },
+    "rewindEdge": {
+      "viewBox": "0 0 64 64",
+      "d": "M32 18.6V45.4L10.6 32ZM52 18.6V45.4L30.6 32Z",
+      "source": "drawn",
+      "stroke": 6.6
+    },
+    "playEdge": {"viewBox": "0 0 64 64", "d": "M16 13.8V50.2L48.1 32Z", "source": "drawn", "stroke": 6.6},
+    "pause": {"viewBox": "0 0 64 64", "d": "M16 16H28V48H16ZM36 16H48V48H36Z", "source": "drawn"},
+    "pauseEdge": {
+      "viewBox": "0 0 64 64",
+      "d": "M16 16H28V48H16ZM36 16H48V48H36Z",
+      "source": "drawn",
+      "stroke": 6.6
+    },
+    "forwardEdge": {
+      "viewBox": "0 0 64 64",
+      "d": "M12 18.6V45.4L33.4 32ZM32 18.6V45.4L53.4 32Z",
+      "source": "drawn",
+      "stroke": 6.6
+    },
+    "nextEdge": {
+      "viewBox": "0 0 64 64",
+      "d": "M40 17.2H44V46.8H40ZM20 17L43.6 32L20 47Z",
+      "source": "drawn",
+      "stroke": 6.6
+    },
+    "badgeEdge": {"viewBox": "0 0 16 16", "d": "M16 2V4.2L4.2 16H2Z", "source": "drawn"},
+    "badgeCorner": {"viewBox": "0 0 16 16", "d": "M16 4.2V16H4.2Z", "source": "drawn"}
   },
   "controls": {
     "alert-dialog": {
@@ -405,25 +453,80 @@
       }
     },
     "avatar": {
-      "source": "styles",
+      "source": "measured",
       "root": {
         "name": "badge",
-        "style": {"square": 48, "overflow": "hidden", "background": "$divider"},
-        "parts": [{"name": "content", "slot": "content"}]
+        "style": {"fontExtentPadding": "font-extents", "overflow": "hidden"},
+        "parts": [
+          {"name": "content", "slot": "content"},
+          {
+            "name": "badgeEdge",
+            "only": ["!disabled"],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "bottom": 0,
+              "square": 16,
+              "color": "$badgeEdge"
+            },
+            "glyph": "badgeEdge"
+          },
+          {
+            "name": "badgeCorner",
+            "only": ["!disabled"],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "bottom": 0,
+              "square": 16,
+              "color": "$badgeCorner"
+            },
+            "glyph": "badgeCorner"
+          }
+        ]
       }
     },
     "back-button": {
-      "source": "back",
+      "source": "measured",
       "root": {
         "name": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "width": 56,
           "height": 56,
           "color": "$control"
         },
-        "parts": [{"name": "i", "style": {"square": 24}, "glyph": "back"}]
+        "parts": [
+          {
+            "name": "halo",
+            "style": {
+              "position": "absolute",
+              "left": "50%",
+              "top": "50%",
+              "marginStart": -20,
+              "marginTop": -20,
+              "square": 40,
+              "borderRadius": 20
+            },
+            "when": [
+              {
+                "if": ["hovered"],
+                "style": {"background": "$hovered"}
+              },
+              {
+                "if": ["focused"],
+                "style": {"background": "$highlight"}
+              },
+              {
+                "if": ["pressed"],
+                "style": {"background": "$pressed"}
+              }
+            ]
+          },
+          {"name": "i", "style": {"square": 24}, "glyph": "back"}
+        ]
       }
     },
     "button": {
@@ -723,23 +826,27 @@
       }
     },
     "carousel": {
-      "source": "styles",
-      "defaults": {"index": 0},
+      "source": "measured",
       "open": [{"what": "Where the items stand follows the scroll position"}],
       "root": {
         "name": "row",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
-          "gap": 0,
           "width": "fill",
           "overflow": "hidden"
         },
         "parts": [
           {
             "name": "item",
-            "style": {"opacity": 0.7},
-            "when": [{"if": ["current"], "style": {"opacity": 1}}],
+            "style": {"opacity": 0.85, "marginX": -10},
+            "when": [
+              {
+                "if": ["current"],
+                "style": {"opacity": 1, "zIndex": 1}
+              }
+            ],
             "repeat": "slot:content",
             "slot": "item"
           }
@@ -1069,6 +1176,12 @@
           "padding": [10, 12, 10, 12],
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:borderless"],
+            "style": {"padding": 0, "minWidth": 88, "height": 48}
+          }
+        ],
         "parts": [
           {
             "name": "face",
@@ -1089,6 +1202,13 @@
                 "style": {
                   "elevation": 0,
                   "background": "$buttonDisabled"
+                }
+              },
+              {
+                "if": ["variant:borderless"],
+                "style": {
+                  "background": "#00000000",
+                  "elevation": 0
                 }
               }
             ]
@@ -1118,17 +1238,31 @@
               }
             ]
           },
-          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {
+            "name": "icon",
+            "style": {"square": 24},
+            "when": [
+              {
+                "if": ["variant:borderless"],
+                "style": {"square": 28}
+              }
+            ],
+            "slot": "icon"
+          },
           {"name": "content", "slot": "content"}
         ]
       }
     },
     "link": {
-      "source": "themes",
+      "source": "measured",
       "root": {
         "name": "text",
         "type": "body1",
-        "style": {"color": "$accent", "textDecorationLine": "underline"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "color": "$accent",
+          "textDecorationLine": "underline"
+        },
         "parts": [
           {"name": "content", "slot": "content"},
           {"name": "label", "slot": "label"}
@@ -1223,20 +1357,16 @@
       }
     },
     "media-controls": {
-      "source": "media",
       "defaults": {"value": 0},
-      "open": [
-        {
-          "what": "The published pictures of the media buttons; equivalent simple shapes are drawn"
-        }
-      ],
+      "source": "measured",
       "root": {
         "name": "panel",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "width": "fill",
-          "background": "#000000cc",
-          "color": "#bebebe"
+          "background": "$mediaPanel",
+          "color": "$mediaText"
         },
         "parts": [
           {
@@ -1253,15 +1383,41 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": 71,
-                  "height": 52,
-                  "marginX": 5,
-                  "color": "#ffffff"
+                  "height": 52
                 },
                 "parts": [
                   {
-                    "name": "i",
+                    "name": "place",
                     "style": {"square": 32},
-                    "glyph": "previous"
+                    "parts": [
+                      {
+                        "name": "previous",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "previousEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "previous"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -1271,15 +1427,41 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": 71,
-                  "height": 52,
-                  "marginX": 5,
-                  "color": "#ffffff"
+                  "height": 52
                 },
                 "parts": [
                   {
-                    "name": "i",
+                    "name": "place",
                     "style": {"square": 32},
-                    "glyph": "rewind"
+                    "parts": [
+                      {
+                        "name": "rewind",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "rewindEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "rewind"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -1289,15 +1471,76 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": 71,
-                  "height": 52,
-                  "marginX": 5,
-                  "color": "#ffffff"
+                  "height": 52
                 },
                 "parts": [
                   {
-                    "name": "i",
+                    "name": "place",
+                    "only": ["!checked"],
                     "style": {"square": 32},
-                    "glyph": "play"
+                    "parts": [
+                      {
+                        "name": "play",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "playEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "play"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "place",
+                    "only": ["checked"],
+                    "style": {"square": 32},
+                    "parts": [
+                      {
+                        "name": "pause",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "pauseEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "pause"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -1307,15 +1550,41 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": 71,
-                  "height": 52,
-                  "marginX": 5,
-                  "color": "#ffffff"
+                  "height": 52
                 },
                 "parts": [
                   {
-                    "name": "i",
+                    "name": "place",
                     "style": {"square": 32},
-                    "glyph": "forward"
+                    "parts": [
+                      {
+                        "name": "forward",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "forwardEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "forward"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -1325,15 +1594,41 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": 71,
-                  "height": 52,
-                  "marginX": 5,
-                  "color": "#ffffff"
+                  "height": 52
                 },
                 "parts": [
                   {
-                    "name": "i",
+                    "name": "place",
                     "style": {"square": 32},
-                    "glyph": "next"
+                    "parts": [
+                      {
+                        "name": "next",
+                        "style": {
+                          "position": "absolute",
+                          "square": 32
+                        },
+                        "parts": [
+                          {
+                            "name": "edge",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "$mediaEdge"
+                            },
+                            "glyph": "nextEdge"
+                          },
+                          {
+                            "name": "face",
+                            "style": {
+                              "position": "absolute",
+                              "square": 32,
+                              "color": "#ffffff"
+                            },
+                            "glyph": "next"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
@@ -1341,12 +1636,12 @@
           },
           {
             "name": "time",
-            "style": {"alignItems": "center"},
             "parts": [
               {
                 "name": "elapsed",
                 "type": "body1",
                 "style": {
+                  "alignSelf": "start",
                   "padding": [4, 4, 0, 4],
                   "fontWeight": 700
                 },
@@ -1354,29 +1649,56 @@
                 "text": "00:00"
               },
               {
-                "name": "bar",
+                "name": "seek",
                 "style": {
                   "grow": 1,
                   "height": 32,
-                  "alignItems": "center"
+                  "paddingX": 16
                 },
                 "parts": [
                   {
-                    "name": "track",
-                    "style": {
-                      "height": 4,
-                      "grow": 1,
-                      "background": "#ffffff4d"
-                    },
+                    "name": "area",
+                    "style": {"grow": 1},
                     "parts": [
+                      {
+                        "name": "track",
+                        "style": {
+                          "position": "absolute",
+                          "top": 14,
+                          "height": 4,
+                          "borderRadius": 2,
+                          "left": 0,
+                          "right": 0,
+                          "background": "$controlTrack"
+                        }
+                      },
                       {
                         "name": "fill",
                         "style": {
+                          "position": "absolute",
+                          "top": 14,
                           "height": 4,
+                          "borderRadius": 2,
+                          "left": 0,
                           "width": {
                             "times": "value",
                             "percent": 100
                           },
+                          "background": "$accent"
+                        }
+                      },
+                      {
+                        "name": "thumb",
+                        "style": {
+                          "position": "absolute",
+                          "left": {
+                            "times": "value",
+                            "percent": 100
+                          },
+                          "top": 10,
+                          "marginStart": -6,
+                          "square": 12,
+                          "borderRadius": 6,
                           "background": "$accent"
                         }
                       }
@@ -1388,6 +1710,7 @@
                 "name": "total",
                 "type": "body1",
                 "style": {
+                  "alignSelf": "start",
                   "padding": [4, 4, 0, 4],
                   "fontWeight": 700
                 },
@@ -1422,26 +1745,71 @@
       }
     },
     "menu-button": {
-      "source": "more",
+      "source": "measured",
       "root": {
         "name": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
-          "justifyContent": "center",
-          "minWidth": 36,
+          "width": 40,
           "height": 48,
           "paddingStart": 6,
-          "paddingEnd": 10,
           "color": "$control"
         },
         "parts": [
           {
-            "name": "i",
-            "only": ["!slot:icon"],
-            "style": {"square": 24},
-            "glyph": "more"
-          },
-          {"name": "icon", "style": {"square": 24}, "slot": "icon"}
+            "name": "place",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 24
+            },
+            "parts": [
+              {
+                "name": "halo",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "top": "50%",
+                  "marginStart": -20,
+                  "marginTop": -20,
+                  "square": 40,
+                  "borderRadius": 20
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "$hovered"
+                    }
+                  },
+                  {
+                    "if": ["focused"],
+                    "style": {
+                      "background": "$highlight"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "$pressed"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "i",
+                "only": ["!slot:icon"],
+                "style": {"square": 24},
+                "glyph": "more"
+              },
+              {
+                "name": "icon",
+                "style": {"square": 24},
+                "slot": "icon"
+              }
+            ]
+          }
         ]
       }
     },
@@ -1510,15 +1878,25 @@
       }
     },
     "menu-separator": {
-      "source": "popupItem",
+      "source": "measured",
       "root": {
-        "name": "line",
+        "name": "room",
         "style": {
-          "height": 1,
+          "fontExtentPadding": "font-extents",
+          "height": 9,
           "width": "fill",
-          "marginY": 4,
-          "background": "$divider"
-        }
+          "paddingTop": 4
+        },
+        "parts": [
+          {
+            "name": "line",
+            "style": {
+              "height": 1,
+              "width": "fill",
+              "background": "$divider"
+            }
+          }
+        ]
       }
     },
     "navigation-bar": {
@@ -1670,17 +2048,266 @@
       }
     },
     "popover": {
-      "source": "popup",
+      "source": "measured",
       "root": {
         "name": "surface",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
-          "borderRadius": 2,
-          "background": "$background",
-          "color": "$textPrimary",
-          "elevation": 16
+          "padding": [1.5, 2.5, 4, 2.5],
+          "color": "$textPrimary"
         },
         "parts": [
+          {
+            "name": "face",
+            "style": {
+              "position": "absolute",
+              "left": 2.5,
+              "right": 2.5,
+              "top": 1.5,
+              "bottom": 4,
+              "background": "#404040e6"
+            }
+          },
+          {
+            "name": "left",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "width": 2.5,
+              "top": 1.5,
+              "bottom": 4,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 90,
+                      "stops": [
+                        {
+                          "color": "#00000009",
+                          "start": {
+                            "value": 10,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#0000000e",
+                          "start": {
+                            "value": 30,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#1515154a",
+                          "start": {
+                            "value": 50,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#252525ab",
+                          "start": {
+                            "value": 70,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#3e3e3ee1",
+                          "start": {
+                            "value": 90,
+                            "unit": "percent"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "right",
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "width": 2.5,
+              "top": 1.5,
+              "bottom": 4,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 90,
+                      "stops": [
+                        {
+                          "color": "#3e3e3ee1",
+                          "start": {
+                            "value": 10,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#252525ab",
+                          "start": {
+                            "value": 30,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#1515154a",
+                          "start": {
+                            "value": 50,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#0000000e",
+                          "start": {
+                            "value": 70,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#00000009",
+                          "start": {
+                            "value": 90,
+                            "unit": "percent"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "top",
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "right": 1,
+              "top": 0,
+              "height": 1.5,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [
+                        {
+                          "color": "#20202080",
+                          "start": {
+                            "value": 16.67,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#383838c0",
+                          "start": {
+                            "value": 50,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#414141ed",
+                          "start": {
+                            "value": 83.33,
+                            "unit": "percent"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "bottom",
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "right": 1,
+              "bottom": 0,
+              "height": 4,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [
+                        {
+                          "color": "#404040e6",
+                          "start": {
+                            "value": 6.25,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#2f2f2fd8",
+                          "start": {
+                            "value": 18.75,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#151515a8",
+                          "start": {
+                            "value": 31.25,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#00000063",
+                          "start": {
+                            "value": 43.75,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#00000044",
+                          "start": {
+                            "value": 56.25,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#0000002a",
+                          "start": {
+                            "value": 68.75,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#00000015",
+                          "start": {
+                            "value": 81.25,
+                            "unit": "percent"
+                          }
+                        },
+                        {
+                          "color": "#00000009",
+                          "start": {
+                            "value": 93.75,
+                            "unit": "percent"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
           {
             "name": "content",
             "style": {"direction": "column"},
@@ -2084,7 +2711,7 @@
       }
     },
     "scrollbar": {
-      "source": "styles",
+      "source": "measured",
       "open": [
         {
           "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
@@ -2092,7 +2719,13 @@
       ],
       "root": {
         "name": "box",
-        "style": {"width": "fill", "direction": "column"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "width": "fill",
+          "height": "fill",
+          "overflow": "hidden",
+          "direction": "column"
+        },
         "parts": [
           {
             "name": "content",
@@ -2101,14 +2734,26 @@
           },
           {
             "name": "thumb",
-            "only": ["has:extent"],
+            "only": ["has:extent", "!variant:horizontal"],
             "style": {
               "position": "absolute",
+              "background": "$scrollThumb",
               "right": 0,
               "top": 0,
               "width": 4,
-              "height": {"times": "extent", "percent": 100},
-              "background": "$foreground/0.26"
+              "height": {"times": "extent", "percent": 100}
+            }
+          },
+          {
+            "name": "lying",
+            "only": ["has:extent", "variant:horizontal"],
+            "style": {
+              "position": "absolute",
+              "background": "$scrollThumb",
+              "left": 0,
+              "bottom": 0,
+              "height": 4,
+              "width": {"times": "extent", "percent": 100}
             }
           }
         ]
@@ -3482,14 +4127,16 @@
       }
     },
     "toast": {
-      "source": "toast",
+      "source": "measured",
       "root": {
         "name": "toast",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
+          "minHeight": 43,
           "paddingX": 16,
-          "borderRadius": 28,
-          "background": "$floating",
+          "borderRadius": 21,
+          "background": "$background",
           "color": "$textPrimary",
           "elevation": 2,
           "maxWidth": 300
@@ -3497,7 +4144,7 @@
         "parts": [
           {
             "name": "icon",
-            "style": {"square": 24, "marginEnd": 8},
+            "style": {"square": 24, "marginY": 10, "marginEnd": 10},
             "slot": "icon"
           },
           {
@@ -3620,14 +4267,13 @@
       }
     },
     "toolbar": {
-      "source": "styles",
+      "source": "measured",
       "root": {
         "name": "bar",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
-          "minHeight": 56,
-          "width": "fill",
-          "justifyContent": "end",
+          "minHeight": 48,
           "color": "$textPrimary"
         },
         "parts": [
@@ -3640,26 +4286,52 @@
       }
     },
     "toolbar-button": {
-      "source": "styles",
+      "source": "measured",
       "root": {
         "name": "button",
         "type": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "minWidth": 48,
           "minHeight": 48,
-          "paddingX": 12,
+          "paddingX": 8,
           "color": "$textPrimary"
         },
-        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
         "parts": [
+          {
+            "name": "halo",
+            "style": {
+              "position": "absolute",
+              "left": "50%",
+              "top": "50%",
+              "marginStart": -20,
+              "marginTop": -20,
+              "square": 40,
+              "borderRadius": 20
+            },
+            "when": [
+              {
+                "if": ["hovered"],
+                "style": {"background": "$hovered"}
+              },
+              {
+                "if": ["focused"],
+                "style": {"background": "$highlight"}
+              },
+              {
+                "if": ["pressed"],
+                "style": {"background": "$pressed"}
+              }
+            ]
+          },
           {
             "name": "icon",
             "style": {"square": 24, "color": "$control"},
             "slot": "icon"
           },
-          {"name": "label", "only": ["!slot:icon"], "slot": "label"},
+          {"name": "label", "slot": "label", "only": ["!slot:icon"]},
           {"name": "content", "slot": "content"}
         ]
       }
@@ -4015,10 +4687,14 @@
       }
     },
     "zoom-button": {
-      "source": "zoomButton",
+      "source": "measured",
       "root": {
         "name": "button",
-        "style": {"alignItems": "center", "justifyContent": "center"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "justifyContent": "center"
+        },
         "parts": [{"name": "content", "slot": "content"}]
       }
     },
@@ -4193,8 +4869,8 @@
               "position": "absolute",
               "left": 2,
               "right": 2,
-              "top": 4,
-              "bottom": 2,
+              "top": 3.33,
+              "bottom": 1.67,
               "borderRadius": 1.5,
               "boxShadow": "0px 0.25px 0.5px 0.65px #00000073, inset 0px 0px 2.5px 0px #ffffff61",
               "fillLayers": {
