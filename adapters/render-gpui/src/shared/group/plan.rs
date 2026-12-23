@@ -2,7 +2,9 @@
 //! its effects reach.
 
 use super::{
-    super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
+    super::{
+        box_shadow, box_shape, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer,
+    },
     Grain, Ramp,
     behind::Behind,
     isolation,
@@ -84,9 +86,13 @@ pub(in crate::shared) fn own_effect(
     if Grain::of(values).shows(&effects::steps(values, painter.env).unwrap_or_default()) {
         return Some("grainTexture");
     }
+    let shaped = || {
+        let needed = painter.shape_needs_group(node, &painter.values(node));
+        needed.then_some(box_shape::PROPERTY)
+    };
     if effects::background_only(values, has_content(painter, node)) {
         // A box that paints only its background is drawn by `effects::paint_background`.
-        return None;
+        return shaped();
     }
     if !effects::layers(values, "maskLayers").is_empty() {
         return Some("maskLayers");
@@ -110,6 +116,9 @@ pub(in crate::shared) fn own_effect(
     {
         // The content is clipped by the share of each pixel inside the cutout.
         return Some("edgeCutoutEdge");
+    }
+    if let Some(property) = shaped() {
+        return Some(property);
     }
     painter
         .context

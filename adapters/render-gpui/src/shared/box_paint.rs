@@ -62,7 +62,7 @@ impl<'a> SharedPainter<'a> {
                     paint_fill(&part, &values, self.env, opacity, window);
                 }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
-                box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+                box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
             };
             // A cloned part is a whole box with its own edges, so nothing is cut.
@@ -141,7 +141,7 @@ impl<'a> SharedPainter<'a> {
                     paint_fill(&part, values, self.env, opacity, window);
                 }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
-                box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+                box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
                 self.paint_border_lines(&part, values, opacity, window);
             });
         }
@@ -300,7 +300,7 @@ impl<'a> SharedPainter<'a> {
         if let Some(entry) = bar.filter(|entry| control_value::native(entry, values)) {
             let look = (self.env, self.dark(&node.id));
             control_value::paint(node, entry, values, look, opacity, window);
-            box_shadow::paint_inset(window, rect, radii, &shadows);
+            box_shadow::paint_inset(window, rect, (rect, radii), &shadows);
             return;
         }
         if bar.is_none()
@@ -338,7 +338,7 @@ impl<'a> SharedPainter<'a> {
         row_stripes::paint(self, node, values, (rect, radii), opacity, window);
         popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
-        box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+        box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
         self.paint_border_lines(node, values, opacity, window);
         if let Some(entry) = bar {
             let look = (self.env, self.dark(&node.id));

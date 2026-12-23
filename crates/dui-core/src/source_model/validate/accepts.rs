@@ -239,8 +239,9 @@ fn is_basic_shape(clip: &ClipShapeClip) -> bool {
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)
         | ClipShape::Polygon(_)
-        | ClipShape::Path(_) => true,
-        ClipShape::Box(_) | ClipShape::BoxPath(_) | ClipShape::Ray(_) => false,
+        | ClipShape::Path(_)
+        | ClipShape::BoxPath(_) => true,
+        ClipShape::Box(_) | ClipShape::Ray(_) => false,
     }
 }
 

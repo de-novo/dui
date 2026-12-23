@@ -15,7 +15,7 @@
 //! The group draws the steps [`crate::paint_order`] gives (CSS 2.2 Appendix E), each under
 //! its own clips, the same steps the GPU path paints; it has no order of its own.
 use super::{
-    clip_coverage,
+    box_shape, clip_coverage,
     clips::overflow_clip,
     edge_cutout, glyph_ink,
     painter::SharedPainter,
@@ -495,8 +495,8 @@ impl SharedPainter<'_> {
             return true;
         }
         if let Some(reason) = refusal(self, of, steps) {
-            // Without the group, a clip shape still clips by device pixels.
-            if property != clip_coverage::PROPERTY {
+            // Without the group, a shape still clips by device pixels.
+            if ![clip_coverage::PROPERTY, box_shape::PROPERTY].contains(&property) {
                 raster::report(property, reason);
             }
             return false;

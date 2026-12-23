@@ -1,12 +1,12 @@
 //! CSS Borders 4 `border-shape` as the model's box shape.
 //!
 //! `none | [<basic-shape> <geometry-box>?]{1,2}`: each shape becomes one clip of a clip-shape
-//! value, with its box when one is written. `path()` and `shape()` are valid CSS the model
-//! cannot represent yet and stay unresolved.
+//! value, with its box when one is written. A `shape()` with a command the model cannot
+//! represent stays unresolved.
 
 use dui_core::source_model::{self as m, StyleValue as V};
 
-const UNMODELED_REASON: &str = "border-shape path() and shape() commands are not modeled";
+const UNMODELED_REASON: &str = "border-shape shape() has a command that is not modeled";
 
 /// The model value of a `border-shape` declaration. Invalid values are `None`.
 pub fn value(raw: &str) -> Option<V> {
@@ -18,7 +18,12 @@ pub fn value(raw: &str) -> Option<V> {
     }
     let lower = trimmed.to_ascii_lowercase();
     let mut clips: Vec<m::ClipShapeClip> = Vec::new();
-    for token in crate::value::css_components(&lower)? {
+    // The letters of path data have a meaning in either case.
+    let written = crate::value::css_components(trimmed)?;
+    for (token, written) in crate::value::css_components(&lower)?
+        .into_iter()
+        .zip(written)
+    {
         let Some(open) = token.find('(') else {
             let clip = clips.last_mut()?;
             if clip.reference_box.is_some() {
@@ -29,15 +34,22 @@ pub fn value(raw: &str) -> Option<V> {
         };
         let name = &token[..open];
         let inner = token.get(open + 1..)?.strip_suffix(')')?;
-        if matches!(name, "path" | "shape") {
-            return Some(V::Unresolved {
-                text: trimmed.into(),
-                reason: UNMODELED_REASON.into(),
-                refinement: None,
-            });
-        }
+        let shape = match name {
+            "shape" => match crate::box_path::box_path(inner) {
+                Some(shape) => shape,
+                None => {
+                    return Some(V::Unresolved {
+                        text: trimmed.into(),
+                        reason: UNMODELED_REASON.into(),
+                        refinement: None,
+                    });
+                }
+            },
+            "path" => crate::clip::path(written.get(open + 1..)?.strip_suffix(')')?)?,
+            _ => crate::clip::basic_shape(name, inner)?,
+        };
         clips.push(m::ClipShapeClip {
-            shape: crate::clip::basic_shape(name, inner)?,
+            shape,
             reference_box: None,
         });
     }
@@ -72,7 +84,18 @@ mod tests {
             vec![None, None]
         );
         assert!(matches!(value("none"), Some(V::Keyword { value }) if value == "none"));
-        assert!(matches!(value("path('M0 0')"), Some(V::Unresolved { .. })));
+        assert_eq!(
+            boxes("path('M0 0H10V10z') padding-box"),
+            vec![Some(m::ClipShapeReferenceBox::PaddingBox)]
+        );
+        assert_eq!(
+            boxes("shape(from 0 0, line to 100% 0, line to 50% 100%)"),
+            vec![None]
+        );
+        assert!(matches!(
+            value("shape(from 0 0, bend to 1px 1px)"),
+            None | Some(V::Unresolved { .. })
+        ));
         for invalid in [
             "",
             "border-box",
