@@ -268,3 +268,21 @@ const byProperty = new Map(
 export function withoutProofReason(property: string): string | undefined {
   return byProperty.get(property)?.reason;
 }
+
+/** Single values of a property whose other values are proved. */
+const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
+  {
+    reason:
+      "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
+    cells: ["style.textMask=text"],
+  },
+];
+
+const byCell = new Map(
+  WITHOUT_PROOF_CELLS.flatMap((group) => group.cells.map((cell) => [cell, group] as const)),
+);
+
+/** The reason one cell has no proof while other values of its property have. */
+export function withoutProofCellReason(cell: string): string | undefined {
+  return byCell.get(cell)?.reason;
+}

@@ -30,6 +30,7 @@ export type CellValue =
   | { kind: "borderSpacing" }
   | { kind: "position"; form: string }
   | { kind: "text" }
+  | { kind: "textShadows" }
   | { kind: "inherit" }
   | { kind: "token" }
   | { kind: "unresolved"; text?: string; reason?: string; refinement?: Json };
@@ -45,6 +46,9 @@ export type Cell = {
 export type PropertyAcceptance = {
   keywords: string[];
   freeText: boolean;
+  /** Text the model writes as a quoted string, such as a family name or a language. */
+  quotedText: boolean;
+  textShadows: boolean;
   lengthUnits: string[];
   clamp: boolean;
   number: boolean;
@@ -113,8 +117,7 @@ function askModel(command: string, input: unknown): Json {
 /** Every word the keyword values of the properties are made of, each once. */
 function candidateKeywords(properties: string[]): string[] {
   const words = askModel("keywords", properties).keywords as string[][];
-  // `-webkit-*` alignments are in the model and have no cell in the web column yet.
-  return [...new Set(words.flat())].filter((word) => !word.startsWith("-"));
+  return [...new Set(words.flat())];
 }
 
 function probe(cases: Json[]): boolean[] {
@@ -240,6 +243,17 @@ export function deriveAcceptance(): {
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
+    push(property, "quotedText", { kind: "keyword", value: '"zz quoted probe"' });
+    push(property, "textShadows", {
+      kind: "textShadows",
+      layers: [
+        {
+          x: { value: 1, unit: "px" },
+          y: { value: -2, unit: "px" },
+          blur: { value: 3, unit: "px" },
+        },
+      ],
+    });
     for (const keyword of keywords) {
       push(property, "keyword", { kind: "keyword", value: keyword }, { keyword });
     }
@@ -250,6 +264,8 @@ export function deriveAcceptance(): {
     acceptance.set(property, {
       keywords: [],
       freeText: false,
+      quotedText: false,
+      textShadows: false,
       lengthUnits: [],
       clamp: false,
       number: false,
@@ -299,6 +315,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
+    else if (key.probe === "quotedText") entry.quotedText = true;
+    else if (key.probe === "textShadows") entry.textShadows = true;
     else if (key.probe === "keyword" && key.keyword && key.keyword !== "inherit")
       entry.keywords.push(key.keyword);
   });
@@ -371,7 +389,8 @@ export function deriveCells(): {
         style(property, { kind: "position", form }, `position:${form}`);
       }
     }
-    if (accepted.freeText) style(property, { kind: "text" }, "text");
+    if (accepted.textShadows) style(property, { kind: "textShadows" }, "textShadows");
+    if (accepted.freeText || accepted.quotedText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =
         property === "whiteSpace"

@@ -2,120 +2,11 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (472 of 4842 cells have official-renderer proof; 4370 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation. 5745 of 8737 cells are proven: dui paints 5737 of their models as Chrome does, and 8 as a platform host's toolkit does. 0 differ from Chrome's pictures. 2452 cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and 540 are unresolved values drawn as placeholders.
 >
-> Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
->
-> App boundary (decided 2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)): this renderer replaces the legacy HTML approximate renderer in `apps/canvas` and the default captured-PNG cards on every interactive surface (`dui open`, `dui desktop`, `dui.sh/demo/`), painting from the versioned source model at `dui-layout` geometry. Only the static `dui.sh` landing and documentation pages (`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`) stay HTML. `--capture` PNGs remain optional pixel-verification evidence. See the [roadmap](roadmap.md#gpui-app-boundary).
+> Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
-The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Separately, the cell-proof harness opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. That macOS window-capture harness is not a reimplementation of GPUI painting and is not part of the default `dui` render path.
-
-<a id="pages-and-local-archives"></a>
-## Pages and local archives
-
-The [native and web loaders](../../adapters/render-gpui/src/viewer/load.rs) share model selection. Pass a run directory, `graph.json`, `overview.json`, `report.json` or a model to `--map`. On the web, use `?archive=` for one archive or `?manifest=` for a project list. Directory URLs resolve to `graph.json`. With neither option the viewer probes `./archive/runs.json` and falls back to the bundled showcase if the manifest is unavailable.
-
-A screen can name its own model. The loader tries the declared `expandedModel` first, then `expanded-model.json` beside `source-model.json`, then the original source model. A run graph can also put the expanded filename in a screen’s `sourceModel`. The run’s original model remains the fallback if expansion is missing or invalid. The viewer validates the model before using it and passes each complete screen component to `dui-layout`, including fragment roots. On desktop, `dui desktop` (`apps/desktop`) draws `expanded-model.json` through the same [card](#one-card-for-every-viewer) as this viewer. Comparison images have no role in this selection.
-
-Pages expands the retained screens once for each card size with `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`. The command uses the sibling `source-inputs.json` default state. The optional `graph.json` array `viewportModels` associates each exact `width` and `height` with a relative `expandedModel` JSON file. The initial 390×844 model is `expanded-model.json`. The 1440×920 model is `expanded-model-1440x920.json`. The viewer loads both when opening the project. Switching sizes reuses the selected card and inputs offline. A missing size is unrenderable. Archives without the array retain the selection rules above.
-
-Only the demo requests overlay scrollbars. The CLI leaves the setting unspecified by default. Pages requests sandboxed execution with `--execute` for every project, including new projects without a known build kind at both sizes. A page without scripts still runs the document lifecycle. A mapped dialog requires the original button to open it. Modal presentation stays `unverified`. Diagnostics count executed screens, unverified results and static fallbacks separately. Private execution inputs stay outside the archive.
-
-With Node 26, the repository dependencies, a built dui CLI, Chromium and Trunk 0.22.2 installed, run the following from the repository root. Omit `SHOWCASE_PROJECTS` for the full catalog.
-
-```sh
-rustup target add wasm32-unknown-unknown
-SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
-npm run verify:pages-demo
-cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
-```
-
-Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The static landing pages (`site/index.html`, `site/ko.html`, `site/zh-CN.html`) display real GPUI captures and link to `./demo/`. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
-
-<a id="serve-a-saved-run"></a>
-### Serve a saved run
-
-Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
-
-```sh
-rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
-cargo build -p dui --locked
-target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
-DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
-```
-
-Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. Open the printed URL or run `node adapters/render-gpui/scripts/verify-dui-open.mjs URL` with that URL and Chromium available. Set `DUI_CHROMIUM` to its executable if needed. The check exercises both viewports, the expanded model, screen selection, inspector tabs, review requests and unshared WebAssembly memory. Set `DUI_OPEN_FRAMES` to an existing directory to save the frames.
-
-To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
-
-<a id="deep-links-and-live-comments"></a>
-### Deep links and live comments
-
-The web viewer reads these query parameters next to `?manifest=` and `?archive=`:
-
-| Parameter | Effect |
-|---|---|
-| `?run=<key>` or `?project=<key>` | Opens that project or run. `project` wins when both are present. |
-| `?view=compare` | Selects the first screen and opens the `Diff` tab. |
-| `?compare=<beforeKey>` | Same as `view=compare`. On `dui open` it also fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and attaches that diff. |
-
-Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored. A static host never receives the `/api/diff` request. It keeps the manifest's `diff.json`.
-
-`dui open` marks each saved run that has comments with `"writableComments": true` in `/archive/runs.json`. Static manifests never set this flag. For a writable run, the `Comments` tab shows a native comment box and, when the screen has comments, a resolve and reopen control. The comment box accepts Korean IME input. Enter commits a composition and sends nothing; the next Enter or `Add` sends `POST /api/comments` with `{"op":"add","target":{"kind":"screen","path":<route>}}`. Resolve and reopen send `{"op":"resolve"|"reopen","id":…}`. After each write the viewer reads `/api/comments?run=<key>` again and the inspector updates its count and list. While the tab is visible, it polls `/archive/runs.json` and the active run's comments every 4 seconds. When the list of runs changes, an `Archive updated · Reload` button appears and the status region announces it. Static hosts send no `/api` request, no comment write and no poll.
-
-<a id="viewer-switch-gates"></a>
-### Viewer switch gates
-
-Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
-
-```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
-cargo build -p dui --locked
-node adapters/render-gpui/scripts/verify-gates.mjs
-```
-
-The [script](../../adapters/render-gpui/scripts/verify-gates.mjs) runs in a temporary `HOME`. It maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times and starts `dui open --no-browser`. It also serves the bundle statically with one exported run, shaped like Pages. Then it drives headless Chromium at 1440×920 and 390×844. Any HTTP status of 400 or more, console error or uncaught exception fails the run. It writes [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
-
-Results recorded 2026-12-20 on arm64 macOS 26.5.2 with Chrome for Testing 161.0.8219.4 at device scale 1, Node 26.15.0 and Trunk 0.22.2. Every check below passed at both viewports.
-
-| Check | Result |
-|---|---|
-| Keyboard and focus | `/` focuses search. `Escape` clears the filter and returns focus to the map. `ArrowRight` and `ArrowLeft` move the selection. `1`, `3` and `2` switch to Inspect, Comments and Diff. `Tab` reaches search, viewport, theme, field, value and copy. |
-| Korean IME in search | CDP composition `ㅅ`, `서`, `서우`, `서울` filters the 40-card City Guide to 5 cards while composing. The field stays focused and keeps `서울`, and no `compositionend` fires before the commit. The commit keeps 5 cards. |
-| Korean IME in comments | `주문 확인` is composed and committed. No `POST` is sent during composition. One Enter sends exactly one `POST /api/comments`. |
-| Text selection and copy | The selection field shows the source location `App.tsx:66:5`. Copy selects the whole value, and the status region reports `Copied`. |
-| Accessibility | `#status` has `role=status` and `aria-live=polite`. No visible control lacks a name. The canvas and map text area have labels. |
-| Themes | Light → dark → light. `data-theme` on the root element follows each change. |
-| Deep link | On the static host, `?run=workspace&view=compare` opens `/orders` on the Diff tab. On `dui open`, `?compare=<oldest run>` sends the live `/api/diff` request and opens on Diff. |
-| Live comments | A comment is added on `/orders`, resolved, and still resolved after a page reload. The comment count goes 1 → 2 at 1440×920 and 2 → 3 at 390×844. |
-| Live reload signal | A new `dui map` run shows `Archive updated · Reload` within one poll, and the status region announces it. |
-| Static host | 17 requests, no `/api` request, no 404. |
-| Layout | Horizontal overflow 0. One canvas. All visible native controls are inside the viewport. |
-
-| Step 4 measurement (this build) | 1440×920 | 390×844 |
-|---|---:|---:|
-| First frame, 40-card City Guide | 316 ms | 278 ms |
-| JS heap used after paint | 1,843,184 | 2,174,128 |
-| WASM linear memory (bytes) | 34,472,936 | 31,064,064 |
-| WASM memories / shared | 1 / 0 | 1 / 0 |
-| `crossOriginIsolated` | false | false |
-
-First frame runs from navigation to the second animation frame after all 40 cards report painted. Each value is from a single run with a fresh profile.
-
-| Initial resources (this build) | Raw bytes | gzip level 9 bytes |
-|---|---:|---:|
-| WASM (`release-wasm`) | 13,550,970 | 5,457,305 |
-| Generated JavaScript | 163,879 | 23,864 |
-| DOM bridge | 10,825 | 3,342 |
-| HTML | 5,316 | 2,018 |
-| Local fallback font | 3,727,996 | 1,797,276 |
-| Total | 17,458,986 | 7,283,805 |
-| React viewer `apps/canvas`, all 17 built JS, CSS and HTML files | 1,191,967 | 352,727 |
-
-WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. The React row is a size comparison only. React first-frame time and memory on the same 40-card map were not measured.
-
-On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) builds the GPUI WebAssembly bundle and `dui` CLI and runs the 11-script verification suite (`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `scripts/check-project-hot-reload.mts`, `check:source-inputs`, `check:html-cards`) with `DUI_VIEWER=gpui` and `DUI_GPUI_WEB_DIR`. Headless GPUI PNG output (step 6 of [#1494](https://github.com/de-novo/dui/issues/1494)) remains tracked as a separate follow-up.
+The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path draws the model of each cell without a window with the painter the viewer uses (`tools/draw-models`), draws the same model in Chrome through the web renderer, and compares the two pictures. It is not a reimplementation of GPUI painting and it is not part of the default `dui` render path.
 
 ## Renderer environment
 
@@ -124,24 +15,27 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 | Renderer | GPUI (`zed-industries/zed`, crates.io `gpui`) |
 | Crate version | `gpui 0.3.0` |
 | Source revision | `531fd5df2f7fb9c6f8406f885c5254dfa5755ba9` |
-| OS | macOS 26.5.2 (25F84) |
-| SDK / toolchain | Xcode 26.6 (17F113), rustc 1.100.1, cargo 1.100.1 |
-| GPU / display | Apple M1 Pro, Metal 4, built-in Liquid Retina XDR 3456×2234 Retina, backing scale factor 2.0 |
-| Capture viewport inputs | 390×844 and 1440×920 logical pixels |
-| Capture backing size | 780×1688 and 2880×1840 pixels at the recorded scale factor |
-| Font scale | Fixture input; default 1.0 |
+| OS | macOS 26.5.2 (25F84), Apple M1 Pro |
+| Toolchain | rustc 1.100.1, cargo 1.100.1 |
+| Comparison Chrome | Google Chrome for Testing 161.0.8219.4 |
+| Comparison options | `--line-height 24`, 390×844 pictures |
 
 ## Current cell result
 
-The complete generated inventory in [`rules/render/gpui.json`](../../rules/render/gpui.json) currently has **4842 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **472 supported** and **4370 unsupported** cells.
+The inventory is the one of the web column: **8737 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json).
 
-| Unsupported reason | Count |
+| Result | Cells |
 |---|---:|
-| `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4311 |
-| **Total unsupported** | **4370** |
+| Proven: dui paints the model as Chrome does | 5737 |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 8 |
+| Different from Chrome's picture (`assertion-failed`) | 0 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2259 |
+| Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 5 |
+| Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 188 |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | 540 |
+| **Total** | **8737** |
 
-Paint transforms come from `dui-layout`, which composes each box's `transform` list around its origin and the parent's perspective into one matrix and exposes it on the box (`BoxNode.transform`); layout geometry never includes a transform. GPUI 0.3 has no subtree transform, so the painter applies it in one of two ways ([`src/transform.rs`](../../adapters/render-gpui/src/transform.rs)). A translation by whole pixels moves the subtree's coordinates, so every primitive stays a native, sharp GPUI primitive. Any other matrix (a move by part of a pixel, a scale, rotation, skew, 3D and perspective) maps filled shapes (backgrounds, solid borders with radii, markers) point by point as exact GPU paths, clipped exactly by every convex overflow or rounded clip above them. Images, SVG drawings, gradient tiles, glyph runs, text shadows and blurred box shadows are sprites GPUI cannot turn: [`src/warp_raster.rs`](../../adapters/render-gpui/src/warp_raster.rs) resamples each into a bounded device-resolution image (at most 4096 px per edge and 8 M pixels, 4 premultiplied bilinear samples per pixel) and caches the result. Text that a matrix only moves and scales is not resampled: Chrome draws its glyphs at their size on the screen and puts the baseline on the nearest device row, so the painter does the same from the glyph coverage of the text's own font size (macOS draws 14px glyphs otherwise than 20px glyphs under `scale(0.7)`). An effect group under such a matrix with one scale for both axes is drawn on the pixels of the screen. A box whose own transform makes its plane projective (a varying perspective divisor) or turns it around an axis in the plane, and that holds no planes of a shared 3D context, is drawn as one layer, as Chrome composites it ([`src/shared/projected_layer.rs`](../../adapters/render-gpui/src/shared/projected_layer.rs)): its subtree is rasterized flat at a whole number of texels per CSS pixel, the nearest to how much the projection stretches the plane at the centres of its corner pixels (the larger of `|∂X/∂x| + |∂X/∂y|` and `|∂Y/∂x| + |∂Y/∂y|`), and that image is sampled once, bilinearly, at each device pixel's centre, with the exact area coverage along its projected outline ([`src/warp_raster/composite.rs`](../../adapters/render-gpui/src/warp_raster/composite.rs)). Both were measured in Chrome. When the viewport crops the part of such a layer it shows to a smaller rectangle of the layer (for example a card whose near edge passes the viewport's left side), Chrome draws the layer without edge antialiasing, and so does the painter: a device pixel is then inside the outline when its centre is. A box whose back face shows with `backFaceVisibility: hidden` is not painted. Stroked paths (dashed and dotted borders, outlines, broken or wavy decorations) are mapped by GPUI's affine path transform with a uniform stroke width, which is exact for translations, rotations and equal scales; under a perspective projection they use the projection's affine map at their center. The analysis reports `transform` when an element with such strokes has any other operation, and the painter reports the stroke as unsupported when it lies under an ancestor's distorting transform. Every painter (box shadows, border images, non-round corner shapes, border and outline bands, CPU filter, mask and blend images, gradient text and text strokes, skip-ink cuts, emphasis marks, inline box fragments and control chrome) goes through the same transform path or reports its case as unsupported; none paints untransformed inside a transformed subtree. Generated boxes (`::before`, `::after`) are ordinary layout boxes, so their own transforms and their host's apply to them. Painted bounds in the exported layout evidence are the transformed border box, as `getBoundingClientRect` reports it.
+A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`, recorded in [`fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The detail of each other such cell says what the hosts found, or that no host picture uses it.
 
 CSS Motion Path 1 (`offsetPath`, `offsetDistance`, `offsetRotateMode` with `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`) is placed by `dui-layout` ([`src/motion.rs`](../../crates/dui-layout/src/motion.rs)) as one more matrix in the transform list: T(point − box position) · R(angle) · T(−anchor), composed between the `transform` list and the individual `translate`, `rotate` and `scale` properties, where the cascade puts an `offset` marker operation. `path()`, `ray()`, the basic shapes and a bare coord-box are measured exactly: lines and circular arcs in closed form, cubic, quadratic and elliptical arcs by 8-point Gauss–Legendre quadrature on 32 intervals. Closed paths wrap the distance, open paths clamp it. `url()` and `shape()` paths, rounded polygons and containing-block corners that are not round stay unresolved with a reason. `transformDepthMode: shared` ([`src/depth.rs`](../../crates/dui-layout/src/depth.rs)) gives each 3D rendering context a back-to-front order of its planes (`BoxNode.transform.depthOrder`), and the painter paints one plane per pass in that order. Two planes that cross inside their overlap are cut along the projected line where they meet, as Chrome draws them: layout gives the root `depthClips`, the page polygon of each pass, and the cut plane is painted once on each side of the line ([`depth/crossing.rs`](../../crates/dui-layout/src/depth/crossing.rs)). Planes that overlap in a cycle, are seen edge-on or reach behind the viewer are reported on the context root and keep tree order. Planes use their own border box; transforms of flattened descendants do not enlarge them. `transform_stacking_context` (dui-layout) says whether a box forms a stacking context because of its transform, perspective, preserve-3d or motion path, and `paint_order::stacking_context` (render-gpui) is the one stacking-context decision the paint order, the CPU group's isolation and its backdrop roots all use.
 
@@ -215,24 +109,24 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 - **What could move next.** The viewer in [`viewer/`](../../adapters/render-gpui/src/viewer/) already does more than the desktop shell: declared state, slot and overlay switching, list counts and saved value sets, diff and comparison, the comment inspector, and camera, filter and search. The desktop map, its SQLite store and its route search are still the desktop's own.
 - **Speed and memory, and a follow-up.** Measured on 2026-12-23 with `--snapshot-out` on a saved run of 100 screens (release builds, median of 5): opening it took 0.41 s and peaked at 148.2 MB, against 0.27 s and 136.7 MB with the desktop's former painter, which could not draw most of what the shared card draws. A run of 5 screens takes 0.24 s and 114.2 MB (before: 0.20 s and 112.1 MB). Once the module split of `shared/` is finished, one follow-up does two things: the desktop drops laid-out cards that are out of view, so memory stays bounded while moving around, and the paint context keeps less per element, which helps every viewer.
 - **Binary size.** The release desktop binary is 57.1 MB, up from 41.9 MB. About 4.2 MB are the fonts the renderer embeds (`DroidSansFallback.ttf` for SVG text in scripts that Roboto lacks, and Roboto Regular). The rest is the renderer, `dui-layout`, `dui-core`, `taffy` and the generic code they instantiate. Two duplications were removed: the renderer now uses the `resvg`/`usvg` 0.49 that GPUI already links, instead of a second 0.45 stack, and it no longer enables `image`'s default AVIF encoder (`rav1e`), which nothing called. With 0.49, 17 of the 1,168 fixture pictures change, all text drawn from outlines, and none changes its count of pixels that differ from Chrome.
+Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `check-column.mjs` checks every row against the verdicts without drawing.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | [`adapters/render-gpui/Cargo.toml`](../../adapters/render-gpui/Cargo.toml) | Standalone crate manifest. It has its own empty `[workspace]` table and lockfile. |
-| [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | Experimental GPUI model viewer (`--input` single-frame capture mode and `--map` interactive multi-project screen map). |
-| [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | Single-threaded GPUI WebAssembly viewer entry point supporting `?manifest=` (`projects.json` / `runs.json`), `?archive=` (`graph.json` / `overview.json` / `source-model.json`), [deep links](#deep-links-and-live-comments) (`?run=`, `?project=`, `?view=compare`, `?compare=`), and the built-in multi-project showcase. |
-| [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | Shared GPUI interactive viewer (desktop + WASM): multi-project switcher, declared state/slot/overlay switching, Inspector tabs (`Inspect` / `Diff` / `Comments`), camera/filter/search, and canvas painting from `dui-layout`. |
-| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
-| [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
+| [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | Experimental GPUI model viewer. It opens a real window and renders the implemented subset; unsupported nodes and unresolved styles become visible placeholders. |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
 | [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | Generated per-cell source-model fixtures and capture assertions. |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | Generates the canonical cell inventory from the merged schema by probing the canonical `dui-core` style validator. |
+| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | Lists the cell inventory: the cell ids of the web column. |
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | Regenerates the per-cell fixtures and assertions. |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the inventory and proof report. |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json` and checks for missing, duplicate, or extra cells. |
+| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the web column and the picture verdicts. |
+| [`adapters/render-gpui/scripts/column-cells.mjs`](../../adapters/render-gpui/scripts/column-cells.mjs) | Gives each cell its row: supported, or unsupported with its reason in plain words. |
+| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | Draws each model with dui and with Chrome through the web renderer, compares the pictures, and with `--verdicts` records the verdict of each cell model. |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell model: the Chrome and the options of the comparison, then one line per picture. |
+| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json`, the inventory and the picture verdicts, without drawing. |
 | [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with `dui-core` and archive metadata with the GPUI viewer parsers. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
@@ -245,26 +139,22 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 ## Commands
 
 ```sh
-# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+# Build the tool that draws models without a window.
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target
 
-# Build the standalone fixture crate and validate the models and viewer metadata.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+# Compare every cell model with Chrome and record the verdicts.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
 
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
+# Compare some models again; the verdicts of the others are kept.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
 
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-
-# For a filtered run, keep existing results for cells outside the filter.
-node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
-node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.
@@ -274,7 +164,7 @@ node adapters/render-gpui/scripts/capture.mjs \
   --out adapters/render-gpui/target/basic-390x844.png
 ```
 
-Proof output files are build artifacts under `adapters/render-gpui/target/` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
+The pictures of a comparison are build artifacts under `adapters/render-gpui/target/` and are not committed. The committed verdicts, check commands and column entries are the repeatable proof inputs.
 
 ## Shared layout mode
 
@@ -282,7 +172,12 @@ Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes g
 
 `dui-layout` change in this rollout (additive, minimal): placeholder nodes are modeled as the canonical height-fixed single-line strip renderers actually paint (`nowrap`, one 12px line box plus the 4px vertical insets — 16px total), because the canonical strip's content is absolutely positioned and never wraps.
 
-## Known implementation gaps
+## Properties that differ most
+
+The properties with the most cells whose pictures differ from Chrome's:
+
+| Property | Cells |
+|---|---:|
 
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
 - Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
