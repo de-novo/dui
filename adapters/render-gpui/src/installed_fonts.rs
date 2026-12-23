@@ -86,23 +86,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_given_file_is_known_by_its_family() {
-        let file = include_bytes!("../fixtures/page-fonts/fonts/DuiTestSans-Bold.ttf").to_vec();
-        let family = ttf_parser::Face::parse(&file, 0)
-            .ok()
-            .and_then(|face| {
-                let names = face.names().into_iter();
-                names
-                    .filter(|name| name.name_id == ttf_parser::name_id::FAMILY)
-                    .find_map(|name| text_of(&name))
-            })
-            .expect("a family name");
-        let known = |fonts: &Database| {
-            let mut faces = fonts.faces();
-            faces.any(|face| face.families.iter().any(|(name, _)| *name == family))
+    fn given_faces_are_known_by_their_family_and_weight() {
+        let file = include_bytes!("../fixtures/page-fonts/fonts/DuiTestVar.ttf");
+        let faces = crate::weight_faces(file).expect("faces").expect("weights");
+        let count = faces.len();
+        let (given, installed) = (with_files(faces), with_files(Vec::new()));
+        assert_eq!(given.len(), installed.len() + count);
+        let family = |fonts: &Database| fonts.faces().next().map(|face| face.families[0].0.clone());
+        let query = |fonts: &Database, name: &str, weight: u16| {
+            let id = fonts.query(&usvg::fontdb::Query {
+                families: &[usvg::fontdb::Family::Name(name)],
+                weight: usvg::fontdb::Weight(weight),
+                ..Default::default()
+            })?;
+            Some(fonts.face(id)?.weight.0)
         };
-        assert!(known(&with_files(vec![file])));
-        assert!(!known(&with_files(Vec::new())));
+        let name = family(&given).expect("a given face comes first");
+        assert_eq!(query(&given, &name, 700), Some(700));
+        assert_eq!(query(&installed, &name, 700), None);
     }
 
     #[test]

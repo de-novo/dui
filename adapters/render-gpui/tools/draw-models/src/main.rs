@@ -5,7 +5,9 @@
 //! `OUT.png.json`.
 
 use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, begin_frame, card_env, know_font_files, register_text_system, weight_faces};
+use dui_render_gpui::{
+    Card, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
+};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
 use serde_json::{Value, json};
