@@ -1,25 +1,52 @@
-//! `pixelSnapping`: whether a box and its content have their edges on whole device pixels
-//! (WinUI `UseLayoutRounding`, Qt `anchors.alignWhenCentered`). The value is inherited.
-//! dui-layout marks each box whose value is `round`; only the painter knows the device scale,
-//! so it moves those edges to the nearest device pixels. `auto` keeps the painter's own
-//! rounding and `none` asks for none, which the painter's default already is.
+//! `pixelSnapping`: how the edges of a box and its content meet the device pixels (WinUI
+//! `UseLayoutRounding`, Qt `anchors.alignWhenCentered`). The value is inherited. dui-layout
+//! marks each box with its value; only the painter knows the device scale, so it moves the
+//! edges.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
 
 use crate::BoxNode;
 
-/// Whether a computed `pixelSnapping` asks for whole device pixels.
-pub(crate) fn rounds(value: Option<&str>) -> bool {
-    value == Some("round")
+/// The computed `pixelSnapping` of a box.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PixelSnapping {
+    /// Drawn edges go to the nearest device pixel, and halves to the farther one.
+    #[default]
+    Auto,
+    /// The box itself has its edges on whole device pixels, and its text with it.
+    Round,
+    /// As `Auto`, but an edge halfway between two device pixels goes to the nearer one.
+    HalfDown,
+    /// Edges stay between the device pixels and cover them in part.
+    None,
 }
 
-/// Mark the boxes of `ids` and everything in them.
-pub(crate) fn mark(node: &mut BoxNode, ids: &BTreeSet<String>) {
-    if ids.is_empty() {
+impl PixelSnapping {
+    pub(crate) fn of(value: Option<&str>) -> Self {
+        match value {
+            Some("round") => Self::Round,
+            Some("half-down") => Self::HalfDown,
+            Some("none") => Self::None,
+            Some(_) | None => Self::Auto,
+        }
+    }
+
+    /// Whether this is the painter's own rounding.
+    pub fn is_auto(&self) -> bool {
+        *self == Self::Auto
+    }
+}
+
+/// Mark the boxes named in `values`.
+pub(crate) fn mark(node: &mut BoxNode, values: &BTreeMap<String, PixelSnapping>) {
+    if values.is_empty() {
         return;
     }
-    node.pixel_snapped = ids.contains(&node.id);
+    node.pixel_snapping = values.get(&node.id).copied().unwrap_or_default();
     for child in &mut node.children {
-        mark(child, ids);
+        mark(child, values);
     }
 }

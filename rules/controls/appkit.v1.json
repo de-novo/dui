@@ -5,7 +5,8 @@
   "base": {
     "fontFamily": "system-ui",
     "fontSize": 13,
-    "fontWeight": 400
+    "fontWeight": 400,
+    "pixelSnapping": "half-down"
   },
   "sources": {
     "measured": "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",

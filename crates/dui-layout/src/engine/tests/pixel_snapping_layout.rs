@@ -1,10 +1,11 @@
-//! `pixelSnapping` is inherited: a `round` box and everything in it is marked for the
-//! painter, and `none` below it stops the rounding there.
+//! `pixelSnapping` is inherited: a box and everything in it is marked for the painter with
+//! its value, until a box inside has its own.
 use super::*;
+use crate::PixelSnapping;
 use sm::StyleProperty as P;
 
 #[test]
-fn a_rounded_box_marks_its_content_until_none() {
+fn a_box_marks_its_content_until_another_value() {
     let mut inner = element("inner", "div", Vec::new());
     inner.style = vec![declaration(P::Height, px(10.0))];
     let mut free = element("free", "div", Vec::new());
@@ -14,9 +15,9 @@ fn a_rounded_box_marks_its_content_until_none() {
         "div",
         vec![sm::Node::Element(inner), sm::Node::Element(free)],
     );
-    snapped.style = vec![declaration(P::PixelSnapping, keyword("round"))];
+    snapped.style = vec![declaration(P::PixelSnapping, keyword("half-down"))];
     let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(snapped)]));
-    let marked = |id: &str| box_by_id(&tree, id).pixel_snapped;
+    let marked = |id: &str| box_by_id(&tree, id).pixel_snapping;
     assert_eq!(
         [
             marked("root"),
@@ -24,6 +25,11 @@ fn a_rounded_box_marks_its_content_until_none() {
             marked("inner"),
             marked("free")
         ],
-        [false, true, true, false]
+        [
+            PixelSnapping::Auto,
+            PixelSnapping::HalfDown,
+            PixelSnapping::HalfDown,
+            PixelSnapping::None
+        ]
     );
 }

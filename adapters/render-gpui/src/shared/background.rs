@@ -2,6 +2,7 @@
 
 use super::{
     border_sides::{Stroke, border_sides},
+    pixel_snapping::paint_split,
     radii::{EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_rectangle_path},
     style_values::{Rect, Values, color_value, edges, frame, keyword, with_opacity},
     warped_fill,
@@ -39,7 +40,9 @@ pub(super) fn paint_fill(
         }
         let (rect, radii) = warped_fill::color_area(node, values, clip, area);
         let ink = with_opacity(hsla(color), opacity);
-        if let Some(circular) = circular_radii(rect, radii) {
+        if paint_split(node, (rect, radii), None, ink, window) {
+            // Drawn with the shares of its pixels.
+        } else if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
         } else if let Some(path) = rounded_rectangle_path(rect, radii) {
             window.paint_path(path, ink);
