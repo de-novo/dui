@@ -24,6 +24,7 @@ mod clip_path;
 mod clips;
 pub(crate) mod content_limits;
 mod context;
+mod continuous_corner;
 mod control_parts;
 pub(crate) mod control_text;
 mod control_value;

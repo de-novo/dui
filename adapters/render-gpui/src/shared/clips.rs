@@ -1,6 +1,7 @@
 //! Clips to the padding box of a scroll container and to clip rectangles.
 
 use super::{
+    continuous_corner,
     decorated_box::decorated_box,
     radii::{
         EllipticalRadii, EllipticalRadius, contour_point, corner_inset, elliptical_radii, inset,
@@ -44,12 +45,18 @@ fn clip_edge(node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {
             &mut radii.bottom_right,
             &mut radii.bottom_left,
         ] {
+            *corner = continuous_corner::plain(*corner);
             for radius in [&mut corner.horizontal, &mut corner.vertical] {
                 if *radius > 0.0 {
                     *radius = (*radius + f32::from(margin)).max(0.0);
                 }
             }
         }
+        radii = continuous_corner::fit(
+            radii,
+            f32::from(area.size.width),
+            f32::from(area.size.height),
+        );
     }
     (area, radii)
 }
