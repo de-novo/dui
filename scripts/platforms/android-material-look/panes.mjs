@@ -11,9 +11,7 @@ const COLUMNS = {
 /// The font of a chosen destination is bolder.
 export function chosen(root, facts, id) {
   const label = part(root, "label");
-  (label.when ??= []).push(
-    rule(["selected"], { fontWeight: facts.label(id).font.weight }),
-  );
+  (label.when ??= []).push(rule(["selected"], { fontWeight: facts.label(id).font.weight }));
   return label;
 }
 
@@ -37,10 +35,7 @@ export function tabBarItem({ base, facts }) {
 
 export function navigationRail({ base, facts }) {
   return extend(base["navigation-rail"], ({ root }) => {
-    root.style.paddingY = facts.view(
-      "navigation-rail",
-      "NavigationRailMenuView",
-    ).y;
+    root.style.paddingY = facts.view("navigation-rail", "NavigationRailMenuView").y;
     delete part(root, "items").style.gap;
   });
 }
@@ -85,15 +80,9 @@ export function tab({ base, facts }) {
     root.when.find((one) => one.if.includes("slot:icon")).style.height =
       facts.size("tab-strip-icons").height;
     part(root, "stack").style.gap = label.y - icon.y - icon.height;
-    const side =
-      facts.run("tab-strip", "row", "$primary").start -
-      facts.label("tab-strip").frame.x;
+    const side = facts.run("tab-strip", "row", "$primary").start - facts.label("tab-strip").frame.x;
     for (const edge of ["left", "right"])
-      part(root, "indicator").style[edge] = agrees(
-        2.5,
-        side,
-        "the start of the mark",
-      );
+      part(root, "indicator").style[edge] = agrees(2.5, side, "the start of the mark");
   });
 }
 
@@ -104,9 +93,7 @@ export function navigationBar({ base, facts }) {
       (id) => facts.label(id).frame.x,
     );
     const leading = root.style.paddingX + part(root, "leading").style.minWidth;
-    title.when.find((one) =>
-      one.if.includes("slot:leading"),
-    ).style.paddingStart = led - leading;
+    title.when.find((one) => one.if.includes("slot:leading")).style.paddingStart = led - leading;
     const words = {
       ...title,
       name: "titles",
@@ -118,9 +105,7 @@ export function navigationBar({ base, facts }) {
     };
     delete words.type;
     delete words.slot;
-    const centred = words.when.find((one) =>
-      one.if.includes("variant:centered"),
-    );
+    const centred = words.when.find((one) => one.if.includes("variant:centered"));
     Object.assign(centred.style, { alignItems: "center" });
     delete centred.style.justifyContent;
     words.only = ["slot:title|subtitle"];
@@ -142,8 +127,7 @@ export function navigationBar({ base, facts }) {
 export function menuItem({ base, facts }) {
   return extend(base["menu-item"], ({ root }) => {
     root.style.paddingX = facts.label("menu-item").frame.x;
-    for (const name of ["label", "content"])
-      part(root, name).type = "bodyLarge";
+    for (const name of ["label", "content"]) part(root, name).type = "bodyLarge";
   });
 }
 

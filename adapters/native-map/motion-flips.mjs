@@ -37,9 +37,9 @@ export function flipEffects(rule, phase, size) {
   const px = (value) => ({ value, unit: "px" });
   const turn = (share) =>
     transform(
-      { perspective: { distance: px(distance) } },
-      { translate: { x: px(0), y: px(0), z: px(-half * Math.sin((share * Math.PI) / 2)) } },
       { rotate3d: { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: 0, degrees: sign * share * 90 } },
+      { translate: { x: px(0), y: px(0), z: px(-half * Math.sin((share * Math.PI) / 2)) } },
+      { perspective: { distance: px(distance) } },
     );
   const shown = (offset, value, easing) => ({ offset, value: { kind: "number", value }, ...(easing ? { easing } : {}) });
   const seen = phase === "exit" ? [1, 0, 0] : [0, 1, 1];

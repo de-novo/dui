@@ -36,22 +36,9 @@ function placed(texts, facts, top) {
     facts.label("text-field-text").frame,
   ];
   const small = facts.label("text-field-label-text").frame;
-  agrees(
-    small.y + small.height,
-    text.y,
-    "the text begins under its small label",
-  );
-  agrees(
-    height - text.y - text.height,
-    small.y,
-    "a small label and its text are in the middle",
-  );
-  const resting = [
-    "slot:label",
-    "!slot:text",
-    "!focused",
-    "!is:label-minimized=1",
-  ];
+  agrees(small.y + small.height, text.y, "the text begins under its small label");
+  agrees(height - text.y - text.height, small.y, "a small label and its text are in the middle");
+  const resting = ["slot:label", "!slot:text", "!focused", "!is:label-minimized=1"];
   const [filled, outlined] = [
     facts.label("text-field-label").frame,
     facts.label("text-field.outlined-label").frame,
@@ -61,10 +48,7 @@ function placed(texts, facts, top) {
       paddingTop: text.y - (height - text.y - text.height),
     }),
     rule(["!variant:outlined", ...resting], under(height, filled, filled.y)),
-    rule(
-      ["variant:outlined", ...resting],
-      under(height, outlined, outlined.y - top),
-    ),
+    rule(["variant:outlined", ...resting], under(height, outlined, outlined.y - top)),
   ];
   texts.parts.find((one) => one.name === "label").style = {
     ...texts.parts.find((one) => one.name === "label").style,
@@ -82,10 +66,7 @@ export function textField({ compose, facts }) {
   walk(root, (one) => {
     // A disabled outline is as faint as the text.
     for (const change of one.when ?? [])
-      if (
-        change.if.includes("disabled") &&
-        change.style.borderColor === "$onSurface/0.12"
-      )
+      if (change.if.includes("disabled") && change.style.borderColor === "$onSurface/0.12")
         change.style.borderColor = "$onSurface/0.38";
     if (one.name === "caret-place") return false;
     if (one.name === "line") one.style = { ...one.style, height: line };
@@ -95,24 +76,20 @@ export function textField({ compose, facts }) {
         ...lineOf(floating),
         marginTop: floating.y - top,
       };
-    if (one.name === "small-label")
-      one.style = { ...one.style, ...lineOf(floating) };
+    if (one.name === "small-label") one.style = { ...one.style, ...lineOf(floating) };
     return true;
   });
-  if (!FLOATING.every((name) => part(root, name)))
-    throw new Error("a field without a small label");
+  if (!FLOATING.every((name) => part(root, name))) throw new Error("a field without a small label");
   root.when = [rule(["variant:outlined", "slot:label"], { paddingTop: top })];
   const container = part(root, "container");
   container.style = {
     ...container.style,
     minHeight: height,
-    borderBottomColor:
-      facts.run("text-field-label", "column", "$outline").length && "$outline",
+    borderBottomColor: facts.run("text-field-label", "column", "$outline").length && "$outline",
   };
-  const [mark, raised] = [
-    "text-field-label-error",
-    "text-field.outlined-label-error",
-  ].map((id) => facts.drawable(id, "CheckableImageButton", "image"));
+  const [mark, raised] = ["text-field-label-error", "text-field.outlined-label-error"].map((id) =>
+    facts.drawable(id, "CheckableImageButton", "image"),
+  );
   // The outline is a border, which takes its width off the room at the end.
   container.when.push(
     ...[

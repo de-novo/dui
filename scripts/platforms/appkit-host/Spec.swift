@@ -93,6 +93,8 @@ func apply(_ state: String, to view: NSView) -> Bool {
     control.isEnabled = false
   case ("disabled", let host as NSHostingView<AnyView>):
     host.rootView = AnyView(host.rootView.disabled(true))
+  case ("expanded", let host as NSHostingView<AnyView>):
+    host.rootView = AnyView(host.rootView.environment(\.isDisclosed, true))
   case ("pressed", let control as NSControl):
     control.cell?.isHighlighted = true
   case ("checked", let button as NSButton), ("expanded", let button as NSButton):

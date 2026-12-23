@@ -34,6 +34,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
+| `web` | 5388/8577 |
+| `web` | 5384/8577 |
 | `web` | 5388/8594 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
@@ -117,10 +119,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `dotColor` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `tileWidth` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
 | `tileHeight` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
-| `shadowX` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
-| `shadowY` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
-| `shadowBlur` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
-| `shadowSpread` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `shadowX` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 35/37 | 0/33 |
+| `shadowY` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 35/37 | 0/33 |
+| `shadowBlur` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 35/37 | 0/33 |
+| `shadowSpread` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 35/37 | 0/33 |
 | `shadowColor` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `boxShadow` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderTopLeftRadius` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `all`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | 0/33 |

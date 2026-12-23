@@ -19,13 +19,10 @@ import java.util.stream.Stream;
  * pictures and what the views answer to a folder. Arguments: the folder with layoutlib's runtime
  * and resources, the folder to write, {@code i/n} for every n-th case from the i-th on, and
  * optionally the kinds to draw, separated by commas. With {@code dui.library}, the folder of
- * material.mjs, it draws the views of Material Components in that library's theme instead.
+ * material.mjs, it draws the views of Material Components instead, in the theme of {@code dui.design}.
  */
 public final class Host {
   private static final String LIBRARY = System.getProperty("dui.library");
-  private static final Map<Boolean, String> THEMES = LIBRARY == null
-      ? Map.of(false, "Theme.DeviceDefault.Light.NoActionBar", true, "Theme.DeviceDefault.NoActionBar")
-      : Map.of(false, "Theme.Material3.Light.NoActionBar", true, "Theme.Material3.Dark.NoActionBar");
   /** The scale whose facts are recorded, first: no device of today has one pixel for a dp. */
   private static final int RECORDED = 2;
   private static final int[] SCALES = {RECORDED, 1};
@@ -52,7 +49,7 @@ public final class Host {
 
   /** Draws the cases on one page, one after the other. */
   private void draw(List<Case> cases, Screen screen) throws Exception {
-    RenderSession session = studio.open(THEMES.get(screen.dark()), screen);
+    RenderSession session = studio.open(screen.dark() ? Design.DRAWN.dark : Design.DRAWN.light, screen);
     Clock clock = new Clock(session);
     View page = (View) session.getRootViews().get(0).getViewObject();
     if (screen.scale() == 1) session.execute(() -> theme.put(screen.scheme(), Theme.read(page.getContext())));

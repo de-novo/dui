@@ -58,9 +58,6 @@ let buttonSpecs: [Spec] = [
   Spec(kind: "toggle-button", variant: nil, source: "NSButton.ButtonType.pushOnPushOff",
        sizes: allSizes, states: [[], ["checked"], ["disabled"], ["checked", "disabled"]],
        make: { let b = button("Button", .push); b.setButtonType(.pushOnPushOff); return b }),
-  Spec(kind: "expander", variant: nil, source: "NSButton.BezelStyle.disclosure",
-       sizes: allSizes, states: [[], ["expanded"], ["disabled"]],
-       make: { let b = button("", .disclosure); b.setButtonType(.onOff); return b }),
 ]
 
 let choiceSpecs: [Spec] = [
@@ -74,6 +71,15 @@ let choiceSpecs: [Spec] = [
        states: [[], ["checked"], ["disabled"], ["checked", "disabled"]], make: { NSSwitch() }),
 ]
 
+/// A slider whose bar fills from a value of its own, not from the start.
+private func neutralSlider(_ neutral: Double, value: Double, part: String, sizes: [NSControl.ControlSize] = [.regular], states: [[String]] = [[]]) -> Spec {
+  Spec(kind: "slider", variant: nil, source: "NSSlider.neutralValue", sizes: sizes, states: states, part: part, width: 160, counts: ["neutral": neutral]) {
+    let slider = NSSlider(value: value, minValue: 0, maxValue: 100, target: nil, action: nil)
+    slider.neutralValue = neutral
+    return slider
+  }
+}
+
 let valueSpecs: [Spec] = [
   Spec(kind: "slider", variant: nil, source: "NSSlider(value:minValue:maxValue:target:action:)",
        sizes: allSizes, states: [[], ["disabled"]], width: 160,
@@ -85,6 +91,8 @@ let valueSpecs: [Spec] = [
          slider.numberOfTickMarks = 5
          return slider
        }),
+  neutralSlider(50, value: 80, part: "neutral", sizes: allSizes, states: [[], ["disabled"]]), neutralSlider(50, value: 20, part: "neutral-before", sizes: allSizes),
+  neutralSlider(0, value: 60, part: "neutral-start"), neutralSlider(100, value: 40, part: "neutral-end"), neutralSlider(50, value: 50, part: "neutral-at"),
   Spec(kind: "stepper", variant: nil, source: "NSStepper()", sizes: allSizes,
        states: [[], ["disabled"]], make: { NSStepper() }),
   Spec(kind: "stepper", variant: nil, source: "NSStepper.maxValue", sizes: allSizes, states: [[]], part: "maximum",
@@ -231,7 +239,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

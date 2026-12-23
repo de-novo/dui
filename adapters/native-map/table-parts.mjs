@@ -1,7 +1,9 @@
 // What a container says about the widgets inside it. A row of a UITableView does not know
 // whether the table is edited, which style it has or whether another row follows, so the
 // control of the row gets that here: rules/input/content.v1.json names the arguments that go
-// inside (`$passes`) and the styles of a table with sections (`$sections`).
+// inside (`$passes`) and the styles of a table with sections (`$sections`). A list whose children
+// are any views makes the rows itself (`$rows`).
+import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { holds } from "./rule-conditions.mjs";
 
@@ -56,6 +58,49 @@ function sectioned(node, { styles, usual, among }, kindOf) {
   return output;
 }
 
+/** The argument or the field that holds the children of a widget. */
+const childrenOf = ({ arguments: given = {}, children, content }) =>
+  Array.isArray(given.content) || isEntry(given.content) ? ["arguments", [given.content].flat()] : children ? ["children", children] : ["content", content ?? []];
+
+function withChildren(node, change) {
+  const [field, items] = childrenOf(node);
+  const changed = change(items);
+  return field === "arguments" ? { ...node, arguments: { ...node.arguments, content: changed } } : { ...node, [field]: changed };
+}
+
+const isBare = ({ arguments: given = {}, facts, declares }) => !facts && !declares && Object.keys(given).every((name) => name === "content");
+
+/** What some arguments of a widget show, and the widget without them. */
+function takenOut(node, names) {
+  const given = node.arguments ?? {};
+  const shown = names.flatMap((name) => [given[name] ?? []].flat());
+  return [shown, { ...node, arguments: Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name))) }];
+}
+
+/** A list with a row around each child that is none. Only inside a list a section is a control: its
+ * children are rows under its title. A group that says nothing else stands for its children. */
+function rowed(list, rule, kindOf) {
+  const given = list.arguments ?? {};
+  const chosen = [given[rule.chosen] ?? []].flat();
+  const variant = rule.styles?.[lastName(given.listStyle)] ?? rule.usual;
+  const sectionOf = (one) => {
+    const [title, untitled] = takenOut(one, ["_", "header"]);
+    const [footer, rest] = takenOut(untitled, ["footer"]);
+    const slots = Object.fromEntries(Object.entries({ title, footer }).filter(([, items]) => items.length));
+    return { ...withRows(rest), control: { kind: "list-section", ...(variant ? { variant } : {}) }, slots };
+  };
+  const rowsOf = (one) => {
+    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf);
+    if (rule.sections.includes(one.type)) return [sectionOf(one)];
+    const states = chosen.includes(one.arguments?.tag) ? ["selected"] : [];
+    if (isEntry(one) && kindOf(one) === "list-row") return [{ ...one, gives: { ...one.gives, states } }];
+    const label = rule.links?.[one.type];
+    return [{ ...partOf(one, "list-row", states), ...(label ? { content: takenOut(one, label)[0] } : {}) }];
+  };
+  const withRows = (node) => withChildren(node, (items) => items.flatMap(rowsOf));
+  return withRows(list);
+}
+
 /** What the widgets of the classes in `from` say of themselves that the container draws, such as
  * the letter of each section in the index beside a list. */
 function gathered(node, { from, argument, into }) {
@@ -66,8 +111,9 @@ function gathered(node, { from, argument, into }) {
 
 /** A widget whose inner ones know what it says about them, and that knows what they say. */
 export function withParts(widget, kindOf) {
-  const { $passes: passes, $sections: sections, $gathers: gathers } = contentRules(widget.platform, widget.type).exact ?? {};
+  const { $passes: passes, $sections: sections, $gathers: gathers, $rows: rows } = contentRules(widget.platform, widget.type).exact ?? {};
   const node = gathers ? gathered(widget, gathers) : widget;
   const told = passes ? passed(node, passes, kindOf) : node;
-  return sections ? sectioned(told, sections, kindOf) : told;
+  const filled = rows ? rowed(told, rows, kindOf) : told;
+  return sections ? sectioned(filled, sections, kindOf) : filled;
 }
