@@ -95,6 +95,8 @@ OVERFLOWS = {"clip": Gtk.InscriptionOverflow.CLIP, "start": Gtk.InscriptionOverf
              "middle": Gtk.InscriptionOverflow.ELLIPSIZE_MIDDLE, "end": Gtk.InscriptionOverflow.ELLIPSIZE_END}
 # A dark and a light color of the chooser's palette, and one that is not in it.
 COLORS = {"palette": "#3584e4", "light": "#f9f06b", "custom": "#123456"}
+# Colors for the editor: of a blue and a red hue, and a gray, which has no hue.
+EDITED = {"dark": "#123456", "red": "#c01c28", "gray": "#c0c0c0"}
 
 PANES = [
     Spec("title-bar", "Gtk.HeaderBar", header_bar, texts={"heading": "Title"}, width=WIDTH),
@@ -122,5 +124,6 @@ PANES = [
       for name, kind in TYPES.items()],
     *[Spec("color-picker", "Gtk.ColorChooser:rgba", lambda _, color=color: color_chooser(color), name=name, texts={"color": color})
       for name, color in COLORS.items()],
-    Spec("color-picker", "Gtk.ColorChooserWidget:show-editor", lambda _: color_chooser("#123456", True), name="editor", texts={"color": "#123456"}),
+    *[Spec("color-picker", "Gtk.ColorChooserWidget:show-editor", lambda _, color=color: color_chooser(color, True), variant="editor", name=name, texts={"color": color})
+      for name, color in EDITED.items()],
 ]

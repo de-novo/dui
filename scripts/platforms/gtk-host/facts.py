@@ -75,7 +75,8 @@ def labels(widget):
         if isinstance(one, Gtk.Label) and one.get_text():
             found.append(label(one, widget))
         elif isinstance(one, (Gtk.Text, Gtk.TextView, Gtk.Inscription)):
-            found.append({"frame": bounds(one, widget), "font": font(one)})
+            entry = {"frame": bounds(one, widget), "font": font(one)}
+            found.append({**entry, "text": one.get_text()} if isinstance(one, Gtk.Text) and one.get_text() else entry)
     return found
 
 

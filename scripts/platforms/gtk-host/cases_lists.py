@@ -150,7 +150,8 @@ LISTS = [
     Spec("tree", "Gtk.TreeViewColumn:sort-column-id", lambda _: tree(sortable=True), name="sortable", content=TREE, width=WIDTH),
     Spec("table", "Gtk.ColumnView", column_view, content=[
         HEADER, piece("table-row", text("One"), text("0"), states=["selected"]), piece("table-row", text("Two"), text("1"))], width=WIDTH),
-    Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April", "year": "2026"}),
+    Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April", "year": "2026"},
+         content=[*(text(str(day), "before") for day in (29, 30, 31)), *(text(str(day), "after") for day in range(1, 10))]),
     Spec("menu", "Gtk.PopoverMenu", popover_menu, content=menu_pieces(), stage="popover", subject=find("contents")),
     Spec("menu", "Gtk.PopoverMenu, the first item pointed at", popover_menu, name="pointed", states=[("hovered",)], content=menu_pieces("hovered"), stage="popover",
          subject=find("contents"), target=find("modelbutton")),

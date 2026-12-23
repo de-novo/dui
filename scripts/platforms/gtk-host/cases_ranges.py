@@ -16,8 +16,8 @@ def scale(states, fill=None, marks=(), digits=None, side=None):
         widget.set_show_fill_level(True)
         widget.set_restrict_to_fill_level(False)
         widget.set_fill_level(fill)
-    for mark in marks:
-        widget.add_mark(mark, Gtk.PositionType.BOTTOM, None)
+    for value, position, label in marks:
+        widget.add_mark(value, position, label)
     if side is not None:
         widget.set_draw_value(True)
         widget.set_value_pos(side)
@@ -31,6 +31,14 @@ def with_value(side, digits=1):
     name = side.value_nick
     return Spec("slider", "Gtk.Scale:value-pos, digits", lambda states: scale(states, digits=digits, side=side),
                 name=f"value-{name}-{digits}", numbers=HALF, texts={"value": text}, variant=f"value-{name}", width=WIDTH)
+
+
+def with_marks(name, position, labels=(None, None, None)):
+    """Marks at both ends and in the middle, `before` the trough or `after` it."""
+    side = "before" if position == Gtk.PositionType.TOP else "after"
+    marks = [{"value": value, "side": side, **({"label": label} if label else {})} for value, label in zip((0, 0.5, 1), labels)]
+    return Spec("slider", "Gtk.Scale.add_mark", lambda states: scale(states, marks=[(one["value"], position, one.get("label")) for one in marks]),
+                name=name, numbers=HALF, marks=marks, width=WIDTH)
 
 
 def vertical(states):
@@ -61,7 +69,10 @@ RANGES = [
     Spec("slider", "Gtk.Scale", scale, states=MOVABLE, numbers=HALF, width=WIDTH),
     Spec("slider", "Gtk.Range:fill-level", lambda states: scale(states, fill=0.7), name="fill", states=[(), ("disabled",)],
          numbers={**HALF, "secondary": 0.7}, width=WIDTH),
-    Spec("slider", "Gtk.Scale.add_mark", lambda states: scale(states, marks=(0, 0.5, 1)), name="marks", numbers=HALF, width=WIDTH),
+    with_marks("marks", Gtk.PositionType.BOTTOM),
+    with_marks("marks-labels", Gtk.PositionType.BOTTOM, ("Low", "Middle", "High")),
+    with_marks("marks-before", Gtk.PositionType.TOP),
+    with_marks("marks-before-labels", Gtk.PositionType.TOP, ("Low", "Middle", "High")),
     *[with_value(side) for side in SIDES],
     with_value(Gtk.PositionType.TOP, 3),
     Spec("slider", "Gtk.Scale:orientation", vertical, variant="vertical", numbers=HALF, height=WIDTH),
