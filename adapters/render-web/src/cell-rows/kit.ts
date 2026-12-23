@@ -129,9 +129,18 @@ export function target(node: SceneNode): SceneNode {
   return { ...node, target: true };
 }
 
+const PSEUDO_NAMES: Record<string, string> = {
+  before: "before",
+  after: "after",
+  firstLetter: "first-letter",
+  firstLine: "first-line",
+};
+
 function number(node: SceneNode, id: string): void {
   node.id = id;
   node.children?.forEach((child, index) => number(child, `${id}.${index}`));
+  for (const [side, box] of Object.entries(node.generatedBoxes ?? {}))
+    number(box, `${id}::${PSEUDO_NAMES[side] ?? side}`);
 }
 
 /**
