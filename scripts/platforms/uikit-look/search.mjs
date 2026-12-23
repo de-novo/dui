@@ -2,9 +2,10 @@
 // scope bar under the field, and the list of suggestions while the search is active. The
 // places of the words are UIKit's answers; fills, corners and marks come from the host's
 // pictures.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
-import { font, label, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { font, label, pair, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const FIELD = "search-field";
 const TOKENS = "search-field.tokens";
@@ -61,23 +62,27 @@ function tokens(facts, words) {
   };
 }
 
+/// The light along the edge of the field and of the scope bar.
+const light = (facts) => edgeLight(facts, "searchLight", pair(facts, FIELD, "edge"), pair(facts, FIELD, "fill"));
+
 /// The scope bar: a glass capsule in the middle under the field, with a capsule behind the
-/// chosen scope. `border` is the edge of the field, inside which parts are placed.
-function scopeBar(facts, field, border) {
+/// chosen scope.
+function scopeBar(facts, field) {
   const { scopesFrame: bar } = facts.case(SCOPES).parts;
   const chosen = facts.probe(SCOPES, "scopeSelected");
   const inset = round(chosen.y - bar.y);
   const one = label(facts, SCOPES, "One");
   const weight = (words) => WEIGHTS[facts.probe(SCOPES, `scopeWeight.${words}`).weight];
+  const edge = light(facts);
   const glass = (token, name, field) => facts.color(token, SCOPES, name, field);
   return {
     name: "scope-bar",
     only: ["slot:scopes"],
-    style: { position: "absolute", top: round(bar.y - field.y - border), left: -border, right: -border, justifyContent: "center" },
+    style: { position: "absolute", top: round(bar.y - field.y), left: 0, right: 0, justifyContent: "center" },
     parts: [
       {
         name: "scope-track",
-        style: { height: bar.height, maxWidth: "100%", borderRadius: bar.height / 2, boxShadow: `inset 0px 0px 0px ${border}px $searchEdge`, background: glass("searchScopes", "scopeFill") },
+        style: { height: bar.height, maxWidth: "100%", borderRadius: bar.height / 2, ...edge, background: glass("searchScopes", "scopeFill") },
         parts: [
           {
             name: "scope",
@@ -97,7 +102,7 @@ function scopeBar(facts, field, border) {
 
 /// The list of suggestions of an active search, as wide as the screen: rows between lines, the
 /// first and the last of which cross the whole width.
-function suggestions(facts, field, border) {
+function suggestions(facts, field) {
   const { width } = facts.frame(LIST);
   const [top, between] = ["rowTop", "rowLine"].map((name) => facts.probe(LIST, name));
   const outside = round((width - (facts.case(SCOPES).parts.fieldFrame.width + width - facts.frame(SCOPES).width)) / 2);
@@ -105,7 +110,7 @@ function suggestions(facts, field, border) {
   return {
     name: "suggestions",
     only: ["slot:suggestions", "focused"],
-    style: { position: "absolute", top: round(top.y - field.y - border), left: -(field.x + outside + border), right: -(field.x + outside + border), direction: "column", background: facts.color("searchList", LIST, "rowFill") },
+    style: { position: "absolute", top: round(top.y - field.y), left: -(field.x + outside), right: -(field.x + outside), direction: "column", background: facts.color("searchList", LIST, "rowFill") },
     parts: [
       {
         name: "suggestion",
@@ -124,22 +129,22 @@ function suggestions(facts, field, border) {
 
 /// The pictures an application puts in a search bar: one in place of the magnifier, and one for
 /// the bookmark button at the end. Each stands at its own size around the measured middle.
-function pictures(facts, field, border, words) {
+function pictures(facts, field, words) {
   const [icon, button] = facts.case(ICONS).parts.pictures;
   const middle = (one) => round(2 * (one.y - field.y) + one.height - field.height);
   const color = facts.color("searchIcon", ICONS, "magnifier", "color");
   const placeholder = label(facts, ICONS, "Search");
   return {
     icon: { name: "icon", style: { marginStart: round(icon.x - field.x - words.x), marginTop: middle(icon), marginEnd: round(placeholder.frame.x - endX(icon)), color }, slot: "icon" },
-    trailing: { name: "trailing", only: ["slot:trailing"], style: { position: "absolute", top: 0, bottom: 0, right: round(endX(field) - endX(button) - border), alignItems: "center", marginTop: middle(button), color }, slot: "trailing" },
+    trailing: { name: "trailing", only: ["slot:trailing"], style: { position: "absolute", top: 0, bottom: 0, right: round(endX(field) - endX(button)), alignItems: "center", marginTop: middle(button), color }, slot: "trailing" },
   };
 }
 
-/// A search field: a glass capsule with a 1-point edge, the magnifier, and the words where the
+/// A search field: a glass capsule, the magnifier, and the words where the
 /// text rect starts. As a `bar`, a UISearchBar, it is taller and stands inside its bar; the
 /// scope bar and, while the search is active, the suggestions stand under it.
 export function search(facts) {
-  const border = 1;
+  const edge = light(facts);
   const { width, height } = facts.frame(FIELD);
   const mark = facts.probe(FIELD, "magnifier");
   const heavy = facts.probe(SCOPES, "magnifier");
@@ -156,11 +161,11 @@ export function search(facts) {
     glyph: name,
     style: { width: one.width, height: one.height, marginTop: round(2 * (one.y - box.y) + one.height - box.height), marginEnd: round(next - endX(one)), color },
   });
-  const { icon, trailing } = pictures(facts, field, border, mark);
+  const { icon, trailing } = pictures(facts, field, mark);
   return {
     source: "search",
     open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
+      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
       { what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves" },
       { what: "The clear button, which UIKit does not draw in a window off the screen" },
       { if: ["slot:scopes"], what: "The width of a scope bar with long titles; two short titles are measured" },
@@ -169,7 +174,7 @@ export function search(facts) {
     root: {
       name: "field",
       source: "measured",
-      style: { position: "relative", alignItems: "center", width: "fill", height, paddingStart: mark.x - border, paddingEnd: round(width - endX(words) - border), borderRadius: height / 2, borderWidth: border, borderStyle: "solid", borderColor: facts.color("searchEdge", FIELD, "edge"), background: facts.color("searchFill", FIELD, "fill"), color: "$label" },
+      style: { position: "relative", alignItems: "center", width: "fill", height, paddingStart: mark.x, paddingEnd: round(width - endX(words)), borderRadius: height / 2, ...edge, background: facts.color("searchFill", FIELD, "fill"), color: "$label" },
       when: [
         { if: ["variant:bar"], style: { height: field.height, borderRadius: field.height / 2, width: { percent: 100, plus: -2 * field.x }, marginStart: field.x } },
         { if: ["slot:scopes"], style: { marginBottom: round(facts.frame(SCOPES).height - endY(field)) } },
@@ -183,8 +188,8 @@ export function search(facts) {
         { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }] },
         text("content", "content"),
         trailing,
-        scopeBar(facts, field, border),
-        suggestions(facts, field, border),
+        scopeBar(facts, field),
+        suggestions(facts, field),
       ],
     },
   };

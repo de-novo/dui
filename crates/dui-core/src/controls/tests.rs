@@ -629,6 +629,15 @@ fn a_broken_table_is_refused() {
 }
 
 #[test]
+fn a_quoted_text_holds_the_colors_of_its_tokens() {
+    let glass = json!({ "kind": "button", "look": "uikit", "variant": "glass" });
+    let mut model = model(glass, &["content"], json!([]));
+    expand(&mut model, ColorScheme::Dark).expect("the control is drawn");
+    let reflected = value(root(&model), P::SurfaceReflection);
+    assert_eq!(*reflected, keyword("\"diffuse #464646\""));
+}
+
+#[test]
 fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
     let base = json!({ "schemaVersion": 1, "look": "base", "sources": { "page": "https://base" },
         "colors": { "ink": { "light": "#112233", "source": "page" } },

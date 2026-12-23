@@ -227,24 +227,27 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
     }
 }
 
+/// A list of words with the colors of its tokens in place. A comma, or the mark that ends a
+/// quoted text, may follow a word.
+fn words(text: &str, context: &dyn Context) -> Result<String, String> {
+    let words: Result<Vec<_>, String> = text
+        .split(' ')
+        .map(|word| {
+            let name = word.trim_end_matches([',', '"']);
+            if !name.starts_with('$') {
+                return Ok(word.to_owned());
+            }
+            let end = word.strip_prefix(name).unwrap_or_default();
+            Ok(format!("{}{end}", color(name, context)?))
+        })
+        .collect();
+    Ok(words?.join(" "))
+}
+
 fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, String> {
-    if property == P::BoxShadow {
-        let words: Result<Vec<_>, _> = text
-            .split(' ')
-            .map(|word| {
-                let (word, comma) = match word.strip_suffix(',') {
-                    Some(word) => (word, ","),
-                    None => (word, ""),
-                };
-                Ok::<_, String>(if word.starts_with('$') {
-                    format!("{}{comma}", color(word, context)?)
-                } else {
-                    format!("{word}{comma}")
-                })
-            })
-            .collect();
+    if matches!(property, P::BoxShadow | P::SurfaceReflection) {
         return Ok(V::Keyword {
-            value: words?.join(" "),
+            value: words(text, context)?,
         });
     }
     if text.starts_with(['$', '#']) {

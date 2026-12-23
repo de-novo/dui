@@ -1,6 +1,6 @@
-// The AppKit motion host. It runs animations in windows that are never shown and writes what
-// AppKit, SwiftUI and Core Animation show on the way. Nothing takes focus, and it asks for no
-// permission.
+// The AppKit motion host. It runs animations in windows that are never shown, those of popovers
+// outside every screen, and writes what AppKit, SwiftUI and Core Animation show on the way.
+// Nothing takes focus, and it asks for no permission.
 //
 //   appkit-motion-host CASES OUTPUT
 import AppKit
@@ -9,7 +9,7 @@ NSApplication.shared.setActivationPolicy(.prohibited)
 
 let recorders: [String: (Facts) throws -> Facts] = [
   "layers": layers, "tracks": tracks, "transitions": transitions, "contents": contents, "scrolls": scrolls,
-  "symbols": symbols, "views": views, "clocks": clocks,
+  "symbols": symbols, "views": views, "clocks": clocks, "popovers": popovers,
 ]
 let paths = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
 guard paths.count == 2 else { throw HostError("usage: appkit-motion-host CASES OUTPUT") }
