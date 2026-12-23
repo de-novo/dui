@@ -46,6 +46,11 @@ export type CellRow = {
   input?: Json;
   /** The cells capture in a browser with classic scrollbars. */
   classicScrollbars?: boolean;
+  /**
+   * The reference and the baseline are captured in turn at the target's place on the page,
+   * for scenes whose drawing Chrome rasterizes by page position (boxes turned in 3D).
+   */
+  stagesInTurn?: boolean;
 };
 
 /**

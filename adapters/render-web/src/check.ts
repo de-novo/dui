@@ -244,6 +244,44 @@ function assertPixels(image: PngImage, assertion: Assertion, errors: string[]): 
   }
 }
 
+/**
+ * Chrome rasterizes a box turned in 3D a little differently at different places on the page,
+ * so a cell whose spec asks for it captures its reference and its baseline in turn at the
+ * target's place: each is moved there while the other stages are hidden, and its pixels are
+ * copied back to its own stage of the picture the assertions read.
+ */
+async function captureStagesInTurn(
+  cdp: ChromeCdp,
+  page: ChromePage,
+  view: Json,
+  first: PngImage,
+): Promise<{ image: PngImage; shots: [string, Buffer][]; staleFrames: string[] }> {
+  const image = { ...first, data: Uint8Array.from(first.data) };
+  const shots: [string, Buffer][] = [];
+  const staleFrames: string[] = [];
+  const place = view.targetStage as Rect;
+  for (const [id, stage] of [
+    ["reference", view.referenceStage],
+    ["baseline", view.baselineStage],
+  ] as [string, Rect][]) {
+    const moved = await cdp.evaluate(
+      page,
+      `(() => { const ids = ["dui-target", "reference", "baseline"]; for (const id of ids) { const el = document.getElementById(id); if (!el) return false; el.style.visibility = id === ${JSON.stringify(id)} ? "visible" : "hidden"; } const el = document.getElementById(${JSON.stringify(id)}); el.style.left = "${place.x}px"; el.style.top = "${place.y}px"; return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))); })()`,
+      true,
+    );
+    if (!moved) throw new Error("a stage is missing from the page");
+    const shot = await provenScreenshot(cdp, page);
+    staleFrames.push(...shot.staleFrames);
+    shots.push([id, shot.png]);
+    for (let y = 0; y < stage.height; y += 1) {
+      const from = ((place.y + y) * shot.image.width + place.x) * 4;
+      const to = ((stage.y + y) * image.width + stage.x) * 4;
+      image.data.set(shot.image.data.subarray(from, from + stage.width * 4), to);
+    }
+  }
+  return { image, shots, staleFrames };
+}
+
 async function checkCell(
   cell: string,
   stored: StoredCell,
@@ -273,7 +311,8 @@ async function checkCell(
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
       const proven = await provenScreenshot(cdp, page);
-      const { png, image } = proven;
+      const { png } = proven;
+      let { image } = proven;
       if (proven.staleFrames.length) {
         staleFrames.push(`${cell} ${view.width}x${view.height}`);
         console.error(
@@ -284,6 +323,16 @@ async function checkCell(
       mkdirSync(join(outRoot, "captures"), { recursive: true });
       writeFileSync(capturePath, png);
       captures.push(capturePath);
+      if (spec.capture?.stagesInTurn === true) {
+        const turn = await captureStagesInTurn(cdp, page, view, image);
+        image = turn.image;
+        staleFrames.push(...turn.staleFrames.map((frame) => `${cell} ${frame}`));
+        for (const [stage, shot] of turn.shots) {
+          const shotPath = capturePath.replace(/\.png$/, `.${stage}.png`);
+          writeFileSync(shotPath, shot);
+          captures.push(shotPath);
+        }
+      }
       if (image.width !== view.width || image.height !== view.height) {
         errors.push(
           `capture size ${image.width}x${image.height}, expected ${view.width}x${view.height}`,
