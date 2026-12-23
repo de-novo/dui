@@ -1,5 +1,6 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 > 2026-12-23: 영어판의 움직임 절에 UIKit 물리(`bodies`), Core Animation 값, SwiftUI 키프레임·내용 전환·스크롤 전환, 전환·화면·표 행, 커서·페이지 표시·그림 순서, 요소에서 커지는 화면(확대 전환)의 변환과 이를 재는 `uikit-motion-host`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 움직임 절에 Android의 `<animation-list>`와 `<extend>`, Compose 공유 요소가 그려지는 층의 범위와 안쪽 요소의 잘림에 대한 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 Android 측정 호스트로 프레임워크 자체의 움직임을 시각별로 잰 기록과, 공개된 상수만으로는 알 수 없던 결과(`animateLayoutChanges`, 스크롤 막대, `ChangeBounds`, 끝없는 진행 표시)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 >
 > 2026-12-23: 영어판의 Android 비교표에 새 종류(도구 모음, 미디어 버튼, 키보드, 스크롤바, 팝업, 토스트 등)가 추가되었고, Material Components for Android를 측정하는 방법과 그 `android-material` 룩, 레이아웃에서 라이브러리 뷰를 알아보는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -213,6 +213,8 @@ fn summary(time_ms: f64, notes: &[MotionNote]) -> Value {
 }
 
 #[cfg(test)]
+mod kept_content;
+#[cfg(test)]
 mod lookahead;
 
 #[cfg(test)]

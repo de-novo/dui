@@ -5313,6 +5313,95 @@
         ]
       }
     ],
+    "sharedNesting": {
+      "layouts": [
+        {
+          "opacity": 1,
+          "clips": false,
+          "overBlue": "#ff0000",
+          "belowTheLayout": "#ff0000",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#0000ff"
+        },
+        {
+          "opacity": 0.5,
+          "clips": false,
+          "overBlue": "#ff7e7e",
+          "belowTheLayout": "#ffffff",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#7e7eff"
+        },
+        {
+          "opacity": 1,
+          "clips": true,
+          "overBlue": "#ff0000",
+          "belowTheLayout": "#ffffff",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#0000ff"
+        }
+      ],
+      "elements": [
+        {
+          "outer": null,
+          "inner": null,
+          "green": [
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129]
+          ]
+        },
+        {
+          "outer": 24,
+          "inner": null,
+          "green": [
+            [90, 119],
+            [90, 119],
+            [90, 118],
+            [90, 116],
+            [90, 113],
+            [90, 108],
+            [90, 95],
+            null
+          ]
+        },
+        {
+          "outer": 24,
+          "inner": 8,
+          "green": [
+            [95, 124],
+            [91, 128],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [92, 127]
+          ]
+        },
+        {
+          "outer": null,
+          "inner": 8,
+          "green": [
+            [95, 124],
+            [91, 128],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [92, 127]
+          ]
+        }
+      ]
+    },
     "lookahead": {
       "kept": [
         {

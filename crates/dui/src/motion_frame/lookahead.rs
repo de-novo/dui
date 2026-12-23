@@ -23,7 +23,7 @@ struct Row {
 
 /// A box with its style: numbers are pixels, or shares for `shrink`.
 #[derive(Deserialize)]
-struct Part {
+pub(super) struct Part {
     id: String,
     style: Map<String, Value>,
     children: Vec<Part>,
@@ -41,7 +41,7 @@ fn declaration(property: &str, value: &Value) -> Value {
     json!({ "property": property, "value": value, "from": from })
 }
 
-fn element(part: &Part) -> Value {
+pub(super) fn element(part: &Part) -> Value {
     let mut style = part.style.clone();
     if style.contains_key("left") {
         style.insert("position".into(), json!("absolute"));
@@ -60,7 +60,7 @@ fn element(part: &Part) -> Value {
     })
 }
 
-fn screen(root: &Part, animations: &Value) -> SourceModel {
+pub(super) fn screen(root: &Part, animations: &Value) -> SourceModel {
     let model = json!({
         "schemaVersion": 1,
         "extractor": { "name": "test", "version": "1" },
@@ -96,7 +96,7 @@ fn moved(corners: &mut [f64; 4], node: &Node) {
 }
 
 /// Where the box with this id is drawn, with the transforms of the boxes around it.
-fn drawn(node: &Node, id: &str, laid: &boxes::Boxes) -> Option<[f64; 4]> {
+pub(super) fn drawn(node: &Node, id: &str, laid: &boxes::Boxes) -> Option<[f64; 4]> {
     let at = &laid[node.id()];
     let mut corners = if node.id() == id {
         [at.x, at.y, at.x + at.width, at.y + at.height]
@@ -108,7 +108,7 @@ fn drawn(node: &Node, id: &str, laid: &boxes::Boxes) -> Option<[f64; 4]> {
     Some(corners)
 }
 
-fn options() -> ExpandOptions {
+pub(super) fn options() -> ExpandOptions {
     ExpandOptions {
         component: "c".into(),
         values: InputValues::default(),

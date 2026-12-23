@@ -12,6 +12,7 @@ mod effect;
 mod geometry;
 mod held;
 pub mod interpolate;
+mod kept;
 pub mod layout_sizes;
 mod moment;
 mod path;

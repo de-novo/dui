@@ -222,6 +222,11 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual([cut("RectangleShape").clip, cut("RectangleShape").clipRadii], [true, undefined]);
   const corners = Object.fromEntries(["topStart", "topEnd", "bottomEnd", "bottomStart"].map((name, value) => [name, { value, unit: "dp" }]));
   assert.deepEqual(cut({ shape: "RoundedCornerShape", corners }).clipRadii.map(({ value }) => value), [0, 1, 2, 3]);
+  // An element in another one takes its cut, unless it has one itself.
+  const nested = (given) => animations({ platform: "Compose", motion: "shared", type: "sharedElement", matched: "other", cutBy: "frame", arguments: given }).find(({ geometry }) => geometry).geometry;
+  assert.deepEqual([nested({}).clipWithin, cut("CircleShape").clipWithin], ["frame", undefined]);
+  assert.equal(nested({ clipInOverlayDuringTransition: call("OverlayClip", { clipShape: "CircleShape" }) }).clipWithin, undefined);
+  assert.equal(nested({ renderInOverlayDuringTransition: false }).clipWithin, undefined);
   const [bar] = animations({ platform: "Compose", motion: "widget", type: "renderInSharedTransitionScopeOverlay", arguments: { zIndexInOverlay: 1 } });
   assert.deepEqual([bar.tracks.length, bar.timing.easing.stiffness], [2, 400]);
   // Within the shared elements a node can have its final place or size from the start.
@@ -596,8 +601,32 @@ test("Android layouts and transitions have the framework's defaults", () => {
   const layout = widget("Android", "animateLayoutChanges");
   assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[0, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
   assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
-  assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
+  assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", keepsPlace: true, keepsContent: true, clip: true });
+  // Views are laid out once: those around a changing one, and its content, are at their last place.
+  for (const [box, kept] of [["both", true], ["size", true], ["position", undefined]]) {
+    const [{ geometry }] = animations({ platform: "Android", motion: "change", box, spec: call("animation", { duration: 300 }) });
+    assert.deepEqual([geometry.changes, geometry.keepsPlace, geometry.keepsContent], [box, kept, kept]);
+  }
   assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
+});
+
+test("a window that slides away has its edges extended", () => {
+  const extend = (given, size) => ({ platform: "Android", motion: "effect", type: "extend", arguments: given, size });
+  const [{ timing, tracks: [{ property, keyframes }] }] = animations(extend({ fromExtendRight: "10%", toExtendRight: "10%", toExtendTop: 5, fromExtendLeft: -3, duration: 450 }, { width: 400, height: 800 }));
+  const sides = keyframes.map(({ value: { operations: [{ kind, ...lengths }] } }) => [kind, ...Object.values(lengths).map(({ value }) => value)]);
+  assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, 40, 0, 0], ["edgeExtend", 5, 40, 0, 0]]]);
+  assert.match(reason(extend({ toExtendLeft: "10%", duration: 450 })), /size of the window/);
+});
+
+test("a list of pictures shows each for its own time, once or again and again", () => {
+  const pictures = ["#ff0000", "#00ff00", "#0000ff"].map((value) => ({ kind: "color", value }));
+  const list = (more, given) => ({ platform: "Android", motion: "pictures", pictures, spec: call("animation-list", { durations: [50, 100, 50], ...given }), ...more });
+  const [again] = animations(list({ asBackground: true }));
+  assert.deepEqual([again.target, again.timing], ["card", { durationMs: 200, iterations: "infinite", fill: "forwards" }]);
+  assert.deepEqual(again.tracks[0].keyframes.map(({ offset, value }) => [offset, value.value]), [[0, "#ff0000"], [0.25, "#00ff00"], [0.75, "#0000ff"], [1, "#0000ff"]]);
+  const { animations: [once], parts } = motion(list({}, { oneshot: true }));
+  assert.deepEqual([once.target, once.timing, parts[0].place], ["card/pictures", { durationMs: 200, fill: "forwards" }, "inside"]);
+  assert.match(reason(list({}, { durations: [50] })), /time of each picture/);
 });
 
 test("a slide crosses its container as the Compose host draws it", () => {

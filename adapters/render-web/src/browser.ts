@@ -1866,6 +1866,7 @@ const FILTERS_BEYOND_CSS: Record<string, string> = {
   colorMatrix: "a color matrix",
   alphaThreshold: "an alpha threshold",
   edgeStretch: "a stretch of a box from its edge",
+  edgeExtend: "the edge of a box repeated past it",
 };
 
 /** Filter functions in the order they apply (Filter Effects 1 §6); reports those CSS lacks. */

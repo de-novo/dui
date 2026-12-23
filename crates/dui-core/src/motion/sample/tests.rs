@@ -415,3 +415,5 @@ fn a_node_painted_over_the_screen_does_not_move_with_its_parent() {
         assert!(x.is_some_and(|x| (x - expected).abs() < 1e-9), "{x:?}");
     }
 }
+
+mod nested;

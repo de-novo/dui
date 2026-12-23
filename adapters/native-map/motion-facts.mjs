@@ -8,10 +8,12 @@
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
-// - `shared`: the element comes from the box of `matched` on another screen;
+// - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
+//   nearest shared element around it with a cut of its own;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
-// - `pictures`: a sequence of `pictures` takes the place of the element's own (motion-pictures.mjs);
+// - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
+//   with `asBackground` (motion-pictures.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -19,7 +21,8 @@ import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { bent, boxChange, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { extendTracks } from "./motion-extend.mjs";
+import { bent, boxChange, changedBox, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
@@ -60,7 +63,7 @@ function change({ platform, inputs = [], box, path, spec, backwards }, options =
   if (frames) gap("Keyframes with values of their own need the input they are for");
   const tracks = changedProperties(platform, inputs).map((property) => ({ property }));
   const moved = { trigger: { kind: "change" }, timing: held(platform, timing) };
-  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, { changes: box }, { timing: moved.timing, path: along }, path, options) }] : [])];
+  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, changedBox(platform, box), { timing: moved.timing, path: along }, path, options) }] : [])];
 }
 
 // Core Animation can name the distance instead of one of the ends.
@@ -246,6 +249,7 @@ function pivotOf(rule, given) {
 
 function effectTracks(platform, name, rule, given, context) {
   for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
+  if (rule.extends) return extendTracks({ read: (key) => given[key] === undefined ? undefined : resourceValue(given[key], key), size: context.size });
   const read = (field) => {
     const names = rule[field];
     const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate");

@@ -1,5 +1,6 @@
 //! From a model and a moment to the model of that moment.
 
+use crate::motion::cut::Cutting;
 use crate::motion::defaults;
 use crate::motion::effect;
 use crate::motion::interpolate::Blend;
@@ -80,11 +81,12 @@ pub(super) fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> 
         stage,
         tokens,
         targets,
+        cuts: BTreeMap::new(),
         writes: BTreeMap::new(),
         notes,
     };
     for component in &model.components {
-        frame.visit(&component.root, &mut Vec::new(), Placement::default());
+        frame.visit(&component.root, &mut Vec::new(), Around::default());
     }
     frame.note_missing_targets();
     let (writes, mut notes) = (frame.writes, frame.notes);
@@ -111,8 +113,18 @@ struct Frame<'a> {
     stage: Stage<'a>,
     tokens: BTreeMap<String, StyleValue>,
     targets: BTreeMap<&'a str, Vec<&'a Running>>,
+    /// The boxes that cut their content, by node, or why their cut is not known.
+    cuts: BTreeMap<String, Result<Cutting, &'static str>>,
     writes: BTreeMap<String, Vec<Write>>,
     notes: Vec<MotionNote>,
+}
+
+/// Where the boxes around a node are drawn.
+#[derive(Clone, Copy, Default)]
+struct Around {
+    parent: Placement,
+    /// The box over which a node with `topLayer: painted` is painted.
+    scope: Placement,
 }
 
 /// One value on its way through the animations of a node.
@@ -124,21 +136,23 @@ struct Current<'a> {
 type Values<'a> = BTreeMap<(StyleProperty, Option<TransformPart>), Current<'a>>;
 
 impl<'a> Frame<'a> {
-    /// `styles` are the declarations of the ancestors, outermost first, and `place` where
-    /// they are drawn.
+    /// `styles` are the declarations of the ancestors, outermost first.
     fn visit<'n>(
         &mut self,
         node: &'n Node,
         styles: &mut Vec<&'n [StyleDeclaration]>,
-        place: Placement,
+        mut around: Around,
     ) {
-        styles.push(own_style(node));
-        let mut place = place;
+        let own = own_style(node);
+        styles.push(own);
         if let Some(running) = self.targets.remove(node.id()) {
-            place = self.animate(node.id(), &running, styles, place);
+            around.parent = self.animate(node.id(), &running, styles, around);
+        }
+        if holds_painted(own) {
+            around.scope = around.parent;
         }
         for child in drawn_children(node) {
-            self.visit(child, styles, place);
+            self.visit(child, styles, around);
         }
         styles.pop();
     }
@@ -148,7 +162,7 @@ impl<'a> Frame<'a> {
         node: &str,
         running: &[&'a Running],
         styles: &[&[StyleDeclaration]],
-        parent: Placement,
+        around: Around,
     ) -> Placement {
         let mut values = Values::new();
         for running in running.iter().copied() {
@@ -158,7 +172,7 @@ impl<'a> Frame<'a> {
         }
         let under = self.transform_under_parts(running, styles);
         let mut writes = self.joined(node, values, under, styles);
-        let place = self.reshape(node, running, styles, parent, &mut writes);
+        let place = self.reshape(node, running, styles, around, &mut writes);
         self.writes.insert(node.to_owned(), writes);
         place
     }
@@ -337,6 +351,15 @@ pub(super) fn own_style(node: &Node) -> &[StyleDeclaration] {
         return &layer.style;
     }
     &[]
+}
+
+/// Whether nodes with `topLayer: painted` inside a node with this style are painted over it.
+fn holds_painted(own: &[StyleDeclaration]) -> bool {
+    let scope =
+        (own.iter().rev()).find(|declaration| declaration.property == StyleProperty::TopLayerScope);
+    scope.is_some_and(
+        |scope| matches!(&scope.value, StyleValue::Keyword { value } if value == "painted"),
+    )
 }
 
 /// The children and the boxes a renderer draws beside them.

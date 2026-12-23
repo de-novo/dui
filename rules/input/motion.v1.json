@@ -13,7 +13,6 @@
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
     "boundsSize": "The value gives the layer a size of its own; a `change` of its `size` says that its box moves",
     "absolutePlace": "The value is a place in the parent; where layout puts the node is not known",
-    "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
     "overscrollKind": "Android glows at the edge before API level 31 and stretches the content since; the fact does not say which one runs",
     "builder": "The builder of the application decides what moves; one that returns a transition of the framework is converted",
@@ -1547,6 +1546,7 @@
     },
     "android": {
       "fill": "forwards",
+      "boxes": {"keepsPlace": true, "keepsContent": true},
       "sources": {
         "xml": "https://developer.android.com/guide/topics/resources/animation-resource",
         "property": "https://developer.android.com/guide/topics/graphics/prop-animation",
@@ -1559,6 +1559,8 @@
         "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/transition/",
         "resources": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/",
         "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java",
+        "extend": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/view/animation/ExtendAnimation.java",
+        "pictures": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/AnimationDrawable.java",
         "attributes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/attrs.xml",
         "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml",
         "levels": "https://developer.android.com/reference/android/graphics/drawable/Drawable#setLevel(int)"
@@ -1766,7 +1768,7 @@
           "defaults": {"fromDegrees": 0, "toDegrees": 0}
         },
         "extend": {
-          "open": "extend"
+          "extends": "edges"
         }
       },
       "transitions": {
@@ -1872,7 +1874,7 @@
           "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
         },
         "changeBounds.resizeClip": {
-          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "anchor": [0, 0], "clip": true},
+          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "clip": true},
           "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
         },
         "fragment_fade_enter": {

@@ -3310,7 +3310,8 @@
         "contentHuggingX",
         "contentHuggingY",
         "contentResistanceX",
-        "contentResistanceY"
+        "contentResistanceY",
+        "topLayerScope"
       ]
     },
     "length": {
@@ -6785,6 +6786,9 @@
         "keepsPlace": {
           "type": "boolean"
         },
+        "keepsContent": {
+          "type": "boolean"
+        },
         "holds": {
           "type": "boolean"
         },
@@ -6801,6 +6805,9 @@
           "items": {
             "$ref": "#/$defs/length"
           }
+        },
+        "clipWithin": {
+          "type": "string"
         },
         "path": {
           "$ref": "#/$defs/geometryPath"
@@ -9258,6 +9265,34 @@
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeExtend"
+                  },
+                  "top": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "right": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "bottom": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "left": {
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               },
