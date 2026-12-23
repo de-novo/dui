@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 536
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 174
+- Model properties with zero supported renderer cells anywhere: 173
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5671/8634 |
+| `web` | 5678/8642 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -174,7 +174,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
-| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/4 |
 | `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
@@ -301,8 +301,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
 | `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
-| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
+| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 15/16 | layout |
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout |
 | `imageSlice` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `foregroundLayers` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | — |

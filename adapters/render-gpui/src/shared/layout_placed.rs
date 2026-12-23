@@ -172,6 +172,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "minimumLinesAfterBreak",
     "wrapShape",
     "wrapShapeMargin",
+    "wrapShapeImageThreshold",
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",

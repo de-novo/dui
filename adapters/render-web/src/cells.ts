@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CLIP_SHAPE_FORMS, clipShapeCellValue } from "./clip-shape-values.js";
+import { IMAGE_FORMS, imageCellValue } from "./image-values.js";
 
 export type Json = Record<string, any>;
 
@@ -21,6 +22,7 @@ export type CellValue =
   | { kind: "filter"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "image"; form: string }
   | { kind: "scrollbarColor" }
   | { kind: "fontFeatures" }
   | { kind: "fontVariationAxes" }
@@ -56,6 +58,8 @@ export type PropertyAcceptance = {
   clipShape: boolean;
   /** The clip shape forms of `CLIP_SHAPE_FORMS` the property holds. */
   clipShapeForms: string[];
+  /** An image or a gradient, as `IMAGE_FORMS` tests them. */
+  image: boolean;
   scrollbarColor: boolean;
   fontFeatures: boolean;
   fontVariationAxes: boolean;
@@ -210,6 +214,7 @@ export function deriveAcceptance(): {
     });
     for (const form of ["insetRound", ...CLIP_SHAPE_FORMS])
       push(property, "clipShapeForm", clipShapeCellValue(form), { form });
+    push(property, "image", imageCellValue("linearGradient"));
     push(property, "scrollbarColor", {
       kind: "scrollbarColor",
       thumb: "#112233",
@@ -265,6 +270,7 @@ export function deriveAcceptance(): {
       fillLayers: false,
       clipShape: false,
       clipShapeForms: [],
+      image: false,
       scrollbarColor: false,
       fontFeatures: false,
       fontVariationAxes: false,
@@ -291,6 +297,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
     else if (key.probe === "clipShapeForm" && key.form) entry.clipShapeForms.push(key.form);
+    else if (key.probe === "image") entry.image = true;
     else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
     else if (key.probe === "fontFeatures") entry.fontFeatures = true;
     else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
@@ -356,6 +363,9 @@ export function deriveCells(): {
         if (accepted.clipShapeForms.includes(shape))
           style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
+    }
+    if (accepted.image) {
+      for (const form of IMAGE_FORMS) style(property, { kind: "image", form }, `image:${form}`);
     }
     if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
     if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");

@@ -4,6 +4,7 @@
 import type { Json } from "../cells.js";
 import { clipShapeCss } from "../fixturelib.js";
 import { clipShapeCellValue } from "../clip-shape-values.js";
+import { imageShapeCss } from "./shape-images.js";
 import {
   cssValue,
   div,
@@ -174,6 +175,10 @@ function shapeRows(): Record<string, CellRow> {
         scene: wrapped({}),
         css: (input, view) => {
           if (input.kind === "keyword") return [`shape-outside: ${input.value}`];
+          if (input.kind === "image") {
+            const image = imageShapeCss(input);
+            return image ? [`shape-outside: ${image}`] : [];
+          }
           const shape = clipShapeCss(input, view);
           return shape ? [`shape-outside: ${shape}`] : [];
         },
@@ -188,8 +193,29 @@ function shapeRows(): Record<string, CellRow> {
       lengthContrast: (amount) => amount * 2,
       scene: wrapped({ wrapShape: clipShapeCellValue("circle") as Json }),
     }),
+    // CSS Shapes 1 §6.2: the alpha a pixel of the image needs to be in the float area. A
+    // ramp from opaque to clear ends the area earlier for a higher threshold.
+    wrapShapeImageThreshold: simple("shape-image-threshold", {
+      value: 0.6,
+      contrast: 0.3,
+      numbers: [0.6, 0.3],
+      scene: wrapped({ wrapShape: RAMP }),
+    }),
   };
 }
+
+/** A gradient from opaque at the start of the box to clear at its end. */
+const RAMP: Json = {
+  kind: "image",
+  paint: {
+    kind: "linearGradient",
+    angle: 90,
+    stops: [
+      { color: "#000000", start: { value: 0, unit: "percent" } },
+      { color: "#00000000", start: { value: 100, unit: "percent" } },
+    ],
+  },
+};
 
 // Margins dropped at a block container's edges (CSS Box 4 `margin-trim`) and the least
 // number of lines of a balanced flex row (CSS Flexbox 2 `flex-line-count`).

@@ -1,0 +1,6 @@
+Test pictures of the render-web cells. They are part of dui and licensed under the
+Apache License, Version 2.0.
+
+cell-triangle.png   70x70 RGBA, filter 0 rows: a pixel (x, y) is opaque blue when
+                    x < 70 - y and transparent otherwise, so the float area of
+                    `shape-outside: url()` is a staircase triangle.
