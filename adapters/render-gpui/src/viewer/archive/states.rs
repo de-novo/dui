@@ -1,22 +1,16 @@
 //! Per-screen, digest-bound executed models from the current viewport manifest.
-use super::*;
+
+use super::{
+    Archive,
+    card::Card,
+    executed_models::{StateRequest, Variant, ViewportCard},
+};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct StateRequest {
-    pub path: String,
-    digest: String,
-    screen: String,
-    route: String,
-    component: String,
-    state: String,
-}
-
-#[derive(Clone)]
-pub(super) struct Variant {
-    request: StateRequest,
-    loaded: Option<Rc<ViewportCard>>,
-}
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 impl StateRequest {
     pub fn read(&self, text: &str) -> Result<Archive, String> {
@@ -145,18 +139,12 @@ impl Card {
         }));
         Ok(())
     }
-
-    pub(super) fn executed_state(&self) -> Option<&ViewportCard> {
-        self.variants
-            .get(self.active_state_id()?)?
-            .loaded
-            .as_deref()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn validates_screen_and_execution_before_caching_a_state() {
