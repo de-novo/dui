@@ -1292,6 +1292,8 @@ simple_styles! {
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
     TopLayerScope, "topLayerScope", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "painted"]);
+    ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),
+        SimpleValue::Keywords(&["together", "last-first"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

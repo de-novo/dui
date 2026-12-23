@@ -5966,6 +5966,13 @@
     }
    ],
    [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
+    }
+   ],
+   [
     "justifyContent",
     {
      "kind": "keyword",
@@ -5996,6 +6003,13 @@
     {
      "kind": "keyword",
      "value": "column"
+    }
+   ],
+   [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
     }
    ],
    [
@@ -6032,6 +6046,13 @@
     }
    ],
    [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
+    }
+   ],
+   [
     "justifyContent",
     {
      "kind": "keyword",
@@ -6061,6 +6082,13 @@
     {
      "kind": "keyword",
      "value": "column"
+    }
+   ],
+   [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
     }
    ],
    [
@@ -7775,6 +7803,13 @@
     }
    ],
    [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
+    }
+   ],
+   [
     "justifyContent",
     {
      "kind": "keyword",
@@ -7805,6 +7840,13 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ],
+   [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
     }
    ],
    [
@@ -7841,6 +7883,13 @@
     }
    ],
    [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
+    }
+   ],
+   [
     "justifyContent",
     {
      "kind": "keyword",
@@ -7870,6 +7919,13 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ],
+   [
+    "shrinkOrder",
+    {
+     "kind": "keyword",
+     "value": "last-first"
     }
    ],
    [

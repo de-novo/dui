@@ -3312,7 +3312,8 @@
         "contentResistanceX",
         "contentResistanceY",
         "topLayerScope",
-        "decorationArea"
+        "decorationArea",
+        "shrinkOrder"
       ]
     },
     "length": {

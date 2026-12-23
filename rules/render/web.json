@@ -55850,6 +55850,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=unresolved"
     },
     {
+      "cell": "style.shrinkOrder=together",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=last-first",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

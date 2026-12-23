@@ -65,6 +65,7 @@ mod safe_area_layout;
 mod scroll_indicators_layout;
 mod scrollbar_layout;
 mod shadow_root_layout;
+mod shrink_order_layout;
 mod slot_placement_layout;
 mod svg_layout;
 mod tab_stops_layout;

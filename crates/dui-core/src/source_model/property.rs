@@ -1327,4 +1327,8 @@ pub enum StyleProperty {
     /// keeps its layout (an Android view on its way to another size, whose children are laid out
     /// once).
     DecorationArea,
+    /// Which items of a row or a column give way where they do not fit: all of them by their
+    /// `shrink` factors (`together`), or the last ones first (`last-first`), as in Compose, which
+    /// measures one child after the other in the room that is left.
+    ShrinkOrder,
 }
