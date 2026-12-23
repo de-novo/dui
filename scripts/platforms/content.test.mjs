@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { contentRule, readContent } from "../../adapters/native-map/content-facts.mjs";
+import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
+import { readContent } from "../../adapters/native-map/content-facts.mjs";
+import { contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
@@ -220,13 +222,12 @@ test("every published icon name has a drawing", () => {
 });
 
 test("every rule has one known action", () => {
-  const actions = ["children", "inline", "image", "symbol", "glyph", "pick", "number", "particles", "slot", "state", "equals"];
-  actions.push("range", "select", "selectBy", "entries", "chosen", "rows", "keyword", "only");
+  const actions = Object.keys(ACTIONS);
   for (const [platform, { types, kinds = {} }] of Object.entries(platforms))
     for (const [type, rules] of [...Object.entries(types), ...Object.entries(kinds)])
       for (const [name, rule] of Object.entries(rules)) {
         if (rule === null || name.startsWith("$")) continue;
-        const named = rule.as || rule.wrap || rule.spread;
+        const named = rule.as || rule.wrap || rule.spread || rule.joins;
         assert.equal(actions.filter((action) => rule[action] !== undefined).length, named ? 0 : 1, `${platform} ${type} ${name}`);
       }
   assert.equal(contentRule("macos", "Image", "systemName").rule.symbol, "sf-symbols");

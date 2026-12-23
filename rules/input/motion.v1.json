@@ -1087,10 +1087,6 @@
         "_ScrollViewConfig.decelerationRateFast": {
           "same": "UIScrollView.DecelerationRate.fast"
         },
-        "_ScrollViewConfig.decelerationRate": {
-          "same": "UIScrollView.DecelerationRate",
-          "defaults": {"rawValue": 0.995}
-        },
         "UICollectionLayoutSectionOrthogonalScrollingProperties.decelerationRate": {
           "same": "UIScrollView.DecelerationRate"
         },

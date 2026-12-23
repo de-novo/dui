@@ -48,6 +48,7 @@ mod multicol_layout;
 mod native_layout;
 mod optical_insets_layout;
 mod percentage_layout;
+mod percentage_tracks_layout;
 mod pixel_snapping_layout;
 mod placement_layout;
 mod repeated_copies_layout;

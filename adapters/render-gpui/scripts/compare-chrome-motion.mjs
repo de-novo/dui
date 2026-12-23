@@ -102,9 +102,7 @@ async function drawInDui(notes) {
   const draw = (entry) => expandPage(entry, notes).catch((error) => {
     for (const time of entry.times) notes.set(`${entry.name}@${time}`, [error.message.trim()]);
   });
-  // The first page makes the archive, which several processes cannot do at once.
-  await pool(cases.slice(0, 1), 1, draw);
-  await pool(cases.slice(1), 6, draw);
+  await pool(cases, 6, draw);
   const list = path.join(out, "dui.tsv");
   fs.writeFileSync(list, moments.filter((moment) => fs.existsSync(modelOf(moment))).map((moment) =>
     [modelOf(moment), path.join(out, "dui", `${moment.name}.png`), SIZE.width, SIZE.height].join("\t")).join("\n"));
