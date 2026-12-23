@@ -76,7 +76,7 @@ func staged(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene:
   let window = host(view, in: scene) { frameSize($0, width: spec.width) }
   settle(window, view)
   window.displayIfNeeded()
-  return Staged(window: window, frame: view, layers: [view])
+  return Staged(window: window, frame: view, layers: [view], time: spec.moment.map { moving(view, in: window, at: $0) })
 }
 
 /// What AppKit answers about the control, which is the same in every scene.
@@ -95,6 +95,7 @@ func answers(_ spec: Spec, _ stage: Staged) -> Facts {
     let around = spec.stage == nil ? [:] : facts["parts"] as? Facts ?? [:]
     facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
+  if spec.moment != nil { facts["motion"] = motionFacts(view) }
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
   given["accentColor"] = spec.accent
@@ -138,6 +139,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   facts["variant"] = spec.variant
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
+  facts["moment"] = spec.moment
   var scenes: Facts = [:]
   for scene in spec.scenes {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }

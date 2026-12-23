@@ -198,6 +198,7 @@ func slider(_ view: NSView) -> [String: Probe] {
 
 func bar(_ view: NSView) -> [String: Probe] {
   let size = view.frame.size
+  if (view as? NSProgressIndicator)?.isIndeterminate == true { return [:] }
   return [
     "filled": .color(4, size.height / 2),
     "rest": .color(size.width - 4, size.height / 2),
@@ -234,6 +235,7 @@ func box(_ view: NSView) -> [String: Probe] {
 /// width of the stroke at six o'clock.
 func ring(_ view: NSView) -> [String: Probe] {
   let size = view.frame.size
+  if (view as? NSProgressIndicator)?.isIndeterminate == true { return ["spoke": .color(size.width / 2, size.height / 8)] }
   return [
     "filled": .color(size.width / 2 + 1, 1),
     "rest": .color(size.width / 2, size.height - 1.5),

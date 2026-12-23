@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 mod app_values;
+mod moves;
 
 const LOOKS: [&str; 13] = [
     "material3",
@@ -805,7 +806,7 @@ fn drawn_level(root: Value, numbers: Value) -> Element {
             "parts": [{ "kind": "literal", "value": "♥" }] }]
     }))
     .expect("an element");
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     element
 }
@@ -854,7 +855,7 @@ fn a_repeated_part_knows_its_row_and_how_far_it_is_from_a_number() {
             { "days": 9, "firstWeekday": 5, "index": 3, "first-enabled": 1, "last-enabled": 6 } }
     }))
     .expect("an element");
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     let with = |property: P| -> Vec<usize> {
         let has = |node: &Node| match node {

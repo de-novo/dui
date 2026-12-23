@@ -37,6 +37,8 @@ struct Spec {
   /// The scenes in the order they are drawn. A panel of which AppKit has only one keeps the look of
   /// the active window once it had it, so it is drawn inactive first.
   var scenes = Scene.all
+  /// For a control that moves by itself: the moment to draw, in milliseconds since it began.
+  var moment: Double? = nil
   /// Makes the control in a window that AppKit lays out itself, in place of `make`.
   var stage: ((Scene) -> Staged)? = nil
   let make: () -> NSView
