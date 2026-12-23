@@ -4,9 +4,9 @@
   "renderer": {
     "name": "GPUI (zed-industries/zed crates.io gpui)",
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
-    "environment": "macOS 26.5.2 (25F84), Apple M1 Pro, rustc 1.100.1; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
+    "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "1170601caa3e45b49b0273c2b7267f17660a6413",
+  "sourceModelCommit": "3ab96ca09615d24dea228c7358e441ade2ee6d50",
   "cells": [
     {
       "cell": "style.display=none",
@@ -16749,33 +16749,38 @@
     },
     {
       "cell": "style.colorScheme=normal",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer does not draw this value yet, so Chrome gives no picture to compare"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.color.json#style.colorScheme=normal",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.colorScheme--normal.json"
     },
     {
       "cell": "style.colorScheme=light",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer does not draw this value yet, so Chrome gives no picture to compare"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.color.json#style.colorScheme=light",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.colorScheme--light.json"
     },
     {
       "cell": "style.colorScheme=dark",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer does not draw this value yet, so Chrome gives no picture to compare"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.color.json#style.colorScheme=dark",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.colorScheme--dark.json"
     },
     {
       "cell": "style.colorScheme=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer does not draw this value yet, so Chrome gives no picture to compare"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.color.json#style.colorScheme=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.colorScheme--inherit.json"
     },
     {
       "cell": "style.colorScheme=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer does not draw this value yet, so Chrome gives no picture to compare"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.color.json#style.colorScheme=token",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.colorScheme--token.json"
     },
     {
       "cell": "style.colorScheme=unresolved",
@@ -35342,15 +35347,17 @@
     },
     {
       "cell": "style.textFitMinimumSize=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:px",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@px.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rem",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@rem.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:em",
@@ -35361,63 +35368,73 @@
     },
     {
       "cell": "style.textFitMinimumSize=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ch",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@ch.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ex",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@ex.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cap",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cap.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ic",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@ic.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@lh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rlh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@rlh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rex",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@rex.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rch",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@rch.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rcap",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@rcap.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ric",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@ric.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:percent",
@@ -35428,123 +35445,143 @@
     },
     {
       "cell": "style.textFitMinimumSize=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:pt",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@pt.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@dp.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@vw.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@vh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:svw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@svw.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:svh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@svh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lvw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@lvw.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lvh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@lvh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dvw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@dvw.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dvh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@dvh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vmin",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@vmin.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vmax",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@vmax.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqw.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqh.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqi",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqi.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqb",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqb.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqmin",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqmin.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqmax",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@cqmax.json"
     },
     {
       "cell": "style.textFitMinimumSize=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:sp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--length@sp.json"
     },
     {
       "cell": "style.textFitMinimumSize=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=clamp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMinimumSize--clamp.json"
     },
     {
       "cell": "style.textFitMinimumSize=none",
@@ -35575,15 +35612,17 @@
     },
     {
       "cell": "style.textFitMaximumSize=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:px",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@px.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rem",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@rem.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:em",
@@ -35594,63 +35633,73 @@
     },
     {
       "cell": "style.textFitMaximumSize=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ch",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@ch.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ex",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@ex.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cap",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cap.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ic",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@ic.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@lh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rlh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@rlh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rex",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@rex.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rch",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@rch.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rcap",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@rcap.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ric",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@ric.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:percent",
@@ -35661,123 +35710,143 @@
     },
     {
       "cell": "style.textFitMaximumSize=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:pt",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@pt.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@dp.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@vw.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@vh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:svw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@svw.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:svh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@svh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lvw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@lvw.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lvh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@lvh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dvw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@dvw.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dvh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@dvh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vmin",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@vmin.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vmax",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@vmax.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqw",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqw.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqh",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqh.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqi",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqi.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqb",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqb.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqmin",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqmin.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqmax",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@cqmax.json"
     },
     {
       "cell": "style.textFitMaximumSize=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:sp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--length@sp.json"
     },
     {
       "cell": "style.textFitMaximumSize=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=clamp",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.textFitMaximumSize--clamp.json"
     },
     {
       "cell": "style.textFitMaximumSize=none",
@@ -38765,15 +38834,19 @@
     },
     {
       "cell": "style.fontExtentPadding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android host's toolkit draws it",
+      "fixture": "rules/controls/measured/android.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android --filter date-picker",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven date-picker (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontExtentPadding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android host's toolkit draws it",
+      "fixture": "rules/controls/measured/android.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android --filter date-picker",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven date-picker (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontExtentPadding=unresolved",
@@ -38805,15 +38878,19 @@
     },
     {
       "cell": "style.truncationPosition=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: same picture as the proven text-label-overflow-start (dark-inactive) with start, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: same picture as the proven text-label-overflow-start (dark-inactive) with start, whose picture is equal to the host's"
     },
     {
       "cell": "style.truncationPosition=unresolved",
@@ -42458,7 +42535,7 @@
       "cell": "style.surfaceLighting=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in alert-dialog-swiftui (dark-inactive); appkit@2x host: no visible effect in alert-dialog-swiftui (dark-inactive); uikit host: no visible effect in button.glass-large (dark-inactive); uikit@2x host: no visible effect in button.glass-large (dark-inactive)"
     },
     {
       "cell": "style.surfaceLighting=ambient",
@@ -44708,13 +44785,13 @@
       "cell": "style.pixelSnapping=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; flutter host: no visible effect in button-material3 (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in button-picture-mini (dark-inactive); appkit@2x host: no visible effect in button-picture-mini (dark-inactive); flutter host: no visible effect in button-material3 (dark); uikit host: no visible effect in alert-dialog (dark-inactive); uikit@2x host: no visible effect in alert-dialog (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; uikit host: no visible effect in list-row (dark-inactive); uikit@2x host: no visible effect in list-row (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=round",
@@ -44726,7 +44803,7 @@
       "cell": "style.pixelSnapping=half-down",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in alert-dialog (dark-inactive); appkit@2x host: no visible effect in alert-dialog (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=inherit",
@@ -44834,9 +44911,11 @@
     },
     {
       "cell": "style.wheelCurvature=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter --filter date-picker+long-time-cupertino",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven date-picker+long-time-cupertino (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.wheelCurvature=unresolved",
@@ -44860,9 +44939,11 @@
     },
     {
       "cell": "style.wheelOffAxis=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter --filter date-picker+long-time-cupertino",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven date-picker+long-time-cupertino (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.wheelOffAxis=unresolved",
@@ -44880,15 +44961,19 @@
     },
     {
       "cell": "style.wheelCompactness=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter --filter date-picker+long-time-cupertino",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven date-picker+long-time-cupertino (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.wheelCompactness=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter --filter date-picker+long-time-cupertino",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven date-picker+long-time-cupertino (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.wheelCompactness=unresolved",
@@ -51077,6 +51162,30 @@
     },
     {
       "cell": "style.repeatedCopyColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -57749,15 +57858,19 @@
     },
     {
       "cell": "style.elevationUnderBox=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-material host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-material.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-material --filter list-row-hovered",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven list-row-hovered (light) with band, whose picture is equal to the host's"
     },
     {
       "cell": "style.elevationUnderBox=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-material host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-material.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-material --filter list-row-hovered",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven list-row-hovered (light) with band, whose picture is equal to the host's"
     },
     {
       "cell": "style.elevationUnderBox=unresolved",
