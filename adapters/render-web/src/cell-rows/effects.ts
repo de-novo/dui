@@ -175,7 +175,13 @@ function imageRows(): Record<string, CellRow> {
   return {
     // Chrome does not parse `smooth`; `auto` is its smoothing.
     imageSampling: {
-      ...simple("image-rendering", { value: "pixelated", contrast: "auto", scene: sampled }),
+      ...simple("image-rendering", {
+        value: "pixelated",
+        contrast: "auto",
+        // Chrome samples crisp-edges nearest, as pixelated.
+        keywordContrast: { "crisp-edges": "auto" },
+        scene: sampled,
+      }),
       input: IMAGE_INPUT,
     },
     imageOrientation: {
@@ -332,6 +338,8 @@ function nativeRows(): Record<string, CellRow> {
     subtreeFit: row({
       value: "cover",
       contrast: "normal",
+      // The child is wider than the box, so fitting its height covers the box.
+      keywordContrast: { "fit-height": "normal" },
       scene: () =>
         stage([
           target(
@@ -350,6 +358,8 @@ function nativeRows(): Record<string, CellRow> {
     willChange: simple("will-change", {
       value: "auto",
       contrast: "opacity",
+      // A z-index makes no stacking context on a box that is not positioned.
+      keywordContrast: { "z-index": "opacity" },
       // A stacking context keeps the child with a negative z-index above the box's background.
       scene: () =>
         stage([

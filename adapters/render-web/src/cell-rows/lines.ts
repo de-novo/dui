@@ -125,7 +125,9 @@ function boxRows(): Record<string, CellRow> {
           ),
         ]),
       css: (input) =>
-        input.kind === "keyword" && input.value === "longest-line" ? ["width: max-content"] : [],
+        input.kind === "keyword" && input.value === "longest-line"
+          ? ["width: max-content"]
+          : ["width: auto"],
     }),
   };
 }

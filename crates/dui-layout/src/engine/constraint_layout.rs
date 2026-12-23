@@ -17,7 +17,7 @@ use super::{
     output::{BoxNode, LayoutError},
     placed_children,
     reasons::push_unresolved_once,
-    style_values::keyword,
+    style_values::{keyword, number},
     tree_build::{builder::Builder, record::Record},
 };
 use dui_core::source_model as sm;
@@ -32,6 +32,23 @@ use taffy::{
 pub(super) struct Constrained {
     text: String,
     rtl: bool,
+    keeps: solve::Keeps,
+}
+
+/// The priorities at which a box keeps to its measured size, in place of the defaults.
+fn keeps(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> solve::Keeps {
+    let auto = solve::Keeps::default();
+    let of = |property, auto: f64| number(values, property).unwrap_or(auto);
+    solve::Keeps {
+        hugging: [
+            of(sm::StyleProperty::ContentHuggingX, auto.hugging[0]),
+            of(sm::StyleProperty::ContentHuggingY, auto.hugging[1]),
+        ],
+        resistance: [
+            of(sm::StyleProperty::ContentResistanceX, auto.resistance[0]),
+            of(sm::StyleProperty::ContentResistanceY, auto.resistance[1]),
+        ],
+    }
 }
 
 impl Constrained {
@@ -41,6 +58,7 @@ impl Constrained {
         (text != "none").then(|| Self {
             text: text.to_owned(),
             rtl: keyword(values, sm::StyleProperty::WritingDirection) == Some("rtl"),
+            keeps: keeps(values),
         })
     }
 }
@@ -153,6 +171,7 @@ fn child(
         rtl: own.rtl,
         size: placed_children::measured(builder, index)?,
         fixed,
+        keeps: own.keeps,
         baseline,
         rules,
     })

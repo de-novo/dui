@@ -297,6 +297,8 @@ function flowRows(): Record<string, CellRow> {
     resizeHandle: simple("resize", {
       value: "both",
       contrast: "none",
+      // Chrome draws the same corner grip for one axis as for both.
+      keywordContrast: { horizontal: "none", vertical: "none" },
       scene: card({
         overflowX: "hidden",
         overflowY: "hidden",

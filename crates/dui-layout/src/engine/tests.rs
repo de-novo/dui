@@ -37,6 +37,7 @@ mod image_resolution_layout;
 mod initial_letter_layout;
 mod inline_box_layout;
 mod interactive_area_layout;
+mod lane_grid_layout;
 mod length_layout;
 mod line_height_layout;
 mod line_height_multiple_layout;

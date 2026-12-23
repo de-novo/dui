@@ -174,8 +174,13 @@ fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
 }
 
 fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
+    let effect = styles.effect(node);
     let Some(values) = styles.style(node) else {
+        // An anonymous box: only what layout gives it, such as the place of a copy.
         return Placement {
+            layered: effect.group,
+            context: effect.group,
+            group: effect.group,
             atomic: item,
             ..Placement::default()
         };
@@ -188,7 +193,6 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         Some(RValue::Number(z)) if positioned || item => Some(*z as i64),
         _ => None,
     };
-    let effect = styles.effect(node);
     // Layout and paint use one answer for the boxes that hold positioned descendants
     // (`dui_layout::containing_block`).
     let holds = node.contains_positioned;
@@ -586,7 +590,9 @@ mod tests {
             false
         }
         fn effect(&self, node: &'a BoxNode) -> Effect {
-            let on = self.style(node).is_some_and(|v| v.contains_key("filter"));
+            let on = self
+                .style(node)
+                .map_or(node.transform.is_some(), |v| v.contains_key("filter"));
             Effect {
                 group: on,
                 holds_fixed: on,
@@ -631,7 +637,7 @@ mod tests {
                     chain(clips)
                 )),
                 Step::Outline(of, _) => {
-                    if given.0[&of.node.id].contains_key("outlineStyle") {
+                    if (given.0.get(&of.node.id)).is_some_and(|v| v.contains_key("outlineStyle")) {
                         out.push(format!("{}:outline", of.node.id));
                     }
                 }
@@ -738,6 +744,27 @@ mod tests {
         let mut out = Vec::new();
         describe(&given, &super::order(&&given, &root), &mut out);
         out.join(" ")
+    }
+
+    #[test]
+    fn a_box_of_layout_alone_keeps_the_place_that_layout_gave_it() {
+        // The copied lines of a `repeatedCopies` box: no style, only a transform.
+        let mut given = Given(BTreeMap::new());
+        let mut root = build(&json!(["root!", {}, [["copy!", {}, []]]]), &mut given.0);
+        given.0.remove("copy");
+        let local = dui_layout::transform::IDENTITY;
+        root.children[0].transform = Some(dui_layout::BoxTransform {
+            local,
+            shares_depth: false,
+            back_face_hidden: false,
+            page: dui_layout::transform::plane(&local),
+            page_depth: local,
+            depth_order: Vec::new(),
+            depth_clips: Vec::new(),
+        });
+        let mut out = Vec::new();
+        describe(&given, &super::order(&&given, &root), &mut out);
+        assert_eq!(out.join(" "), "root root:text (copy copy copy:text )");
     }
 
     #[test]

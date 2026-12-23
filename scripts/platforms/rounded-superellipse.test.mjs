@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertDrawing } from "./drawing.mjs";
-import { cornerRadii, roundRectSegments } from "./drawn-shapes.mjs";
-import { superellipseSegments } from "./rounded-superellipse.mjs";
+import { cornerRadii, roundRectSegments } from "../../adapters/native-map/drawn-shapes.mjs";
+import { superellipseSegments } from "../../adapters/native-map/rounded-superellipse.mjs";
 
 const { measured } = JSON.parse(
   readFileSync(

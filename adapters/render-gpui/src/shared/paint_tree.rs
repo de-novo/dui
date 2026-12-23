@@ -100,7 +100,14 @@ impl SharedPainter<'_> {
             .then(|| self.context.styles.get(&node.id))
             .flatten()
         else {
-            return Effect::default();
+            // A box of layout alone, such as the copied lines of a repeated box, still has the
+            // place and the tint that layout gave it.
+            let placed = node.transform.is_some();
+            return Effect {
+                group: placed || repeated_copy::tint(node).is_some(),
+                holds_fixed: placed,
+                ..Effect::default()
+            };
         };
         let mut effect = crate::effects::effect(values, self.env);
         effect.group |= self.context.clips.contains_key(&node.id);

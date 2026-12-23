@@ -315,6 +315,7 @@ fn word_break_preserves_css_wide_keywords_and_keeps_unsupported_values_unresolve
         ("BREAK-ALL", "break-all"),
         ("Break-Word", "break-word"),
         ("keep-all", "keep-all"),
+        ("auto-phrase", "auto-phrase"),
         ("initial", "initial"),
         ("unset", "unset"),
     ] {
@@ -322,7 +323,7 @@ fn word_break_preserves_css_wide_keywords_and_keeps_unsupported_values_unresolve
             matches!(typed_value("word-break", raw), m::StyleValue::Keyword { value } if value == expected)
         );
     }
-    for raw in ["auto-phrase", "manual"] {
+    for raw in ["phrase", "manual"] {
         assert!(matches!(
             typed_value("word-break", raw),
             m::StyleValue::Unresolved { .. }

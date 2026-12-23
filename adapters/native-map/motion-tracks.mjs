@@ -12,7 +12,7 @@ const PARTS = {
 export const transform = (...operations) => ({ kind: "transforms", operations });
 
 function lengthOf(platform, value, unit) {
-  if (isRecord(value) && Number.isFinite(value.fraction)) return { value: value.fraction * 100, unit: "percent" };
+  if (isRecord(value) && ("container" in value || Number.isFinite(value.fraction))) return { value: (value.fraction ?? 0) * 100, unit: "percent" };
   if (isRecord(value) && Number.isFinite(value.value)) return { value: value.value, unit: value.unit };
   const known = unit ?? motionTable(platform).unit;
   const number = numberOf(platform, value, "distance");
@@ -21,6 +21,21 @@ function lengthOf(platform, value, unit) {
 }
 
 const DEGREES = { radians: 180 / Math.PI, turns: 360 };
+
+/** The two axes of a value: a pair, a record with `x` and `y`, or one value for both. */
+function axesOf(value) {
+  if (Array.isArray(value)) return value;
+  if (isRecord(value) && ("x" in value || "dx" in value)) return [value.x ?? value.dx, value.y ?? value.dy];
+  return [value, value];
+}
+
+const inContainer = (value) => axesOf(value).map((one) => (isRecord(one) ? (one.container ?? 0) : 0));
+
+/** A move by the size of the container, before the one that every keyframe has. */
+function withContainer(value, moved) {
+  const [x, y] = inContainer(value).map((share) => share * 100);
+  return transform({ translateInContainer: { x, y } }, ...moved.operations);
+}
 
 /** The value of one part of the transform. `axis` leaves the other axis at rest. */
 export function partValue(platform, { part, axis, ...rule }, value, unit) {
@@ -34,7 +49,7 @@ export function partValue(platform, { part, axis, ...rule }, value, unit) {
   const translate = part === "translate";
   const one = (number) => (translate ? lengthOf(platform, rule.fraction ? { fraction: number } : number, unit) : numberOf(platform, number, part));
   const rest = translate ? { value: 0, unit: "px" } : 1;
-  const [x, y] = Array.isArray(value) ? value : isRecord(value) && ("x" in value || "dx" in value) ? [value.x ?? value.dx, value.y ?? value.dy] : [value, value];
+  const [x, y] = axesOf(value);
   return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y)));
 }
 
@@ -53,11 +68,17 @@ function withPrevious(frames) {
 /** A transform part changes only its own amounts, so parts and axes with other timing add
  * up. A frame without a value has the amount the node has without the animation. */
 export function partTrack(platform, rule, frames, unit) {
+  // Keyframes blend only where they list the same operations.
+  const byContainer = rule.part === "translate" && frames.some(({ value }) => inContainer(value).some(Boolean));
+  const valueOf = (value) => {
+    const moved = partValue(platform, rule, value, unit);
+    return byContainer ? withContainer(value, moved) : moved;
+  };
   return {
     property: "transform",
     part: rule.part,
     keyframes: withPrevious(frames).map((entry) =>
-      entry.value === undefined ? frame(entry) : { ...frame(entry, partValue(platform, rule, entry.value, unit)), composition: "accumulate" },
+      entry.value === undefined ? frame(entry) : { ...frame(entry, valueOf(entry.value)), composition: "accumulate" },
     ),
   };
 }

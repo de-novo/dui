@@ -12,10 +12,13 @@
 // `{radius, smoothing}` from `CornerRounding.dp`. Only `smoothing` 0 "rounds the corner with
 // a circular arc"; larger values add flanking curves the model has no form for.
 //
-// `{shape: "PolygonShape", geometry: {vertices, rounding}}` is `PolygonShape { polygon(...) }`
+// `{shape: "PolygonShape", geometry: {vertices, rounding, perVertexRounding}}` is `PolygonShape { polygon(...) }`
 // with literal vertices "in layout pixels ((0f, 0f) at the top-left to (size.width,
 // size.height) at the bottom-right)". Unrounded, that is a `polygon()` in pixels.
+// A circular corner is the arc of its radius that touches both sides; a path holds it as long as
+// the arcs of two neighbours leave room on the side between them.
 import { hasOnly } from "./native-shapes.mjs";
+import { pathShapeSegments } from "./vector-outline.mjs";
 
 const PHYSICAL = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
 const RELATIVE = ["topStart", "topEnd", "bottomEnd", "bottomStart"];
@@ -57,16 +60,57 @@ export function polygonCorners(value) {
 
 const pixels = (n) => ({ value: n, unit: "px" });
 
-/** A `polygon()` clip shape for literal unrounded vertices, or undefined. */
+/** The two ends, the center and the angles of the arc that rounds the corner at `at`. */
+function cornerArc(vertices, at, radius) {
+  const [before, here, after] = [-1, 0, 1].map((by) => vertices[(at + by + vertices.length) % vertices.length]);
+  const toward = (point) => {
+    const length = Math.hypot(point.x - here.x, point.y - here.y);
+    return { x: (point.x - here.x) / length, y: (point.y - here.y) / length };
+  };
+  const [back, on] = [toward(before), toward(after)];
+  const half = Math.acos(Math.min(1, Math.max(-1, back.x * on.x + back.y * on.y))) / 2;
+  const middle = Math.hypot(back.x + on.x, back.y + on.y);
+  // A straight run or a corner without a radius has no arc.
+  if (radius === 0 || middle < 1e-9) return { cut: 0, from: here };
+  const cut = radius / Math.tan(half);
+  const [from, to] = [back, on].map((side) => ({ x: here.x + side.x * cut, y: here.y + side.y * cut }));
+  const reach = radius / Math.sin(half) / middle;
+  const center = { x: here.x + (back.x + on.x) * reach, y: here.y + (back.y + on.y) * reach };
+  const start = Math.atan2(from.y - center.y, from.x - center.x);
+  const turn = Math.atan2(to.y - center.y, to.x - center.x) - start;
+  const sweep = turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+  const arc = { kind: "arc", cx: center.x, cy: center.y, rx: radius, ry: radius, rotation: 0, start, end: start + sweep, counterclockwise: sweep < 0 };
+  return { cut, from, arc };
+}
+
+function roundedPolygon(vertices, radii) {
+  const arcs = vertices.map((_, at) => cornerArc(vertices, at, radii[at]));
+  const room = arcs.every(({ cut }, at) => {
+    const [one, other] = [vertices[at], vertices[(at + 1) % vertices.length]];
+    return cut + arcs[(at + 1) % arcs.length].cut <= Math.hypot(other.x - one.x, other.y - one.y) + 1e-9;
+  });
+  if (!room) return;
+  const segments = arcs.flatMap(({ from, arc }, at) => [
+    { kind: at === 0 ? "move" : "line", x: from.x, y: from.y },
+    ...(arc ? [arc] : []),
+  ]);
+  return { path: { segments: pathShapeSegments([...segments, { kind: "close" }]) } };
+}
+
+/** The clip shape of literal vertices, a `polygon()` or a path with round corners. */
 export function polygonPoints(value) {
   if (value?.shape !== "PolygonShape" || !hasOnly(value, ["shape", "geometry"])) return;
   const { geometry } = value;
-  if (!hasOnly(geometry, ["vertices", "rounding"])) return;
-  if ((geometry.rounding ?? "Unrounded") !== "Unrounded") return;
-  const { vertices } = geometry;
+  if (!hasOnly(geometry, ["vertices", "rounding", "perVertexRounding"])) return;
+  const { vertices, rounding = "Unrounded", perVertexRounding } = geometry;
   if (!Array.isArray(vertices) || vertices.length < 3 || vertices.length > MAX_VERTICES) return;
   const finite = (v) => hasOnly(v, ["x", "y"]) && Number.isFinite(v.x) && Number.isFinite(v.y);
   if (!vertices.every(finite)) return;
+  const own = perVertexRounding ?? vertices.map(() => rounding);
+  if (!Array.isArray(own) || own.length !== vertices.length) return;
+  const radii = own.map(circularRadius);
+  if (radii.includes(undefined)) return;
+  if (radii.some((radius) => radius.value > 0)) return roundedPolygon(vertices, radii.map((radius) => radius.value));
   return {
     polygon: {
       points: vertices.map((v) => ({ x: pixels(v.x), y: pixels(v.y) })),

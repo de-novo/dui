@@ -4,7 +4,11 @@ import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } fro
 
 const LINEAR = { kind: "linear" };
 const bezier = (points) => ({ kind: "cubicBezier", points });
-const flipped = (easing) => (easing.kind === "flipped" ? easing.easing : { kind: "flipped", easing });
+/** The curve turned by half a turn, `1 − f(1 − t)`. */
+export function flipped(easing) {
+  if (easing.kind === "linear") return easing;
+  return easing.kind === "flipped" ? easing.easing : { kind: "flipped", easing };
+}
 const split = (at, first, second) => ({ kind: "split", at, first, second });
 
 /** A curve given for one end of the way at the end a platform asks for. */
@@ -116,10 +120,4 @@ export function curveOf(platform, value) {
     numbers: (path) => numberOf(platform, member(values, path), path),
     curve: (field) => curveOf(platform, values[rule[field]] ?? rule[field]),
   });
-}
-
-/** The curve turned by half a turn, `1 − f(1 − t)`. */
-export function turned(easing) {
-  if (easing.kind === "linear") return easing;
-  return flipped(easing);
 }

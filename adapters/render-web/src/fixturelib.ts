@@ -633,7 +633,8 @@ export function referenceCssFor(
       break;
     }
     case "wrap":
-      push(css, "flex-wrap", scalar);
+      // CSS Flexbox 2 writes the direction and the balancing as two words.
+      push(css, "flex-wrap", scalar === "balance-reverse" ? "wrap-reverse balance" : scalar);
       break;
     case "grow":
       pushNumber(css, "flex-grow", value);
