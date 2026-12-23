@@ -8,7 +8,6 @@ import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import { CanvasFrame, observeCanvasCalls } from './canvas-frame.mjs';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from './determinism.mjs';
-import { installPopoverSupport } from './popover.mjs';
 import { imageResponseDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
@@ -138,13 +137,13 @@ import {
   dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, writesByStyle,
 } from './layout/dimension-writes.mjs';
 import {
-  controlStateRevision, installControlStateTracking, installCssomWriteTracking,
-  noteControlStateChange, scrollStyleRevision,
+  controlStateRevision, installControlStateTracking, installCssomWriteTracking, scrollStyleRevision,
 } from './style/cssom-writes.mjs';
 import {
   captureInitialStyles, collectStylesheets, cssomStylesheetText, linkedStylesheetEvidence,
   styleElementEvidence, stylesheetMedia, stylesheetOwner,
 } from './style/stylesheets.mjs';
+import { installPopovers, popoverSupport } from './dom/popover-host.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -233,15 +232,6 @@ installDialogClose();
 
 const mappedDialog = mappedDialogActivation(state._duiDialog);
 
-let popoverSupport;
-function installPopovers() {
-  popoverSupport = installPopoverSupport(window, {
-    enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle' }),
-    cancelTask: (id) => virtualTimers.delete(id),
-    markVisibilityChanged: noteControlStateChange,
-    defineGlobal: define,
-  });
-}
 installPopovers();
 installMessaging();
 installIdleCallbacks();
