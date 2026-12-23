@@ -11,6 +11,25 @@ fn value(css: &str, raw: &str) -> V {
     crate::cascade::typed_value(css, raw)
 }
 
+/// MathML Core §4.3 to §4.5.
+#[test]
+fn math_depths_are_levels_or_steps() {
+    assert_eq!(value("math-depth", "2"), V::Number { value: 2.0 });
+    for (raw, model) in [
+        ("auto-add", "auto-add"),
+        ("add( -1 )", "add(-1)"),
+        ("ADD(3)", "add(3)"),
+    ] {
+        assert_eq!(value("math-depth", raw), keyword(model), "{raw}");
+    }
+    for raw in ["1.5", "add(0.5)", "add()", "normal"] {
+        assert!(
+            matches!(value("math-depth", raw), V::Unresolved { .. }),
+            "{raw}"
+        );
+    }
+}
+
 /// CSS Text 4 `hanging-punctuation`, CSS Line Grid 1 `line-snap` and CSS Text 4
 /// `wrap-inside`.
 #[test]

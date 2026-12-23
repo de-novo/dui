@@ -713,6 +713,9 @@ pub enum StyleProperty {
     MinimumLinesBeforeBreak,
     /// CSS Fragmentation 4 widows: the least number of lines carried after a break.
     MinimumLinesAfterBreak,
+    /// MathML Core math-depth: how many script levels deep a part of a formula is, by which
+    /// `fontSize: math` scales the text.
+    MathDepth,
     /// MathML Core math-style: whether formulas are laid out tall or compact.
     MathStyle,
     /// MathML Core math-shift: how far superscripts are raised.

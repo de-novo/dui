@@ -16,6 +16,8 @@ mod gap_cells;
 mod gaps;
 mod length_sum;
 pub mod letter_case;
+pub mod math_font;
+mod math_italic;
 mod measure;
 mod motion;
 mod particle_view;

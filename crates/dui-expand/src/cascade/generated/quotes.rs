@@ -280,7 +280,7 @@ impl QuoteScan<'_> {
         // quotes in the UA origin. Those rules are not part of the embedded UA
         // cascade because `content` is otherwise unmodeled; represent them here
         // as the lowest-origin fallback, not as positive generated text.
-        let html_q = !record.svg_namespace && record.tag == "q";
+        let html_q = !record.namespace.is_svg() && record.tag == "q";
         yes.into_iter().enumerate().any(|(slot, candidates)| {
             if candidates.is_empty() {
                 return html_q && slot < 2;
@@ -300,7 +300,7 @@ impl QuoteScan<'_> {
             && let Some(&idx) = self.tree.by_id.get(&host.id)
         {
             let record = self.tree.element(idx);
-            if !record.svg_namespace && self.possible(idx) {
+            if !record.namespace.is_svg() && self.possible(idx) {
                 out.insert(host.id.clone());
             }
         }

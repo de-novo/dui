@@ -344,7 +344,7 @@ fn default_content(
 }
 
 pub(super) fn quotes_itself(record: &ElementRecord) -> bool {
-    record.tag == "q" && !record.svg_namespace
+    record.tag == "q" && !record.namespace.is_svg()
 }
 
 /// Whether the document has an element that generates a box without any author rule.

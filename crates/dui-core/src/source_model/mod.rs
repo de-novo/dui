@@ -175,7 +175,7 @@ pub use shadow::{
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
     SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,
-    layout_pending_style,
+    layout_pending_style, level_step,
 };
 pub use slot::{
     FetchRead, Measurement, MeasurementKind, SessionRead, SessionReadMechanism, SessionShapeProof,

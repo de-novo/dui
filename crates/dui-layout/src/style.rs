@@ -950,7 +950,7 @@ pub fn compute_style(
                 unresolved_values.remove(&declaration.property);
                 if declaration.property == sm::StyleProperty::FontSize {
                     font_size_evidence = declaration.font_size_evidence;
-                    font_state.declared = true;
+                    font_state.declared = !is_inherit(&declaration.value);
                 }
                 values.insert(declaration.property, value);
             }

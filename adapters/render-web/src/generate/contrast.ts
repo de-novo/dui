@@ -97,6 +97,7 @@ function kindContrast(property: string, test: Json): Json | undefined {
   }
   if (test.kind === "number") {
     const integer = new Set([
+      "mathDepth",
       "order",
       "zIndex",
       "gridColumnStart",

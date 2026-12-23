@@ -19,7 +19,7 @@ use super::value::StyleValue;
 pub use layout_pending::{layout_pending, layout_pending_style};
 pub use shapes::{PLACEMENT_AREA, PLACEMENT_TACTICS, SNAP_ALIGNMENTS, WILL_CHANGE};
 use shapes::{SCROLL_MARGIN, SCROLL_PADDING, SCROLL_POSITIONS, SIGNED_LENGTH, UNIT_INTERVAL};
-pub use value::{ShapeKind, SimpleValue, element_reference_id};
+pub use value::{ShapeKind, SimpleValue, element_reference_id, level_step};
 use value::{accepts_counts, accepts_groups, accepts_names, accepts_text};
 
 /// The value a simple style has when no source sets it.
@@ -81,6 +81,7 @@ impl SimpleStyle {
                             && entries.iter().any(|groups| accepts_groups(entry, groups))
                     }),
                     SimpleValue::Counts(most) => accepts_counts(value, most),
+                    SimpleValue::Level(_) => level_step(value).is_some(),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -97,6 +98,8 @@ impl SimpleStyle {
             | SimpleValue::Names { .. }
             | SimpleValue::Sequence { .. }
             | SimpleValue::Counts(_) => false,
+            SimpleValue::Level(_) => matches!(value, StyleValue::Number { value }
+                if value.fract() == 0.0 && value.abs() <= f64::from(i32::MAX)),
             SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
@@ -522,6 +525,8 @@ simple_styles! {
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
     MinimumLinesAfterBreak, "minimumLinesAfterBreak", true, true, SimpleInitial::Number(2.0),
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    MathDepth, "mathDepth", true, true, SimpleInitial::Number(0.0),
+        SimpleValue::Level(&["auto-add"]);
     MathStyle, "mathStyle", true, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "compact"]);
     MathShift, "mathShift", true, true, SimpleInitial::Keyword("normal"),

@@ -664,12 +664,7 @@ pub(crate) fn sampler(
 }
 
 /// How to colour the whole picture of an image paint.
-fn picture(
-    paint: &Value,
-    (width, height): (f32, f32),
-    scale: f32,
-    env: &RenderEnv,
-) -> Option<Sampler> {
+fn picture(paint: &Value, size: (f32, f32), scale: f32, env: &RenderEnv) -> Option<Sampler> {
     if let Some(image) = crate::fill_paint_image(paint, env) {
         let size = image.size(0);
         return Some(Sampler::Image {
@@ -681,12 +676,8 @@ fn picture(
     }
     let reference = paint.get("reference")?;
     let bytes = crate::fill_image_bytes(reference, env)?;
-    svg_tile(
-        reference,
-        &bytes,
-        svg_side(width, scale),
-        svg_side(height, scale),
-    )
+    let (columns, rows) = svg_size(size, scale);
+    svg_tile(reference, &bytes, columns, rows)
 }
 
 /// Paints one layer's tiles with `paint`, which receives the destination pixel and the
@@ -727,14 +718,18 @@ pub(crate) fn layer(
     } else {
         sampler(paint_value, tile.0, tile.1, raster.scale, env)?
     };
-    if let Sampler::Image { bytes, .. } = &mut sampler
+    let picture = if let Sampler::Part(part) = &mut sampler {
+        part.nearest = crate::nearest::wanted(values);
+        &mut part.picture
+    } else {
+        &mut sampler
+    };
+    if let Sampler::Image { bytes, .. } = picture
         && layer.get("filter").is_some()
     {
         let mut filtered = bytes.to_vec();
         crate::layer_picture::filter_layer(layer, &mut filtered);
         *bytes = filtered.into();
-    } else if let Sampler::Part(part) = &mut sampler {
-        part.nearest = crate::nearest::wanted(values);
     }
     // An unclipped mask layer is still bounded by the raster, never by the border box.
     let clip_radii = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {

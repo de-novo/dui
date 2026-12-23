@@ -183,7 +183,7 @@
                 "property": "fontSize",
                 "value": {
                   "kind": "keyword",
-                  "value": "xx-small"
+                  "value": "math"
                 },
                 "from": {
                   "syntax": "inline",

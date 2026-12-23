@@ -129,6 +129,10 @@ export function resolveSceneValue(
 ): Json | undefined {
   if (value.kind === "unresolved") return undefined;
   if (value.kind === "token") return value.resolved ?? tokens.get(value.token)?.value;
-  if (value.kind === "keyword" && value.value === "inherit") return parentValues[property];
+  if (value.kind === "keyword" && value.value === "inherit") {
+    const inherited = parentValues[property];
+    // A script level written as a step would step again on this element.
+    return property === "mathDepth" && inherited?.kind === "keyword" ? value : inherited;
+  }
   return value;
 }

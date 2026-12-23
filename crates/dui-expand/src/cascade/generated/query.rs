@@ -202,7 +202,7 @@ impl Query<'_> {
             && let Some(&idx) = self.tree.by_id.get(&host.id)
         {
             let record = self.tree.element(idx);
-            if !record.svg_namespace
+            if !record.namespace.is_svg()
                 && !record.opaque_component
                 && matches!(
                     record.tag.as_str(),

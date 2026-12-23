@@ -1,10 +1,10 @@
 //! Selector matching: languages, namespaces and pseudo-classes.
 
-use crate::cascade::build_tree::mark_svg_namespace;
 use crate::cascade::document_facts::add_static_synthetic;
 use crate::cascade::element_tree::{ElementRecord, ElementTree};
 use crate::cascade::evidence::{ClassEvidence, Tri};
 use crate::cascade::identity::rule_selector_identity;
+use crate::cascade::namespace;
 use crate::cascade::presentation::svg_presentation_attribute_applies;
 use crate::cascade::selectors::matching::{element_namespace_state, match_complex};
 use crate::cascade::selectors::state::attr_state;
@@ -66,7 +66,7 @@ pub(super) fn namespace_test_record(tag: &str, parent: Option<usize>) -> Element
         strong_text: None,
         inline_direction: crate::cascade::directionality::InlineAxis::Absent,
         inline_writing_mode: crate::cascade::directionality::InlineAxis::Absent,
-        svg_namespace: false,
+        namespace: Default::default(),
         location: None,
         presentation_rule: None,
     }
@@ -214,10 +214,10 @@ fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
     ];
     elements[0].children = vec![1];
     elements[1].children = vec![2];
-    mark_svg_namespace(&mut elements);
-    assert!(elements[0].svg_namespace);
-    assert!(elements[1].svg_namespace);
-    assert!(!elements[2].svg_namespace);
+    namespace::mark(&mut elements);
+    assert!(elements[0].namespace.is_svg());
+    assert!(elements[1].namespace.is_svg());
+    assert!(!elements[2].namespace.is_svg());
     let tree = ElementTree {
         subject_index: None,
         autofocus: Default::default(),
@@ -232,11 +232,7 @@ fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
         scroll_markers: Default::default(),
     };
     assert_eq!(
-        element_namespace_state(
-            &tree,
-            2,
-            crate::cascade::selectors::matching::HTML_NAMESPACE
-        ),
+        element_namespace_state(&tree, 2, namespace::Namespace::Html.uri()),
         Tri::Yes
     );
 }

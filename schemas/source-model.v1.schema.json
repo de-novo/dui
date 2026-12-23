@@ -3199,6 +3199,7 @@
         "minimumLinesAfterBreak",
         "mathStyle",
         "mathShift",
+        "mathDepth",
         "elevation",
         "elevationAmbientColor",
         "elevationSpotColor",

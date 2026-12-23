@@ -82,7 +82,7 @@ pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> 
 /// Elements whose content is replaced or built by the engine generate no `::before` or
 /// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit.
 fn can_generate(record: &super::element_tree::ElementRecord) -> bool {
-    if record.svg_namespace || record.opaque_component || is_generated(&record.tag) {
+    if record.namespace.is_svg() || record.opaque_component || is_generated(&record.tag) {
         return false;
     }
     match record.tag.as_str() {

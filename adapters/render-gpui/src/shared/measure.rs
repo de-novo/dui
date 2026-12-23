@@ -1,11 +1,14 @@
 //! Measures text for the layout with the text system that paints it.
 
 use super::{
-    text_font,
+    formula_text, text_font,
     text_runs::{GlyphCoverage, line_glyphs, styled_runs, tracked_width},
     vertical_metrics, whole_pixels,
 };
-use dui_layout::{TextMeasure, TextMeasurer, TextStyle, UprightForm};
+use dui_layout::{
+    TextMeasure, TextMeasurer, TextStyle, UprightForm,
+    math_font::{MathConstants, MathInk},
+};
 use gpui::{Pixels, SharedString, WindowTextSystem, px};
 use std::rc::Rc;
 
@@ -182,13 +185,21 @@ impl TextMeasurer for GpuiTextMeasurer {
             .map(|(over, under)| over + under)
             .filter(|height| *height > 0.0),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
-            x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
+            x_height: first.and_then(|id| text_font::x_height(&self.text_system, id, em, self.web)),
             zero_advance,
             water_advance,
             water_height,
             em_box_descent: text_font::em_box_descent(&self.text_system, style, self.web),
             glyph_extent: text_font::glyph_extent(&self.text_system, style, self.web),
         }
+    }
+
+    fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
+        formula_text::constants(&self.text_system, style, self.web)
+    }
+
+    fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
+        formula_text::ink(&self.text_system, text, style, self.web)
     }
 
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {

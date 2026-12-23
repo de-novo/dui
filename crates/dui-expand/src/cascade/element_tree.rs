@@ -3,6 +3,7 @@
 
 use super::evidence::{ClassEvidence, Tri};
 use super::inline_evidence::InlinePossible;
+use super::namespace::Namespace;
 use crate::cascade::directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -35,7 +36,7 @@ pub(super) struct ElementRecord {
     pub(super) strong_text: Option<directionality::StrongText>,
     pub(super) inline_direction: directionality::InlineAxis,
     pub(super) inline_writing_mode: directionality::InlineAxis,
-    pub(super) svg_namespace: bool,
+    pub(super) namespace: Namespace,
     pub(super) location: Option<sm::Location>,
     #[serde(skip)]
     pub(super) presentation_rule: Option<Rc<sm::BuiltCssRule>>,
@@ -65,7 +66,7 @@ impl ElementRecord {
             strong_text: None,
             inline_direction: directionality::InlineAxis::Absent,
             inline_writing_mode: directionality::InlineAxis::Absent,
-            svg_namespace: false,
+            namespace: Default::default(),
             location: None,
             presentation_rule: None,
         }

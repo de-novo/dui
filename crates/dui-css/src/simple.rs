@@ -22,7 +22,7 @@ use grammars::{
     will_change,
 };
 use placement::{placement_area, placement_fallbacks};
-use words::{names, number, quoted_text, word_set};
+use words::{math_depth, names, number, quoted_text, word_set};
 
 /// How a CSS value becomes the model value of one simple style.
 #[derive(Clone, Copy)]
@@ -535,6 +535,7 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("baseline-source", P::BaselineSource, CssInput::Same),
     row("orphans", P::MinimumLinesBeforeBreak, CssInput::Same),
     row("widows", P::MinimumLinesAfterBreak, CssInput::Same),
+    row("math-depth", P::MathDepth, CssInput::With(math_depth)),
     row("math-style", P::MathStyle, CssInput::Same),
     row("math-shift", P::MathShift, CssInput::Same),
 ];
@@ -645,6 +646,7 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         | SimpleValue::Sequence { .. }
         | SimpleValue::Reference(_)
         | SimpleValue::TabStops(_)
+        | SimpleValue::Level(_)
         | SimpleValue::Shape { .. } => None,
         SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),

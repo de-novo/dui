@@ -51,6 +51,9 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         entries: &'static [&'static [&'static [&'static str]]],
     },
+    /// A whole number, a step from the inherited number written `add(<whole number>)`, or one
+    /// of the listed keywords.
+    Level(&'static [&'static str]),
     /// Up to this many whole numbers above zero, each of which may be `auto`, separated by
     /// single spaces.
     Counts(usize),
@@ -113,6 +116,7 @@ impl SimpleValue {
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
             | SimpleValue::TabStops(keywords)
+            | SimpleValue::Level(keywords)
             | SimpleValue::Reference(keywords)
             | SimpleValue::Shape { keywords, .. }
             | SimpleValue::Names { keywords, .. }
@@ -133,6 +137,14 @@ pub(super) fn accepts_counts(value: &str, most: usize) -> bool {
     !value.is_empty()
         && value.split(' ').count() <= most
         && value.split(' ').all(|part| !part.is_empty() && count(part))
+}
+
+/// The step of a level `add(<whole number>)` ([`SimpleValue::Level`]).
+pub fn level_step(value: &str) -> Option<i32> {
+    let step = value.strip_prefix("add(")?.strip_suffix(')')?;
+    step.parse()
+        .ok()
+        .filter(|number: &i32| number.to_string() == step)
 }
 
 pub(super) fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
