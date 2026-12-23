@@ -2337,8 +2337,7 @@
         },
         {
           "as": "painting.BoxDecoration.color",
-          "on": "selection",
-          "state": "selected",
+          "on": "selectedText",
           "inputs": [
             "material.SelectableText.selectionColor",
             "material.TextSelectionThemeData.selectionColor",
