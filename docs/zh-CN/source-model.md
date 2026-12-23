@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
 > 2026-12-23：英文版的外观表新增了 `slot:each:`、可列出多个数字的 `has:a|b`、重复 `each:NAME` 与滑块刻度（`mark-after-N`、`mark-before-N`）、数字 `each`、`whole`、`hue`、`saturation`、`brightness`、`"as": "hue"`、`"floor"` 以及文本中的 `{accent}`。本译文尚未同步。
 > 2026-12-23：英文版外观表的条件新增了查看应用所给颜色的 `accent:`。本译文尚未同步。
 > 2026-12-23：英文版为 `pixelSnapping` 新增了取值 `half-down` 以及各取值含义的说明。本译文尚未同步。

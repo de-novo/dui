@@ -45,7 +45,8 @@ struct Handed {
 
 impl Handed {
     /// Adds one entry of `hands`: `size`, `variant` with the one a control without any has
-    /// (`variant:inset`), a number (`number:lines`), the places `first` and `last`, or a state.
+    /// (`variant:inset`), a number (`number:lines`) or one it always gives (`number:barred=1`),
+    /// the places `first` and `last`, or a state.
     fn add(&mut self, name: &str, control: &Control) -> Result<(), String> {
         match name.split_once(':') {
             None if name == "size" => self.size = control.size.clone(),
@@ -53,6 +54,12 @@ impl Handed {
             Some(("variant", assumed)) => {
                 let own = control.variant.clone();
                 self.variant = own.or_else(|| Some(assumed.to_owned()));
+            }
+            Some(("number", number)) if number.contains('=') => {
+                let given = number.split_once('=');
+                let given = given.and_then(|(name, value)| Some((name, value.parse().ok()?)));
+                let (name, value) = given.ok_or_else(|| format!("no number in {number}"))?;
+                self.numbers.push((name.to_owned(), value));
             }
             Some(("number", number)) => {
                 let found = control.numbers.get_key_value(number);
