@@ -95,6 +95,9 @@ import { installIndexedDb } from './storage/indexed-db.mjs';
 import { selectImageSource } from './images/image-sources.mjs';
 import { imageDimensions } from './images/image-headers.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
+import {
+  deterministicTextWidth, measurementFontSize, parseCanvasFontSize, parseCanvasLetterSpacing,
+} from './text/deterministic-text.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -3505,54 +3508,6 @@ function installImages() {
 installImages();
 installExternalResources();
 
-// SVG and canvas text measurement are deterministic host measurements. They use the
-// same public-shape approximation as the model layout measurer, and every use is
-// recorded as deterministic rather than presented as browser evidence.
-function deterministicTextWidth(text, fontSize = 16, letterSpacing = 0) {
-  let widthValue = 0;
-  for (const ch of String(text ?? "")) {
-    widthValue += /\s/u.test(ch)
-      ? fontSize * 0.28
-      : ch.codePointAt(0) <= 0xff
-        ? fontSize * 0.52
-        : fontSize;
-    widthValue += letterSpacing;
-  }
-  return widthValue;
-}
-function measurementFontSize(element) {
-  let value = Number.parseFloat(element.getAttribute("font-size") ?? "");
-  if (!Number.isFinite(value) || value <= 0) {
-    try {
-      value = Number.parseFloat(window.getComputedStyle(element).fontSize);
-    } catch {
-      /* fall through */
-    }
-  }
-  return Number.isFinite(value) && value > 0 ? value : 16;
-}
-function parseCanvasFontSize(font) {
-  const match = /(?:^|\s)([0-9]*\.?[0-9]+)(px|pt|rem|em)(?:\/[^\s]+)?(?:\s|$)/i.exec(String(font ?? ""));
-  if (!match) return null;
-  const value = Number(match[1]);
-  if (!Number.isFinite(value) || value <= 0) return null;
-  const unit = match[2].toLowerCase();
-  if (unit === "pt") return (value * 4) / 3;
-  if (unit === "rem" || unit === "em") return value * 16;
-  return value;
-}
-function parseCanvasLetterSpacing(spacing, fontSize) {
-  const raw = String(spacing ?? "0px").trim().toLowerCase();
-  if (!raw || raw === "normal" || raw === "0") return 0;
-  const match = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|rem|em)$/.exec(raw);
-  if (!match) return null;
-  const value = Number(match[1]);
-  if (!Number.isFinite(value)) return null;
-  if (match[2] === "pt") return (value * 4) / 3;
-  if (match[2] === "rem") return value * 16;
-  if (match[2] === "em") return value * fontSize;
-  return value;
-}
 function recordDeterministicMeasurement(element, api, rect) {
   countMeasurementRead();
   if (measurementReads.length < MAX_READ_SAMPLES) {
