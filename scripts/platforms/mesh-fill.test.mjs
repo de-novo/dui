@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import measured from "../../rules/controls/measured/compose-drawing.v1.json" with { type: "json" };
 import { composeMesh, swiftMesh } from "../../adapters/native-map/mesh-fill.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -39,6 +40,13 @@ test("a Compose mesh keeps its handles and makes up the ones it lacks", () => {
   assert.deepEqual(middle.left, place(-Number(reach.toFixed(6)), 0));
   // A vertex that is not set is clear and lies at the origin.
   assert.deepEqual([paint.points[5].x, paint.points[5].color], [0, "#00000000"]);
+});
+
+test("the recorded layers of the Compose meshes are current", () => {
+  const { meshes } = measured.measured;
+  assert.equal(Object.keys(meshes).length, 14);
+  for (const [name, { given, paint }] of Object.entries(meshes))
+    assert.deepEqual(composeMesh(given).paint, paint, name);
 });
 
 test("a mesh with a vertex outside of its grid or without a color is not converted", () => {

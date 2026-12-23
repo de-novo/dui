@@ -446,6 +446,39 @@ mod tests {
     }
 
     #[test]
+    fn the_meshes_of_compose_have_the_pixels_that_it_drew() {
+        // The desktop host mixes a color at the corners of triangles about 8 pixels apart and
+        // fills them in sRGB, which is up to 12 levels off the exact color where a mix leaves
+        // sRGB. An edge of the mesh is as coarse, so a few pixels beside it are not compared.
+        let file = "../../rules/controls/measured/compose-drawing.v1.json";
+        let text = std::fs::read_to_string(file).expect("measured file");
+        let measured: Value = serde_json::from_str(&text).expect("measured facts");
+        let meshes = measured["measured"]["meshes"].as_object().expect("meshes");
+        for (name, facts) in meshes {
+            let mesh = Mesh::new(&facts["paint"], 160.0, 160.0).expect("mesh");
+            let rows = facts["argb"].as_array().expect("rows");
+            let mut far = 0;
+            for (row, line) in rows.iter().enumerate() {
+                for (column, argb) in line.as_str().expect("row").split(' ').enumerate() {
+                    let argb = u32::from_str_radix(argb, 16).expect("color");
+                    let [alpha, red, green, blue] = argb.to_be_bytes().map(f32::from);
+                    let own = mesh
+                        .color(column as f32 * 10.0 + 5.5, row as f32 * 10.0 + 5.5)
+                        .map(|channel| channel.clamp(0.0, 1.0) * 255.0);
+                    // Weak pixels hold their color in few levels.
+                    let inked = alpha.max(own[3]) / 255.0;
+                    let away = [red - own[0], green - own[1], blue - own[2]]
+                        .map(|channel| channel.abs() * inked)
+                        .into_iter()
+                        .fold((alpha - own[3]).abs(), f32::max);
+                    far += usize::from(away > 12.0);
+                }
+            }
+            assert!(far <= 2, "{name}: {far} pixels");
+        }
+    }
+
+    #[test]
     fn a_bent_edge_leaves_the_tile_without_paint() {
         let points = json!([
             {"x": 0, "y": 0.5, "color": "#ff0000", "right": {"x": 0.25, "y": -0.5}},
