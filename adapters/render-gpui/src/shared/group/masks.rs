@@ -66,16 +66,12 @@ impl Drawer<'_, '_> {
             let coverage = self.in_model(filtered, border_box, |raster, rect| {
                 effects::mask(raster, rect, raw, env)
             })?;
-            let (left, top, width) = (filtered.left, filtered.top, filtered.width);
-            let scale = filtered.scale;
-            for (index, (pixel, coverage)) in filtered.pixels.iter_mut().zip(coverage).enumerate() {
-                let (column, row) = (index as i32 % width, index as i32 / width);
-                let (x, y) = (
-                    (left + column) as f32 / scale + 0.5 / scale,
-                    (top + row) as f32 / scale + 0.5 / scale,
-                );
+            for (index, coverage) in coverage.into_iter().enumerate() {
+                let (column, row) = (index as i32 % filtered.width, index as i32 / filtered.width);
+                let (x, y) = filtered.centre(column, row);
                 let inside = before.contains(&point(px(x), px(y)));
-                *pixel = pixel.map(|value| if inside { value * coverage } else { 0.0 });
+                let share = if inside { coverage } else { 0.0 };
+                filtered.pixels[index] = filtered.pixels[index].map(|value| value * share);
             }
         }
         if let Some(value) = mask_border(raw) {
@@ -156,15 +152,8 @@ pub(super) fn reflect_into(out: &mut Raster, source: &Raster, (vertical, sum): (
         for column in 0..out.width {
             let (x, y) = out.centre(column, row);
             let (x, y) = if vertical { (x, sum - y) } else { (sum - x, y) };
-            let from_column = (x * source.scale).floor() as i32 - source.left;
-            let from_row = (y * source.scale).floor() as i32 - source.top;
-            if from_column >= 0
-                && from_row >= 0
-                && from_column < source.width
-                && from_row < source.height
-            {
-                out.pixels[(row * out.width + column) as usize] =
-                    source.pixels[(from_row * source.width + from_column) as usize];
+            if let Some(index) = source.pixel_at(x, y) {
+                out.pixels[(row * out.width + column) as usize] = source.pixels[index];
             }
         }
     }

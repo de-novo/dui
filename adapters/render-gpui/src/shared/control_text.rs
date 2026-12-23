@@ -372,9 +372,11 @@ impl SharedPainter<'_> {
             None if caret::shows(entry) => (String::new(), None),
             None => return,
         };
-        let text = crate::apply_css_text_transform(
+        let text = dui_layout::letter_case::shown(
             &text,
             keyword(values, "textTransform").unwrap_or("none"),
+            keyword(values, "contentLanguage").unwrap_or_default(),
+            "",
         );
         let mut content = content;
         let number = matches!(

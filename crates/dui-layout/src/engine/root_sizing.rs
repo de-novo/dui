@@ -29,6 +29,8 @@ pub(super) struct RootSizing<'a> {
     pub(super) width_space: RootWidthSpace,
     pub(super) width_basis: Option<f64>,
     pub(super) percentage_bases: RootPercentageBases,
+    /// The lines leave their marks in the box tree, for the layout around this one.
+    pub(super) line_marks: bool,
 }
 
 impl RootSizing<'_> {
@@ -42,6 +44,7 @@ impl RootSizing<'_> {
                 height: Some(input.height),
                 atomic_probe: false,
             },
+            line_marks: false,
         }
     }
 }

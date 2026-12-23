@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
@@ -43,11 +44,25 @@ fun corner(shape: Shape, size: Size): Any {
     }
 }
 
+/** The corners of a shape at a size, clockwise from the top left. */
+fun corners(shape: Shape, size: Size): Any = when (val outline = shape.createOutline(size, LayoutDirection.Ltr, Density(1f))) {
+    is Outline.Rounded -> outline.roundRect.run { listOf(topLeftCornerRadius, topRightCornerRadius, bottomRightCornerRadius, bottomLeftCornerRadius) }.map { number(it.x) }
+    is Outline.Rectangle -> 0.0
+    is Outline.Generic -> "path"
+}
+
 private fun padding(values: PaddingValues): Map<String, Any> = mapOf(
     "left" to number(values.calculateLeftPadding(LayoutDirection.Ltr).value),
     "top" to number(values.calculateTopPadding().value),
     "right" to number(values.calculateRightPadding(LayoutDirection.Ltr).value),
     "bottom" to number(values.calculateBottomPadding().value),
+)
+
+fun textStyle(text: TextStyle): Map<String, Any> = mapOf(
+    "fontSize" to number(text.fontSize.value),
+    "lineHeight" to number(text.lineHeight.value),
+    "fontWeight" to (text.fontWeight?.weight ?: 400),
+    "letterSpacing" to number(text.letterSpacing.value),
 )
 
 /** The style of a Material 3 button as Compose resolves it in the case's states. */
@@ -64,14 +79,6 @@ fun buttonStyle(states: Set<String>, colors: ButtonColors, contentPadding: Paddi
         put("minimumSize", mapOf("width" to number(minimum.width), "height" to number(minimum.height)))
         put("corner", corner(ButtonDefaults.shape, minimum))
         side?.let { put("side", it) }
-        put(
-            "text",
-            mapOf(
-                "fontSize" to number(text.fontSize.value),
-                "lineHeight" to number(text.lineHeight.value),
-                "fontWeight" to (text.fontWeight?.weight ?: 400),
-                "letterSpacing" to number(text.letterSpacing.value),
-            ),
-        )
+        put("text", textStyle(text))
     }
 }

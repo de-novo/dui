@@ -7,7 +7,7 @@
 //! or four characters (`hwid`, `twid`, `qwid`) when they fit, and is otherwise squeezed to
 //! fit (§9.1.1).
 
-use super::{advance::UprightAdvances, turn::Frame};
+use super::{advance::UprightAdvances, transpose::Facts, turn::Frame};
 use crate::{BoxNode, TextLineFragment, measure::TextStyle};
 use dui_core::source_model as sm;
 
@@ -52,7 +52,7 @@ impl Combine {
 /// Whether `element`, combined, holds only text and is an inline box.
 pub(super) fn combinable(element: &sm::Element) -> bool {
     super::transpose::keyword(element, P::Display).is_none_or(|display| display == "inline")
-        && super::default_display(&element.tag) == "inline"
+        && crate::engine::element_style::default_display(&element.tag) == "inline"
         && element
             .children
             .iter()
@@ -84,6 +84,33 @@ pub(super) fn reserve_cell(element: &mut sm::Element) {
     }
 }
 
+/// Gives each combined box in `node` the height an inline box has across the line: the
+/// rounded ascent and descent of its font about its baseline, with its edges. The line laid
+/// it out as a box of a whole line.
+pub(super) fn fit_cells(node: &mut BoxNode, facts: &Facts, measurer: &mut UprightAdvances<'_>) {
+    if facts.combined.contains(&node.id) {
+        fit_cell(node, measurer);
+    }
+    for child in &mut node.children {
+        fit_cells(child, facts, measurer);
+    }
+}
+
+fn fit_cell(node: &mut BoxNode, measurer: &mut UprightAdvances<'_>) {
+    let Some(first) = node.text_lines.first() else {
+        return;
+    };
+    let (ascent, descent) = measurer.rounded_metrics(&first.style);
+    let above = first.baseline - ascent - node.padding.top - node.border.top;
+    let edges = node.padding.top + node.border.top + node.padding.bottom + node.border.bottom;
+    node.y += above;
+    node.height = ascent + descent + edges;
+    for line in &mut node.text_lines {
+        line.y -= above;
+        line.baseline -= above;
+    }
+}
+
 /// The text of the combined box `logical` as one upright fragment of its turned box, which
 /// `frame` turns and whose length down the line is `length`.
 pub(super) fn cell(
@@ -91,7 +118,7 @@ pub(super) fn cell(
     (frame, length): (Frame, f64),
     measurer: &mut UprightAdvances<'_>,
 ) -> Vec<TextLineFragment> {
-    let Some(first) = logical.text_lines.first() else {
+    let Some(first) = logical.text_lines.iter().find(|line| !line.text.is_empty()) else {
         return Vec::new();
     };
     let text: String = logical

@@ -1833,7 +1833,7 @@
               {
                 "name": "start",
                 "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
-                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+                "parts": [{"name": "cancel", "use": {"kind": "button", "slots": {"label": "cancel"}, "texts": {"label": "Cancel"}}}]
               },
               {
                 "name": "title",
@@ -1886,7 +1886,7 @@
                     "name": "open",
                     "use": {
                       "kind": "button",
-                      "texts": {"label": "Open"},
+                      "slots": {"label": "accept"}, "texts": {"label": "Open"},
                       "variant": "suggested",
                       "state": ["disabled"]
                     }
@@ -3269,6 +3269,17 @@
         }
       ]
     },
+    "page": {
+      "source": "notebook",
+      "root": {
+        "name": "page",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [
+          {"name": "tab-bar", "style": {"width": "fill"}, "slot": "tab-bar"},
+          {"name": "content", "style": {"direction": "column", "grow": 1, "minHeight": 0}, "slot": "content"}
+        ]
+      }
+    },
     "page-setup-dialog": {
       "source": "page",
       "open": [
@@ -4429,7 +4440,12 @@
           {"if": ["error"], "style": {"borderColor": "#e01b24"}}
         ],
         "parts": [
-          {"name": "leading-icon", "only": ["slot:leading-icon"], "slot": "leading-icon"},
+          {
+            "name": "leading-icon",
+            "only": ["slot:leading-icon"],
+            "when": [{"if": ["has:leading-icon-disabled"], "style": {"opacity": 0.5}}],
+            "slot": "leading-icon"
+          },
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
@@ -4451,7 +4467,12 @@
             "only": ["!slot:text|content|placeholder"],
             "style": {"grow": 1, "minHeight": 20}
           },
-          {"name": "trailing-icon", "only": ["slot:trailing-icon"], "slot": "trailing-icon"}
+          {
+            "name": "trailing-icon",
+            "only": ["slot:trailing-icon"],
+            "when": [{"if": ["has:trailing-icon-disabled"], "style": {"opacity": 0.5}}],
+            "slot": "trailing-icon"
+          }
         ]
       },
       "open": [
@@ -4810,7 +4831,10 @@
       "root": {
         "name": "button",
         "style": {"alignItems": "center", "justifyContent": "center", "square": 34, "color": "$text"},
-        "parts": [{"name": "i", "style": {"square": 16}, "glyph": "volume"}]
+        "parts": [
+          {"name": "icon", "only": ["slot:icon"], "style": {"square": 16}, "slot": "icon"},
+          {"name": "i", "only": ["!slot:icon"], "style": {"square": 16}, "glyph": "volume"}
+        ]
       }
     },
     "wide-button": {

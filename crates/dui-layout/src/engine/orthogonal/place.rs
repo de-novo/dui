@@ -7,93 +7,145 @@
 //! line is (CSS Writing Modes 4 §4.2).
 
 use super::advance::UprightAdvances;
-use super::combine;
 use super::transpose::Facts;
-use super::turn::{Flow, Frame, Rect};
+use super::turn::{Flow, Frame, Rect, Side};
 use super::upright::{self, Glyphs};
-use crate::measure::TextMeasurer;
-use crate::{BoxNode, NodeLayoutFacts, TextLineFragment};
+use super::{combine, mirror};
+use crate::engine::{atomic_baseline::is_line_mark, tree_shift::translate_box_node};
+use crate::measure::{TextMeasurer, UprightForm};
+use crate::{BoxNode, InlineBoxFragment, LayoutFacts, NodeLayoutFacts, TextLineFragment};
 use std::collections::BTreeMap;
 
 const ELLIPSIS: &str = "writingMode: an overflow ellipsis in a vertical writing mode is not drawn";
 const TABLE_BORDERS: &str =
     "writingMode: collapsed table borders in a vertical writing mode are not drawn";
 const GAPS: &str = "writingMode: gap decorations in a vertical writing mode are not drawn";
-const MIRRORED_BOXES: &str = "writingMode: inline boxes in a vertical-lr line are placed without the mirror of the line; their place across it is not proven";
 const RTL_UPRIGHT: &str =
     "writingMode: upright characters in a right-to-left run of a vertical line are drawn turned";
-const VERTICAL_FORM: &str =
-    "writingMode: characters with a vertical form are drawn upright in their horizontal form";
 const MARKER: &str = "writingMode: a list marker in a vertical writing mode is not drawn";
 
-/// The subtree of `root`, in the physical frame of `root` with its border box at 0,0.
+/// The subtree of the logical layout `root`, in the physical frame of `root` with its border
+/// box at 0,0.
 pub(super) fn turn(
-    root: &BoxNode,
+    mut root: BoxNode,
     flow: Flow,
-    facts: &Facts,
+    (transposed, facts): (&Facts, &LayoutFacts),
     measurer: &mut UprightAdvances<'_>,
 ) -> BoxNode {
-    let frame = Frame {
-        flow,
-        width: root.width,
-        height: root.height,
+    combine::fit_cells(&mut root, transposed, measurer);
+    mirror::apply(&mut root, flow, transposed, facts);
+    let around = Place {
+        frame: Frame {
+            flow,
+            width: root.width,
+            height: root.height,
+        },
+        logical: (root.x, root.y),
+        physical: (0.0, 0.0),
     };
-    turn_box(root, (root.x, root.y), frame, facts, measurer)
+    Turner { transposed, facts }.turn(&root, around, measurer)
 }
 
-fn turn_box(
-    node: &BoxNode,
-    origin: (f64, f64),
+/// The box that places the boxes in it: its frame, and where its border box is in the
+/// logical and in the turned subtree.
+#[derive(Clone, Copy)]
+struct Place {
     frame: Frame,
-    facts: &Facts,
-    measurer: &mut UprightAdvances<'_>,
-) -> BoxNode {
-    let (x, y, width, height) = frame.rect((
-        node.x - origin.0,
-        node.y - origin.1,
-        node.width,
-        node.height,
-    ));
-    let own = Frame {
-        flow: frame.flow,
-        width: node.width,
-        height: node.height,
-    };
-    let mut out = node.clone();
-    (out.x, out.y, out.width, out.height) = (x, y, width, height);
-    out.border = frame.edges(node.border);
-    out.padding = frame.edges(node.padding);
-    out.scrollbar = frame.edges(node.scrollbar);
-    out.transform = None;
-    out.children = node
-        .children
-        .iter()
-        .map(|child| turn_box(child, origin, frame, facts, measurer))
-        .collect();
-    out.text_lines = if facts.combined.contains(&node.id) {
-        combine::cell(node, (own, out.height), measurer)
-    } else {
-        Lines::new(node, own, facts).turn(&mut out.unresolved, measurer)
-    };
-    for reason in facts.reports.get(&node.id).into_iter().flatten() {
-        push_once(&mut out.unresolved, reason);
-    }
-    turn_inline_fragments(&mut out, own);
-    drop_undrawn(&mut out);
-    out
+    logical: (f64, f64),
+    physical: (f64, f64),
 }
 
-fn turn_inline_fragments(out: &mut BoxNode, own: Frame) {
-    if out.inline_fragments.is_empty() {
-        return;
+struct Turner<'a> {
+    transposed: &'a Facts,
+    facts: &'a LayoutFacts,
+}
+
+impl Turner<'_> {
+    fn turn(&self, node: &BoxNode, around: Place, measurer: &mut UprightAdvances<'_>) -> BoxNode {
+        let (x, y, width, height) = around.frame.rect((
+            node.x - around.logical.0,
+            node.y - around.logical.1,
+            node.width,
+            node.height,
+        ));
+        let (x, y) = (x + around.physical.0, y + around.physical.1);
+        if let Some(upright) = self
+            .facts
+            .get(&node.id)
+            .and_then(|fact| fact.turning.upright.as_ref())
+        {
+            return self.stand(node, &upright.tree, (x, y));
+        }
+        let own = Frame {
+            // An anonymous box has the writing mode around it.
+            flow: self
+                .transposed
+                .flow_inside(&node.id)
+                .unwrap_or(around.frame.flow),
+            width: node.width,
+            height: node.height,
+        };
+        // A box with a writing mode of its own places its contents from its own block-start.
+        let inside = if own.flow == around.frame.flow {
+            around
+        } else {
+            Place {
+                frame: own,
+                logical: (node.x, node.y),
+                physical: (x, y),
+            }
+        };
+        let mut out = node.clone();
+        (out.x, out.y, out.width, out.height) = (x, y, width, height);
+        out.border = own.edges(node.border);
+        out.padding = own.edges(node.padding);
+        out.scrollbar = own.edges(node.scrollbar);
+        out.transform = None;
+        out.children = node
+            .children
+            .iter()
+            .map(|child| self.turn(child, inside, measurer))
+            .collect();
+        out.text_lines = if self.transposed.combined.contains(&node.id) {
+            combine::cell(node, (own, out.height), measurer)
+        } else {
+            Lines::new(node, own, self.transposed).turn(&mut out.unresolved, measurer)
+        };
+        self.report(&mut out);
+        for fragment in &mut out.inline_fragments {
+            turn_inline_fragment(fragment, own);
+        }
+        drop_undrawn(&mut out);
+        out
     }
-    if own.flow.mirrors_lines() {
-        push_once(&mut out.unresolved, MIRRORED_BOXES);
+
+    /// The physical boxes of a horizontal box where its shell is.
+    fn stand(&self, shell: &BoxNode, tree: &BoxNode, (x, y): (f64, f64)) -> BoxNode {
+        let mut out = translate_box_node(tree, x, y);
+        for reason in &shell.unresolved {
+            push_once(&mut out.unresolved, reason);
+        }
+        self.report(&mut out);
+        out
     }
-    for fragment in &mut out.inline_fragments {
-        (fragment.x, fragment.y, fragment.width, fragment.height) =
-            own.rect((fragment.x, fragment.y, fragment.width, fragment.height));
+
+    fn report(&self, out: &mut BoxNode) {
+        for reason in self.transposed.reports.get(&out.id).into_iter().flatten() {
+            push_once(&mut out.unresolved, reason);
+        }
     }
+}
+
+/// The part of an inline box on one line. The ends it is cut at are those of the line.
+fn turn_inline_fragment(part: &mut InlineBoxFragment, own: Frame) {
+    (part.x, part.y, part.width, part.height) = own.rect((part.x, part.y, part.width, part.height));
+    let (start, end) = (part.cut_left, part.cut_right);
+    (part.cut_left, part.cut_right) = (false, false);
+    (part.cut_top, part.cut_bottom) = if own.flow.logical(Side::Top) == Side::Left {
+        (start, end)
+    } else {
+        (end, start)
+    };
 }
 
 /// What has no turned form yet is reported and left out.
@@ -156,6 +208,9 @@ impl<'a> Lines<'a> {
     ) -> Vec<TextLineFragment> {
         let mut out = Vec::new();
         for fragment in &self.node.text_lines {
+            if is_line_mark(fragment) {
+                continue;
+            }
             let across = Across {
                 frame: self.frame,
                 line: self.extents.get(&fragment.line).copied(),
@@ -174,13 +229,6 @@ impl<'a> Lines<'a> {
                 push_once(unresolved, RTL_UPRIGHT);
                 out.push(across.turned(fragment, fragment.x, fragment.width));
                 continue;
-            }
-            if fragment
-                .text
-                .chars()
-                .any(|ch| upright::lacks_vertical_form(ch, glyphs))
-            {
-                push_once(unresolved, VERTICAL_FORM);
             }
             out.extend(across.split(fragment, &runs, measurer));
         }
@@ -294,8 +342,16 @@ impl Across {
                     .to_owned();
                 let (x, width) = (fragment.x + start, end - start);
                 if *upright {
-                    let advance = measurer.sideways(&piece.text, &piece.style);
-                    self.upright(&piece, (x, width), advance, metrics)
+                    let known = piece.text.chars().next();
+                    let known = known.and_then(|ch| measurer.upright_form(ch, &piece.style));
+                    piece.style = upright::in_vertical_form(&piece.style);
+                    let form = known.unwrap_or_else(|| UprightForm {
+                        across: measurer.sideways(&piece.text, &piece.style),
+                        rise: 0.0,
+                    });
+                    let mut standing = self.upright(&piece, (x, width), form.across, metrics);
+                    standing.baseline -= form.rise;
+                    standing
                 } else {
                     self.turned(&piece, x, width)
                 }

@@ -1,0 +1,87 @@
+// The items of a window's bar, as AppKit arranges them on glass: neighbors that show only an
+// icon share one piece, a text keeps its own, and an application can choose one item or make
+// a group. A `$bar` rule of rules/input/content.v1.json says what a class holds; the AppKit
+// reference host measured the arrangements (the cases navigation-bar-*).
+
+const ITEM = "AppKit.NSToolbarItem";
+const isText = (value) => typeof value === "string";
+const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
+const lastName = (value) => (isText(value) ? value.split(".").at(-1) : value);
+const given = (item) => item.arguments ?? {};
+const nameOf = (item) => lastName(item.type);
+const without = (values, name) => Object.fromEntries(Object.entries(values).filter(([key]) => key !== name));
+const listOf = (value) => (value === undefined || value === null ? [] : [value].flat());
+
+/** An item with what the bar decides about it; rules/input/content.v1.json has the names. */
+const withRole = (item, toolbarRole, more = {}) => ({ ...item, arguments: { ...given(item), ...more, toolbarRole } });
+
+const isItem = (item) => isNode(item) && nameOf(item) === "NSToolbarItem";
+const isIcon = (item) => isItem(item) && given(item).image !== undefined && ["title", "label", "view", "badge", "style"].every((name) => given(item)[name] === undefined);
+
+/** Neighbors that show only an icon stand on one piece of glass. */
+function joined(items) {
+  const runs = [];
+  for (const item of items) {
+    if (isIcon(item) && runs.at(-1)?.every(isIcon)) runs.at(-1).push(item);
+    else runs.push([item]);
+  }
+  return runs.flatMap((run) => (run.length < 2 ? run : [{ control: { kind: "button-group", variant: "joined" }, content: run.map((item) => withRole(item, "joined")) }]));
+}
+
+/** The items of an `NSToolbar`. Its labels stand under the items unless it shows icons only. */
+function toolbar({ content = [], ...slots }, { displayMode, selectedItemIdentifier: chosen }) {
+  const isPlain = lastName(displayMode) === "iconOnly";
+  const items = content.map((item) => (isPlain && isItem(item) ? { ...item, arguments: without(given(item), "label") } : item));
+  if (chosen === undefined || chosen === null) return { slots: { ...slots, content: joined(items) } };
+  const selected = items.map((item) => (isItem(item) ? withRole(item, "selectable", { isSelected: given(item).itemIdentifier === chosen }) : item));
+  return { slots: { ...slots, content: selected } };
+}
+
+/** What SwiftUI makes of a view in a toolbar: a button becomes an item of the bar. */
+function toolOf(view) {
+  if (nameOf(view) !== "Button") return { type: ITEM, arguments: { view } };
+  const { _: title, label, systemImage, ...rest } = given(view);
+  const image = systemImage === undefined ? {} : { image: { type: "SwiftUICore.Image", arguments: { systemName: systemImage } } };
+  return { ...view, type: ITEM, arguments: { ...rest, ...(systemImage === undefined ? { title: title ?? label } : image) } };
+}
+
+/** The bar SwiftUI makes for a page: its tools at the end, after them the search field, and
+ * under the bar the scopes of the search. */
+function page({ trailing = [], leading = [], scopes = [], ...slots }, { tools, searchScope }) {
+  const ends = { leading: [...leading], trailing: [] };
+  for (const tool of listOf(tools)) {
+    const isHolder = ["ToolbarItem", "ToolbarItemGroup"].includes(nameOf(tool));
+    const end = isHolder && lastName(given(tool).placement) === "navigation" ? ends.leading : ends.trailing;
+    end.push(...(isHolder ? listOf(given(tool).content) : [tool]).map(toolOf));
+  }
+  const places = scopes.map((scope, index) => ({ type: ITEM, arguments: { title: scope, toolbarRole: "scope", isSelected: (scope.tag ?? given(scope).tag ?? index) === (searchScope ?? 0) } }));
+  const filled = { ...slots, leading: joined(ends.leading), trailing: [...joined(ends.trailing), ...trailing], scopes: places };
+  return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
+}
+
+/** Views in the title bar of a window: at its end, or under it, which is the default. */
+function window({ accessory = [], ...slots }) {
+  const isBeside = (item) => ["trailing", "right"].includes(lastName(given(item).layoutAttribute));
+  const [beside, below] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
+  return { slots: { ...slots, ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
+}
+
+/** A group of items. One made of titles or images is a row of segments; one made of items
+ * draws the items, on shared glass when they are icons. */
+function group({ content = [], ...slots }, { titles, images, selectedIndex, controlRepresentation, selectionMode }) {
+  const parts = titles ?? images;
+  if (!parts) {
+    const areIcons = content.length > 0 && content.every(isIcon);
+    return { variant: areIcons ? "items" : "apart", slots: { ...slots, content: areIcons ? content.map((item) => withRole(item, "joined")) : content } };
+  }
+  const name = titles ? "title" : "image";
+  const isChosen = (index) => index === selectedIndex && lastName(selectionMode) !== "momentary";
+  const segments = parts.map((part, index) => ({ type: ITEM, arguments: { [name]: part, toolbarRole: "segment", ...(isChosen(index) ? { isSelected: true } : {}) } }));
+  if (lastName(controlRepresentation) !== "collapsed") return { slots: { ...slots, content: segments } };
+  return { variant: "collapsed", slots: { ...slots, content: [{ type: ITEM, arguments: without(given(segments[selectedIndex ?? 0]), "isSelected") }] } };
+}
+
+const BARS = { toolbar, page, window, group };
+
+/** The slots of a bar as the platform fills them, and the variant it makes of the control. */
+export const barSlots = (filled, kind, values) => BARS[kind](filled, values);

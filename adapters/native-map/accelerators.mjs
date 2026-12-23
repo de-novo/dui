@@ -5,6 +5,13 @@ const MODIFIERS = {
 };
 const KEYS = { comma: ",", period: ".", slash: "/", backslash: "\\", minus: "-", plus: "+", equal: "=", space: "Space", question: "?", Return: "Enter", Escape: "Esc", Page_Up: "Page Up", Page_Down: "Page Down" };
 
+/** A shortcut as one text from the names of its key and its modifiers in GDK, such as
+ * `GDK_KEY_s` and `GDK_CONTROL_MASK`. */
+export function acceleratorOf(key, modifiers = []) {
+  const names = [modifiers].flat().map((name) => `<${String(name).replace(/^GDK_/, "").replace(/_MASK$/, "")}>`);
+  return names.join("") + String(key).replace(/^GDK_KEY_/, "");
+}
+
 /** The texts of the keys, or `undefined` for a shortcut that names no single key. */
 export function acceleratorKeys(value) {
   const [, before, key] = (typeof value === "string" && value.match(/^((?:<\w+>)*)(\w+)$/)) || [];

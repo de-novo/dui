@@ -1,8 +1,9 @@
 //! Paints the background color of a box.
 
 use super::{
+    border_sides::{Stroke, border_sides},
     radii::{EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_rectangle_path},
-    style_values::{Rect, Values, color_value, frame, keyword, with_opacity},
+    style_values::{Rect, Values, color_value, edges, frame, keyword, with_opacity},
     warped_fill,
 };
 use crate::{RenderEnv, hsla};
@@ -32,8 +33,11 @@ pub(super) fn paint_fill(
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
         let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
-        let (rect, radii) =
-            warped_fill::color_area(node, values, clip, background_area(values, bounds, clip));
+        let mut area = background_area(values, bounds, clip);
+        if clip == "border-box" && opacity >= 1.0 {
+            area = under_border(node, values, area);
+        }
+        let (rect, radii) = warped_fill::color_area(node, values, clip, area);
         let ink = with_opacity(hsla(color), opacity);
         if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
@@ -46,6 +50,30 @@ pub(super) fn paint_fill(
     } else if let Some(dots) = crate::fill_layers::dot_pattern(values) {
         crate::fill_layers::paint(opacity, bounds, &dots, values, env, window);
     }
+}
+
+/// The border box of a box with round corners, drawn in to the middle of a border that hides
+/// what is under it. Both fills cover a pixel at the edge of a corner partly, and the
+/// background would show between the border and what is around the box. Chrome lets it show
+/// around an inline box, whose parts keep their `inline_fragments`.
+fn under_border(
+    node: &BoxNode,
+    values: &Values,
+    (rect, radii): (Rect, EllipticalRadii),
+) -> (Rect, EllipticalRadii) {
+    let widths = edges(node.border);
+    let hides = |side: &Stroke<'_>| {
+        side.width <= px(0.0) || (side.style == "solid" && side.color & 0xff == 0xff)
+    };
+    if !node.inline_fragments.is_empty()
+        || values.contains_key("borderImage")
+        || node.collapsed_borders.is_some()
+        || radii == EllipticalRadii::default()
+        || !border_sides(values, widths).iter().all(hides)
+    {
+        return (rect, radii);
+    }
+    inset(rect, radii, widths.map(|width| *width / 2.0))
 }
 
 /// The part of a box that a background clipped to one of its boxes covers. The inner boxes
@@ -73,4 +101,55 @@ pub(crate) fn background_area(values: &Values, rect: Rect, kind: &str) -> (Rect,
     inner.size.width = inner.size.width.max(px(0.));
     inner.size.height = inner.size.height.max(px(0.));
     (inner, radii)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::RValue;
+    use serde_json::json;
+
+    fn area(extra: &[(&str, RValue)], node: serde_json::Value) -> Rect {
+        let mut entry = json!({"id": "b", "kind": "element", "x": 0.0, "y": 0.0, "width": 40.0,
+            "height": 30.0, "border": {"left": 6.0, "top": 4.0, "right": 6.0, "bottom": 0.0}});
+        for (key, value) in node.as_object().into_iter().flatten() {
+            entry[key] = value.clone();
+        }
+        let node: BoxNode = serde_json::from_value(entry).expect("box");
+        let mut values = Values::new();
+        for side in ["Top", "Right", "Bottom", "Left"] {
+            values.insert(
+                format!("border{side}Style"),
+                RValue::Keyword("solid".into()),
+            );
+            values.insert(format!("border{side}Color"), RValue::Color(0x000000ff));
+        }
+        for (name, value) in extra {
+            values.insert((*name).to_owned(), value.clone());
+        }
+        let round = crate::shared::radii::EllipticalRadius {
+            horizontal: 8.0,
+            vertical: 5.0,
+            ..Default::default()
+        };
+        let radii = EllipticalRadii {
+            top_left: round,
+            ..EllipticalRadii::default()
+        };
+        under_border(&node, &values, (frame(&node), radii)).0
+    }
+
+    #[test]
+    fn a_background_ends_under_the_middle_of_an_opaque_border() {
+        let rect = area(&[], json!({}));
+        assert_eq!((rect.left(), rect.top()), (px(3.0), px(2.0)));
+        assert_eq!((rect.right(), rect.bottom()), (px(37.0), px(30.0)));
+        // A border that shows what is under it keeps the whole background.
+        for (name, value) in [
+            ("borderLeftColor", RValue::Color(0x00000080)),
+            ("borderLeftStyle", RValue::Keyword("dashed".into())),
+        ] {
+            assert_eq!(area(&[(name, value)], json!({})).left(), px(0.0), "{name}");
+        }
+    }
 }

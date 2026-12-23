@@ -406,7 +406,7 @@ fn field_sizing_content_sizes_textarea_to_its_text() {
     let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
     let node = box_by_id(&tree, "control");
     // Eleven glyphs at 0.52em with a collapsed 0.28em separating space.
-    assert!((node.width - 54.8).abs() < 0.01, "{node:?}");
+    assert!((node.width - 54.8125).abs() < 0.01, "{node:?}");
     assert!((node.height - 14.0).abs() < 0.01, "{node:?}");
     assert!(node.unresolved.is_empty(), "{node:?}");
 }

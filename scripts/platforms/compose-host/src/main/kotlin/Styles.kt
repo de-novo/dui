@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Dp
 
-private fun colors(vararg pairs: Pair<String, Color>): Map<String, Any> = mapOf("colors" to pairs.associate { (name, color) -> name to hex(color) })
+fun colors(vararg pairs: Pair<String, Color>): Map<String, Any> = mapOf("colors" to pairs.associate { (name, color) -> name to hex(color) })
 
 private fun dp(value: Dp) = number(value.value)
 
@@ -27,7 +27,7 @@ private fun cap(cap: StrokeCap) = when (cap) {
     else -> "butt"
 }
 
-private fun border(stroke: BorderStroke): Map<String, Any> =
+fun border(stroke: BorderStroke): Map<String, Any> =
     buildMap {
         put("width", dp(stroke.width))
         (stroke.brush as? SolidColor)?.let { put("color", hex(it.value)) }
@@ -102,7 +102,7 @@ fun textFieldStyle(outlined: Boolean): Map<String, Any> =
             "disabledContainer" to disabledContainerColor, "focusedIndicator" to focusedIndicatorColor,
             "unfocusedIndicator" to unfocusedIndicatorColor, "disabledIndicator" to disabledIndicatorColor,
             "focusedPlaceholder" to focusedPlaceholderColor, "unfocusedPlaceholder" to unfocusedPlaceholderColor,
-            "disabledPlaceholder" to disabledPlaceholderColor,
+            "disabledPlaceholder" to disabledPlaceholderColor, "cursor" to cursorColor,
         )
     }
 

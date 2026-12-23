@@ -10,6 +10,7 @@ use super::{
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
     text_runs::{line_glyphs, styled_runs, tracked_layout},
+    vertical_forms,
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
@@ -176,7 +177,9 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some((flat, pivot, transform)) = crate::vertical_text::transformed(node, fragment) {
+        if let Some((flat, pivot, transform)) =
+            crate::vertical_text::transformed(node, fragment, window.scale_factor())
+        {
             let scale = self.scale;
             crate::transform::paint(
                 &pivot,
@@ -244,10 +247,11 @@ impl SharedPainter<'_> {
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
         // therefore honors the fragment baseline without any re-alignment.
         let ascent = line.ascent;
-        let baseline = super::glyph_baseline::on_device_row(
-            (node.y + fragment.baseline) as f32,
-            window.scale_factor(),
-        );
+        let mut baseline = (node.y + fragment.baseline) as f32;
+        if !crate::transform::active() {
+            // Under a transform the row is that of the baseline on the screen.
+            baseline = super::on_device_row(baseline, window.scale_factor());
+        }
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
             px(baseline - f32::from(ascent)),
@@ -352,6 +356,7 @@ impl SharedPainter<'_> {
             runs,
             None,
         );
+        vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         self.coverage.count_line(&line);
         let plain = (*line).clone();
         let font = &fragment.style.font;

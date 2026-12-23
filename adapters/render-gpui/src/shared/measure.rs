@@ -5,7 +5,7 @@ use super::{
     text_runs::{GlyphCoverage, line_glyphs, styled_runs, tracked_width},
     vertical_metrics,
 };
-use dui_layout::{TextMeasure, TextMeasurer, TextStyle};
+use dui_layout::{TextMeasure, TextMeasurer, TextStyle, UprightForm};
 use gpui::{Pixels, SharedString, WindowTextSystem, px};
 use std::rc::Rc;
 
@@ -176,6 +176,10 @@ impl TextMeasurer for GpuiTextMeasurer {
 
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
         vertical_metrics::upright_advance(&self.text_system, ch, style, self.web)
+    }
+
+    fn upright_form(&mut self, ch: char, style: &TextStyle) -> Option<UprightForm> {
+        vertical_metrics::upright_form(&self.text_system, ch, style, self.web)
     }
 
     fn field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {

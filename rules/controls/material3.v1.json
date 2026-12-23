@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "look": "material3",
   "textUnit": "sp",
-  "base": {"fontFamily": "Roboto"},
+  "base": {"fontFamily": "Roboto", "elevationLight": "window"},
   "sources": {
+    "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "button": "https://m3.material.io/components/buttons/specs",
     "iconButton": "https://m3.material.io/components/icon-buttons/specs",
     "fab": "https://m3.material.io/components/floating-action-button/specs",
@@ -217,6 +218,8 @@
       "source": "icons",
       "stroke": 2
     },
+    "boxCheck": {"viewBox": "0 0 18 18", "d": "M2.7 8.1L7.2 12.6L15.3 4.5", "source": "measured", "stroke": 2},
+    "boxDash": {"viewBox": "0 0 18 18", "d": "M4 9H14", "source": "measured", "stroke": 2},
     "indeterminate": {"viewBox": "0 0 24 24", "d": "M5 12H19", "source": "icons", "stroke": 2}
   },
   "controls": {
@@ -232,7 +235,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -296,7 +299,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [{"if": ["slot:icon"], "style": {"alignItems": "stretch", "gap": 0}}],
         "parts": [
@@ -588,7 +591,7 @@
           "borderTopLeftRadius": 28,
           "borderTopRightRadius": 28,
           "background": "$surfaceContainerLow",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+          "elevation": 1
         },
         "parts": [
           {
@@ -639,7 +642,7 @@
             "style": {
               "background": "$surfaceContainerLow",
               "color": "$primary",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -657,15 +660,16 @@
             "style": {"background": "#00000000", "color": "$primary", "paddingX": 12}
           },
           {"if": ["variant:text", "slot:icon"], "style": {"paddingEnd": 16}},
+          {"if": ["focused", "!disabled", "variant:outlined"], "style": {"borderColor": "$primary"}},
           {
             "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
-            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"}
+            "style": {"elevation": 1}
           },
           {
             "if": ["hovered", "!pressed", "variant:elevated"],
-            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"}
+            "style": {"elevation": 3}
           },
-          {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "boxShadow": "none"}},
+          {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "elevation": 0}},
           {"if": ["disabled", "!variant:text|outlined"], "style": {"background": "$onSurface/0.12"}},
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
         ],
@@ -792,19 +796,19 @@
           "borderRadius": 12,
           "background": "$surfaceContainerLow",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026",
+          "elevation": 1,
           "overflow": "hidden"
         },
         "when": [
           {
             "if": ["variant:filled"],
-            "style": {"background": "$surfaceContainerHighest", "boxShadow": "none"}
+            "style": {"background": "$surfaceContainerHighest", "elevation": 0}
           },
           {
             "if": ["variant:outlined"],
             "style": {
               "background": "$surface",
-              "boxShadow": "none",
+              "elevation": 0,
               "border": 1,
               "borderColor": "$outlineVariant"
             }
@@ -894,9 +898,10 @@
                     "style": {"inset": -2, "color": "$onPrimary"},
                     "when": [
                       {"if": ["disabled"], "style": {"color": "$surface"}},
+                      {"if": ["disabled"], "style": {"inset": 0}},
                       {"if": ["error", "!disabled"], "style": {"color": "$onError"}}
                     ],
-                    "glyph": "check"
+                    "glyph": "boxCheck"
                   },
                   {
                     "name": "dash",
@@ -904,9 +909,10 @@
                     "style": {"inset": -2, "color": "$onPrimary"},
                     "when": [
                       {"if": ["disabled"], "style": {"color": "$surface"}},
+                      {"if": ["disabled"], "style": {"inset": 0}},
                       {"if": ["error", "!disabled"], "style": {"color": "$onError"}}
                     ],
-                    "glyph": "indeterminate"
+                    "glyph": "boxDash"
                   }
                 ]
               }
@@ -1139,7 +1145,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026",
+          "elevation": 6,
           "overflow": "hidden"
         },
         "parts": [
@@ -1210,7 +1216,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -1462,7 +1468,7 @@
           "borderRadius": 16,
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [
           {"if": ["slot:label"], "style": {"paddingStart": 16, "paddingEnd": 20, "minWidth": 80}},
@@ -1869,7 +1875,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+          "elevation": 3
         },
         "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
       }
@@ -1885,7 +1891,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+          "elevation": 3
         },
         "parts": [{"name": "item", "type": "labelLarge", "repeat": "slot:content", "slot": "item"}]
       }
@@ -2632,12 +2638,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               },
@@ -2650,12 +2656,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               }
@@ -2693,7 +2699,7 @@
               "square": 40,
               "borderRadius": 9999,
               "background": "$surfaceContainerHigh",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           }
         ]
@@ -2736,7 +2742,7 @@
           "borderRadius": 9999,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -2770,14 +2776,13 @@
     },
     "segment": {
       "source": "segmented",
-      "open": [{"what": "The line between two segments"}],
       "root": {
         "name": "container",
         "type": "labelLarge",
         "style": {
           "alignItems": "center",
           "justifyContent": "center",
-          "height": 38,
+          "height": 40,
           "minWidth": 48,
           "paddingX": 12,
           "gap": 8,
@@ -2787,12 +2792,14 @@
         "when": [
           {
             "if": ["selected"],
-            "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+            "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer", "paddingEnd": 16}
           },
-          {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
+          {"if": ["slot:icon"], "style": {"paddingEnd": 16}},
+          {"if": ["disabled"], "style": {"background": "#00000000", "color": "$onSurface/0.38"}}
         ],
         "parts": [
-          {"name": "check", "only": ["selected"], "style": {"square": 18}, "glyph": "check"},
+          {"name": "check", "only": ["selected", "!slot:selected-icon"], "style": {"square": 18}, "glyph": "check"},
+          {"name": "selected-icon", "only": ["selected"], "style": {"square": 18}, "slot": "selected-icon"},
           {"name": "icon", "only": ["!selected"], "style": {"square": 18}, "slot": "icon"},
           {
             "name": "content",
@@ -2815,8 +2822,6 @@
         "name": "row",
         "style": {
           "height": 40,
-          "border": 1,
-          "borderColor": "$outline",
           "borderRadius": 9999,
           "overflow": "hidden",
           "minInteractiveSize": 48,
@@ -2824,7 +2829,6 @@
           "gridAutoFlow": "column",
           "gridAutoColumns": {"kind": "tracks", "tracks": [{"fr": 1}]}
         },
-        "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}],
         "parts": [
           {
             "name": "item",
@@ -2834,10 +2838,21 @@
             "when": [
               {
                 "if": ["!first"],
-                "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$outline"}
+                "style": {
+                  "marginStart": -0.5,
+                  "marginEnd": -0.5,
+                  "borderLeftWidth": 1,
+                  "borderLeftStyle": "solid",
+                  "borderLeftColor": "$outline"
+                }
               },
               {"if": ["!first", "disabled"], "style": {"borderLeftColor": "$onSurface/0.12"}}
             ]
+          },
+          {
+            "name": "outline",
+            "style": {"inset": 0, "border": 1, "borderColor": "$outline", "borderRadius": 9999},
+            "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}]
           }
         ]
       }
@@ -2884,12 +2899,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               },
@@ -2924,7 +2939,7 @@
           "borderRadius": 4,
           "background": "$inverseSurface",
           "color": "$inverseOnSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [{"if": ["slot:action"], "style": {"paddingEnd": 8}}],
         "parts": [
@@ -3285,7 +3300,8 @@
             "name": "rows",
             "type": "bodyMedium",
             "style": {"direction": "column"},
-            "slot": "content"
+            "slot": "content",
+            "stretch": true
           }
         ]
       }
@@ -3636,7 +3652,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -3781,6 +3797,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 156.0,
                   "top": 13.93
@@ -3796,6 +3813,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 194.07,
                   "top": 52.0
@@ -3811,6 +3829,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 208.0,
                   "top": 104.0
@@ -3826,6 +3845,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 194.07,
                   "top": 156.0
@@ -3841,6 +3861,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 156.0,
                   "top": 194.07
@@ -3856,6 +3877,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 104.0,
                   "top": 208.0
@@ -3871,6 +3893,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 52.0,
                   "top": 194.07
@@ -3886,6 +3909,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 13.93,
                   "top": 156.0
@@ -3901,6 +3925,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 0.0,
                   "top": 104.0
@@ -3916,6 +3941,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 13.93,
                   "top": 52.0
@@ -3931,6 +3957,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 52.0,
                   "top": 13.93
@@ -3946,6 +3973,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 104.0,
                   "top": 0.0

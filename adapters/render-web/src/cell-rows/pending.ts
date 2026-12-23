@@ -4,6 +4,10 @@
 
 const PENDING: { group: string; properties: string[] }[] = [
   {
+    group: "Shadows: the light that casts an elevation",
+    properties: ["elevationLight"],
+  },
+  {
     group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
     properties: [
       "embeddedContentSizing",

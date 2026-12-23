@@ -14,11 +14,10 @@ type FontFace = { family?: string; location?: unknown; sources?: FontSource[] };
 
 const shipped = (source: FontSource) => "asset" in source;
 
-/** The source without its archived bytes; a project file keeps its path as the address. */
+/** The source without its archived bytes: a project file as `unavailable` with its path. */
 function declared({ kind, path, url, format, tech, license }: FontSource): FontSource {
   return {
-    kind: "external",
-    url: kind === "asset" ? path : url,
+    ...(kind === "asset" ? { kind: "unavailable", path } : { kind, url }),
     ...(format === undefined ? {} : { format }),
     ...(tech === undefined ? {} : { tech }),
     ...(license === undefined ? {} : { license }),

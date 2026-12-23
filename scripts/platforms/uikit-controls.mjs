@@ -17,22 +17,37 @@ const HOST = path("scripts/platforms/uikit-host/");
 const TARGET = path("target/uikit-host/");
 const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28 });
 
-function measure() {
-  const bundle = TARGET + "uikit-host.app/Contents/";
-  mkdirSync(bundle + "MacOS", { recursive: true });
-  copyFileSync(HOST + "Info.plist", bundle + "Info.plist");
+/// Builds sources as a Mac Catalyst app of this name and returns its executable.
+function build(name, sources) {
+  const bundle = `${TARGET}${name}.app`;
+  mkdirSync(`${bundle}/Contents/MacOS`, { recursive: true });
+  copyFileSync(HOST + "Info.plist", `${bundle}/Contents/Info.plist`);
   const sdk = run("xcrun", ["--sdk", "macosx", "--show-sdk-path"]).trim();
-  const sources = swiftSources(HOST);
+  const executable = `${bundle}/Contents/MacOS/uikit-host`;
   run("xcrun", [
     "--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-ios26.0-macabi",
     "-Fsystem", `${sdk}/System/iOSSupport/System/Library/Frameworks`,
-    ...sources, "-o", bundle + "MacOS/uikit-host",
+    ...sources, "-o", executable,
   ]);
-  run("codesign", ["--sign", "-", "--force", TARGET + "uikit-host.app"]);
-  process.stderr.write(run(bundle + "MacOS/uikit-host", [TARGET, "--scales", "1,2"]));
+  run("codesign", ["--sign", "-", "--force", bundle]);
+  return executable;
+}
+
+/// How much wider UIKit sets each letter of the system font than the Mac does, by font size.
+export function spacing() {
+  const text = path("scripts/platforms/uikit-spacing.swift");
+  mkdirSync(TARGET, { recursive: true });
+  run("xcrun", ["--sdk", "macosx", "swiftc", text, "-o", `${TARGET}spacing`]);
+  const [mac, phone] = [`${TARGET}spacing`, build("spacing", [text])].map((one) => JSON.parse(run(one, [])));
+  const wider = Object.entries(phone).map(([size, width]) => [size, Math.round((width - mac[size]) * 1e4) / 1e4]);
+  return Object.fromEntries(wider.filter(([, by]) => by !== 0));
+}
+
+function measure() {
+  process.stderr.write(run(build("uikit-host", swiftSources(HOST)), [TARGET, "--scales", "1,2"]));
   const facts = JSON.parse(readFileSync(TARGET + "facts.json", "utf8"));
   const cases = Object.entries(facts.cases).map(([id, value]) => ({ id, ...value }));
-  return { ...facts, cases };
+  return { ...facts, system: { ...facts.system, spacing: spacing() }, cases };
 }
 
 function source() {

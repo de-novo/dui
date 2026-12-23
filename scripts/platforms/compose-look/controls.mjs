@@ -1,57 +1,24 @@
 // The controls of the `compose` look: each starts from the `material3` entry of its kind and
 // adds, after that entry's own rules, the colors Compose's `…Defaults` answer in each state,
-// so that they win. Kinds not listed here come from `material3` unchanged.
-
-const clone = (value) => JSON.parse(JSON.stringify(value));
-
-/// What the host recorded for one case, in light and dark: `pick` reads one value of the
-/// recorded style.
-function answer(facts, id, pick) {
-  const style = (scheme) => {
-    const found = facts.cases[id]?.scenes[scheme]?.measured?.style;
-    if (!found) throw new Error(`no measured style of ${id} in ${scheme}`);
-    return pick(found);
-  };
-  return { light: style("light"), dark: style("dark") };
-}
-
-/// The part called `name` anywhere in an entry.
-function part(root, name) {
-  const find = (one) => (one.name === name ? one : (one.parts ?? []).map(find).find(Boolean));
-  const found = find(root);
-  if (!found) throw new Error(`no part ${name}`);
-  return found;
-}
-
-function extend(base, add) {
-  const entry = clone(base);
-  entry.source = "measured";
-  add(entry);
-  return entry;
-}
-
-const BUTTONS = { tonal: "button.tonal", elevated: "button.elevated", outlined: "button.outlined", text: "button.text" };
-
-/// A button's fill, content and border from `ButtonDefaults`, per variant, enabled and
-/// disabled. The filled button is the one without a variant.
-function button(base, facts, tokens) {
-  return extend(base, (entry) => {
-    const variants = [[`!variant:${Object.keys(BUTTONS).join("|")}`, "button"], ...Object.entries(BUTTONS).map(([name, id]) => [`variant:${name}`, id])];
-    for (const [variant, id] of variants) {
-      for (const disabled of [false, true]) {
-        const at = `${id}-compose${disabled ? "-disabled" : ""}`;
-        const style = {
-          background: tokens.of(answer(facts, at, (one) => one.background)),
-          color: tokens.of(answer(facts, at, (one) => one.foreground)),
-        };
-        if (facts.cases[at].scenes.light.measured.style.side) {
-          style.borderColor = tokens.of(answer(facts, at, (one) => one.side.color));
-        }
-        entry.root.when.push({ if: [variant, disabled ? "disabled" : "!disabled"], style });
-      }
-    }
-  });
-}
+// so that they win. A kind `material3` does not describe is built from the measurements alone.
+// Kinds not listed here come from `material3` unchanged.
+import { button, buttonGroup, splitButton, splitLeading, splitTrailing } from "./buttons.mjs";
+import { datePicker } from "./dates.mjs";
+import { answer, described, extend, part } from "./entries.mjs";
+import { textField } from "./fields.mjs";
+import { floatingButton, floatingMenu, floatingMenuItem } from "./floating-buttons.mjs";
+import { DISC, iconButton } from "./icon-buttons.mjs";
+import { listRow } from "./lists.mjs";
+import { menu, menuGroup, menuItem, menuLabel } from "./menus.mjs";
+import { navigationBar, rail, railItem, tabBar, tabBarItem } from "./navigation.mjs";
+import { dialog, scrim, tooltip } from "./overlays.mjs";
+import { carousel, paneDivider } from "./panes.mjs";
+import { progressBar, progressRing, progressShapes, refreshIndicator } from "./progress.mjs";
+import { searchField, searchView } from "./search.mjs";
+import { segment, segmentedControl } from "./segments.mjs";
+import { rangeSlider, slider } from "./sliders.mjs";
+import { timeInput, timePicker, timeScroll } from "./time.mjs";
+import { toolbar } from "./toolbars.mjs";
 
 /// A filter chip's container, label and border from `FilterChipDefaults` in its four states.
 function chip(base, facts, tokens) {
@@ -83,8 +50,24 @@ const CHECKBOX_BOX = 20;
 /// Compose's check, on the 24-unit grid of the mark: the centre lines of the 2 dp stroke in
 /// checkbox-compose-checked-light@2x run along y = x + 6 and y = 22 − x in the box, from
 /// about (3.6, 9.6) through (8, 14) to (16.5, 5.5); the grid starts 2 dp before the box.
-export const GLYPHS = {
-  composeCheck: { viewBox: "0 0 24 24", d: "M5.6 11.6L10 16L18.5 7.5", stroke: 2, source: "measured" },
+const CHECK = { viewBox: "0 0 24 24", d: "M5.6 11.6L10 16L18.5 7.5", stroke: 2, source: "measured" };
+
+/// The calendar of the button that goes back to it, on the 24-unit grid of an icon: the edges
+/// in date-picker.input-compose-light@2x, columns 694 to 730 from row 162.
+const CALENDAR = {
+  viewBox: "0 0 24 24",
+  d: "M3 6A2 2 0 0 1 5 4H6V2H8V4H16V2H18V4H19A2 2 0 0 1 21 6V20A2 2 0 0 1 19 22H5A2 2 0 0 1 3 20ZM5 9V20H19V9ZM7 11H9V13H7ZM11 11H13V13H11ZM15 11H17V13H15Z",
+  source: "measured",
+};
+
+/// The glyphs of the table by name.
+export const glyphs = (facts) => ({ composeCheck: CHECK, composeDisc: DISC, composeCalendar: CALENDAR, ...progressShapes(facts) });
+
+/// The text styles Compose uses and `material3` does not have.
+export const texts = (facts) => {
+  const headline = facts.cases["navigation-bar.two-rows-compose"].parts.labels[0].text;
+  const display = described(facts, "time-input-compose", (one) => one.text === "09").style;
+  return Object.fromEntries(Object.entries({ headlineMedium: headline, displayMedium: display }).map(([name, style]) => [name, { style, source: "measured" }]));
 };
 
 /// The box at its drawn size, and a disabled, checked box that keeps the color of the enabled
@@ -98,6 +81,7 @@ function checkbox(base, facts, tokens) {
     // and the dash. The box's border is inside its edge, so the grid reaches past it.
     const border = (style) => style.border ?? 0;
     part(entry.root, "mark").glyph = "composeCheck";
+    part(entry.root, "dash").glyph = "indeterminate";
     for (const name of ["mark", "dash"]) {
       const mark = part(entry.root, name);
       mark.style.inset = -2 - border(box.style);
@@ -110,135 +94,46 @@ function checkbox(base, facts, tokens) {
   });
 }
 
-/// A disabled filled field keeps its container, and a field's placeholder takes its color in
-/// each state (`TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`).
-function textField(base, facts, tokens) {
-  return extend(base, (entry) => {
-    const fill = tokens.of(answer(facts, "text-field-compose-disabled", (one) => one.colors.disabledContainer));
-    part(entry.root, "container").when.push({ if: ["disabled", "!variant:outlined"], style: { background: fill } });
-    const placeholder = part(entry.root, "placeholder");
-    for (const [variant, id] of [["!variant:outlined", "text-field-compose"], ["variant:outlined", "text-field.outlined-compose"]]) {
-      for (const [state, name] of [["!disabled", "unfocusedPlaceholder"], ["focused", "focusedPlaceholder"], ["disabled", "disabledPlaceholder"]]) {
-        const color = tokens.of(answer(facts, id, (one) => one.colors[name]));
-        (placeholder.when ??= []).push({ if: [variant, state], style: { color } });
-      }
-    }
-  });
-}
-
-/// The colors and sizes of a progress indicator from `ProgressIndicatorDefaults`.
-function progress(facts, tokens, id) {
-  const read = (pick) => answer(facts, id, pick).light;
-  const color = (name) => tokens.of(answer(facts, id, (one) => one.colors[name]));
-  return { read, indicator: color("indicator"), track: color("track"), gap: read((one) => one.gap) };
-}
-
-/// A linear indicator with round caps (`LinearStrokeCap`): the indicator runs from the start
-/// to the value, its cap past it; a gap (`LinearIndicatorTrackGapSize`); the track to the end;
-/// and a stop dot (`LinearTrackStopIndicatorSize`) at the end of the track.
-function progressBar(base, facts, tokens) {
-  const { read, indicator, track, gap } = progress(facts, tokens, "progress-bar-compose");
-  const height = facts.cases["progress-bar-compose"].geometry.frame.height;
-  const cap = read((one) => one.strokeCap) === "round" ? height / 2 : 0;
-  const stop = read((one) => one.stopIndicatorSize);
-  const place = { position: "absolute", top: 0, height, borderRadius: cap };
-  const known = ["has:value", "!indeterminate"];
-  return {
-    ...clone(base),
-    source: "measured",
-    root: {
-      name: "bar",
-      style: { height, minWidth: base.root.style.minWidth, width: "fill" },
-      parts: [
-        { name: "indicator", only: known, style: { ...place, left: 0, width: { times: "value", percent: 100, plus: cap }, background: indicator } },
-        { name: "track", only: known, style: { ...place, left: { times: "value", percent: 100, plus: cap + gap }, right: 0, background: track } },
-        { name: "stop", only: known, style: { position: "absolute", top: (height - stop) / 2, right: (height - stop) / 2, square: stop, borderRadius: stop / 2, background: indicator } },
-      ],
-    },
-  };
-}
-
-/// A circular indicator with round caps: the arc from the top to the value, then the track
-/// (`circularDeterminateTrackColor`) around the rest, a gap (`CircularIndicatorTrackGapSize`)
-/// between their caps at both ends.
-function progressRing(base, facts, tokens) {
-  const { read, indicator, track, gap } = progress(facts, tokens, "progress-ring-compose");
-  const size = facts.cases["progress-ring-compose"].geometry.frame.width;
-  const stroke = read((one) => one.strokeWidth);
-  const round = read((one) => one.strokeCap) === "round";
-  // The caps stand half a stroke past each end, so the ends are a gap and a stroke apart.
-  const apart = Math.round(((gap + (round ? stroke : 0)) / (Math.PI * (size - stroke))) * 10000) / 10000;
-  const known = ["has:value", "!indeterminate"];
-  return {
-    ...clone(base),
-    source: "measured",
-    root: {
-      name: "ring",
-      style: { square: size },
-      parts: [
-        { name: "track", only: known, style: { inset: 0, color: track }, arc: { size, stroke, from: { times: "value", plus: apart }, to: 1 - apart, round } },
-        { name: "indicator", only: known, style: { inset: 0, color: indicator }, arc: { size, stroke, from: 0, to: { times: "value" }, round } },
-      ],
-    },
-  };
-}
-
-/// What the slider pictures show (slider-compose-light@2x, rows 3 and 24) and `SliderDefaults`
-/// does not answer: the track's height, its outer and inner corners, the handle's size, the
-/// gap on each side of it, and the handle's width while focused or pressed.
-const SLIDER = { track: 16, outer: 8, inner: 2, handle: { width: 4, height: 44 }, gap: 6, narrow: 2 };
-
-/// A slider of the 2024 Material 3 design: an active track up to the handle, a narrow handle
-/// with a gap on each side, the inactive track after it, and a stop dot at its end. Positions
-/// run along a rail inset by half the handle, so the handle stays inside at both ends.
-function slider(base, facts, tokens) {
-  const id = "slider-compose";
-  const color = (at, name, own) => tokens.of(answer(facts, at, (one) => one.colors[name]), own);
-  const stop = answer(facts, id, (one) => one.trackStopIndicatorSize).light;
-  const { track, outer, inner, handle, gap, narrow } = SLIDER;
-  const top = (handle.height - track) / 2;
-  const reach = handle.width / 2 + gap;
-  const corners = (start, end) => ({
-    borderTopLeftRadius: start, borderBottomLeftRadius: start, borderTopRightRadius: end, borderBottomRightRadius: end,
-  });
-  const disabled = (name, own) => [{ if: ["disabled"], style: { background: color(`${id}-disabled`, name, own) } }];
-  const bar = { position: "absolute", top, height: track };
-  return {
-    ...clone(base),
-    source: "measured",
-    root: {
-      name: "target",
-      style: { ...base.root.style, height: handle.height },
-      parts: [{
-        name: "rail",
-        style: { position: "absolute", top: 0, bottom: 0, left: handle.width / 2, right: handle.width / 2 },
-        parts: [
-          { name: "active", style: { ...bar, left: 0, width: { times: "value", percent: 100, plus: -reach }, ...corners(outer, inner), background: color(id, "activeTrack") }, when: disabled("disabledActiveTrack") },
-          { name: "inactive", style: { ...bar, left: { times: "value", percent: 100, plus: reach }, right: 0, ...corners(inner, outer), background: color(id, "inactiveTrack") }, when: disabled("disabledInactiveTrack") },
-          { name: "stop", style: { position: "absolute", top: top + (track - stop) / 2, right: (track - stop) / 2, square: stop, borderRadius: stop / 2, background: color(id, "inactiveTick") }, when: disabled("disabledInactiveTick") },
-          {
-            name: "handle",
-            style: { position: "absolute", top: 0, height: handle.height, width: handle.width, left: { times: "value", percent: 100, plus: -handle.width / 2 }, borderRadius: handle.width / 2, background: color(id, "thumb") },
-            when: [
-              ...disabled("disabledThumb", "sliderDisabledHandle"),
-              ...["focused", "pressed"].map((state) => ({
-                if: [state],
-                style: { width: narrow, left: { times: "value", percent: 100, plus: -narrow / 2 }, borderRadius: narrow / 2 },
-              })),
-            ],
-          },
-        ],
-      }],
-    },
-  };
-}
-
 export const CONTROLS = {
   slider,
   button,
+  "icon-button": iconButton,
   chip,
   checkbox,
   "text-field": textField,
+  segment,
+  "segmented-control": segmentedControl,
   "progress-bar": progressBar,
   "progress-ring": progressRing,
+  "split-button": splitButton,
+  "split-button-leading": splitLeading,
+  "split-button-trailing": splitTrailing,
+  "button-group": buttonGroup,
+  "floating-action-button": floatingButton,
+  "floating-action-button-menu": floatingMenu,
+  "floating-action-button-menu-item": floatingMenuItem,
+  toolbar,
+  "search-field": searchField,
+  "search-view": searchView,
+  "range-slider": rangeSlider,
+  "refresh-indicator": refreshIndicator,
+  "list-row": listRow,
+  "tab-bar": tabBar,
+  "tab-bar-item": tabBarItem,
+  "navigation-rail": rail,
+  "navigation-rail-item": railItem,
+  "navigation-bar": navigationBar,
+  menu,
+  "menu-group": menuGroup,
+  "menu-label": menuLabel,
+  "menu-item": menuItem,
+  tooltip,
+  scrim,
+  "pane-divider": paneDivider,
+  carousel,
+  dialog,
+  "date-picker": datePicker,
+  "time-picker": timePicker,
+  "time-input": timeInput,
+  "time-scroll": timeScroll,
 };

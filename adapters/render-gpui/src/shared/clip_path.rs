@@ -29,6 +29,25 @@ pub(super) enum Area {
     },
 }
 
+impl Area {
+    /// The rectangle around the area.
+    pub(super) fn bounds(&self) -> Rect {
+        let contours = match self {
+            Area::Rounded(rect, _) => return *rect,
+            Area::Shape { contours, .. } => contours,
+        };
+        let (left, top, right, bottom) = contours.iter().flatten().fold(
+            (f64::MAX, f64::MAX, f64::MIN, f64::MIN),
+            |(l, t, r, b), (x, y)| (l.min(*x), t.min(*y), r.max(*x), b.max(*y)),
+        );
+        let at = |x: f64, y: f64| gpui::point(gpui::px(x as f32), gpui::px(y as f32));
+        if left > right {
+            return Rect::default();
+        }
+        gpui::Bounds::from_corners(at(left, top), at(right, bottom))
+    }
+}
+
 /// The clips of a box's winning value.
 pub(super) fn clips(values: &Values) -> Option<Vec<sm::ClipShapeClip>> {
     let Some(RValue::Transforms(value)) = values.get("clipShape") else {

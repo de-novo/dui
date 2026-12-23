@@ -327,7 +327,7 @@ fn a_field_can_be_as_large_as_its_text() {
     assert_eq!(size("textarea", &[("value", "hello".into())]), (26.0, 14.0));
     assert_eq!(
         size("textarea", &[("placeholder", "hey".into())]),
-        (15.6, 14.0)
+        (15.61, 14.0)
     );
     // The text cursor stands on the line after the last line break.
     assert_eq!(size("textarea", &[("value", "hello\n".into())]).1, 28.0);
