@@ -14,6 +14,7 @@ import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
+import { page, tabBar, tabItem } from "./tabs.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -33,6 +34,7 @@ export const CONTROLS = {
   "list-section": listSection,
   "menu-button": pullDown,
   "navigation-bar": navigationBar,
+  page,
   "password-field": (facts) => textField(facts, "password-field"),
   "path-control": pathControl,
   "path-item": pathItem,
@@ -48,6 +50,8 @@ export const CONTROLS = {
   "split-view": splitView,
   stepper,
   switch: toggle,
+  "tab-bar": tabBar,
+  "tab-bar-item": tabItem,
   table,
   "table-column": tableColumn,
   "table-row": tableRow,

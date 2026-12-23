@@ -35,6 +35,7 @@
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
+    "tabView": "https://developer.apple.com/documentation/appkit/nstabview",
     "window": "https://developer.apple.com/documentation/appkit/nswindow",
     "bar": "https://developer.apple.com/documentation/appkit/nswindow/toolbarstyle-swift.property",
     "toolbar": "https://developer.apple.com/documentation/appkit/nstoolbaritem",
@@ -1201,6 +1202,11 @@
       "dark": "#696969",
       "source": "measured"
     },
+    "sideTabTrack": {
+      "light": "#00000013",
+      "dark": "#ffffff13",
+      "source": "measured"
+    },
     "sliderFilled": {
       "light": "#0077f9",
       "dark": "#067dff",
@@ -1396,6 +1402,11 @@
       "dark": "#3e3e3e",
       "source": "measured"
     },
+    "tabBox": {
+      "light": "#f7f7f7",
+      "dark": "#252525",
+      "source": "measured"
+    },
     "tableBand": {
       "light": "#f4f5f5",
       "dark": "#292929",
@@ -1429,6 +1440,21 @@
     "tableJointFocusedInactive": {
       "light": "#d1d1d1",
       "dark": "#4f4f4f",
+      "source": "measured"
+    },
+    "tabLine": {
+      "light": "#c0c0c0",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "tabRim": {
+      "light": "#ececec",
+      "dark": "#404040",
+      "source": "measured"
+    },
+    "tabRimInner": {
+      "light": "#f4f4f4",
+      "dark": "#313131",
       "source": "measured"
     },
     "tertiaryLabel": {
@@ -8513,6 +8539,498 @@
         ]
       }
     },
+    "page": {
+      "source": "tabView",
+      "open": [
+        {
+          "if": [
+            "size:mini|large",
+            "variant:bottom|left|right"
+          ],
+          "what": "The room around the box in this size, which was measured with the tabs at the top"
+        }
+      ],
+      "root": {
+        "name": "page",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "height": "fill",
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "box",
+            "source": "measured",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "background": "$tabBox",
+              "borderRadius": 4.54,
+              "boxShadow": "inset 0px 0px 0px 0.5px $tabRim, inset 0px 0px 0px 1px $tabRimInner",
+              "marginTop": 10,
+              "paddingTop": 17,
+              "marginStart": 0,
+              "paddingStart": 3,
+              "marginBottom": 0,
+              "paddingBottom": 3,
+              "marginEnd": 0,
+              "paddingEnd": 3
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 8,
+                  "paddingTop": 9,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 9,
+                  "paddingTop": 13,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": 16,
+                  "paddingTop": 17,
+                  "marginStart": 7,
+                  "paddingStart": 3,
+                  "marginBottom": 10,
+                  "paddingBottom": 3,
+                  "marginEnd": 7,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 11,
+                  "paddingBottom": 14,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 10,
+                  "paddingStart": 17,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:right"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 11,
+                  "paddingEnd": 14
+                }
+              },
+              {
+                "if": [
+                  "variant:bezel"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 5,
+                  "marginStart": -1,
+                  "paddingStart": 7,
+                  "marginBottom": 0,
+                  "paddingBottom": 9,
+                  "marginEnd": -1,
+                  "paddingEnd": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:line"
+                ],
+                "style": {
+                  "marginTop": 1,
+                  "paddingTop": 0,
+                  "marginStart": 1,
+                  "paddingStart": 0,
+                  "marginBottom": 1,
+                  "paddingBottom": 0,
+                  "marginEnd": 1,
+                  "paddingEnd": 0
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom",
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 9,
+                  "paddingBottom": 11,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:line"
+                ],
+                "style": {
+                  "background": "#00000000",
+                  "borderRadius": 0,
+                  "boxShadow": "none",
+                  "border": 1,
+                  "borderColor": "$tabLine",
+                  "padding": 0,
+                  "margin": 0
+                }
+              }
+            ],
+            "slot": "content",
+            "only": [
+              "slot:tab-bar",
+              "!variant:bezel|line"
+            ]
+          },
+          {
+            "name": "box",
+            "source": "measured",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "background": "$tabBox",
+              "borderRadius": 4.54,
+              "boxShadow": "inset 0px 0px 0px 0.5px $tabRim, inset 0px 0px 0px 1px $tabRimInner",
+              "marginTop": 10,
+              "paddingTop": 17,
+              "marginStart": 0,
+              "paddingStart": 3,
+              "marginBottom": 0,
+              "paddingBottom": 3,
+              "marginEnd": 0,
+              "paddingEnd": 3
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 8,
+                  "paddingTop": 9,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 9,
+                  "paddingTop": 13,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": 16,
+                  "paddingTop": 17,
+                  "marginStart": 7,
+                  "paddingStart": 3,
+                  "marginBottom": 10,
+                  "paddingBottom": 3,
+                  "marginEnd": 7,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 11,
+                  "paddingBottom": 14,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 10,
+                  "paddingStart": 17,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:right"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 0,
+                  "paddingBottom": 3,
+                  "marginEnd": 11,
+                  "paddingEnd": 14
+                }
+              },
+              {
+                "if": [
+                  "variant:bezel"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 5,
+                  "marginStart": -1,
+                  "paddingStart": 7,
+                  "marginBottom": 0,
+                  "paddingBottom": 9,
+                  "marginEnd": -1,
+                  "paddingEnd": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:line"
+                ],
+                "style": {
+                  "marginTop": 1,
+                  "paddingTop": 0,
+                  "marginStart": 1,
+                  "paddingStart": 0,
+                  "marginBottom": 1,
+                  "paddingBottom": 0,
+                  "marginEnd": 1,
+                  "paddingEnd": 0
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom",
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "paddingTop": 3,
+                  "marginStart": 0,
+                  "paddingStart": 3,
+                  "marginBottom": 9,
+                  "paddingBottom": 11,
+                  "marginEnd": 0,
+                  "paddingEnd": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:line"
+                ],
+                "style": {
+                  "background": "#00000000",
+                  "borderRadius": 0,
+                  "boxShadow": "none",
+                  "border": 1,
+                  "borderColor": "$tabLine",
+                  "padding": 0,
+                  "margin": 0
+                }
+              }
+            ],
+            "slot": "content",
+            "only": [
+              "variant:bezel|line"
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "!slot:tab-bar",
+              "!variant:bezel|line"
+            ],
+            "style": {
+              "direction": "column",
+              "grow": 1
+            },
+            "slot": "content"
+          },
+          {
+            "name": "tabs",
+            "source": "measured",
+            "only": [
+              "slot:tab-bar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "top": -1
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 0
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 0
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "top": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom"
+                ],
+                "style": {
+                  "top": "auto",
+                  "bottom": -2
+                }
+              },
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "top": 4,
+                  "bottom": 0,
+                  "width": 24,
+                  "left": -1,
+                  "right": "auto"
+                }
+              },
+              {
+                "if": [
+                  "variant:right"
+                ],
+                "style": {
+                  "top": 4,
+                  "bottom": 0,
+                  "width": 24,
+                  "left": "auto",
+                  "right": -2
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "bar",
+                "style": {
+                  "shrink": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:left"
+                    ],
+                    "style": {
+                      "transform": {
+                        "rotate": -90
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:right"
+                    ],
+                    "style": {
+                      "transform": {
+                        "rotate": 90
+                      }
+                    }
+                  }
+                ],
+                "slot": "tab-bar"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "password-field": {
       "source": "field",
       "plain": [
@@ -13282,6 +13800,397 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "tab-bar": {
+      "source": "tabView",
+      "hands": [
+        "size",
+        "disabled",
+        "inactive"
+      ],
+      "plain": [
+        "regular",
+        "bottom"
+      ],
+      "root": {
+        "name": "track",
+        "source": "measured",
+        "style": {
+          "height": 24,
+          "borderRadius": 6.14,
+          "alignItems": "stretch",
+          "background": "$segmentTrack"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 16,
+              "borderRadius": 4.13
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 20,
+              "borderRadius": 5.17
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 28,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 36,
+              "borderRadius": 18
+            }
+          },
+          {
+            "if": [
+              "variant:left"
+            ],
+            "style": {
+              "direction": "row-reverse"
+            }
+          },
+          {
+            "if": [
+              "variant:left|right"
+            ],
+            "style": {
+              "background": "$sideTabTrack"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "place",
+            "repeat": "slot:content",
+            "style": {
+              "grow": 1,
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "line",
+                "source": "measured",
+                "only": [
+                  "!first"
+                ],
+                "style": {
+                  "width": 1,
+                  "height": 13.78,
+                  "background": "$segmentLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "height": 9.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "height": 11.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "height": 17.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "height": 19.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:selected"
+                    ],
+                    "style": {
+                      "background": "#00000000"
+                    }
+                  },
+                  {
+                    "if": [
+                      "previous:selected"
+                    ],
+                    "style": {
+                      "background": "#00000000"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "segment",
+                "style": {
+                  "grow": 1,
+                  "direction": "column",
+                  "alignSelf": "stretch"
+                },
+                "slot": "item",
+                "stretch": true
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "direction": "row-reverse"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tab-bar-item": {
+      "source": "tabView",
+      "plain": [
+        "regular"
+      ],
+      "root": {
+        "name": "segment",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "grow": 1,
+          "gap": 8,
+          "minWidth": 24,
+          "borderRadius": 6.14,
+          "fontSize": 13,
+          "color": "$segmentText"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 16,
+              "borderRadius": 4.13,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 20,
+              "borderRadius": 5.17,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "minWidth": 28,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "minWidth": 36,
+              "borderRadius": 18
+            }
+          },
+          {
+            "if": [
+              "slot:label"
+            ],
+            "style": {
+              "paddingX": 12.08
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:mini"
+            ],
+            "style": {
+              "paddingX": 9.42
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:small"
+            ],
+            "style": {
+              "paddingX": 10.75
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:large"
+            ],
+            "style": {
+              "paddingX": 12.08
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:extra-large"
+            ],
+            "style": {
+              "paddingX": 16
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label"
+            ],
+            "style": {
+              "paddingStart": 4
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:mini"
+            ],
+            "style": {
+              "paddingStart": 1
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:small"
+            ],
+            "style": {
+              "paddingStart": 3
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:large"
+            ],
+            "style": {
+              "paddingStart": 6
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:extra-large"
+            ],
+            "style": {
+              "paddingStart": 10
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$segmentTextDisabled"
+            }
+          },
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "background": "$segmentFill",
+              "color": "$segmentOnFill"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "background": "$segmentFillInactive",
+              "color": "$segmentOnFillInactive"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "disabled"
+            ],
+            "style": {
+              "background": "$segmentFillDisabled",
+              "color": "$segmentOnFillDisabled"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$segmentFillDisabledInactive",
+              "color": "$segmentOnFillDisabledInactive"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
           }
         ]
       }

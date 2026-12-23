@@ -1,0 +1,150 @@
+// Tab views: a page in a box, with the segments that choose it over one side of the box.
+import { round, sized } from "./facts.mjs";
+import { corner, rings } from "./splits.mjs";
+import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
+
+const SIDES = ["left", "right"];
+const SIDEWAYS = `variant:${SIDES.join("|")}`;
+const caseOf = (variant, size) => [variant ? `page.${variant}` : "page", size].filter((one) => one && one !== "regular").join("-");
+
+/// The segments of a tab view. Those at a side are turned, from the top down on both sides.
+export function tabBar(facts) {
+  const base = segmentedControl(facts);
+  const [place] = base.root.parts;
+  const left = { if: ["variant:left"], style: { direction: "row-reverse" } };
+  return {
+    ...base,
+    source: "tabView",
+    plain: [...base.plain, "bottom"],
+    root: {
+      ...base.root,
+      when: [...base.root.when, left, { if: [SIDEWAYS], style: { background: seeThrough(facts) } }],
+      parts: [{ ...place, when: [...(place.when ?? []), left] }],
+    },
+  };
+}
+
+/// At a side the track lies over the box, which shows through: black in a light window and
+/// white in a dark one, as strong as the track beside the box shows it.
+function seeThrough(facts) {
+  const channel = (color) => parseInt(color.slice(1, 3), 16);
+  const track = (scheme) => channel(facts.probe("page.left", "track", scheme).color);
+  // The page with a line around it shows the window under it.
+  const under = (scheme) => channel(facts.probe("page.line", "fill", scheme));
+  const alpha = { light: 1 - track("light") / under("light"), dark: (track("dark") - under("dark")) / (255 - under("dark")) };
+  const written = (share) => Math.round(share * 255).toString(16).padStart(2, "0");
+  facts.add("sideTabTrack", { light: `#000000${written(alpha.light)}`, dark: `#ffffff${written(alpha.dark)}`, source: "measured" });
+  return "$sideTabTrack";
+}
+
+/// A tab has more room beside its title than a segment has, which the width of all three shows.
+export function tabItem(facts) {
+  const base = segment(facts);
+  const more = (size) => {
+    const track = facts.frame(caseOf(null, size)).width - 2 * facts.probe(caseOf(null, size), "trackStart").x;
+    return (track - facts.case(`segmented-control-${size}`).geometry.intrinsicContentSize.width) / 6;
+  };
+  const when = base.root.when.map((entry) => {
+    const { paddingX } = entry.style;
+    const size = entry.if.find((one) => one.startsWith("size:"))?.slice(5) ?? "regular";
+    if (paddingX === undefined || size === "extra-large") return entry;
+    return { ...entry, style: { paddingX: round(paddingX + more(size)) } };
+  });
+  return { ...base, source: "tabView", root: { ...base.root, when } };
+}
+
+/// The rect of the box, by the flat area inside its rim of half a point, and of the page.
+function measures(facts, variant, size) {
+  const id = caseOf(variant, size);
+  const { width, height } = facts.frame(id);
+  const area = facts.probe(id, "area");
+  const { page } = facts.case(id).parts;
+  const box = { top: Math.floor(area.y), left: Math.floor(area.x), bottom: Math.round(height - area.y - area.height - 0.4), right: Math.round(width - area.x - area.width - 0.4) };
+  return { box, page: { top: page.y, left: page.x, bottom: height - page.y - page.height, right: width - page.x - page.width } };
+}
+
+/// Room around the box, and inside it around the page.
+function boxStyle(facts, variant, size) {
+  const { box, page } = measures(facts, variant, size);
+  const names = { top: "Top", left: "Start", bottom: "Bottom", right: "End" };
+  const style = {};
+  for (const [side, name] of Object.entries(names)) {
+    style[`margin${name}`] = box[side];
+    style[`padding${name}`] = round(page[side] - box[side]);
+  }
+  return style;
+}
+
+/// Where the segments stand: their middle lies a point outside the edge of the box.
+function tabsStyle(facts) {
+  const top = (size) => {
+    const track = facts.probe(caseOf(null, size), "track");
+    return { top: Math.round(track.y + track.height / 2 - segmentHeight(facts, size) / 2) };
+  };
+  const { regular, entries } = { regular: top("regular"), entries: ["mini", "small", "large"].map((size) => ({ if: [`size:${size}`], style: top(size) })) };
+  const bottom = facts.probe("page.bottom", "track");
+  const middle = bottom.y + bottom.height / 2;
+  const below = Math.round(facts.frame("page.bottom").height - middle - segmentHeight(facts, "regular") / 2);
+  const turned = (side, degrees) => {
+    const track = facts.probe(`page.${side}`, "track");
+    const from = Math.round(track.x + track.width / 2 - segmentHeight(facts, "regular") / 2);
+    const width = segmentHeight(facts, "regular");
+    // The segments stand in the middle of the view's frame, which reaches further down than its box.
+    const length = facts.frame("page").width - 2 * facts.probe("page", "trackStart").x;
+    const top = Math.round(2 * track.y + length - facts.frame(`page.${side}`).height);
+    return { if: [`variant:${side}`], style: { top, bottom: 0, width, ...(side === "left" ? { left: from, right: "auto" } : { left: "auto", right: facts.frame("page.right").width - from - width }) }, degrees };
+  };
+  const [left, right] = [turned("left", -90), turned("right", 90)];
+  return {
+    name: "tabs",
+    source: "measured",
+    only: ["slot:tab-bar"],
+    style: { position: "absolute", left: 0, right: 0, justifyContent: "center", alignItems: "center", ...regular },
+    when: [...entries, { if: ["variant:bottom"], style: { top: "auto", bottom: below } }, ...[left, right].map(({ degrees, ...one }) => one)],
+    parts: [
+      {
+        name: "bar",
+        style: { shrink: 0 },
+        when: [left, right].map(({ if: conditions, degrees }) => ({ if: conditions, style: { transform: { rotate: degrees } } })),
+        slot: "tab-bar",
+      },
+    ],
+  };
+}
+
+export function page(facts) {
+  const color = (token, probe, id = "page") => facts.color(token, id, probe);
+  const line = color("tabLine", "rim", "page.line");
+  const sizes = ["mini", "small", "large"].map((size) => ({ if: [`size:${size}`], style: boxStyle(facts, null, size) }));
+  const variants = ["bottom", "left", "right", "bezel", "line"].map((variant) => ({ if: [`variant:${variant}`], style: boxStyle(facts, variant) }));
+  const boxed = "variant:bezel|line";
+  const box = {
+    name: "box",
+    source: "measured",
+    style: {
+      direction: "column", grow: 1, background: color("tabBox", "fill"), borderRadius: corner(facts, "page", "box", 2, "light"),
+      boxShadow: rings(color("tabRim", "rim"), color("tabRimInner", "rimInner")), ...boxStyle(facts),
+    },
+    when: [
+      ...sizes,
+      ...variants,
+      { if: ["variant:bottom", "size:small"], style: boxStyle(facts, "bottom", "small") },
+      { if: ["variant:line"], style: { background: "#00000000", borderRadius: 0, boxShadow: "none", border: 1, borderColor: line, padding: 0, margin: 0 } },
+    ],
+    slot: "content",
+  };
+  return {
+    source: "tabView",
+    open: [{ if: ["size:mini|large", "variant:bottom|left|right"], what: "The room around the box in this size, which was measured with the tabs at the top" }],
+    root: {
+      name: "page",
+      style: { position: "relative", direction: "column", width: "fill", height: "fill", color: "$label" },
+      parts: [
+        { ...box, only: ["slot:tab-bar", `!${boxed}`] },
+        { ...box, only: [boxed] },
+        { name: "content", only: ["!slot:tab-bar", `!${boxed}`], style: { direction: "column", grow: 1 }, slot: "content" },
+        tabsStyle(facts),
+      ],
+    },
+  };
+}

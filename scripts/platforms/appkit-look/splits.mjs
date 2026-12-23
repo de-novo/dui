@@ -19,13 +19,13 @@ function shadow(facts, glass) {
 
 /// The radius of the round corners among the four of a measured box. The flat picture of a
 /// dark inactive window has no light or shadow at the edge.
-function corner(facts, name, probe, count) {
-  const { width, height, area } = facts.probe(id(name), probe, "dark-inactive");
+export function corner(facts, from, probe, count, scheme = "dark-inactive") {
+  const { width, height, area } = facts.probe(from, probe, scheme);
   return round(Math.sqrt((width * height - area) / (count * (1 - Math.PI / 4))));
 }
 
 /// The light along an edge of glass: two rings, each half a point wide.
-const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
+export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
 /// The glass a sidebar stands on, inset from the edges of its window.
 export function sidebarGlass(facts) {
@@ -34,7 +34,7 @@ export function sidebarGlass(facts) {
   const [fill, outer, inner] = [["Fill", "glass", "color"], ["Rim", "rim"], ["RimInner", "rimInner"]].map(([name, probe, field]) => facts.color(`sidebarGlass${name}`, id("sidebar"), probe, field));
   return {
     inset,
-    style: { background: fill, borderRadius: corner(facts, "sidebar", "box", 2), boxShadow: `${rings(outer, inner)}, ${shadow(facts, glass)}` },
+    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${shadow(facts, glass)}` },
     when: [{ if: ["inactive"], style: { boxShadow: "none" } }],
   };
 }
@@ -102,7 +102,7 @@ function inspector(facts) {
         name: "pane",
         source: "measured",
         // The pane follows the corner of its window.
-        style: { direction: "column", overflow: "hidden", borderTopRightRadius: corner(facts, "inspector", "paneCorner", 1), background: color("Fill", "pane", "color"), boxShadow: rings(color("Rim", "paneRim"), color("RimInner", "paneRimInner")) },
+        style: { direction: "column", overflow: "hidden", borderTopRightRadius: corner(facts, own, "paneCorner", 1), background: color("Fill", "pane", "color"), boxShadow: rings(color("Rim", "paneRim"), color("RimInner", "paneRimInner")) },
         slot: "inspector",
       },
     ],

@@ -44,6 +44,7 @@ export const SOURCES = {
   list: "https://developer.apple.com/documentation/swiftui/list",
   section: "https://developer.apple.com/documentation/swiftui/section",
   splitView: `${DOCS}nssplitview`,
+  tabView: `${DOCS}nstabview`,
   window: `${DOCS}nswindow`,
   bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
   toolbar: `${DOCS}nstoolbaritem`,
