@@ -6,6 +6,9 @@ cell-phrase.ttf   one box an em wide for each character of the Japanese scene of
                   wordBreak: auto-phrase
 cell-boxes.ttf    a box 0.6em wide for each printable ASCII character, with an
                   ascent of 0.9em and a descent of 0.1em
+cell-optical.ttf  a variable font with an optical size axis (opsz, 1 to 1000):
+                  ASCII boxes 0.6em wide, 水 1em wide, an x-height of 0.5em and
+                  a cap height of 0.7em; the ink widens with the optical size
 
 Regenerate with: python scripts/generate-cell-fonts.py adapters/render-web/fixtures/cell-fonts
 The output is byte-for-byte the same on every run.

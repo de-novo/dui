@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
@@ -139,6 +139,13 @@ HOSTS["android-material"] = {
   measured: "rules/controls/measured/android-material.v1.json",
   pictures: "target/android-host/material/drawn/pictures",
   look: () => "android-material",
+};
+// The same library in its design before Material 3 (android-controls.mjs --material --older).
+HOSTS["android-material2"] = {
+  ...HOSTS["android-material"],
+  measured: "rules/controls/measured/android-material2.v1.json",
+  pictures: "target/android-host/material/older/pictures",
+  look: () => "android-material2",
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.

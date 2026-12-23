@@ -99,6 +99,7 @@ mod support;
 mod symbol_image;
 #[cfg(test)]
 mod tests;
+mod text_background;
 mod text_font;
 mod text_paint;
 mod text_runs;
@@ -108,6 +109,7 @@ pub(crate) mod vector_values;
 mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
+mod whole_pixels;
 
 pub(crate) use background::background_area;
 pub(crate) use card::paint_card;

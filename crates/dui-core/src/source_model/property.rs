@@ -1205,8 +1205,8 @@ pub enum StyleProperty {
     /// Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and
     /// height it takes (Flutter `RotatedBox.quarterTurns`).
     LayoutQuarterTurns,
-    /// The largest part of the font size by which letters may move together before a line is
-    /// cut (`NSParagraphStyle.tighteningFactorForTruncation`).
+    /// How much longer than its line a text may be, as a part of the line, for its letters to
+    /// move together instead of being cut (`NSParagraphStyle.tighteningFactorForTruncation`).
     TruncationTighteningLimit,
     /// Where children aligned by baseline stand in a row that is higher than they need (GTK
     /// `Box.baseline-position`).
@@ -1321,4 +1321,14 @@ pub enum StyleProperty {
     /// its clip and opacity and below what follows it, and not above the whole document
     /// (Compose `SharedTransitionLayout`, whose overlay holds its shared elements).
     TopLayerScope,
+    /// What the shadow of a light source draws under its box, which shows when the box is
+    /// see-through: nothing, its band and nothing beyond, or all of it (Android decides it by
+    /// the opacity of the view's `Outline`).
+    ElevationUnderBox,
+    /// Whether the advance of each glyph is a whole number of device pixels, before kerning and
+    /// letter spacing (Android font hinting, Compose `TextMotion.Static`).
+    GlyphAdvanceRounding,
+    /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
+    /// label: device pixels; of a button: whole points).
+    TextWidthRounding,
 }

@@ -25,6 +25,7 @@ import { promisify } from "node:util";
 import { colorsOf, measure } from "./android-look/pictures.mjs";
 import { PROBES } from "./android-look/probes.mjs";
 import { PROBES as LIBRARY_PROBES } from "./android-material-look/probes.mjs";
+import { PROBES as OLDER_PROBES } from "./android-material2-look/probes.mjs";
 import { record } from "./appkit-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -117,7 +118,7 @@ function described(id, one) {
       measured: measure(
         join(DRAWN, "pictures", `${id}-${scheme}`),
         one,
-        MATERIAL ? LIBRARY_PROBES : PROBES,
+        OLDER ? OLDER_PROBES : MATERIAL ? LIBRARY_PROBES : PROBES,
       ),
     },
   ]);

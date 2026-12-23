@@ -73,8 +73,12 @@ pub fn layout_shared(
         .or_else(|| source.components.first().map(|entry| entry.id.clone()))
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
-    let mut measurer =
-        GpuiTextMeasurer::new(text_system, coverage.clone(), text_font::is_web(model));
+    let mut measurer = GpuiTextMeasurer::new(
+        text_system,
+        coverage.clone(),
+        text_font::is_web(model),
+        env.device_scale,
+    );
     let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
         let style = TextStyle {

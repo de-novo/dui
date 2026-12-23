@@ -7,6 +7,21 @@ const RANGE = "date-picker.range";
 const RANGES = "variant:range|range-input";
 const TYPED = "variant:input|range-input";
 const [QUIET, INK] = ["$onSurfaceVariant", "$onSurface"];
+
+/// What a design gives the picker: its ground, the colors of its texts and the kind of its
+/// fields. `header` is the ground behind the title, if it has one of its own; it covers the
+/// upper corners, so `corner` tells what they are. `arrow` is how far the arrows of the months
+/// stand before the middle of their buttons.
+const MATERIAL_3 = {
+  ground: "$surfaceContainerHigh",
+  title: { ink: QUIET },
+  quiet: QUIET,
+  weekday: INK,
+  day: INK,
+  bar: "$secondaryContainer",
+  line: INK,
+  field: "outlined",
+};
 const COLUMNS = 7;
 /// The share of a column, cut so that seven of them never need more than there is.
 const COLUMN = Math.floor(100000 / COLUMNS) / 1000;
@@ -23,10 +38,10 @@ const numbersOf = (prefix) => ({
 const mark = (facts, id) => facts.run(id, "row", "$primary").length;
 
 /// The days of a month in seven columns with the circle of a chosen day and the bar of a range.
-function days(window, cell, circle, { days: count, index, end, first }) {
+function days(window, design, cell, circle, { days: count, index, end, first }) {
   const room = (cell - circle) / 2;
   const chosen = { background: "$primary", color: window.font("10", "$onPrimary").color };
-  const { color: _, ...font } = window.font("11", INK);
+  const { color: _, ...font } = window.font("11", design.day);
   return {
     name: "days",
     style: { width: "fill", wrap: "wrap", alignContent: "start", height: cell * 6 },
@@ -46,7 +61,7 @@ function days(window, cell, circle, { days: count, index, end, first }) {
               height: circle,
               left: 0,
               right: 0,
-              background: "$secondaryContainer",
+              background: design.bar,
             },
             when: [
               rule([`current:${index}`], { left: "50%" }),
@@ -55,7 +70,7 @@ function days(window, cell, circle, { days: count, index, end, first }) {
           },
           {
             name: "number",
-            style: { ...CENTRED, ...font, square: circle, borderRadius: 9999, color: INK },
+            style: { ...CENTRED, ...font, square: circle, borderRadius: 9999, color: design.day },
             when: [
               rule([`current:${index}`], chosen),
               rule([`has:${end}`, `current:${end}`], chosen),
@@ -69,10 +84,10 @@ function days(window, cell, circle, { days: count, index, end, first }) {
 }
 
 /// The names of the days of a week, at the width of the days below them.
-function weekdays(window, { x, y, height }) {
+function weekdays(window, design, { x, y, height }) {
   const day = {
     name: "weekday",
-    style: { ...CENTRED, width: `${COLUMN}%`, height, ...window.font("W", INK) },
+    style: { ...CENTRED, width: `${COLUMN}%`, height, ...window.font("W", design.weekday) },
   };
   return {
     name: "weekdays",
@@ -84,24 +99,33 @@ function weekdays(window, { x, y, height }) {
   };
 }
 
+/// The ground behind the title, over the whole width.
+const behind = ({ facts, id, frame }, color) => {
+  if (!color) return [];
+  const { height } = facts.case(id).parts.nodes.find((one) => one.id?.endsWith("header")).frame;
+  if (height >= frame.height) throw new Error(`${id} has no header`);
+  const place = { position: "absolute", left: 0, right: 0, top: 0, height };
+  return [{ name: "header", style: { ...place, background: color } }];
+};
+
 /// The title and the chosen date, with the button that changes the way to choose it.
-function head(window, title, headline, fallback) {
+function head(window, { title: { ink, upper } }, title, headline, fallback) {
   const toggle = window.named("mtrl_picker_header_toggle");
-  const at = window.text(title, QUIET);
+  const at = window.text(title, ink, {}, { upper });
   const [edit, calendar] = ["materialEdit", "materialCalendar"].map((glyph) =>
-    window.picture("toggle", toggle, glyph, QUIET, "right"),
+    window.picture("toggle", toggle, glyph, ink, "right"),
   );
   return [
     { ...at, name: "title", only: ["!slot:title"], text: title },
     { ...at, name: "title", only: ["slot:title"], slot: "title" },
-    { ...window.text(headline, QUIET), name: "headline", slot: "headline", text: fallback },
+    { ...window.text(headline, ink), name: "headline", slot: "headline", text: fallback },
     { ...edit, only: [`!${TYPED}`] },
     { ...calendar, only: [TYPED] },
   ];
 }
 
 /// The arrows and the name of the month over one month.
-function month(facts, window) {
+function month(facts, window, design) {
   const grid = window.named("month_grid");
   const cell = window.view("MaterialTextView", 2).height;
   const [name, previous, next] = ["fragment_toggle", "previous", "next"].map((one) =>
@@ -118,26 +142,30 @@ function month(facts, window) {
         left: label.x,
         top: name.y,
         height: name.height,
-        color: QUIET,
+        color: design.quiet,
       },
       parts: [
-        { name: "month", style: window.font("January 2025", QUIET), slot: "month" },
+        {
+          name: "month",
+          style: window.font("January 2025", design.quiet, { upper: design.title.upper }),
+          slot: "month",
+        },
         { name: "years", style: { square: 24 }, glyph: "dropDown" },
       ],
     },
-    window.picture("previous", previous, "materialChevronLeft", QUIET, "right"),
-    window.picture("next", next, "materialChevronRight", QUIET, "right"),
-    weekdays(window, window.named("mtrl_calendar_days_of_week")),
+    window.picture("previous", previous, "materialChevronLeft", design.quiet, "right", design.arrow),
+    window.picture("next", next, "materialChevronRight", design.quiet, "right", design.arrow),
+    weekdays(window, design, window.named("mtrl_calendar_days_of_week")),
     {
       name: "calendar",
       style: { position: "absolute", left: grid.x, right: grid.x, top: grid.y },
-      parts: [days(window, cell, mark(facts, ONE), numbersOf(""))],
+      parts: [days(window, design, cell, mark(facts, ONE), numbersOf(""))],
     },
   ];
 }
 
 /// The months of a range below each other, from the first one on as far as the page reaches.
-function months(facts, window) {
+function months(facts, window, design) {
   const [first, second] = [0, 1].map((at) => window.view("MaterialCalendarGridView", at));
   const list = window.named("mtrl_calendar_months");
   const line = window.view("View");
@@ -154,19 +182,19 @@ function months(facts, window) {
           position: "absolute",
           left: label.x - list.x,
           top: label.y - list.y,
-          ...window.font("January 2025", QUIET),
+          ...window.font("January 2025", design.quiet),
         },
         slot: `${prefix}month`,
       },
       {
         name: "rows",
         style: { width: "fill", paddingTop: first.y - list.y },
-        parts: [days(window, cell, mark(facts, RANGE), numbersOf(prefix))],
+        parts: [days(window, design, cell, mark(facts, RANGE), numbersOf(prefix))],
       },
     ],
   });
   return [
-    weekdays(window, window.named("mtrl_calendar_days_of_week")),
+    weekdays(window, design, window.named("mtrl_calendar_days_of_week")),
     {
       name: "line",
       style: {
@@ -175,7 +203,7 @@ function months(facts, window) {
         right: line.x,
         top: line.y,
         height: line.height,
-        background: INK,
+        background: design.line,
       },
     },
     {
@@ -193,8 +221,8 @@ function months(facts, window) {
   ];
 }
 
-/// The outlined fields to type the dates into.
-const fields = (window, names) =>
+/// The fields to type the dates into.
+const fields = (window, variant, names) =>
   names.map(([label, slot], at) => {
     const { x, y } = window.view("TextInputLayout", at);
     return {
@@ -204,13 +232,14 @@ const fields = (window, names) =>
         {
           name: "box",
           style: { grow: 1 },
-          use: { kind: "text-field", variant: "outlined", slots: { text: slot }, texts: { label } },
+          use: { kind: "text-field", ...(variant && { variant }), slots: { text: slot }, texts: { label } },
         },
       ],
     };
   });
 
-export function datePicker({ facts }) {
+export function datePicker({ facts }, design = MATERIAL_3) {
+  const { title, header, field } = design;
   const [one, input, range, both] = [ONE, `${ONE}.input`, RANGE, `${RANGE}-input`].map(
     (id) => new Window(facts, id),
   );
@@ -227,7 +256,7 @@ export function datePicker({ facts }) {
     ],
     root: {
       name: "picker",
-      style: { width: one.frame.width, height: one.frame.height, ...ground(facts, ONE) },
+      style: { width: one.frame.width, height: one.frame.height, ...ground(facts, ONE, design.ground, design.corner) },
       when: [
         rule(["variant:input"], { height: input.frame.height }),
         // The picker of a range is a page of a phone, not a window over it.
@@ -242,21 +271,22 @@ export function datePicker({ facts }) {
         }),
       ],
       parts: [
-        ...formed([`!${RANGES}`], head(one, "Select Date", "Jan 10, 2025", "Selected date")),
-        ...formed([`!${RANGES}`, `!${TYPED}`], [...month(facts, one), ...actions(one)]),
-        ...formed(["variant:input"], [...fields(input, [["Date", "text"]]), ...actions(input)]),
+        ...formed([`!${RANGES}`], [...behind(one, header), ...head(one, design, "Select Date", "Jan 10, 2025", "Selected date")]),
+        ...formed([`!${RANGES}`, `!${TYPED}`], [...month(facts, one, design), ...actions(one)]),
+        ...formed(["variant:input"], [...fields(input, field, [["Date", "text"]]), ...actions(input)]),
         ...formed(
           [RANGES],
           [
-            range.picture("close", range.named("cancel_button"), "materialClose", QUIET),
-            ...range.action("confirm", "confirm_button", "Save", "has:index"),
-            ...head(range, "Select Range", "Jan 10 – Jan 16, 2025", "Start date – End date"),
+            ...behind(range, header),
+            range.picture("close", range.named("cancel_button"), "materialClose", title.ink),
+            ...range.action("confirm", "confirm_button", "Save", "has:index", header && title.ink),
+            ...head(range, design, "Select Range", "Jan 10 – Jan 16, 2025", "Start date – End date"),
           ],
         ),
-        ...formed(["variant:range"], months(facts, range)),
+        ...formed(["variant:range"], months(facts, range, design)),
         ...formed(
           ["variant:range-input"],
-          fields(both, [
+          fields(both, field, [
             ["Start date", "text"],
             ["End date", "text-end"],
           ]),

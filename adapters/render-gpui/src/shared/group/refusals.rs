@@ -3,6 +3,7 @@
 
 use super::{
     super::box_shadow,
+    behind::Behind,
     isolation,
     masks::{mask_border, reflection},
     plan::{clipped, head, inline_decorated, layered, own, px_value, step_area},
@@ -55,7 +56,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
     if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
         return Some("an unknown blend mode inside an effect group is not drawn");
     }
-    if isolation::backdrop_blur(values).is_err() {
+    if Behind::of(values).is_err() {
         return Some("a backdrop filter inside an effect group cannot be read");
     }
     if effects::layers(values, "maskLayers")
@@ -72,7 +73,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
         && (!effects::layers(values, "maskLayers").is_empty()
             || mask_border(values).is_some()
             || reflection(values).is_some()
-            || isolation::backdrop_blur(values) != Ok(None))
+            || Behind::of(values) != Ok(None))
     {
         return Some(
             "masks, reflections and backdrop filters of wrapped inline boxes are not drawn",

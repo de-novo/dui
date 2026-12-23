@@ -310,6 +310,10 @@ pub(in crate::engine) struct InlineToken {
     pub(in crate::engine) balance: bool,
     /// How the text of the block is fitted to its lines. Only the first token has it.
     pub(in crate::engine) fit: Option<std::sync::Arc<text_fit::Plan>>,
+    /// The ink outside the word that counts for the width of its line.
+    pub(in crate::engine) overhang: crate::engine::ink_width::Overhang,
+    /// The area that the text of the block flows around. Only the first token has it.
+    pub(in crate::engine) exclusion: Option<std::sync::Arc<super::exclusion::Exclusion>>,
     pub(in crate::engine) unsupported_word_break: bool,
     /// Automatic hyphenation has no rules for the language of a word here.
     pub(in crate::engine) unhyphenated: bool,

@@ -873,22 +873,37 @@ fn the_last_line_of_a_clamp_can_lose_its_start_or_middle() {
     assert_eq!(clamped("middle"), ["12345", "123\u{2026}45"]);
 }
 
-/// The factor of `NSParagraphStyle.tighteningFactorForTruncation` is 0.05.
+/// AppKit on macOS 26 takes up to 0.03 of the font size from each gap between two letters,
+/// and 0.0137 of the system font. A factor of the style is a part of the line, applies
+/// without the permission, and 0 forbids the change.
 #[test]
 fn letters_move_closer_before_a_line_is_truncated() {
-    let line = |width: f64| {
+    let line = |width: f64, style: &str| {
         let tree = page(&format!(
-            "<div id='d' style='width:{width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;truncation-tightening:allow'>1234567890</div>"
+            "<div id='d' style='width:{width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{style}'>1234567890</div>"
         ));
         let line = box_by_id(&tree, "d").text_lines[0].clone();
         (line.text, line.width, line.style.font.letter_spacing)
     };
-    // Ten digits are 88.984px wide.
-    assert_eq!(line(89.0), ("1234567890".to_owned(), 88.984375, 0.0));
-    let (text, width, spacing) = line(85.0);
-    assert_eq!(text, "1234567890");
-    assert!((width - 85.0).abs() < 1e-6 && (spacing + 0.3984375).abs() < 1e-6);
-    assert_eq!(line(84.0).0, "1234567");
+    let allow = "truncation-tightening:allow";
+    let whole = "1234567890";
+    // Ten digits are 88.984px wide at 16px, so nine gaps give 4.32px at most.
+    assert_eq!(line(89.0, allow), (whole.to_owned(), 88.984375, 0.0));
+    let (text, width, spacing) = line(85.0, allow);
+    assert_eq!(text, whole);
+    assert!((width - 85.0).abs() < 1e-6 && (spacing + 3.984375 / 9.0).abs() < 1e-6);
+    assert_eq!(line(84.7, allow).0, whole);
+    assert_ne!(line(84.6, allow).0, whole);
+    let system = format!("{allow};font-family:system-ui");
+    assert_eq!(line(87.1, &system).0, whole);
+    assert_ne!(line(86.9, &system).0, whole);
+
+    let limit = |limit: &str| format!("truncation-tightening-limit:{limit}");
+    assert_eq!(line(80.9, &limit("0.1")).0, whole);
+    assert_ne!(line(80.8, &limit("0.1")).0, whole);
+    assert_ne!(line(85.0, &limit("auto")).0, whole);
+    assert_ne!(line(88.0, &format!("{allow};{}", limit("0.0"))).0, whole);
+    assert_ne!(line(82.0, &format!("{allow};{}", limit("0.1"))).0, whole);
 }
 
 /// Flutter `TextWidthBasis.longestLine`: "The width will be exactly enough to contain the
@@ -2692,6 +2707,28 @@ fn automatic_text_size_is_the_largest_that_fits_the_box() {
         size(&format!("width:200px;{label}"), "short short"),
         (20.0, 1)
     );
+}
+
+/// AOSP `TextView.setupAutoSizeText`: the sizes are whole steps over the smallest one, and a
+/// list of sizes replaces them.
+#[test]
+fn automatic_text_size_is_a_step_or_one_of_a_list() {
+    let size = |style: &str| {
+        let tree = page(&format!(
+            "<div id='d' style='text-fit:grow-shrink;line-height:1.25;font-size:20px;width:900px;{style}'>short</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+        node.text_lines[0].style.font.size
+    };
+    let stepped = "text-fit-minimum:12px;text-fit-maximum:40px;text-fit-step:5px";
+    assert_eq!(size(&format!("height:50px;{stepped}")), 37.0);
+    assert_eq!(size(&format!("height:46px;{stepped}")), 32.0);
+    assert_eq!(size(&format!("height:10px;{stepped}")), 12.0);
+    let listed = "text-fit-sizes:\"14 20 33\"";
+    assert_eq!(size(&format!("height:200px;{listed}")), 33.0);
+    assert_eq!(size(&format!("height:41px;{listed}")), 20.0);
+    assert_eq!(size(&format!("height:10px;{listed}")), 14.0);
 }
 
 /// What stands over the first line of a block uses the free part of the line before it, in

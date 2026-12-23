@@ -3311,7 +3311,10 @@
         "contentHuggingY",
         "contentResistanceX",
         "contentResistanceY",
-        "topLayerScope"
+        "topLayerScope",
+        "elevationUnderBox",
+        "glyphAdvanceRounding",
+        "textWidthRounding"
       ]
     },
     "length": {

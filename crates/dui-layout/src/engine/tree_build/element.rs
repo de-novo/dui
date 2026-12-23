@@ -139,7 +139,7 @@ impl Builder<'_> {
         let inline_group = !full_line
             && matches!(
                 display,
-                "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
+                "block" | "flow-root" | "inline-block" | "inline" | "table-cell" | "table-caption"
             )
             && !children.is_empty()
             && inline_only(children, style, self.env);

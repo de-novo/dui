@@ -3,6 +3,21 @@ import { selector } from "../compose-look/time.mjs";
 import { CENTRED, Window, ground, rule } from "./dialogs.mjs";
 
 const [QUIET, INK] = ["$onSurfaceVariant", "$onSurface"];
+
+/// What a design gives the picker: the colors of its grounds, texts and lines. `typed` are the
+/// ones of the box that is typed into, and `onHand` is that of a number below the disc.
+const MATERIAL_3 = {
+  ground: "$surfaceContainerHigh",
+  title: { ink: QUIET },
+  mode: QUIET,
+  caption: QUIET,
+  box: { ground: "$surfaceContainerHighest", ink: INK, corner: 8 },
+  chosen: { ground: "$primaryContainer", ink: "$onPrimaryContainer" },
+  typed: { ink: "$onPrimaryContainer", line: "$outline" },
+  half: { ground: "$tertiaryContainer", ink: "$onTertiaryContainer", line: "$outline" },
+  dial: "$surfaceContainerHighest",
+  onHand: "$surface",
+};
 const HALF = "!variant:twenty-four";
 const FULL = "variant:twenty-four";
 /// The minutes are being chosen, not the hours.
@@ -13,14 +28,11 @@ const TURN = 360 / STEPS;
 const upTo = (count, name) => Array.from({ length: count }, (_, at) => name(at));
 
 /// The box of the hour or the minute, in two colors: one for the part being chosen.
-function field(facts, window, name, words, box) {
+function field(facts, window, design, name, words, box) {
   const chosen = name === "minute" ? MINUTES : `!${MINUTES}`;
-  const { color: _, ...font } = window.font(words, name === "minute" ? INK : "$onPrimaryContainer");
-  facts.paint(
-    window.id,
-    `${name}Box`,
-    name === "minute" ? "$surfaceContainerHighest" : "$primaryContainer",
-  );
+  const [plain, marked] = [design.box, design.chosen];
+  const { color: _, ...font } = window.font(words, (name === "minute" ? plain : marked).ink);
+  facts.paint(window.id, `${name}Box`, (name === "minute" ? plain : marked).ground);
   return {
     name,
     style: {
@@ -28,22 +40,22 @@ function field(facts, window, name, words, box) {
       ...font,
       width: box.width,
       height: box.height,
-      borderRadius: 8,
-      background: "$surfaceContainerHighest",
-      color: INK,
+      borderRadius: plain.corner,
+      background: plain.ground,
+      color: plain.ink,
     },
-    when: [rule([chosen], { background: "$primaryContainer", color: "$onPrimaryContainer" })],
+    when: [rule([chosen], { background: marked.ground, color: marked.ink })],
     slot: name,
   };
 }
 
 /// The hour, a colon and the minute in a row.
-function time(facts, window, hour, minute) {
+function time(facts, window, design, hour, minute) {
   return {
     name: "time",
     style: { position: "absolute", left: hour.x, top: hour.y },
     parts: [
-      field(facts, window, "hour", "09", hour),
+      field(facts, window, design, "hour", "09", hour),
       {
         name: "separator",
         style: {
@@ -54,26 +66,34 @@ function time(facts, window, hour, minute) {
         },
         text: ":",
       },
-      field(facts, window, "minute", "30", minute),
+      field(facts, window, design, "minute", "30", minute),
     ],
   };
 }
 
-/// The two halves of the day in one outline with a line between them.
-function period(facts, window) {
+/// The two halves of the day in one outline with a line between them. The lines of the outline
+/// lie over the ground of the chosen half, which shows through them where they are see-through.
+function period(facts, window, design) {
   const { x, width } = window.named("material_clock_period_toggle");
+  const { ground: chosen, ink, line: color } = design.half;
+  const lines = [`${color} over ${chosen} over ${design.ground}`, `${color} over ${design.ground}`];
   const [top, line, end] = facts
     .probe(window.id, "halves")
-    .filter(([, , paint]) => facts.shows("$outline", paint, "light"));
-  const half = (name, words, isChosen, height) => ({
+    .filter(([, , paint]) => lines.some((one) => facts.shows(one, paint, "light")));
+  facts.paint(window.id, "chosenHalf", `${chosen} over ${design.ground}`);
+  const [start, height] = [line[0] - top[0], end[0] + end[1] - top[0]];
+  const half = (name, words, isChosen, from, length) => ({
     name,
-    style: { ...CENTRED, ...window.font("PM", QUIET), width: "fill", height },
-    when: [
-      rule([isChosen], {
-        background: facts.paint(window.id, "chosenHalf", "$tertiaryContainer"),
-        color: window.font("AM", "$onTertiaryContainer").color,
-      }),
-    ],
+    style: {
+      ...CENTRED,
+      ...window.font("PM", design.title.ink),
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: from,
+      height: length,
+    },
+    when: [rule([isChosen], { background: chosen, color: window.font("AM", ink).color })],
     text: words,
   });
   return {
@@ -84,25 +104,36 @@ function period(facts, window) {
       left: x,
       top: top[0],
       width,
-      height: end[0] + end[1] - top[0],
-      direction: "column",
-      border: 1,
-      borderColor: "$outline",
-      borderRadius: 8,
+      height,
+      borderRadius: design.box.corner,
       overflow: "hidden",
     },
     parts: [
-      half("am", "AM", "!variant:pm", line[0] - top[0] - top[1]),
-      { name: "line", style: { width: "fill", height: line[1], background: "$outline" } },
-      half("pm", "PM", "variant:pm", end[0] - line[0] - line[1]),
+      half("am", "AM", "!variant:pm", 0, start + line[1]),
+      half("pm", "PM", "variant:pm", start, height - start),
+      {
+        name: "line",
+        style: {
+          position: "absolute",
+          left: 1,
+          right: 1,
+          top: start,
+          height: line[1],
+          background: color,
+        },
+      },
+      {
+        name: "outline",
+        style: { inset: 0, border: 1, borderColor: color, borderRadius: "inherit" },
+      },
     ],
   };
 }
 
 /// The title, the button to the other way to choose and the two buttons of the dialog.
-const around = (window, glyph) => [
-  window.text("Select time", QUIET, { name: "title", text: "Select time" }),
-  window.picture("mode", window.named("material_timepicker_mode_button"), glyph, QUIET),
+const around = (window, { title, mode }, glyph) => [
+  window.text("Select time", title.ink, { name: "title", text: "Select time" }, title),
+  window.picture("mode", window.named("material_timepicker_mode_button"), glyph, mode),
   ...window.action("cancel", "material_timepicker_cancel_button", "Cancel"),
   ...window.action("confirm", "material_timepicker_ok_button", "OK"),
 ];
@@ -118,13 +149,13 @@ function ring(window, dial, from, names) {
   });
 }
 
-function dialParts(facts, [half, full, minute]) {
+function dialParts(facts, design, [half, full, minute]) {
   const dial = (window) => window.named("material_clock_face");
   const size = dial(half).width;
   const paint = () => "$primary";
   facts.run(half.id, "hand", paint());
   const font = half.font("3", INK);
-  const chosen = half.font("9", "$surface").color;
+  const chosen = half.font("9", design.onHand).color;
   const numbers = (all, only, is) =>
     all.map(({ words, box }) => ({
       name: "label",
@@ -171,7 +202,7 @@ function dialParts(facts, [half, full, minute]) {
   ];
 }
 
-export function timePicker({ facts }) {
+export function timePicker({ facts }, design = MATERIAL_3) {
   const windows = ["", ".twenty-four", "-minutes"].map(
     (form) => new Window(facts, `time-picker${form}`),
   );
@@ -179,7 +210,7 @@ export function timePicker({ facts }) {
   const [hour, minute] = ["hour", "minute"].map((name) => half.named(`material_${name}_tv`));
   const [dial, whole] = [half, full].map((window) => window.named("material_clock_face"));
   const between = upTo(STEPS, (step) => `!is:minute=${step * 5}`);
-  const row = time(facts, half, hour, minute);
+  const row = time(facts, half, design, hour, minute);
   return {
     source: "measured",
     open: [
@@ -191,12 +222,12 @@ export function timePicker({ facts }) {
     ],
     root: {
       name: "picker",
-      style: { width: half.frame.width, height: half.frame.height, ...ground(facts, half.id) },
+      style: { width: half.frame.width, height: half.frame.height, ...ground(facts, half.id, design.ground) },
       when: [rule([FULL], { width: full.frame.width })],
       parts: [
-        ...around(half, "materialKeyboard"),
+        ...around(half, design, "materialKeyboard"),
         { ...row, when: [rule([FULL], { left: full.named("material_hour_tv").x })] },
-        period(facts, half),
+        period(facts, half, design),
         {
           name: "dial",
           style: {
@@ -205,35 +236,35 @@ export function timePicker({ facts }) {
             top: dial.y,
             square: dial.width,
             borderRadius: 9999,
-            background: "$surfaceContainerHighest",
+            background: design.dial,
           },
           when: [rule([FULL], { left: whole.x })],
-          parts: dialParts(facts, windows),
+          parts: dialParts(facts, design, windows),
         },
       ],
     },
   };
 }
 
-export function timeInput({ facts }) {
+export function timeInput({ facts }, design = MATERIAL_3) {
   const [half, full] = ["time-input", "time-input.twenty-four"].map((id) => new Window(facts, id));
   const [hour, minute] = [0, 1].map((at) => half.view("Chip", at));
-  const row = time(facts, half, hour, minute);
+  const row = time(facts, half, { ...design, chosen: { ...design.chosen, ...design.typed } }, hour, minute);
   for (const one of row.parts.filter(({ slot }) => slot))
-    one.when.push(rule(one.when[0].if, { border: 1, borderColor: "$outline" }));
+    one.when.push(rule(one.when[0].if, { border: 1, borderColor: design.typed.line }));
   return {
     source: "measured",
     root: {
       name: "input",
-      style: { width: half.frame.width, height: half.frame.height, ...ground(facts, half.id) },
+      style: { width: half.frame.width, height: half.frame.height, ...ground(facts, half.id, design.ground) },
       when: [rule([FULL], { width: full.frame.width })],
       parts: [
-        ...around(half, "materialClock"),
+        ...around(half, design, "materialClock"),
         row,
         ...["Hour", "Minute"].map((words) =>
-          half.text(words, QUIET, { name: "caption", text: words }),
+          half.text(words, design.caption, { name: "caption", text: words }),
         ),
-        period(facts, half),
+        period(facts, half, design),
       ],
     },
   };

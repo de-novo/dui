@@ -18886,6 +18886,13 @@
      "kind": "keyword",
      "value": "merged"
     }
+   ],
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
    ]
   ],
   "unresolved": 0
@@ -18986,17 +18993,17 @@
   "value": "Static",
   "style": [
    [
-    "glyphHinting",
-    {
-     "kind": "keyword",
-     "value": "full"
-    }
-   ],
-   [
     "glyphPlacement",
     {
      "kind": "keyword",
      "value": "pixel"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
     }
    ]
   ],
@@ -19952,17 +19959,17 @@
   "value": "Static",
   "style": [
    [
-    "glyphHinting",
-    {
-     "kind": "keyword",
-     "value": "full"
-    }
-   ],
-   [
     "glyphPlacement",
     {
      "kind": "keyword",
      "value": "pixel"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
     }
    ]
   ],
@@ -35992,6 +35999,13 @@
     {
      "kind": "keyword",
      "value": "pixel"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
     }
    ]
   ],

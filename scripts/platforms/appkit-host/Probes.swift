@@ -12,11 +12,12 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "slider": return slider
   case "progress-bar": return bar
   case "search-field": return { view in field(view).merging(magnifier(view)) { $1 } }
-  case "text-field": return field
+  case "text-field": return { $0 is NSForm ? formProbes($0) : field($0) }
   case "password-field": return { view in field(view).merging(bullets(view)) { $1 } }
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
   case "color-button": return wells
+  case "expander": return disclosure
   case "split-button": return comboParts
   case "path-control": return pathParts
   case "date-picker": return dateField

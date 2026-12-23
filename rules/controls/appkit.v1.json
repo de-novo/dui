@@ -35,6 +35,7 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "disclosure": "https://developer.apple.com/documentation/swiftui/disclosuregroup",
     "browser": "https://developer.apple.com/documentation/appkit/nsbrowser",
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
@@ -545,6 +546,11 @@
       "dark": "#ffffff3f",
       "source": "colors"
     },
+    "disclosure": {
+      "light": "#bfbfbf",
+      "dark": "#808080",
+      "source": "measured"
+    },
     "disclosureArrow": {
       "light": "#242424",
       "dark": "#dfdfdf",
@@ -553,6 +559,11 @@
     "disclosureArrowDisabled": {
       "light": "#b6b6b6",
       "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "disclosureDisabled": {
+      "light": "#e5e5e5",
+      "dark": "#404040",
       "source": "measured"
     },
     "drawerBand": {
@@ -770,6 +781,76 @@
       "dark": "#252526",
       "source": "measured"
     },
+    "formBottom": {
+      "light": "#dddddd",
+      "dark": "#dddddd",
+      "source": "measured"
+    },
+    "formBottomDisabled": {
+      "light": "#eeeeee",
+      "dark": "#eeeeee",
+      "source": "measured"
+    },
+    "formBottomInner": {
+      "light": "#fefefe",
+      "dark": "#fefefe",
+      "source": "measured"
+    },
+    "formBottomInnerDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formSide": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formSideDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formSideInner": {
+      "light": "#f0f0f0",
+      "dark": "#f0f0f0",
+      "source": "measured"
+    },
+    "formSideInnerDisabled": {
+      "light": "#f8f8f8",
+      "dark": "#f8f8f8",
+      "source": "measured"
+    },
+    "formTop": {
+      "light": "#7c7c7c",
+      "dark": "#7c7c7c",
+      "source": "measured"
+    },
+    "formTopDisabled": {
+      "light": "#bebebe",
+      "dark": "#bebebe",
+      "source": "measured"
+    },
+    "formTopInner": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formTopInnerDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formTopLast": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formTopLastDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "gaugeCritical": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -925,6 +1006,16 @@
       "dark": "#292929",
       "source": "measured"
     },
+    "groupDisclosure": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "groupDisclosureDisabled": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "groupLine": {
       "light": "#f2f2f2",
       "dark": "#3a3a3a",
@@ -933,6 +1024,11 @@
     "groupLineInactive": {
       "light": "#eaeaea",
       "dark": "#3d3d3d",
+      "source": "measured"
+    },
+    "groupTitleDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
       "source": "measured"
     },
     "headerText": {
@@ -2675,6 +2771,30 @@
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
+    },
+    "disclosure-right": {
+      "viewBox": "-0.5 0 6 8",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "disclosure-down": {
+      "viewBox": "0 -0.5 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
+    },
+    "groupDisclosure-right": {
+      "viewBox": "-0.5 -0.5 6 9",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "groupDisclosure-down": {
+      "viewBox": "0 0 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
     },
     "drop-down-list-upArrow-mini": {
       "viewBox": "0 0 6 3",
@@ -7584,6 +7704,189 @@
               "height": 1,
               "background": "$separator"
             }
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "disclosure",
+      "open": [
+        {
+          "what": "The triangle is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "expander",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "color": "$label",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "!variant:group"
+            ],
+            "style": {
+              "width": 13,
+              "height": 13
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "!expanded"
+            ],
+            "glyph": "disclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "top": 2,
+              "width": 6,
+              "height": 8,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "expanded"
+            ],
+            "glyph": "disclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": 2,
+              "top": 4,
+              "width": 8,
+              "height": 5,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "!expanded"
+            ],
+            "glyph": "groupDisclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 7,
+              "width": 6,
+              "height": 9,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "glyph": "groupDisclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": 10,
+              "width": 8,
+              "height": 5,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "header",
+            "source": "measured",
+            "only": [
+              "variant:group"
+            ],
+            "style": {
+              "alignItems": "center",
+              "height": 24,
+              "paddingStart": 11.5
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupTitleDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "style": {
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "slot": "content"
           }
         ]
       }
@@ -20440,6 +20743,19 @@
             "style": {
               "height": 18
             }
+          },
+          {
+            "if": [
+              "variant:form"
+            ],
+            "style": {
+              "height": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "background": "#00000000",
+              "borderRadius": 0,
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
@@ -20448,7 +20764,10 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "placeholder",
@@ -20466,14 +20785,283 @@
                 }
               }
             ],
-            "slot": "placeholder"
+            "slot": "placeholder",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "content",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "content"
+            "slot": "content",
+            "only": [
+              "!variant:form"
+            ]
+          },
+          {
+            "name": "title",
+            "style": {
+              "whiteSpace": "nowrap",
+              "paddingStart": 2,
+              "paddingEnd": 6
+            },
+            "slot": "label",
+            "only": [
+              "variant:form",
+              "slot:label"
+            ]
+          },
+          {
+            "name": "box",
+            "source": "measured",
+            "only": [
+              "variant:form"
+            ],
+            "style": {
+              "position": "relative",
+              "grow": 1,
+              "height": "fill",
+              "alignItems": "center",
+              "paddingStart": 4,
+              "paddingBottom": 1,
+              "background": "$textBackground",
+              "fontFamily": "Helvetica, system-ui",
+              "fontSize": 12
+            },
+            "parts": [
+              {
+                "name": "line-1",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "left": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-2",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "right": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-3",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "left": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-4",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "right": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-5",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formTopLast"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopLastDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-6",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 1,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formBottomInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-7",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formTopInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-8",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formBottom"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-9",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "left": 0,
+                  "right": 0,
+                  "height": 1,
+                  "background": "$formTop"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "box-text",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "text"
+              },
+              {
+                "name": "box-placeholder",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$placeholderText"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "slot:text"
+                    ],
+                    "style": {
+                      "display": "none"
+                    }
+                  }
+                ],
+                "slot": "placeholder"
+              },
+              {
+                "name": "box-content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              }
+            ]
           }
         ]
       }

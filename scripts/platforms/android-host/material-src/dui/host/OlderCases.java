@@ -59,6 +59,9 @@ final class OlderCases {
         MaterialPanes.tabs(null, null, false), MaterialPanes.tabs(null, null, true), MaterialPanes.tabs("primary", "Colored", false),
         MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", WIDTH, null), MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", null, 280),
         MaterialPanes.toolbar(null, false), MaterialPanes.toolbar("Subtitle", false), MaterialPanes.toolbar(null, true),
+        MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", "primary", style("BottomNavigationView.Colored"), WIDTH, null),
+        MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", "primary", style("NavigationRailView.Colored"), null, 280),
+        MaterialPanes.toolbar("primary", style("Toolbar.Primary"), "Subtitle", false),
         MaterialPanes.badge(null), MaterialPanes.badge("8"), MaterialPanes.badge("88"), PaneCases.tooltip(),
         MaterialBars.drawer(false), MaterialBars.sheet(false));
   }
@@ -70,6 +73,6 @@ final class OlderCases {
   }
 
   static Stream<Spec> all() {
-    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows()).flatMap(one -> one);
+    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all()).flatMap(one -> one);
   }
 }
