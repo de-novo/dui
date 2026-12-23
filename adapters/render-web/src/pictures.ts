@@ -3525,7 +3525,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       },
     ]);
   generated("flex-column", { display: "flex", direction: "column" }, () => [dot(), run("x")]);
-  generated("flex-between", { display: "flex", justifyContent: "space-between" }, () => [
+  generated("flex-between", { display: "flex", justifyContent: "spaceBetween" }, () => [
     run("x"),
     dot(),
   ]);
@@ -3856,7 +3856,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     row(
       icon(symbol, { fontSize: "48px" }),
       icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["FILL", 1]) }),
-      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["wght", 700], ["opsz", 48]) }),
+      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["opsz", 48], ["wght", 700]) }),
       icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["GRAD", 200]) }),
       icon(symbol, { fontSize: "40px", fontWeight: 200 }),
     ),

@@ -827,7 +827,7 @@ A size, color or shape without a published source is not in a table. The control
 | --- | --- |
 | `set` | `material-icons`, `material-symbols`, `cupertino-icons`, `flutter-animated-icons`, `sf-symbols`, `segoe-fluent-icons`, `freedesktop` (a name of the installed icon theme) or `custom` (the app's own picture) |
 | `name` | The published name in the set |
-| `glyph` | `character`, the `families` that have it, first choice first, and `asset`, the font file among the model's assets. The axes of a variable icon font come from `fontVariationAxes` and `fontWeight` |
+| `glyph` | `character`, the `families` that have it, first choice first, and `asset`, the font file among the model's assets. `families` may be empty only when `asset` carries the font (decided 2026-12-23): the glyph is drawn from that file, and a source that ships only the file need not know a family name. The axes of a variable icon font come from `fontVariationAxes` and `fontWeight` |
 | `drawing` | Filled outlines instead of a glyph: `width`, `height` and `paths` with SVG path `data`, `opacity` and `evenOdd` |
 
 A symbol is as tall as `fontSize` and as wide as its drawing, unless the element has a size, and sits in a line like an image. Without `glyph` and `drawing` only the operating system has the picture. A reader that cannot get the picture draws a marked box and reports the set and name. It never draws the glyph of another font. The license of SF Symbols forbids copies, so the model keeps the name, `symbolVariant`, `symbolRenderingMode`, `symbolVariableValue` and the layer colors, and the renderer asks macOS for the picture.
