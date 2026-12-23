@@ -342,6 +342,34 @@ test("Flutter widgets animate their content", () => {
   assert.deepEqual(cross[2].geometry, { changes: "size", anchor: { x: 0.5, y: 0 }, clip: true });
 });
 
+test("an edge of Android glows before version 12", () => {
+  const glow = (more) => ({ platform: "Compose", motion: "widget", type: "OverscrollConfiguration", arguments: { glowColor: "#ff000080", drawPadding: { top: 8 } }, impact: { side: "top", velocity: 2000 }, ...more });
+  assert.match(reason(glow()), /does not say which one runs/);
+  assert.match(reason(glow({ apiLevel: 31 })), /stretches the content/);
+  assert.match(reason(glow({ apiLevel: 30, impact: undefined })), /known only in playback/);
+  const { animations: [shown], parts: [{ style }] } = motion(glow({ apiLevel: 30 }));
+  const styled = Object.fromEntries(style.map(({ property, value }) => [property, value.value]));
+  // EdgeEffect gives the color an opacity of its own and pads the glow away from the edge.
+  assert.deepEqual([styled.background, styled.top, styled.left], ["#ff0000", 8, 0]);
+  assert.ok(Math.abs(styled.maxHeight - 120 * (1 - Math.cos(Math.PI / 6))) < 1e-9);
+  assert.equal(shown.timing.durationMs, 640.15);
+  const [scales, opacities] = shown.tracks.map(({ keyframes }) => keyframes.map(({ value }) => value.operations?.[0].scale.y ?? value.value));
+  assert.deepEqual([scales, opacities.map((one) => Number(one.toFixed(9)))], [[0, 1, 0], [0.09, 0.12, 0]]);
+  const view = (velocity) => animations({ platform: "Android", motion: "widget", type: "EdgeEffect", arguments: {}, apiLevel: 30, impact: { side: "bottom", velocity } })[0].tracks[1].keyframes[1].value.value;
+  assert.deepEqual([1000, -9000].map(view), [0.09, 0.15]);
+});
+
+test("a glow of Flutter comes at the ends that its indicator shows", () => {
+  const sides = (given) => ["leading", "trailing"].map((side) => {
+    const made = convertMotion([{ from, platform: "Flutter", motion: "widget", type: "GlowingOverscrollIndicator", arguments: { color: "#ff0000", ...given }, impact: { side, velocity: 2000 } }], { target: "list" });
+    return made.parts?.map(({ id }) => id.replace("list/", "")).join() ?? "";
+  });
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down" }), ["glow-top", "glow-bottom"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.left" }), ["glow-right", "glow-left"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down", showLeading: false }), ["", "glow-bottom"]);
+  assert.deepEqual(sides({ axisDirection: "AxisDirection.down", showTrailing: false }), ["glow-top", ""]);
+});
+
 test("Flutter builders convert where they return a transition of the framework", () => {
   const switcher = (transitionBuilder) => [{ from, platform: "Flutter", motion: "widget", type: "AnimatedSwitcher", arguments: { duration: 200, transitionBuilder } }];
   const reason = (built) => convertMotion(switcher(built), { target: "card" }).unresolved[0]?.reason;

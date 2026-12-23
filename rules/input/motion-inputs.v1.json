@@ -21,7 +21,7 @@
     "notMotion": "Matched by its name only; it has nothing to do with the picture in motion",
     "input": "A value of a gesture or a sensor, not of the picture",
     "sparkle": "`InkRipple`, `InkSplash` and `NoSplash` convert; `InkSparkle`, the default on Android, is a shader with moving noise that the model has no item for",
-    "overscroll": "The reference does not give the shape of the stretch or glow",
+    "glow": "Android glows before API level 31 and stretches the content since",
     "interrupt": "It decides how a new animation takes over a running one, which playback gives as the start value",
     "velocity": "It carries the speed of an interrupted animation, which only playback has",
     "callback": "It calls the application back and draws nothing",
@@ -82,7 +82,8 @@
       {"inputs": ["androidx.compose.animation.AnimatedVisibilityScope.*"], "verdict": "converted", "where": "`presence` animations of a child"},
       {"inputs": ["androidx.compose.animation.AnimatedContentTransitionScope*"], "verdict": "open", "note": "custom"},
       {"inputs": ["androidx.compose.foundation.*Marquee*"], "verdict": "converted", "where": "`transform`, `repeatedCopies` and `repeatedCopyOffsetX` of the content", "note": "the widths of the content and its container come with the fact"},
-      {"inputs": ["androidx.compose.foundation.*verscroll*", "androidx.compose.foundation.*Overscroll*"], "verdict": "open", "note": "overscroll"},
+      {"inputs": ["androidx.compose.foundation.OverscrollConfiguration.*", "*.LocalOverscrollConfiguration"], "verdict": "converted", "where": "`transform` and `opacity` of the glow (`parts`)", "note": "glow"},
+      {"inputs": ["androidx.compose.foundation.*verscroll*", "androidx.compose.foundation.*Overscroll*"], "verdict": "open", "note": "edgeStretch"},
       {"inputs": ["androidx.compose.foundation.*animateScroll*", "androidx.compose.foundation.gestures.BringIntoViewSpec.*", "androidx.compose.material3.*.animateScrollTo*"], "verdict": "needs-context", "note": "scroll"},
       {"inputs": ["androidx.compose.foundation.gestures.AnchoredDraggableDefaults.DecayAnimationSpec", "androidx.compose.foundation.gestures.AnchoredDraggableState.decayAnimationSpec"], "verdict": "converted", "where": "`decay` easing and the last keyframe", "note": "the application gives the speed at the start"},
       {"inputs": ["androidx.compose.foundation.*fling*", "androidx.compose.foundation.*Fling*", "androidx.compose.foundation.*ecayAnimationSpec*", "androidx.compose.foundation.gestures.AnchoredDraggableKt.animateToWithDecay", "androidx.compose.material3.*flingBehavior*", "androidx.compose.material3.*FlingBehavior*", "androidx.compose.material3.*.flingAnimationSpec", "androidx.compose.foundation.gestures.snapping.*"], "verdict": "needs-context", "note": "fling"},
@@ -345,7 +346,8 @@
       {"inputs": ["material.Scaffold.floatingActionButtonAnimator"], "verdict": "needs-context", "note": "The button leaves its old place in the first half of the 200 ms and comes in the second; both places are states of the application"},
       {"inputs": ["material.TabBar*.indicatorAnimation"], "verdict": "converted", "where": "`geometry.path`"},
       {"inputs": ["*.animation", "*.transitionAnimation", "*.inOutAnimation", "*.fadeoutOpacityAnimation"], "verdict": "needs-context", "note": "build"},
-      {"inputs": ["*.stretch", "*.stretchModes", "*.stretchStrength", "*.showLeading", "*.showTrailing"], "verdict": "open", "note": "overscroll"},
+      {"inputs": ["*.showLeading", "*.showTrailing"], "verdict": "converted", "where": "`transform` and `opacity` of the glow (`parts`)"},
+      {"inputs": ["*.stretch", "*.stretchModes", "*.stretchStrength"], "verdict": "open", "note": "edgeStretch"},
       {"inputs": ["rendering.FloatingHeaderSnap*", "*.snapConfiguration"], "verdict": "converted", "where": "`timing` of the change of the header's place"},
       {"inputs": ["widgets.SliverFloatingHeader.animationStyle", "widgets.RawTooltip.animationStyle"], "verdict": "converted", "where": "`timing`"},
       {"inputs": ["widgets.SliverFloatingHeader.snapMode"], "verdict": "needs-context", "note": "scroll"},
@@ -388,7 +390,8 @@
       {"inputs": ["R.attr.reversible", "R.attr.animationCache"], "verdict": "not-visual", "note": "It makes one drawing for both directions of a switch or lets the drawing be reused"},
       {"inputs": ["R.attr.animateOnClick", "R.attr.animationDuration"], "verdict": "needs-context", "note": "The application says when it starts"},
       {"inputs": ["R.attr.marqueeRepeatLimit"], "verdict": "converted", "where": "`transform`, `repeatedCopies` and `repeatedCopyOffsetX` of the content", "note": "the widths of the content and its box come with the fact"},
-      {"inputs": ["R.attr.colorEdgeEffect", "R.attr.overScroll*"], "verdict": "open", "note": "overscroll"}
+      {"inputs": ["R.attr.colorEdgeEffect"], "verdict": "converted", "where": "`transform` and `opacity` of the glow (`parts`)", "note": "glow"},
+      {"inputs": ["R.attr.overScroll*"], "verdict": "needs-context", "note": "A fling moves the list at most 6 dp past its end and the drawable fills that gap; how far it goes is known only in playback"}
     ],
     "GTK": [
       {"inputs": ["Stack.transition-running"], "verdict": "not-visual", "note": "reports"},

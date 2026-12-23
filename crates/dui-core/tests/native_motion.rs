@@ -101,6 +101,16 @@ struct Expected {
     veil: Option<f64>,
     /// The middle of the added circle from that of the box, its radius and how opaque it is.
     circle: Option<[f64; 4]>,
+    /// The slice of color that the platform adds at an edge.
+    part: Option<Slice>,
+}
+
+#[derive(Deserialize)]
+struct Slice {
+    opacity: Option<f64>,
+    /// How deep it reaches at shares of the length of the edge.
+    #[serde(default)]
+    depths: Vec<[f64; 2]>,
 }
 
 /// The box the shares of a translation belong to.
@@ -314,6 +324,37 @@ fn circle(row: &Animated, model: &SourceModel, time_ms: f64, id: &str) -> [f64; 
     [x, y, radius, opacity]
 }
 
+/// How deep the part `id` reaches into its container at a share of the edge it lies at: a box
+/// with a ratio and a largest size, cut to an ellipse and scaled from the edge.
+fn depth(row: &Animated, model: &SourceModel, time_ms: f64, (id, along): (&str, f64)) -> f64 {
+    let style = |property| drawn(row, model, time_ms, (id, property));
+    let ratio = number(&style(StyleProperty::AspectRatio).expect("a ratio")["value"]);
+    let widest = style(StyleProperty::MaxWidth);
+    // A glow at the left or right edge has a largest width, one at the top or bottom a height.
+    let (ahead, ratio) = if widest.is_some() {
+        (0, ratio)
+    } else {
+        (1, 1.0 / ratio)
+    };
+    let most = widest.or_else(|| style(StyleProperty::MaxHeight));
+    let most = pixels(&most.expect("a largest size"), row.container[ahead]);
+    let deep = (row.container[1 - ahead] * ratio).min(most);
+    let clip = style(StyleProperty::ClipShape).expect("a clip");
+    let ellipse = &clip["clips"][0]["shape"]["ellipse"];
+    let axis = |axis: usize| ["x", "y"][axis];
+    let middle = |of: usize| number(&ellipse["center"][axis(of)]["alignment"]);
+    let radius = |of: usize| pixels(&ellipse[["radiusX", "radiusY"][of]], 1.0);
+    let aside = (along - middle(1 - ahead)) / radius(1 - ahead);
+    let half = radius(ahead) * (1.0 - aside * aside).sqrt();
+    let from_edge = if middle(ahead) > 1.0 {
+        1.0 - (middle(ahead) - half)
+    } else {
+        middle(ahead) + half
+    };
+    let scale = matrix(style(StyleProperty::Transform), row.boxes(SIZE));
+    from_edge.clamp(0.0, 1.0) * deep * [scale[0], scale[3]][ahead]
+}
+
 #[test]
 fn converted_animations_draw_what_the_platforms_draw() {
     let rows: Vec<Animated> =
@@ -359,6 +400,18 @@ fn converted_animations_draw_what_the_platforms_draw() {
                 });
                 let actual = 1.0 - hidden / SIZE[1];
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+            }
+            if let Some(slice) = &expected.part {
+                let part = &row.parts.first().expect("a slice").id;
+                if let Some(expected) = slice.opacity {
+                    let actual = drawn(row, &model, *time, (part, StyleProperty::Opacity));
+                    let actual = number(&actual.expect("an opacity")["value"]);
+                    assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+                }
+                for [along, expected] in &slice.depths {
+                    let actual = depth(row, &model, *time, (part, *along));
+                    assert!(near(actual, *expected), "{place}: {actual}, not {expected}");
+                }
             }
             if let Some([x, y, radius, shown]) = expected.circle {
                 let part = &row.parts.first().expect("a splash").id;

@@ -262,6 +262,38 @@ Future<List<List<double>>> magnifying(WidgetTester tester) async {
   return samples;
 }
 
+/// The glow of a scroller of this size whose fling runs into an edge, every 20 ms: how opaque it
+/// is at the edge and how deep it reaches in the middle and at a tenth of the edge.
+Future<List<List<double>>> glowing(WidgetTester tester, Size size, AxisDirection direction, double velocity, {required bool leading}) async {
+  const boundary = ValueKey('boundary'), inside = ValueKey('inside');
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(Center(child: RepaintBoundary(key: boundary, child: SizedBox.fromSize(size: size, child: GlowingOverscrollIndicator(
+    axisDirection: direction, color: const Color(0xff0000ff), child: const SizedBox.expand(key: inside),
+  )))));
+  final context = tester.element(find.byKey(inside));
+  final metrics = FixedScrollMetrics(minScrollExtent: 0, maxScrollExtent: 100, pixels: leading ? 0 : 100, viewportDimension: 100, axisDirection: direction, devicePixelRatio: 1);
+  OverscrollNotification(metrics: metrics, context: context, overscroll: leading ? -1 : 1, velocity: velocity).dispatch(context);
+  await tester.pump();
+  final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+  final across = axisDirectionToAxis(direction) == Axis.horizontal;
+  final [ahead, along] = across ? [size.width.round(), size.height.round()] : [size.height.round(), size.width.round()];
+  final fromEnd = leading == (direction == AxisDirection.up || direction == AxisDirection.left);
+  final samples = <List<double>>[];
+  for (var step = 0; step <= 40; step++) {
+    if (step > 0) await tester.pump(const Duration(milliseconds: 20));
+    final bytes = (await tester.runAsync(() async => (await render.toImage()).toByteData()))!;
+    double alpha(int deep, int at) {
+      final from = fromEnd ? ahead - 1 - deep : deep;
+      return bytes.getUint8((across ? at * size.width.round() + from : from * size.width.round() + at) * 4 + 3) / 255;
+    }
+
+    final edge = alpha(0, along ~/ 2);
+    double depth(int at) => edge == 0 ? 0 : [for (var deep = 0; deep < ahead; deep++) alpha(deep, at)].reduce((sum, one) => sum + one) / edge;
+    samples.add([edge, depth(along ~/ 2), depth(along ~/ 10)]);
+  }
+  return samples;
+}
+
 /// Transitions that an application builds from those of the framework: where the content named
 /// `A` or `B` is, how opaque it is and how high the box around it is, every 25 ms.
 class Building {
@@ -415,6 +447,23 @@ void main() {
       'asks': await building.asking(),
       'halves': await building.halves(),
     };
+  });
+
+  testWidgets('glowing edges', (tester) async {
+    facts['glowing'] = [
+      for (final (size, direction, velocity, leading) in const [
+        (Size(200, 300), AxisDirection.down, 5000.0, true),
+        (Size(200, 300), AxisDirection.down, 900.0, false),
+        (Size(300, 200), AxisDirection.down, 20000.0, true),
+        (Size(300, 200), AxisDirection.right, 5000.0, true),
+        (Size(300, 200), AxisDirection.left, 8000.0, true),
+        (Size(200, 300), AxisDirection.up, 5000.0, false),
+      ])
+        {
+          'size': [size.width, size.height], 'axisDirection': '$direction', 'velocity': velocity, 'side': leading ? 'leading' : 'trailing',
+          'samples': await glowing(tester, size, direction, velocity, leading: leading),
+        },
+    ];
   });
 
   testWidgets('tab indicators', (tester) async {
