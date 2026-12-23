@@ -17,6 +17,12 @@ const LIBRARY = "com.google.android.material.";
 const FIELD = LIBRARY + "textfield.TextInputLayout";
 const FIELD_TEXT = LIBRARY + "textfield.TextInputEditText";
 const SEGMENTS = LIBRARY + "button.MaterialButtonToggleGroup";
+const DRAWERS = "androidx.drawerlayout.widget.DrawerLayout";
+// The theme overlay of a toolbar gives the picture buttons in it their own style.
+const TOOLBARS = {
+  [LIBRARY + "dockedtoolbar.DockedToolbarLayout"]: "DockedToolbar",
+  [LIBRARY + "floatingtoolbar.FloatingToolbarLayout"]: "FloatingToolbar",
+};
 // Under a Material 3 theme the library makes its own view for a plain tag of a layout.
 // https://developer.android.com/reference/com/google/android/material/theme/MaterialComponentsViewInflater
 const REPLACED = {
@@ -25,6 +31,19 @@ const REPLACED = {
   RadioButton: LIBRARY + "radiobutton.MaterialRadioButton",
 };
 const isMaterial = (theme, style) => !!theme?.startsWith("Theme.Material3.") || !!style?.startsWith("@style/Widget.Material3.");
+
+/// What a view of the library is because of the view that it stands in.
+function placed(one, parent, found) {
+  if (one.type === LIBRARY + "button.MaterialButton") {
+    if (parent?.type === SEGMENTS) return { kind: "segment" };
+    if (styleName(one.attributes.style) !== "materialIconButtonStyle") return {};
+    for (let place = parent; place; place = found[place.parent])
+      if (Object.hasOwn(TOOLBARS, place.type)) return { style: `${TOOLBARS[place.type]}.IconButton` };
+  }
+  // A drawer that slides over the page has round corners; one beside it has none.
+  if (one.type === LIBRARY + "navigation.NavigationView" && parent?.type === DRAWERS) return { variant: undefined };
+  return {};
+}
 
 /// The elements as the library reads them: a plain tag is its own view, and the text typed
 /// into a field belongs to the field, whose box and label are drawn around it.
@@ -39,14 +58,16 @@ function withLibrary(elements, theme) {
       for (const name of ["text", "enabled"]) if (Object.hasOwn(one.literals, name)) parent.literals[name] ??= one.literals[name];
       one.type = undefined;
     }
-    if (one.type === LIBRARY + "button.MaterialButton" && parent?.type === SEGMENTS) one.kind = "segment";
+    one.place = placed(one, parent, found);
+    // A floating toolbar is upright when the row of its buttons is.
+    if (TOOLBARS[parent?.type] === "FloatingToolbar" && one.literals.orientation === "vertical") parent.upright = true;
   });
   return found;
 }
 
 // A `<Switch android:checked="true"/>` draws a complete control. Attributes the control does
 // not know, and references to resources, stay in `attributes`.
-function controlOf({ type, kind, attributes, literals }) {
+function controlOf({ type, place = {}, upright, attributes, literals }) {
   if (!type) return {};
   const args = {};
   for (const [name, raw] of Object.entries(literals)) {
@@ -55,12 +76,16 @@ function controlOf({ type, kind, attributes, literals }) {
     args[name] = Object.hasOwn(LITERALS, raw) ? LITERALS[raw] : raw;
     if (Number.isFinite(number) && !/text|hint|title/i.test(name)) args[name] = number;
   }
-  const read = readControl({ platform: "android", type, arguments: args, style: styleName(attributes.style) });
+  const read = readControl({ platform: "android", type, arguments: args, style: place.style ?? styleName(attributes.style) });
   if (!read) return {};
   const texts = Object.fromEntries(
     Object.entries(read.slots).map(([slot, content]) => [slot, content.join("")]),
   );
-  return { control: { ...read.control, ...(kind ? { kind } : {}) }, ...(Object.keys(texts).length ? { controlTexts: texts } : {}) };
+  const { style: _, ...changed } = place;
+  const control = { ...read.control, ...changed };
+  if (upright) control.variant = control.variant.replace("floating", "floating-vertical");
+  if (control.variant === undefined) delete control.variant;
+  return { control, ...(Object.keys(texts).length ? { controlTexts: texts } : {}) };
 }
 
 // The text direction of an element: its own `layoutDirection`, else the one it inherits.

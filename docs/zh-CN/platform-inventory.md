@@ -1,7 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 > 2026-12-23：英文版新增了用 Android 测量宿主按时间点记录的框架自身动效，以及仅凭公开常量无法得知的结果（`animateLayoutChanges`、滚动条、`ChangeBounds`、不确定进度条）。本译文尚未同步。
 >
-> 2026-12-23：英文版的 Android 比较表新增了多个种类（工具栏、媒体按钮、键盘、滚动条、弹出窗口、Toast 等），并新增 Material Components for Android 的测量方法、`android-material` 外观，以及布局中识别该库视图的规则。本译文尚未同步。
+> 2026-12-23：英文版的 Android 比较表新增了多个种类（工具栏、媒体按钮、键盘、滚动条、弹出窗口、Toast 等），并新增 Material Components for Android 的测量方法、`android-material` 外观，布局中识别该库视图的规则，以及该库的底部面板、列表行、导航抽屉、拆分按钮、工具栏和加载指示器。本译文尚未同步。
 >
 > 2026-12-23：英文版新增了用 layoutlib 绘制 Android 自有视图的 Android 测量宿主、由其测量生成的 `android-views` 外观、2 倍比较、比较表以及更新后的 GTK 表数字。本译文尚未同步。
 > 2026-12-23：英文版更新了 UIKit 对比表，加入新测量的种类（日期选择器、滚轮、列表、查找栏）和文字检查结果，并新增 `around` 与 `$gathers` 规则，以及 Mac Catalyst 无法测量的种类及其原因；还说明了落在像素之间的边缘按 UIKit 的方式分摊绘制。本译文尚未同步。
