@@ -43,3 +43,20 @@ test("an accessory shows by whether its row is edited", () => {
   assert.deepEqual(hidden(false), ["checkmark", "multiselect"]);
   assert.deepEqual(hidden(true), ["disclosureIndicator"]);
 });
+
+test("a list of SwiftUI has the letters its sections give for the index", () => {
+  const section = (title, letter) => ({ type: "SwiftUI.Section", arguments: { _: title, content: ["Row"] }, modifiers: [{ name: "sectionIndexLabel", arguments: { _: letter } }] });
+  const list = (...content) => tree({ type: "SwiftUI.List", arguments: { content } });
+  const { control, children } = list(section("Ada", "A"), section("Bo", null));
+  const [letter] = children.filter(({ id }) => control.slots.index.includes(id));
+  assert.equal(letter.parts[0].value, "A");
+  assert.equal(control.slots.index.length, 1);
+  assert.equal(list(section("Bo", null)).control.slots, undefined);
+});
+
+test("an inspector stands beside the view while it is presented", () => {
+  const page = (isPresented) => tree({ type: "SwiftUI.List", arguments: { content: ["Row"] }, modifiers: [{ name: "inspector", arguments: { isPresented, content: "Details" } }] });
+  assert.equal(page(true).control.kind, "split-view");
+  assert.deepEqual(Object.keys(page(true).control.slots), ["trailing-pane"]);
+  assert.equal(page(false).control.kind, "list");
+});
