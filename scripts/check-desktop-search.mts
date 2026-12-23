@@ -17,7 +17,7 @@ try {
       "--locked",
       "--manifest-path",
       "apps/desktop/Cargo.toml",
-      "screen_search::tests::search_captured_screens",
+      "view::screen_search::tests::search_captured_screens",
       "--",
       "--exact",
       "--ignored",
