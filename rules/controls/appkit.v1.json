@@ -6,7 +6,8 @@
     "fontFamily": "system-ui",
     "fontSize": 13,
     "fontWeight": 400,
-    "pixelSnapping": "half-down"
+    "pixelSnapping": "half-down",
+    "textWidthRounding": "device-pixel"
   },
   "sources": {
     "measured": "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",
@@ -4085,7 +4086,9 @@
           "paddingTop": 0,
           "paddingBottom": 0,
           "borderRadius": 6.22,
-          "fontSize": 13
+          "fontSize": 13,
+          "textWidthRounding": "whole",
+          "textAlign": "center"
         },
         "when": [
           {
@@ -5741,7 +5744,8 @@
           "direction": "column",
           "width": 138.5,
           "height": 148,
-          "color": "$label"
+          "color": "$label",
+          "textWidthRounding": "none"
         },
         "parts": [
           {
@@ -8007,7 +8011,8 @@
           "borderRadius": 6.22,
           "fontSize": 13,
           "paddingStart": 12,
-          "paddingEnd": 35.5
+          "paddingEnd": 35.5,
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -8630,7 +8635,8 @@
           "borderRadius": 8.11,
           "alignItems": "start",
           "color": "$browserInk",
-          "fontSize": 13
+          "fontSize": 13,
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -10757,7 +10763,8 @@
           "borderRadius": 6.22,
           "fontSize": 13,
           "paddingStart": 12,
-          "paddingEnd": 35.5
+          "paddingEnd": 35.5,
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -11588,6 +11595,7 @@
                 "name": "titles",
                 "source": "measured",
                 "style": {
+                  "textWidthRounding": "none",
                   "grow": 1,
                   "height": 32,
                   "alignItems": "center",
@@ -11608,6 +11616,7 @@
                       "slot:leading|trailing|toolbar"
                     ],
                     "style": {
+                      "textWidthRounding": "device-pixel",
                       "height": 52,
                       "direction": "column",
                       "alignItems": "start",
@@ -12441,7 +12450,8 @@
           "width": "fill",
           "alignItems": "center",
           "height": 22,
-          "color": "$pathStep"
+          "color": "$pathStep",
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -12721,7 +12731,8 @@
           "gap": 4,
           "paddingStart": 4,
           "paddingEnd": 12,
-          "fontSize": 13
+          "fontSize": 13,
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -15467,6 +15478,7 @@
             "name": "token",
             "source": "measured",
             "style": {
+              "textWidthRounding": "none",
               "height": 15,
               "paddingX": 5,
               "marginX": 3,
@@ -17326,7 +17338,9 @@
           "position": "relative",
           "alignItems": "center",
           "background": "$segmentTrack",
-          "color": "$segmentText"
+          "color": "$segmentText",
+          "textWidthRounding": "whole",
+          "textAlign": "center"
         },
         "when": [
           {
@@ -21695,6 +21709,7 @@
               "variant:form"
             ],
             "style": {
+              "textWidthRounding": "none",
               "height": 22,
               "paddingStart": 0,
               "paddingEnd": 0,
@@ -22090,7 +22105,9 @@
           "paddingTop": 0,
           "paddingBottom": 0,
           "borderRadius": 6.22,
-          "fontSize": 13
+          "fontSize": 13,
+          "textWidthRounding": "whole",
+          "textAlign": "center"
         },
         "when": [
           {
@@ -25102,6 +25119,7 @@
               "whiteSpace": "nowrap",
               "background": "$fontToolFill",
               "boxShadow": "0px 7px 26px 0px #00000013",
+              "textWidthRounding": "none",
               "left": 263.5,
               "width": 27.5,
               "justifyContent": "center",
@@ -26559,6 +26577,7 @@
                   "slot:label"
                 ],
                 "style": {
+                  "textWidthRounding": "none",
                   "paddingX": 10
                 }
               },
@@ -26788,6 +26807,7 @@
             "name": "caption",
             "source": "measured",
             "style": {
+              "textWidthRounding": "none",
               "whiteSpace": "nowrap",
               "fontSize": 11,
               "lineHeight": 14,

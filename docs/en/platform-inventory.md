@@ -343,6 +343,8 @@ Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, th
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame. Limited means the host cannot capture the case.
 
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows. The table counts those at 1x.
+
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
 | `alert-dialog` | 38 | 4 | 2 | 0 | the caution sign of a critical alert, a picture of the system; in dark mode the light that fades along the rim of a SwiftUI alert |
@@ -362,13 +364,13 @@ On macOS 26.5 the comparison gives these counts over all sizes, states and the f
 | `expander` | 76 | 0 | 0 | 0 | |
 | `find-bar` | 12 | 0 | 0 | 0 | |
 | `font-picker` | 6 | 2 | 0 | 0 | in dark mode the light along the rim of the panel |
-| `gauge` | 70 | 2 | 0 | 0 | the bar between two end labels: AppKit rounds the width of a label up to half a point |
+| `gauge` | 72 | 0 | 0 | 0 | |
 | `group-box` | 4 | 0 | 0 | 0 | |
 | `list` | 128 | 0 | 0 | 0 | |
 | `list-row` | 8 | 0 | 0 | 0 | |
 | `menu` (with `menu-item`, `menu-separator`) | 30 | 30 | 0 | 0 | in dark mode the light along the rim of the glass, which is brighter at some places of the edge than at others |
 | `menu-button` | 68 | 0 | 0 | 0 | |
-| `navigation-bar` | 116 | 16 | 0 | 0 | toolbar items with a text, which stand up to half a point apart; the text of a search field, which AppKit draws paler in the bar |
+| `navigation-bar` | 118 | 14 | 0 | 0 | the text of a search field, which AppKit draws paler in the bar |
 | `page` | 59 | 1 | 0 | 0 | in dark mode the light along the rim of a tab sidebar |
 | `password-field` | 20 | 0 | 0 | 0 | |
 | `path-control` | 80 | 0 | 0 | 0 | |
