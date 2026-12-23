@@ -50,3 +50,20 @@ test('the requests of a frame are resolved in the frame and recorded', () => {
     ['fetch', '/folder/data.json'], ['XMLHttpRequest', '/folder/data.json'],
   ]);
 });
+
+test('a message to a frame arrives on the virtual clock and tells its sender', () => {
+  assert.deepEqual(evaluateInDocument(`${frames}
+    const received = [];
+    for (const frame of all) frame.addEventListener('message', (event) => received.push([
+      event.data.text, event.origin === location.origin, event.source === window, event.ports.length, event.data === message, performance.now(),
+    ]));
+    const message = { text: 'hello' };
+    const sent = performance.now();
+    setTimeout(() => received.push('timer'), 0);
+    for (const frame of all) frame.postMessage(message, '*');
+    created.postMessage(message, 'https://another.example');
+    created.postMessage(message, location.origin);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return received.map((row) => Array.isArray(row) ? [...row.slice(0, 5), row[5] === sent] : row);
+  `), ['timer', ...Array(4).fill(['hello', true, true, 0, false, true])]);
+});

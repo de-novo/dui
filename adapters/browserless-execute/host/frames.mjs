@@ -3,6 +3,7 @@ import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
 import { installBlobStreams } from '../dom/blob-streams.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
+import { installPostMessage } from '../time/messages.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
 import { installPlatformNames } from './platform-names.mjs';
@@ -41,6 +42,7 @@ function installRequests(frame) {
 function prepareFrame(frame) {
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
+  installPostMessage(frame);
   installAdditions(frame);
   installRequests(frame);
   installBlobStreams(frame);
