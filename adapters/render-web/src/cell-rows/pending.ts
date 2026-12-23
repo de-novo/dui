@@ -15,19 +15,6 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
-    group: "Motion paths",
-    properties: [
-      "offsetPath",
-      "offsetDistance",
-      "offsetRotateMode",
-      "offsetRotateAngle",
-      "offsetAnchorX",
-      "offsetAnchorY",
-      "offsetPositionX",
-      "offsetPositionY",
-    ],
-  },
-  {
     group: "Scrolling and scroll markers",
     properties: [
       "scrollSnapType",
