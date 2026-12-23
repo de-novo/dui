@@ -3,6 +3,7 @@
 use super::{
     builder::Builder,
     element_box::{ElementBox, display},
+    interactive_area,
     item_context::ItemContext,
     table_role::{TableRole, table_role},
 };
@@ -47,7 +48,12 @@ impl Builder<'_> {
         }
         let parent_env = self.env;
         let style = self.enter_element(element, inherited);
-        let nodes = self.build_styled_element(element, style, parent);
+        let interactive = interactive_area::of(&style, self.env);
+        let context = self.child_item_context;
+        let mut nodes = self.build_styled_element(element, style, parent);
+        if let (Some(size), [node]) = (interactive, nodes.as_slice()) {
+            nodes = vec![self.wrap_interactive_area(*node, size, context, parent)];
+        }
         self.env = parent_env;
         nodes
     }

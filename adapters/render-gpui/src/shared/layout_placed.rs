@@ -55,6 +55,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "repeatedCopyBlueStep",
     "repeatedCopyOpacityStep",
     "repeatedCopyColor",
+    // dui-layout grows the frame to the minimum interactive size and centers the control.
+    "minInteractiveSize",
 ];
 
 #[cfg(test)]

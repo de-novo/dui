@@ -1149,6 +1149,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `controlThumbColor` | color, or keyword `auto` | The thumb color of a switch or slider (Android `thumbTint`). |
 | `tickMarks` | whole number from 0 to 1000, or keyword `auto` | The number of marks along a slider (`NSSlider.numberOfTickMarks`). `auto` is what the control itself says, such as the `list` of a range input. |
 | `tickMarkSide` | keyword: `auto`, `before`, `after`, `both` | The side of the track the marks stand on (`NSSlider.TickMarkPosition`); `auto` is `after`. |
+| `minInteractiveSize` | nonnegative length without `%` | The smallest square a control takes part in layout with, so that it can be touched (Flutter `MaterialTapTargetSize.padded`, Compose `minimumInteractiveComponentSize`). dui-layout grows the frame that its parent lays out to at least this width and height and keeps the drawn control centered in it at its own size; margins, offsets and flex or grid placement belong to that frame. `0` adds nothing. |
 | `caretColor` | color, or keyword `auto`, `currentcolor` | Inherited. The color of the text cursor (CSS UI 4 `caret-color`, Flutter `cursorColor`). |
 | `caretShape` | keyword: `auto`, `bar`, `block`, `underscore` | Inherited. The form of the text cursor (CSS UI 4 `caret-shape`). |
 | `caretWidth`, `caretHeight` | nonnegative length without `%`, or keyword `auto` | Inherited. The size of the text cursor (Flutter `cursorWidth`, `cursorHeight`). |

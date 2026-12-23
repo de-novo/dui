@@ -5373,7 +5373,7 @@
           },
           "defaults": {
             "mask": {
-              "value": "•"
+              "value": "\u2022"
             }
           }
         }
@@ -5473,6 +5473,11 @@
         }
       ],
       "generic": true
+    },
+    {
+      "input": "Compose/androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize",
+      "property": "minInteractiveSize",
+      "kind": "dp"
     },
     {
       "input": "Compose/androidx.compose.material3.LabelAlignment",
@@ -9015,35 +9020,20 @@
     },
     {
       "input": "Flutter/material.ButtonStyle.tapTargetSize",
-      "writes": [
-        {
-          "property": "minWidth",
-          "kind": "keyword",
-          "values": {
-            "padded": {
-              "kind": "length",
-              "value": 48,
-              "unit": "dp"
-            }
-          },
-          "partial": true
+      "property": "minInteractiveSize",
+      "kind": "keyword",
+      "values": {
+        "padded": {
+          "kind": "length",
+          "value": 48,
+          "unit": "dp"
         },
-        {
-          "property": "minHeight",
-          "kind": "keyword",
-          "values": {
-            "padded": {
-              "kind": "length",
-              "value": 48,
-              "unit": "dp"
-            }
-          },
-          "partial": true
+        "shrinkWrap": {
+          "kind": "length",
+          "value": 0,
+          "unit": "dp"
         }
-      ],
-      "noEffect": [
-        "shrinkWrap"
-      ]
+      }
     },
     {
       "input": "Flutter/material.Checkbox.activeColor",
@@ -10232,7 +10222,7 @@
           "property": "textMask",
           "kind": "keyword",
           "values": {
-            "true": "\"•\""
+            "true": "\"\u2022\""
           },
           "partial": true
         }
@@ -10717,7 +10707,7 @@
       "property": "inlineTruncation",
       "kind": "keyword",
       "values": {
-        "…": "ellipsis",
+        "\u2026": "ellipsis",
         "null": "clip"
       }
     },
@@ -14272,7 +14262,7 @@
       "property": "inlineTruncation",
       "kind": "keyword",
       "values": {
-        "…": "ellipsis",
+        "\u2026": "ellipsis",
         "null": "clip"
       }
     },
@@ -14553,7 +14543,7 @@
       "kind": "keyword",
       "values": {
         "true": "none",
-        "false": "\"●\""
+        "false": "\"\u25cf\""
       }
     },
     {

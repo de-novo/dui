@@ -620,6 +620,7 @@
           "justifyContent": "center",
           "height": 40,
           "minWidth": 48,
+          "minInteractiveSize": 48,
           "paddingX": 24,
           "borderRadius": 9999,
           "gap": 8,
@@ -910,6 +911,7 @@
           "justifyContent": "center",
           "height": 32,
           "paddingX": 15,
+          "minInteractiveSize": 48,
           "gap": 8,
           "borderRadius": 8,
           "border": 1,
@@ -1439,6 +1441,7 @@
           "justifyContent": "center",
           "height": 56,
           "minWidth": 56,
+          "minInteractiveSize": 48,
           "gap": 12,
           "borderRadius": 16,
           "background": "$primaryContainer",
@@ -2798,7 +2801,7 @@
           "borderColor": "$outline",
           "borderRadius": 9999,
           "overflow": "hidden",
-          "margin": [4, 0, 4, 0]
+          "minInteractiveSize": 48
         },
         "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}],
         "parts": [{"name": "item", "repeat": "slot:content", "slot": "item"}]
