@@ -49,7 +49,7 @@ pub(super) fn turn_drawing(style: &mut ComputedStyle) {
 /// A box on its side has the size of its content where it declares none: its parent offers it
 /// a width where it needs a height.
 pub(super) fn free_size(turns: u8, solver: &mut Style) {
-    if turns % 2 == 0 {
+    if turns.is_multiple_of(2) {
         return;
     }
     if solver.size.width.is_auto() {
@@ -69,7 +69,7 @@ pub(super) fn apply(
     // A box comes after the box that holds it, so the reverse order has inner boxes first.
     for index in (0..builder.records.len()).rev() {
         let rules = builder.box_rules.get(&builder.records[index].model_id);
-        if rules.is_none_or(|rules| rules.turns % 2 == 0) {
+        if rules.is_none_or(|rules| rules.turns.is_multiple_of(2)) {
             continue;
         }
         fit_height(builder, index, root, available)?;
