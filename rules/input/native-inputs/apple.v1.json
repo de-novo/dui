@@ -7696,7 +7696,7 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
+     "needs": "underscored, not public API: a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
