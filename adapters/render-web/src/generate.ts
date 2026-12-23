@@ -1482,6 +1482,7 @@ function buildStyleCell(
     property === "scrollbarColor" ||
     property === "scrollbarGutter" ||
     cellRow(property)?.classicScrollbars === true;
+  const stagesInTurn = cellRow(property)?.stagesInTurn === true;
   const referenceGeometry = replacedReferenceGeometry(property, cell);
   return {
     model: first.model,
@@ -1490,7 +1491,14 @@ function buildStyleCell(
       input: prepared.input,
       ...(referenceGeometry ? { referenceGeometry } : {}),
       views,
-      ...(classicScrollbars ? { capture: { scrollbarType: "classic" } } : {}),
+      ...(classicScrollbars || stagesInTurn
+        ? {
+            capture: {
+              ...(classicScrollbars ? { scrollbarType: "classic" } : {}),
+              ...(stagesInTurn ? { stagesInTurn } : {}),
+            },
+          }
+        : {}),
     },
   };
 }

@@ -11,8 +11,6 @@ const turn = (x: number, y: number, degrees: number): Json => ({
   operations: [{ rotate3d: { x, y, z: 0, degrees } }],
 });
 
-// No text on the turned cards: Chrome antialiases turned glyphs a little differently at
-// different heights of the page, which would set the target apart from its reference.
 const CARD: Style = {
   width: "90px",
   height: "60px",
@@ -47,23 +45,27 @@ function depthOriginCss(values: Record<string, Json>, view: View): string[] {
   return [`transform-origin: ${parts.join(" ")}`];
 }
 
-/**
- * The perspective origin rows. Chrome draws the card's edges a little differently at different
- * heights of the page when the origin falls between pixels, so the lengths land on whole pixels:
- * viewport and container units at 50 and 100 (both views are multiples of 2 px per unit at those
- * amounts) and `lh` at 3 and 1 against the scene's 20px line height.
- */
+/** The perspective origin rows. */
 const ORIGIN = {
   value: "0%",
   contrast: "100%",
-  lengthAmount: (unit: string) => (/^([sld]?v|cq)/.test(unit) ? 50 : unit === "lh" ? 3 : undefined),
   // The shared `+ 13` puts both origins far past the box; a third keeps the contrast near it.
-  // 50 viewport units against 100 stay on whole pixels; a third of 50 would not.
-  lengthContrast: (amount: number) => (amount === 50 ? 100 : amount / 3),
+  lengthContrast: (amount: number) => amount / 3,
   css: (_input: Json, view: View, values: Record<string, Json>) => originCss(values, view),
 };
 
 export function depthRows(): Record<string, CellRow> {
+  // Chrome rasterizes a box turned in 3D by where it stands on the page, so every depth cell
+  // captures its reference and baseline in turn at the target's place.
+  return Object.fromEntries(
+    Object.entries(depthTable()).map(([property, entry]) => [
+      property,
+      { ...entry, stagesInTurn: true },
+    ]),
+  );
+}
+
+function depthTable(): Record<string, CellRow> {
   const deep = (style: Style) => () =>
     stage([
       target(
@@ -77,20 +79,13 @@ export function depthRows(): Record<string, CellRow> {
     () =>
       stage([target(div({ ...CARD, transform: turn(0, 1, degrees), ...style }))]);
   return {
-    perspectiveDistance: {
-      ...simple("perspective", { value: "120px", contrast: "none", scene: deep({}) }),
-      // Root font units at the shared amount 2 put the eye a few pixels away, where Chrome's
-      // drawing of the card depends on where on the page it lies.
-      lengthAmount: (unit) => (["rex", "rch", "rcap", "ric"].includes(unit) ? 8 : undefined),
-    },
-    perspectiveOriginX: row({
-      ...ORIGIN,
-      scene: deep({ perspectiveDistance: "120px", lineHeight: "20px" }),
+    perspectiveDistance: simple("perspective", {
+      value: "120px",
+      contrast: "none",
+      scene: deep({}),
     }),
-    perspectiveOriginY: row({
-      ...ORIGIN,
-      scene: deep({ perspectiveDistance: "120px", lineHeight: "20px" }),
-    }),
+    perspectiveOriginX: row({ ...ORIGIN, scene: deep({ perspectiveDistance: "120px" }) }),
+    perspectiveOriginY: row({ ...ORIGIN, scene: deep({ perspectiveDistance: "120px" }) }),
     // The parent's perspective shows how far the turned box's origin lies from its plane.
     transformOriginZ: row({
       value: "40px",
