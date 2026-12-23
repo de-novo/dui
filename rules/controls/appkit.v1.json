@@ -12537,6 +12537,12 @@
             "slot:shortcut"
           ],
           "what": "The font of the keys, which AppKit keeps for itself; the system font is drawn"
+        },
+        {
+          "if": [
+            "slot:shortcut-modifiers"
+          ],
+          "what": "The column of the keys, which is as wide as the widest key of the menu; a row knows only its own"
         }
       ],
       "root": {
@@ -12837,15 +12843,52 @@
             "slot": "content"
           },
           {
+            "name": "shortcut-modifiers",
+            "source": "measured",
+            "only": [
+              "slot:shortcut-modifiers"
+            ],
+            "style": {
+              "marginStart": 21,
+              "shrink": 0,
+              "minWidth": 17,
+              "paddingX": 2,
+              "justifyContent": "end",
+              "letterSpacing": 1.13,
+              "textWidthRounding": "none",
+              "color": "$tertiaryLabel"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "hovered",
+                  "!disabled"
+                ],
+                "style": {
+                  "color": "$menuChosenInk"
+                }
+              }
+            ],
+            "slot": "shortcut-modifiers"
+          },
+          {
             "name": "shortcut",
             "source": "measured",
             "only": [
               "slot:shortcut"
             ],
             "style": {
-              "marginStart": 21,
-              "minWidth": 31,
-              "justifyContent": "center",
+              "shrink": 0,
+              "minWidth": 14,
+              "paddingEnd": 4,
               "color": "$tertiaryLabel"
             },
             "when": [
