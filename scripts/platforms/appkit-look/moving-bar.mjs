@@ -47,7 +47,7 @@ function groups(of) {
 export function movingBar(facts, place, color) {
   const [pill] = facts.case(id("regular")).motion.layers;
   const [glow] = pill.layers;
-  const across = ([from, to], size) => (value) => ({ left: value === to ? { percent: 100, plus: round(value - facts.frame(id(size)).width) } : value });
+  const across = ([, to], size) => (value) => ({ left: value === to ? { percent: 100, plus: round(value - facts.frame(id(size)).width) } : value });
   const start = sized((size) => ({ left: track(facts, size, "positionx")[0].values[0] }));
   // The gradient runs from the pill's right end to its left.
   const fill = ([first, last]) => ({
