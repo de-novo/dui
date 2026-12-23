@@ -12,11 +12,10 @@ mod execution;
 mod node_locations;
 
 use crate::analysis;
-use combined_screens::{merge_style_evidence, unique_id};
+use combined_screens::CombinedScreens;
 use dui_core::source_model as sm;
 pub(crate) use execution::ArchiveExecution;
 use execution::public_tree;
-use node_locations::{LocationKey, collect_node_locations};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -39,53 +38,15 @@ pub(crate) fn build_for_viewport(
     scrollbar: Option<sm::ScrollbarEnvironment>,
     mut execution: Option<&mut ArchiveExecution>,
 ) -> Result<Option<sm::SourceModel>, String> {
-    let target_components: Vec<String> = if model.screens.is_empty() {
-        model
-            .components
-            .iter()
-            .map(|component| component.id.clone())
-            .collect()
-    } else {
-        let mut unique = BTreeSet::new();
-        for screen in &model.screens {
-            if model.component(&screen.component).is_some() {
-                unique.insert(screen.component.clone());
-            }
-        }
-        unique.into_iter().collect()
-    };
-    if target_components.is_empty() {
-        return Ok(None);
-    }
-
-    let mut base_values =
-        crate::source_inputs::selected_values(source_inputs, None).unwrap_or_default();
-
+    let mut values = crate::source_inputs::selected_values(source_inputs, None).unwrap_or_default();
     if let Some(scrollbar) = scrollbar {
-        base_values.environment.scrollbar = Some(scrollbar);
+        values.environment.scrollbar = Some(scrollbar);
     }
-    let mut files_by_path: BTreeMap<String, sm::SourceFile> = model
-        .files
-        .iter()
-        .map(|file| (file.path.clone(), file.clone()))
-        .collect();
-    let mut expanded_components: BTreeMap<String, sm::Component> = BTreeMap::new();
-    let mut locations_by_component: BTreeMap<String, BTreeMap<LocationKey, String>> =
-        BTreeMap::new();
-    let mut edges_by_id: BTreeMap<String, sm::Edge> = BTreeMap::new();
-    let mut edge_ids: BTreeSet<String> = BTreeSet::new();
-    let mut motions_by_id: BTreeMap<String, sm::Motion> = BTreeMap::new();
-    let mut animations_by_id: BTreeMap<String, sm::animation::Animation> = BTreeMap::new();
-    let mut motion_ids: BTreeSet<String> = BTreeSet::new();
-    let mut style_evidence: Vec<sm::ScreenStyleEvidence> = Vec::new();
-    let mut color_schemes: Vec<Option<sm::ColorScheme>> = Vec::new();
-    let mut root_font_sizes: Vec<Option<sm::Length>> = Vec::new();
-    let mut environment: Option<sm::ExpansionEnvironment> = None;
-
-    for component_id in &target_components {
+    let mut combined = CombinedScreens::new(model);
+    for component in shown_components(model) {
         let options = dui_expand::ExpandOptions {
-            component: component_id.clone(),
-            values: base_values.clone(),
+            component,
+            values: values.clone(),
             viewport: viewport.as_ref().map(|(size, _)| *size),
             root_font_size: None,
             settled_execution: false,
@@ -94,189 +55,14 @@ pub(crate) fn build_for_viewport(
         let executed = execution
             .as_deref_mut()
             .and_then(|run| run.screen(model, source_inputs, &options));
-        let expanded_model = if let Some(expanded) = executed {
-            expanded
-        } else {
-            let expanded = match &mut viewport {
-                Some((_, fonts)) => crate::browserless_expand::expand_container_query_fixed_point(
-                    fonts, model, &options,
-                )
-                .map(|result| result.expanded),
-                None => dui_expand::expand_model(model, &options),
-            }
-            .map_err(|error| format!("expand {component_id}: {error}"))?;
-            expanded.model
-        };
-        for file in expanded_model.files {
-            files_by_path.entry(file.path.clone()).or_insert(file);
-        }
-        if let Some(doc) = &expanded_model.document_style {
-            style_evidence.extend(doc.style_evidence.clone());
-            color_schemes.push(doc.color_scheme);
-            root_font_sizes.push(doc.root_font_size.clone());
-        } else {
-            color_schemes.push(None);
-            root_font_sizes.push(None);
-        }
-        if environment.is_none() {
-            environment = expanded_model.environment;
-        }
-        for mut edge in expanded_model.edges {
-            let id = unique_id(&edge.id, &edge_ids);
-            edge.id = id.clone();
-            edge_ids.insert(id.clone());
-            edges_by_id.insert(id, edge);
-        }
-        for mut motion in expanded_model.motion {
-            let id = unique_id(&motion.id, &motion_ids);
-            motion.id = id.clone();
-            motion_ids.insert(id.clone());
-            motions_by_id.insert(id, motion);
-        }
-        for mut animation in expanded_model.animations {
-            let id = unique_id(&animation.id, &motion_ids);
-            animation.id = id.clone();
-            motion_ids.insert(id.clone());
-            animations_by_id.insert(id, animation);
-        }
-        if let Some(component) = expanded_model.components.into_iter().next() {
-            let mut locations = BTreeMap::new();
-            collect_node_locations(&component.root, &mut locations);
-            locations_by_component.insert(component.id.clone(), locations);
-            expanded_components.insert(component.id.clone(), component);
-        }
+        combined.add(match executed {
+            Some(expanded) => expanded,
+            None => expand_statically(model, &options, viewport.as_mut().map(|(_, fonts)| fonts))?,
+        });
     }
-
-    if expanded_components.is_empty() {
+    let Some(mut combined) = combined.into_model() else {
         return Ok(None);
-    }
-
-    let expanded_component_ids: BTreeSet<String> = expanded_components.keys().cloned().collect();
-    let mut screens: Vec<sm::Screen> = model
-        .screens
-        .iter()
-        .filter(|screen| expanded_component_ids.contains(&screen.component))
-        .cloned()
-        .collect();
-    for screen in &mut screens {
-        screen.layout_chain.clear();
-    }
-    screens.sort_by(|left, right| left.id.cmp(&right.id));
-    let valid_screens: BTreeSet<String> = screens.iter().map(|screen| screen.id.clone()).collect();
-
-    // Preserve cross-screen navigation edges from the source model so standalone
-    // readers of `expanded-model.json` retain the complete screen graph.
-    let original_edges_by_id: BTreeMap<&str, &sm::Edge> = model
-        .edges
-        .iter()
-        .map(|edge| (edge.id.as_str(), edge))
-        .collect();
-    let screen_component_by_id: BTreeMap<&str, &str> = screens
-        .iter()
-        .map(|screen| (screen.id.as_str(), screen.component.as_str()))
-        .collect();
-    let mut existing_screen_links: BTreeSet<(String, String)> = BTreeSet::new();
-    for edge in edges_by_id.values() {
-        if let sm::EdgeTarget::Screen { screen } = &edge.to {
-            existing_screen_links.insert((edge.from.clone(), screen.clone()));
-        }
-    }
-    for relation in model.screen_edges() {
-        let Some(original) = original_edges_by_id.get(relation.edge.as_str()).copied() else {
-            continue;
-        };
-        let sm::EdgeTarget::Screen { screen: target } = &original.to else {
-            continue;
-        };
-        if !valid_screens.contains(&relation.from) || !valid_screens.contains(target) {
-            continue;
-        }
-        let Some(component_id) = screen_component_by_id.get(relation.from.as_str()).copied() else {
-            continue;
-        };
-        let Some(component) = expanded_components.get(component_id) else {
-            continue;
-        };
-        let from_node = locations_by_component
-            .get(component_id)
-            .and_then(|locations| locations.get(&LocationKey::from_location(&original.location)))
-            .cloned()
-            .unwrap_or_else(|| component.root.id().to_owned());
-        if !existing_screen_links.insert((from_node.clone(), target.clone())) {
-            continue;
-        }
-        let mut edge = original.clone();
-        edge.id = unique_id(&original.id, &edge_ids);
-        edge.from = from_node;
-        edge_ids.insert(edge.id.clone());
-        edges_by_id.insert(edge.id.clone(), edge);
-    }
-
-    let mut document_style = model.document_style.clone();
-    if let Some(doc) = &mut document_style {
-        doc.display_classes
-            .retain(|component, _| component == "*" || expanded_component_ids.contains(component));
-        merge_style_evidence(&mut doc.style_evidence, style_evidence, &valid_screens);
-        if doc.color_scheme.is_none()
-            && let Some(first) = color_schemes.first().copied().flatten()
-            && color_schemes.iter().all(|scheme| *scheme == Some(first))
-        {
-            doc.color_scheme = Some(first);
-        }
-        if doc.root_font_size.is_none()
-            && let Some(first) = root_font_sizes.first().cloned().flatten()
-            && root_font_sizes
-                .iter()
-                .all(|size| size.as_ref() == Some(&first))
-        {
-            doc.root_font_size = Some(first);
-        }
-        if doc.is_empty() {
-            document_style = None;
-        }
-    }
-
-    let mut files: Vec<sm::SourceFile> = files_by_path.into_values().collect();
-    files.sort_by(|left, right| left.path.cmp(&right.path));
-    let mut components: Vec<sm::Component> = expanded_components.into_values().collect();
-    components.sort_by(|left, right| left.id.cmp(&right.id));
-    let mut edges: Vec<sm::Edge> = edges_by_id
-        .into_values()
-        .filter(|edge| match &edge.to {
-            sm::EdgeTarget::Screen { screen } => valid_screens.contains(screen),
-            sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
-        })
-        .collect();
-    edges.sort_by(|left, right| left.id.cmp(&right.id));
-    let mut motion: Vec<sm::Motion> = motions_by_id.into_values().collect();
-    motion.sort_by(|left, right| left.id.cmp(&right.id));
-    let animations = animations_by_id.into_values().collect();
-
-    let mut combined = sm::SourceModel {
-        schema_version: model.schema_version,
-        extractor: model.extractor.clone(),
-        files,
-        screens,
-        components,
-        document_style,
-        document_ancestry: Vec::new(),
-        built_css_cascade: model.built_css_cascade.clone(),
-        motion,
-        animations,
-        item_schemas: model.item_schemas.clone(),
-        session_reads: model.session_reads.clone(),
-        session_writes: model.session_writes.clone(),
-        fetch_reads: model.fetch_reads.clone(),
-        tokens: model.tokens.clone(),
-        edges,
-        redirect_edges: model.redirect_edges.clone(),
-        diagnostics: model.diagnostics.clone(),
-        mock_values: model.mock_values.clone(),
-        viewport_values: model.viewport_values.clone(),
-        environment,
-        executed_document: model.executed_document.clone(),
     };
-
     if let Some(run) = execution {
         combined.executed_document = None;
         combined.diagnostics.append(&mut run.diagnostics);
@@ -294,6 +80,39 @@ pub(crate) fn build_for_viewport(
             .join("; ")
     })?;
     Ok(Some(combined))
+}
+
+/// The components that the screens show, or every component when there are no screens.
+fn shown_components(model: &sm::SourceModel) -> BTreeSet<String> {
+    if model.screens.is_empty() {
+        return model
+            .components
+            .iter()
+            .map(|component| component.id.clone())
+            .collect();
+    }
+    model
+        .screens
+        .iter()
+        .filter(|screen| model.component(&screen.component).is_some())
+        .map(|screen| screen.component.clone())
+        .collect()
+}
+
+fn expand_statically(
+    model: &sm::SourceModel,
+    options: &dui_expand::ExpandOptions,
+    fonts: Option<&mut crate::archive_text::FontSession<'_>>,
+) -> Result<sm::SourceModel, String> {
+    match fonts {
+        Some(fonts) => {
+            crate::browserless_expand::expand_container_query_fixed_point(fonts, model, options)
+                .map(|result| result.expanded)
+        }
+        None => dui_expand::expand_model(model, options),
+    }
+    .map(|expanded| expanded.model)
+    .map_err(|error| format!("expand {}: {error}", options.component))
 }
 
 /// Write `expanded-model.json` beside `source-model.json` and attach additive references
