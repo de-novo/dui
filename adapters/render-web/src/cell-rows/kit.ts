@@ -1,6 +1,6 @@
 // The parts every table of `src/cell-rows` is written with: the row type, a short way to
 // write a scene, and the reference CSS helpers. The reference is written from the CSS
-// specifications on its own; nothing here reads the adapter (`src/browser.ts`).
+// specifications on its own; nothing here reads the adapter (`src/browser/`).
 import type { Json } from "../cells.js";
 import { scalarCss, type SceneDecl, type SceneNode, type View } from "../fixturelib.js";
 
