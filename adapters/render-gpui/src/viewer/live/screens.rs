@@ -32,6 +32,8 @@ pub enum LiveNotice {
     Old(Vec<String>),
     /// The server never showed this screen.
     NotShown(Vec<String>),
+    /// Nothing runs the app, and something of it is newer than the picture.
+    Unbuilt(Vec<String>),
 }
 
 impl LiveNotice {
@@ -41,13 +43,17 @@ impl LiveNotice {
             Self::Silent(_) => "Perhaps an old picture: the server did not answer a save",
             Self::Old(_) => "Old picture: the last change does not show",
             Self::NotShown(_) => "The running server does not show this screen",
+            Self::Unbuilt(_) => "Perhaps an old picture: it is not made from the newest source",
         }
     }
 
     pub fn reason(&self) -> &[String] {
         match self {
             Self::Loading => &[],
-            Self::Silent(reason) | Self::Old(reason) | Self::NotShown(reason) => reason,
+            Self::Silent(reason)
+            | Self::Old(reason)
+            | Self::NotShown(reason)
+            | Self::Unbuilt(reason) => reason,
         }
     }
 }
@@ -80,7 +86,7 @@ impl LiveScreens {
         }
         let has_picture = match live.condition {
             LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Loading | LiveCondition::Failed(_) => false,
+            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
         if has_picture && let Some(reason) = &live.refused {
             live.condition = LiveCondition::Failed(reason.clone());
@@ -99,7 +105,7 @@ impl LiveScreens {
         let current = match live.condition {
             LiveCondition::Loading => return None,
             LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Failed(_) => false,
+            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
     }
@@ -131,7 +137,9 @@ impl LiveScreens {
 impl LivePicture {
     fn report(&self, screen: &str) -> Value {
         let reason = match &self.condition {
-            LiveCondition::Failed(reason) | LiveCondition::Silent(reason) => Some(reason),
+            LiveCondition::Failed(reason)
+            | LiveCondition::Silent(reason)
+            | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Current => None,
         };
         json!({
@@ -150,6 +158,7 @@ impl LivePicture {
             (LiveCondition::Silent(reason), _) => Some(LiveNotice::Silent(lines(reason))),
             (LiveCondition::Failed(reason), Some(_)) => Some(LiveNotice::Old(lines(reason))),
             (LiveCondition::Failed(reason), None) => Some(LiveNotice::NotShown(lines(reason))),
+            (LiveCondition::Unbuilt(reason), _) => Some(LiveNotice::Unbuilt(lines(reason))),
         }
     }
 }
@@ -191,6 +200,13 @@ mod tests {
         assert_eq!(
             picture(silent, Some(4)).notice(),
             Some(LiveNotice::Silent(vec!["a.css was saved".to_owned()]))
+        );
+        let unbuilt = LiveCondition::Unbuilt("a.css was saved after the last build".to_owned());
+        assert_eq!(
+            picture(unbuilt, None).notice(),
+            Some(LiveNotice::Unbuilt(vec![
+                "a.css was saved after the last build".to_owned()
+            ]))
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);

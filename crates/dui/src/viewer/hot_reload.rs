@@ -1,6 +1,7 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 
+mod build_age;
 mod diff;
 mod extraction;
 mod source_scan;
@@ -10,6 +11,8 @@ mod test_support;
 mod timing;
 mod type_overlay;
 mod watcher;
+
+pub(super) use build_age::newer_than_pictures;
 
 use super::execution::{ExecutionModel, ExecutionService};
 use dui_core::source_model::SourceModel;

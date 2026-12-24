@@ -15,7 +15,8 @@ pub struct ProjectEntry {
     /// `dui open` marks runs whose comments accept `POST /api/comments`.
     /// Static hosts never set it, so the viewer stays read-only there.
     pub writable_comments: bool,
-    /// `dui open --server` marks the run whose screens come from the developer's own server.
+    /// `dui open` marks the runs of which it answers `/api/live`: with `--server` the one whose
+    /// screens come from the developer's own server, else those whose sources it can see.
     pub follows_server: bool,
 }
 
