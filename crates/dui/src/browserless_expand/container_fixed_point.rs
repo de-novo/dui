@@ -305,7 +305,7 @@ mod tests {
         let inner = page["root"]["children"][0]["style"].as_array();
         let width = inner.and_then(|style| style.iter().find(|fact| fact["property"] == "width"));
         let width = width.and_then(|width| width["value"]["value"].as_f64());
-        assert_eq!(width, Some(200.0));
+        assert_eq!(width, Some(200.0), "{page:#}");
         assert!(new.rounds > 1);
         let mut other = sizes.clone();
         for width in other.values_mut() {
