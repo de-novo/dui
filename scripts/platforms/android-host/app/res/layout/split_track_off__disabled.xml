@@ -1,0 +1,7 @@
+<SeekBar xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="160dp"
+    android:layout_height="wrap_content"
+    android:enabled="false"
+    android:max="100"
+    android:progress="40"
+    android:splitTrack="false" />

@@ -24,19 +24,29 @@ final class Library {
   private final Map<Screen, Resources> resources = new HashMap<>();
   private final Map<ResourceReference, Integer> numbers = new HashMap<>();
 
-  Library(File root) throws IOException {
-    folders = Arrays.stream(Objects.requireNonNull(new File(root, "libraries").listFiles()))
+  private Library(List<File> folders) {
+    this.folders = folders;
+  }
+
+  /** An application of plain resources: its folder {@code res}. What it names gets its numbers as it is asked for. */
+  static Library app(File res) {
+    return new Library(List.of(res));
+  }
+
+  static Library of(File root) throws IOException {
+    Library library = new Library(Arrays.stream(Objects.requireNonNull(new File(root, "libraries").listFiles()))
         .sorted()
-        .map(library -> new File(library, "res"))
+        .map(one -> new File(one, "res"))
         .filter(File::isDirectory)
-        .toList();
+        .toList());
     for (String line : Files.readAllLines(new File(root, "numbers.txt").toPath())) {
       String[] words = line.split(" ");
-      written.put(words[0] + " " + words[1], Integer.parseInt(words[2]));
+      library.written.put(words[0] + " " + words[1], Integer.parseInt(words[2]));
       ResourceType type = ResourceType.fromClassName(words[0]);
       // An attribute or an id may be used without having been defined.
-      if (type == ResourceType.ATTR || type == ResourceType.ID) numbers.put(new ResourceReference(RES_AUTO, type, words[1]), Integer.parseInt(words[2]));
+      if (type == ResourceType.ATTR || type == ResourceType.ID) library.numbers.put(new ResourceReference(RES_AUTO, type, words[1]), Integer.parseInt(words[2]));
     }
+    return library;
   }
 
   Resources resources(Screen screen) throws Exception {
@@ -49,6 +59,11 @@ final class Library {
     }));
     resources.put(screen, read);
     return read;
+  }
+
+  /** Whether this is the library that material.mjs unpacked, whose classes are there too. */
+  boolean compiled() {
+    return !written.isEmpty();
   }
 
   Map<ResourceReference, Integer> numbers() {

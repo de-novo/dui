@@ -76,7 +76,7 @@ test("a length is written in another unit only where its meaning there is known"
   assert.deepEqual(["length:rem", "length:em", "length:pt", "length:vw", "length:vh", "length:vmax", "length:dp"].map(same), [
     length(0.25, "rem"), length(0.5, "em"), length(3, "pt"), length(2, "vw"), length(4, "vh"), length(2, "vmax"), length(4, "dp"),
   ]);
-  assert.deepEqual(same("clamp"), { kind: "clamp", min: length(4, "px"), preferred: length(4, "px"), max: length(4, "px") });
+  assert.deepEqual(same("clamp"), { kind: "clamp", min: { value: 4, unit: "px" }, preferred: { value: 4, unit: "px" }, max: { value: 4, unit: "px" } });
   assert.equal(same("length:ch"), undefined);
   assert.equal(sameLength(length(4, "percent"), "length:px", context), undefined);
 });

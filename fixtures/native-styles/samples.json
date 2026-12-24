@@ -3017,6 +3017,13 @@
      "value": 2,
      "unit": "dp"
     }
+   ],
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "between"
+    }
    ]
   ],
   "unresolved": 0
@@ -3046,6 +3053,13 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ],
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "between"
     }
    ]
   ],
@@ -31758,7 +31772,7 @@
   "value": 1,
   "style": [
    [
-    "textSizeAdjust",
+    "textScale",
     {
      "kind": "number",
      "value": 1

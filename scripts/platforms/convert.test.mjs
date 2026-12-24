@@ -511,7 +511,10 @@ test("Android XML lineHeight overrides lineSpacingExtra", () => {
   assert.deepEqual(fixed.unresolvedStyle, []);
   assert.deepEqual(
     fixed.style.map((d) => [d.property, d.value.value]),
-    [["lineHeight", 24]],
+    [
+      ["lineHeight", 24],
+      ["lineHeightMode", "between"],
+    ],
   );
   assert.deepEqual(unresolved.style, []);
   assert.deepEqual(

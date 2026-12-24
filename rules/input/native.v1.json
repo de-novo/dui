@@ -130,6 +130,36 @@
           "property": "boxShadow",
           "kind": "androidDrawable",
           "aspect": "stroke"
+        },
+        {
+          "property": "borderStyle",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "style"
+        },
+        {
+          "property": "borderWidth",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "width"
+        },
+        {
+          "property": "borderColor",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "color"
+        },
+        {
+          "property": "borderDashLength",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "length"
+        },
+        {
+          "property": "borderDashGap",
+          "kind": "androidDrawable",
+          "aspect": "dashes",
+          "part": "gap"
         }
       ]
     },
@@ -1485,8 +1515,17 @@
     },
     {
       "input": "Android/R.attr.lineHeight",
-      "property": "lineHeight",
-      "kind": "dimension",
+      "writes": [
+        {
+          "property": "lineHeight",
+          "kind": "dimension"
+        },
+        {
+          "property": "lineHeightMode",
+          "kind": "constant",
+          "constant": "between"
+        }
+      ],
       "overrides": [
         "lineSpacing"
       ]
@@ -1498,8 +1537,17 @@
     },
     {
       "input": "Android/R.attr.lineSpacingMultiplier",
-      "property": "lineHeightMultiple",
-      "kind": "lineHeightFactor"
+      "writes": [
+        {
+          "property": "lineHeightMultiple",
+          "kind": "lineHeightFactor"
+        },
+        {
+          "property": "lineHeightMode",
+          "kind": "constant",
+          "constant": "between"
+        }
+      ]
     },
     {
       "input": "Android/R.attr.lines",
@@ -12078,7 +12126,7 @@
       "kind": "keyword",
       "values": {
         "tight": "glyphs",
-        "max": "tallest-glyph",
+        "max": "auto",
         "includeLineSpacingMiddle": "line",
         "includeLineSpacingTop": "line-from-top",
         "includeLineSpacingBottom": "line-to-bottom",
@@ -15667,7 +15715,7 @@
     },
     {
       "input": "Flutter/widgets.Text.textScaler",
-      "property": "textSizeAdjust",
+      "property": "textScale",
       "kind": "nonnegative"
     },
     {

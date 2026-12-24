@@ -4,7 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
-import { outlined, plain } from "./android-outline.mjs";
+import { onRowBaseline } from "./android-baselines.mjs";
+import { isOptical, layOutOptically } from "./android-optical.mjs";
+import { besideDashes, outlined, plain } from "./android-outline.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
@@ -166,6 +168,18 @@ function directions(elements, direction) {
 // The parent places these with its own direction. A view reads all others with its own.
 const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
+const ATTRIBUTE = "R.attr.";
+
+/// A fact with the value of the resource that it names, and what the resource says of the view.
+/// Only a parent that lays its views out by their optical bounds asks a drawable for them.
+function withResource(fact, literals, parent, resources) {
+  const found = "value" in fact ? undefined : resources?.(literals[fact.path.slice(ATTRIBUTE.length)]);
+  if (!found) return [fact];
+  const { sides, ...value } = found;
+  const asked = isOptical(parent) ? Object.entries(sides ?? {}) : [];
+  return [{ ...fact, ...value }, ...asked.map(([name, side]) => ({ ...fact, ...side, path: ATTRIBUTE + name }))];
+}
+
 /// A text view rounds the advance of each glyph to a pixel of the screen, and its width up to one.
 /// The spacing of its letters stands only between them. What centers a text drops the half pixel
 /// that is left over.
@@ -178,8 +192,9 @@ const TEXT_VIEW = [
 
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
-// values of the app's theme under names such as `R.attr.colorPrimary`.
-export function androidLayout(file, input, { direction, values, theme } = {}) {
+// values of the app's theme under names such as `R.attr.colorPrimary`. `options.resources`
+// answers the value of a resource by its reference, such as `@drawable/card` (android-app.mjs).
+export function androidLayout(file, input, { direction, values, theme, resources } = {}) {
   const script = fileURLToPath(
     new URL("../../adapters/native-map/android_xml.py", import.meta.url),
   );
@@ -207,11 +222,11 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
   const library = withLibrary(elements, theme);
   const anchored = anchoredViews(elements, sides, library.map(({ type }) => type));
   const parents = new Set(elements.map(({ parent }) => parent));
-  return elements.map((source, index) => {
+  const views = elements.map((source, index) => {
     const { facts: _facts, literals, words, opening, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
-    const known = siblings.facts[index].map((fact) => ({
+    const known = siblings.facts[index].flatMap((fact) => withResource(fact, literals, parent, resources)).map((fact) => ({
       ...fact,
       container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
@@ -229,8 +244,11 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
     const drawn = controlOf(library[index]);
     if (startsClosed(element.tag, literals, parent))
       converted.style.push({ property: "display", from: opening, value: { kind: "keyword", value: "none" } });
+    if (onRowBaseline(source, parent))
+      converted.style.push({ property: "alignSelf", from: opening, value: { kind: "keyword", value: "baseline" } });
     // A control whose layout gives it no background has the outline of its look.
     outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
+    besideDashes(converted, !words && !parents.has(index));
     // A look rounds the text of its controls; other text says so itself.
     if (words && !drawn.control)
       converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
@@ -239,6 +257,8 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
     const inside = bar === undefined ? {} : { parent: bar, slot: "floating-button" };
     return { ...element, ...inside, ...drawn, ...converted };
   });
+  layOutOptically(elements, views);
+  return views;
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   console.log(JSON.stringify(androidLayout(process.argv[2], readFileSync(0))));
