@@ -5310,7 +5310,13 @@
               "minWidth": 0,
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {
+                "if": ["!styled:textMask"],
+                "style": {"textMask": "\"●\""}
+              }
+            ]
           },
           {
             "name": "content",

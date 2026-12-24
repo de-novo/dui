@@ -1476,6 +1476,7 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
+            "when": [{"if": ["!styled:textMask"], "style": {"textMask": "disc"}}],
             "slot": "text"
           },
           {

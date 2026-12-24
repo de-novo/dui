@@ -869,6 +869,12 @@
       "widget": {"type":"FloatingActionButtonMenu","arguments":{"expanded":true,"horizontalAlignment":"Alignment.Start","button":{"type":"ToggleFloatingActionButton","arguments":{"checked":true,"content":[{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}}]}},"content":[{"type":"FloatingActionButtonMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Reply"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}}}}]}},
       "proves": {"arguments/horizontalAlignment":["androidx.compose.material3.FloatingActionButtonMenuScope.horizontalAlignment"]},
       "gives": {"tag":"FloatingActionButtonMenu","control":{"kind":"floating-action-button-menu","look":"compose","state":["expanded"],"variant":"start"},"slots":{"button":[{"tag":"ToggleFloatingActionButton","control":{"kind":"floating-action-button","look":"compose","variant":"toggle","state":["selected"]},"content":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"FloatingActionButtonMenuItem","control":{"kind":"floating-action-button-menu-item","look":"compose"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Reply"]}]}}]}
+    },
+    {
+      "widget": {"type":"SecureTextField","arguments":{"text":"secret","textObfuscationMode":"TextObfuscationMode.System"},"environment":{"TEXT_SHOW_PASSWORD":1,"millisecondsSinceLastKey":300}},
+      "proves": {"arguments/textObfuscationMode":["androidx.compose.foundation.text.input.TextObfuscationMode.Companion.System"]},
+      "instead": {"arguments/textObfuscationMode":"TextObfuscationMode.Hidden"},
+      "gives": {"tag":"SecureTextField","control":{"kind":"password-field","look":"compose"},"slots":{"text":["•••••t"]},"style":{"textMask":"none"}}
     }
   ]
 }

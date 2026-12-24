@@ -2424,7 +2424,7 @@
                   {
                     "name": "text",
                     "type": "bodyLarge",
-                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
+                    "when": [{"if": ["!styled:textMask"], "style": {"textMask": "disc"}}, {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "text"
                   },
                   {

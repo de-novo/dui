@@ -25,6 +25,7 @@ import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { selects } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
+import { hiddenTextActions } from "./hidden-text.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -93,7 +94,6 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
-export const ACTIONS = {
 /** Adds `state checked`, `variant outlined` or `number depth=1`. */
 function addMark(found, mark) {
   const [field, fact] = mark?.split(" ") ?? [];
@@ -104,6 +104,7 @@ function addMark(found, mark) {
   found.numbers[name] = Number(number);
 }
 
+export const ACTIONS = {
   tabs,
   stack,
   column,
@@ -298,6 +299,7 @@ function addMark(found, mark) {
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
   decorations,
+  ...hiddenTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
@@ -308,14 +310,14 @@ function addMark(found, mark) {
       addMark(found, mark);
     }
   },
-  // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
-  // on a side is the number `NAME-1` of the control, and its text the slot of that name.
   // A size that is larger than another one, such as a screen that is wider than high.
   exceeds(found, value, { rule, given }) {
     const other = given[rule.exceeds];
     if (![value, other].every(Number.isFinite)) return false;
     if (value > other) addMark(found, rule.mark);
   },
+  // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
+  // on a side is the number `NAME-1` of the control, and its text the slot of that name.
   ticks(found, value, { rule, given }) {
     if (!Array.isArray(value)) return false;
     const counts = {};
@@ -383,11 +385,6 @@ function addMark(found, mark) {
     }
   },
   // A text that shows one character in place of each of its own.
-  masked(found, value, { rule, given }) {
-    const mark = given[rule.by] ?? rule.masked;
-    if (!isText(value) || !isText(mark)) return false;
-    found.children.push(mark.repeat([...value].length));
-  },
   state(found, value, { rule }) {
     if (typeof value !== "boolean") return false;
     if (value === (rule.on ?? true)) found.states.push(rule.state);

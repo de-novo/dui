@@ -213,7 +213,7 @@
         "switch": {"thumbIcon":{"slot":"icon"},"activeThumbImage":{"slot":"active-image","picture":"widgets.Image"},"inactiveThumbImage":{"slot":"inactive-image","picture":"widgets.Image"}},
         "tooltip": {"richMessage":{"slot":"text"}},
         "text-selection-toolbar": {"buttonItems":{"slot":"content","entry":"label","numbered":{"delete":["type","delete"]}},"buttonItem":{"slot":"content"}},
-        "text-field": {"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
+        "text-field": {"obscureText":{"keyword":"textMask","values":{"true":"disc","false":null}},"obscuringCharacter":{"sign":true,"when":{"obscureText":true}},"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
         "text-area": {"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
         "password-field": {"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
         "search-field": {"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
@@ -289,7 +289,7 @@
         "TimePickerDialogDefaults.Title": {"displayMode":{"stands":{"Picker":{"content":"Select Time"},"Input":{"content":"Enter Time"},"Scroll":{"content":"Select Time"}}}},
         "TimePickerDialogDefaults.DisplayModeToggle": {"displayMode":{"stands":{"Picker":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Keyboard"}}},"Input":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Schedule"}}},"Scroll":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Schedule"}}}}},"onDisplayModeChange":null},
         "TimePickerDialogDefaults.ScrollDisplayModeToggle": {"displayMode":{"stands":{"Picker":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.SwipeVertical"}}},"Input":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.SwipeVertical"}}},"Scroll":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Keyboard"}}}}},"onDisplayModeChange":null},
-        "BasicSecureTextField": {"state":{"spread":true},"text":{"masked":"•","by":"textObfuscationCharacter"},"initialText":{"as":"text"},"textObfuscationCharacter":null,"initialSelection":null,"selection":null},
+        "BasicSecureTextField": {"millisecondsSinceLastKey":{"lastShows":"•","by":"textObfuscationCharacter","within":1500,"when":[{"textObfuscationMode":"RevealLastTyped"},{"textObfuscationMode":"System","TEXT_SHOW_PASSWORD":1}],"default":{"textObfuscationMode":"TextObfuscationMode.System","TEXT_SHOW_PASSWORD":1}},"TEXT_SHOW_PASSWORD":null,"state":{"spread":true},"text":{"masked":"•","by":"textObfuscationCharacter","open":{"textObfuscationMode":"Visible"}},"textObfuscationMode":null,"initialText":{"as":"text"},"textObfuscationCharacter":null,"initialSelection":null,"selection":null},
         "WideNavigationRailItemDefaults.iconPositionFor": {"railExpanded":{"as":"iconBeside"}},
         "WideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
         "rememberWideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
@@ -300,7 +300,7 @@
       "kinds": {
         "text-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"labelPosition":{"spread":true},"isAlwaysMinimized":{"amount":"label-minimized"},"alwaysMinimize":{"amount":"label-minimized"}},
         "text-area": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null},
-        "password-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null},
+        "password-field": {"textObfuscationCharacter":{"sign":true,"hidden":{"textObfuscationMode":"Visible"}},"textObfuscationMode":{"keyword":"textMask","values":{"TextObfuscationMode.Visible":"none","TextObfuscationMode.Hidden":null,"TextObfuscationMode.RevealLastTyped":null,"TextObfuscationMode.System":null}},"millisecondsSinceLastKey":{"lastShows":"•","by":"textObfuscationCharacter","within":1500,"when":[{"textObfuscationMode":"RevealLastTyped"},{"textObfuscationMode":"System","TEXT_SHOW_PASSWORD":1}],"default":{"textObfuscationMode":"TextObfuscationMode.System","TEXT_SHOW_PASSWORD":1}},"TEXT_SHOW_PASSWORD":null,"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null},
         "search-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"query":{"slot":"text"},"inputField":{"spread":true}},
         "search-view": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"query":{"slot":"text"},"inputField":{"spread":true}},
         "drop-down-list": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"}},
@@ -320,17 +320,19 @@
         "time-scroll": {"state":{"spread":true},"hour":{"calendar":"hour"},"hourInput":{"calendar":"hour"},"minute":{"calendar":"minute"},"minuteInput":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
         "list-row": {"shapes":{"spread":true},"index":{"amount":"index"},"count":{"amount":"count"}},
         "menu-group": {"shapes":{"spread":true},"index":{"amount":"index"},"count":{"amount":"count"}},
-        "tab-bar-item": {"iconPosition":{"marks":{"Top":null,"Start":"variant short-start"}}},
         "floating-action-button-menu": {"horizontalAlignment":{"marks":{"End":null,"Start":"variant start","CenterHorizontally":"variant center"}}},
         "progress-ring": {"amplitude":{"marks":{"indicatorAmplitude":null,"0":"number flat=1"}}},
         "progress-bar": {"amplitude":{"marks":{"indicatorAmplitude":null,"0":"number flat=1"}}},
         "tab-bar": {"arrangement":{"marks":{"EqualWeight":null,"Centered":"number centered=1","arrangement":null}}},
+        "tab-bar-item": {"iconPosition":{"marks":{"Top":null,"Start":"variant short-start"}}},
         "navigation-rail": {"state":{"spread":true},"railValue":{"marks":{"Collapsed":null,"Expanded":"state expanded"}}},
         "navigation-rail-item": {"railExpanded":{"state":"expanded","unless":"iconPosition"},"iconPosition":{"spread":true,"marks":{"Top":null,"Start":"state expanded"}},"iconBeside":{"state":"expanded"}},
         "scrim": {"contentDescription":null,"onClick":null}
       },
       "environment": {
         "values": {
+          "TEXT_SHOW_PASSWORD": {"argument":["BasicSecureTextField","SecureTextField","OutlinedSecureTextField"]},
+          "millisecondsSinceLastKey": {"argument":["BasicSecureTextField","SecureTextField","OutlinedSecureTextField"]},
           "screenWidthDp": {"argument":["TimePicker"]},
           "screenHeightDp": {"argument":["TimePicker"]}
         }
@@ -378,6 +380,7 @@
         "GFileIcon": {"file":{"image":true}},
         "GtkEntry": {"primary-icon-name":{"wrap":["GtkImage","icon-name"],"as":"leading-icon"},"secondary-icon-name":{"wrap":["GtkImage","icon-name"],"as":"trailing-icon"},"buffer":{"spread":true},"primary-icon-gicon":{"as":"leading-icon"},"secondary-icon-gicon":{"as":"trailing-icon"},"primary-icon-paintable":{"as":"leading-icon"},"secondary-icon-paintable":{"as":"trailing-icon"},"progress-fraction":{"amount":"progress"},"progress-pulse-step":null,"primary-icon-sensitive":{"marks":{"true":null,"false":"number leading-icon-disabled=1"}},"secondary-icon-sensitive":{"marks":{"true":null,"false":"number trailing-icon-disabled=1"}}},
         "GtkStackPage": {"child":{"children":true},"title":null,"icon-name":null,"needs-attention":null},
+        "GtkPasswordEntry": {"$given":{"show-peek-icon":false},"millisecondsSinceLastKey":{"lastShows":"●","within":"gtk-entry-password-hint-timeout"},"gtk-entry-password-hint-timeout":null,"show-peek-icon":{"marks":{"true":null,"false":"number plain=1"}}},
         "GtkIconPaintable": {"icon-name":{"symbol":"freedesktop"},"size":{"number":"fontSize"},"file":{"image":true},"is-symbolic":null},
         "GtkStackSwitcher": {"stack":{"spread":true},"pages":{"buttons":"GtkStackPage.button","without":["child","name"],"by":"name","selected":"visible-child-name"},"visible-child-name":null},
         "GtkStackPage.button": {"$control":{"kind":"segment"},"title":{"slot":"label","unless":"icon-name"},"icon-name":{"wrap":["GtkImage","icon-name"],"as":"icon"},"icon":{"slot":"icon"},"needs-attention":{"marks":{"true":"number attention=1","false":null}},"isSelected":{"state":"selected"}},
@@ -429,6 +432,8 @@
       },
       "environment": {
         "values": {
+          "gtk-entry-password-hint-timeout": {"argument":["GtkPasswordEntry"]},
+          "millisecondsSinceLastKey": {"argument":["GtkPasswordEntry"]},
           "gtk-decoration-layout": {"argument":["GtkWindowControls","GtkHeaderBar"]},
           "gtk-alternative-sort-arrows": {"argument":["GtkTreeView"]}
         }
