@@ -34,12 +34,17 @@ private func ends(_ rects: [NSRect], _ view: NSView) -> [String: Probe] {
   return probes
 }
 
-/// The icon at the start of each row, and its text.
-private func starts(_ rects: [NSRect], _ view: NSView) -> [String: Probe] {
+/// The icon at the start of each row, and its text, which stand further apart in a sidebar.
+private func starts(_ variant: String?) -> ([NSRect], NSView) -> [String: Probe] {
+  let split: CGFloat = variant == "sidebar" ? 43 : 37
+  return { rects, _ in starts(rects, split) }
+}
+
+private func starts(_ rects: [NSRect], _ split: CGFloat) -> [String: Probe] {
   var probes: [String: Probe] = [:]
   for (at, area) in rects.enumerated() {
-    probes["icon\(at)"] = .fill(NSRect(x: 4, y: area.minY + 1, width: 36, height: area.height - 2), background: (120, area.midY))
-    probes["words\(at)"] = .mark(NSRect(x: 40, y: area.minY + 3, width: 60, height: area.height - 6), background: (120, area.midY))
+    probes["icon\(at)"] = .fill(NSRect(x: 4, y: area.minY + 1, width: split - 4, height: area.height - 2), background: (120, area.midY))
+    probes["words\(at)"] = .text(NSRect(x: split, y: area.minY + 3, width: 60, height: area.height - 6), four[at])
   }
   return probes
 }
@@ -50,6 +55,7 @@ private func grounds(_ rects: [NSRect], _ view: NSView) -> [String: Probe] {
   for (at, area) in rects.enumerated() {
     probes["ground\(at)"] = .extent(150, area.midY)
     probes["line\(at)"] = .extent(150, area.maxY - 0.5)
+    probes["words\(at)"] = .mark(NSRect(x: 6, y: area.minY + 3, width: 80, height: area.height - 6), background: (150, area.midY))
   }
   return probes
 }
@@ -73,7 +79,7 @@ private func templateImage(_ side: CGFloat) -> NSImage {
 }
 private func iconRow(_ title: String, side: CGFloat = 14, tinted: Bool = false, numbers: Facts = [:]) -> Facts {
   let picture: Facts = ["block": ["width": number(side), "height": number(side), "color": tinted ? "#008080" : "ink"]]
-  return row(["kind": "icon-label", "slots": ["icon": [picture], "label": [title]]] as Facts, numbers: numbers)
+  return row(["kind": "icon-label", "slots": ["icon": [picture], "label": [title]]] as Facts, numbers: numbers.merging(["labelled": 1]) { $1 })
 }
 
 private let four = ["Alpha", "Beta", "Gamma", "Delta"]
@@ -95,7 +101,7 @@ private func badges(_ variant: String?) -> RowsCase {
 
 private func icons(_ variant: String?) -> RowsCase {
   RowsCase(
-    name: "icons", variant: variant, rows: [iconRow("Alpha"), iconRow("Beta", numbers: ["monochrome": 1]), iconRow("Gamma", tinted: true), iconRow("Delta")], probes: starts,
+    name: "icons", variant: variant, rows: [iconRow("Alpha"), iconRow("Beta", numbers: ["monochrome": 1]), iconRow("Gamma", tinted: true), iconRow("Delta")], probes: starts(variant),
     view: AnyView(styled(variant, List {
       icon("Alpha")
       icon("Beta").listItemTint(.monochrome)
@@ -130,11 +136,23 @@ private let lined = RowsCase(
     Text("Delta")
   })))
 
+/// Lines in a color of the application: on both sides of a row, only under it and only over it.
+private func colored(_ variant: String?) -> RowsCase {
+  RowsCase(
+    name: "lines-colored", variant: variant, rows: plainRows, probes: grounds,
+    view: AnyView(styled(variant, List {
+      Text("Alpha")
+      Text("Beta").listRowSeparatorTint(green, edges: .bottom)
+      Text("Gamma")
+      Text("Delta").listRowSeparatorTint(green, edges: .top)
+    })))
+}
+
 /// Icons of several widths, which stand in the middle of one column.
 private func widths(_ variant: String?) -> RowsCase {
   let sides: [CGFloat] = [8, 14, 18, 24]
   return RowsCase(
-    name: "icon-widths", variant: variant, rows: zip(four, sides).map { iconRow($0, side: $1) }, probes: starts,
+    name: "icon-widths", variant: variant, rows: zip(four, sides).map { iconRow($0, side: $1) }, probes: starts(variant),
     view: AnyView(styled(variant, List { ForEach(Array(zip(four, sides)), id: \.0) { icon($0.0, side: $0.1) } })))
 }
 
@@ -144,7 +162,7 @@ private func chosen(_ variant: String?, focused: Bool) -> RowsCase {
   let badged = row("Beta", ["badge": ["4"]])
   return RowsCase(
     name: focused ? "dressed-chosen-focused" : "dressed-chosen", variant: variant, rows: [picked(iconRow("Alpha")), picked(badged), row("Gamma"), row("Delta")], focused: focused,
-    probes: { ends(Array($0), $1).merging(starts($0, $1)) { $1 } },
+    probes: { ends(Array($0), $1).merging(starts(variant)($0, $1)) { $1 } },
     view: AnyView(styled(variant, List(selection: .constant(Set(["Alpha", "Beta"]))) {
       icon("Alpha").tag("Alpha")
       Text("Beta").badge(4).tag("Beta")
@@ -158,7 +176,7 @@ private func striped(_ variant: String?, _ list: some View) -> RowsCase {
 }
 
 private let rowCases: [RowsCase] = [
-  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, widths(nil), widths("sidebar"),
+  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, colored(nil), colored("plain"), widths(nil), widths("sidebar"),
   chosen(nil, focused: false), chosen(nil, focused: true), chosen("sidebar", focused: false), chosen("sidebar", focused: true),
   striped(nil, List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.inset(alternatesRowBackgrounds: true))),
   striped("bordered", List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.bordered(alternatesRowBackgrounds: true))),

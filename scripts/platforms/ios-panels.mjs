@@ -18,7 +18,10 @@ import { fileURLToPath } from "node:url";
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const HOST = path("scripts/platforms/ios-panels-host/");
 /// Every Swift file of the application; `caseIds` reads the cases from the same list.
-const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Columns.swift", "Popovers.swift", "Knobs.swift", "StatusBar.swift", "PasteButtons.swift", "GlassGrounds.swift", "Interactions.swift", "main.swift"].map((file) => `${HOST}${file}`);
+const SOURCES = [
+  "Cases", "Sheets", "Bars", "Columns", "Popovers", "Knobs", "StatusBar", "PasteButtons", "GlassGrounds", "Interactions", "LaunchScenes", "ScreenEdges",
+  "Files", "SystemParts", "main",
+].map((file) => `${HOST}${file}.swift`);
 const TARGET = path("target/ios-panels/");
 const APP = "dui.reference.ios-panels";
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...options });
@@ -34,7 +37,8 @@ export function build() {
   return bundle;
 }
 
-const caseIds = () => [...SOURCES.map((file) => readFileSync(file, "utf8")).join("\n").matchAll(/PanelCase\(id: "([^"]+)"/g)].map(([, id]) => id);
+/// The cases of a kind: `Panel` stands over a page, `Scene` is an application of its own.
+const caseIds = (kind) => [...SOURCES.map((file) => readFileSync(file, "utf8")).join("\n").matchAll(new RegExp(`${kind}Case\\(id: "([^"]+)"`, "g"))].map(([, id]) => id);
 
 const pictureOf = (id, scheme) => `${TARGET}screens/${id}-${scheme}.png`;
 
@@ -71,29 +75,41 @@ class Host {
     renameSync(`${this.#documents}/next.txt`, this.#file("ask", "txt"));
   }
 
-  #open() {
-    if (this.#isOpen) return;
+  /// Opens the application until it wrote this file, with the panel it starts with, if any.
+  #open(file, panel) {
     rmSync(this.#file("ask", "txt"), { force: true });
+    this.#isOpen = false;
     for (let left = OPENS.tries; left > 0 && !this.#isOpen; left -= 1) {
-      rmSync(this.#file("page", "json"), { force: true });
+      rmSync(file, { force: true });
       try {
-        run("xcrun", ["simctl", "launch", "--terminate-running-process", this.#device, APP], { timeout: OPENS.timeout });
+        run("xcrun", ["simctl", "launch", "--terminate-running-process", this.#device, APP], { timeout: OPENS.timeout, env: { ...process.env, SIMCTL_CHILD_DUI_PANEL: panel ?? "" } });
       } catch (error) {
         if (error.code !== "ETIMEDOUT") throw error;
       }
       for (let count = 0; count < 20 && !this.#isOpen; count += 1) {
-        this.#isOpen = existsSync(this.#file("page", "json"));
+        this.#isOpen = existsSync(file);
         if (!this.#isOpen) wait(500);
       }
     }
     if (!this.#isOpen) throw new Error("the application did not open");
   }
 
-  /// Shows a panel until two pictures in a row are the same and not `empty`. Returns the picture and
-  /// how often it was taken.
+  /// Shows a panel of the application that is open. Returns its picture and how often it was taken.
   show(name, empty) {
-    this.#open();
+    if (!this.#isOpen) this.#open(this.#file("page", "json"));
     this.#ask(name);
+    return this.#still(name, empty);
+  }
+
+  /// Starts the application as a case of its own, which nothing can follow.
+  start(name, empty) {
+    this.#open(this.#file(name, "json"), name);
+    this.#isOpen = false;
+    return this.#still(name, empty);
+  }
+
+  /// Takes pictures until two in a row are the same and not `empty`.
+  #still(name, empty) {
     const [facts, thrown] = ["json", "txt"].map((end) => this.#file(name, end));
     let last;
     for (let count = 1; count <= 20; count += 1) {
@@ -112,10 +128,10 @@ class Host {
   }
 }
 
-/// Opens one panel and takes its picture. Returns how often it was taken.
+/// Opens one case and takes its picture. Returns how often it was taken.
 function take(host, id, scheme, empty) {
   try {
-    const { count, facts } = host.show(id, empty);
+    const { count, facts } = caseIds("Scene").includes(id) ? host.start(id, empty) : host.show(id, empty);
     copyFileSync(facts, `${TARGET}screens/${id}.json`);
     renameSync(TAKE, pictureOf(id, scheme));
     return count;
@@ -148,7 +164,7 @@ function main() {
   // The same clock and a full battery in every picture.
   run("xcrun", ["simctl", "status_bar", device, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100"]);
   for (const scheme of ["light", "dark"]) {
-    const wanted = caseIds().filter((id) => isWanted(id, scheme));
+    const wanted = [...caseIds("Panel"), ...caseIds("Scene")].filter((id) => isWanted(id, scheme));
     if (!wanted.length) continue;
     run("xcrun", ["simctl", "ui", device, "appearance", scheme]);
     // The page without a panel, which a panel that is late still shows.

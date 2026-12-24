@@ -90,7 +90,6 @@ export function alert(facts) {
     open: [
       { what: "The glass of the panel: the blurred window behind it, the light that fades over its rim, and the shadow of the window" },
       { what: "The continuous (superellipse) corner; a round corner is drawn" },
-      { if: ["slot:actions"], what: "A button on the glass is a shade darker than on a window" },
       { what: "The icon and the title stand at the leading side when a text is longer than one line, and long button titles stand above each other" },
       { if: ["has:app-icon", "!slot:icon"], what: "The icon of the application, which the app's bundle holds" },
       { if: ["variant:critical", "!slot:icon", "!has:app-icon"], what: "The icon of the application, which the app's bundle holds" },

@@ -3,6 +3,7 @@
 > 2026-12-24: 영어판에 모델을 보이는 GTK 목록·격자·표의 부분(구역 제목, 트리 화살표, 정렬 표시), 글꼴 선택기, GTK 렌더러별 글자 기준선이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 옮겨진 글자 설명에 GTK 창 제목과 슬라이더 값의 `text-nearest-point`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋과 material3 캐러셀의 플링(`CarouselDefaults`, 키라인이 정하는 `snapPositions`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK의 정보·앱 선택 대화상자와 트리의 펼침 그림, Linux에서 Flutter 호스트를 돌리는 방법, 날짜·시간 대화상자에 입력한 글자를 검사하는 규칙(`entered`), 새 GTK와 Flutter 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤에 따라 움직이는 Compose 막대(`compose-moved-bars.v1.json`), 다 들어가지 않는 항목을 표시 버튼과 메뉴로 보이는 Compose 행(`compose-overflow.v1.json`), 자기 창에 나타나는 Compose의 대화상자·시트·메뉴(`compose-windows.v1.json`), 경로에서 뒤로 가기·서랍 버튼·제목을 얻는 Flutter 막대(`flutter-routes.v1.json`), 닫힌 GTK 위젯과 한 순간의 그림(`gtk-shown.v1.json`), 다른 레이아웃·메뉴·시계·시작 화면에서 오는 Android 부분(`android-parts.v1.json`), 멈춘 순간의 Flutter 애니메이션 값과 위에서 물려받는 값(`flutter-animations.v1.json`, `flutter-handed-down.v1.json`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱의 코드가 만드는 내용을 `result`로 받는 규칙(`flutter-builders.v1.json`, `compose-lazy-items.v1.json`, `compose-texts.v1.json`, `gtk-model-lists.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -133,6 +134,8 @@
 > 2026-12-24: 영어판에 값 하나씩을 그림으로 확인하는 호스트(`value-host`)와 그 측정 규칙, 변환 조건 `when`의 `owner`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영문판에 macOS 컨트롤의 선택 사항(캡슐 모양, 화살표 없는 팝업 버튼, 세로·원형 슬라이더, 테두리 종류 등)의 이름과 측정 방법, 새 비교 수량이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
+
+> 2026-12-24: 영어판에 한 상태에서만 달라지는 macOS 버튼 옵션, 창 막대의 배치, 시트 크기, 컬렉션 뷰 배치, iOS에서 편집 중인 목록의 표시, 버튼 상태 마스크, 메뉴 팔레트, 컨트롤 자체 크기 비교에 대한 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영문 문서에 Flutter의 페이지 표와 검색 화면, Compose `ScrollField`, 새 Flutter 비교 수치가 추가되었다. 이 번역에는 아직 반영되지 않았다.
 

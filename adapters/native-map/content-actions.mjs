@@ -8,20 +8,23 @@ import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
-import { beside, isAnchored, overlay } from "./overlays.mjs";
+import { beside, isAnchored, overlay, standing } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
-import { controlImageActions, fitted, SIZED } from "./control-images.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
+import { paletteActions } from "./menu-palettes.mjs";
 import { gtkCellActions } from "./gtk-cells.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
+import { pagePictureActions } from "./page-pictures.mjs";
+import { partImageActions } from "./part-images.mjs";
 import { particles } from "./particle-facts.mjs";
+import { plainButtonActions } from "./plain-buttons.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { sheetActions } from "./sheet-detents.mjs";
@@ -30,6 +33,11 @@ import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { spellingActions } from "./spelling-suggestions.mjs";
 import { stepsActions } from "./steps.mjs";
+import { collectionActions } from "./collection-grids.mjs";
+import { edgeActions } from "./edge-rooms.mjs";
+import { sizingActions } from "./offered-room.mjs";
+import { maskActions } from "./shown-states.mjs";
+import { stripActions } from "./strip-items.mjs";
 import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -110,6 +118,7 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 
 /// How UIKit's content modes that scale place a picture.
 const FITS = { scaleToFill: "fill", scaleAspectFit: "contain", scaleAspectFill: "cover", center: "none" };
+const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height", "100%"], ["replacedContentFit", fit]] });
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
@@ -124,7 +133,6 @@ function addMark(found, mark) {
 }
 
 export const ACTIONS = {
-  ...controlImageActions,
   accessories,
   tabs,
   stack,
@@ -181,6 +189,12 @@ export const ACTIONS = {
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // A view that fills the widget behind all that it shows.
+  // Where the content of a slot stands in the room of the slot.
+  standsIn(found, value, { rule }) {
+    const placed = (found.slots[rule.standsIn] ?? []).map((view) => standing(view, lastName(value)));
+    if (!placed.length || !placed.every(Boolean)) return false;
+    found.slots[rule.standsIn] = placed;
+  },
   behind(found, value) {
     if (!isNode(value)) return false;
     found.children = [overlay("filled", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
@@ -240,7 +254,9 @@ export const ACTIONS = {
     if (value !== null && !Number.isInteger(value)) return false;
     found.pick = value;
   },
+  // A number of a style property. `none` is the one that sets nothing.
   number(found, value, { rule }) {
+    if (value === rule.none) return;
     if (!Number.isFinite(value)) return false;
     found.style.push([rule.number, value]);
   },
@@ -346,8 +362,14 @@ export const ACTIONS = {
   },
   decorations,
   ...hiddenTextActions,
+  ...collectionActions,
+  ...edgeActions,
+  ...sizingActions,
   ...movedContentActions,
   ...groundActions,
+  ...pagePictureActions,
+  ...plainButtonActions,
+  ...partImageActions,
   ...sheetActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
@@ -359,6 +381,9 @@ export const ACTIONS = {
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...maskActions,
+  ...paletteActions,
+  ...stripActions,
   ...gtkCellActions,
   ...gtkFontsActions,
   ...treeActions,
@@ -442,7 +467,6 @@ export const ACTIONS = {
     const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
     if (rule.fitted && !fit) return false;
     if (fit) items.splice(0, items.length, ...items.map((item) => fitted(item, fit)));
-    if (rule.sized) items.splice(0, items.length, ...items.map(SIZED[rule.sized]));
     // The height of a picture that keeps it is not known.
     if (items.includes(undefined)) return false;
     // An entry that is an object, not a widget, shows one of its arguments.

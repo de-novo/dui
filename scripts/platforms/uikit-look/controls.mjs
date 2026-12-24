@@ -15,8 +15,9 @@ import { listRow } from "./list.mjs";
 import { colorButton } from "./color-well.mjs";
 import { gauge } from "./meters.mjs";
 import { expander } from "./outline.mjs";
-import { pageIndicator } from "./page-dots.mjs";
+import { pageDot, pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
+import { plainButton } from "./plain-buttons.mjs";
 import { progressRing } from "./ring.mjs";
 import { textLabel } from "./plain.mjs";
 import { search, token } from "./search.mjs";
@@ -57,8 +58,10 @@ export const CONTROLS = {
   "list-section-header": sectionHeader,
   "navigation-bar": navigationBar,
   page,
+  "page-dot": pageDot,
   "page-indicator": pageIndicator,
   "picker-wheel": pickerWheel,
+  "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
   "row-check": rowCheck,

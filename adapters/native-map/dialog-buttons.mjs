@@ -55,9 +55,13 @@ function actionOf(item, rule) {
   return { type: rule.type, arguments: { title: title ?? label, ...style, ...(disabled === true ? { isEnabled: false } : {}) } };
 }
 
+/** What a button says, for a page that draws the buttons of the application itself. */
+const labelOf = (item) => (isText(item) ? undefined : (given(item).title ?? given(item)._ ?? given(item).label)) ?? item;
+
 /** The slots of a dialog as the platform fills them. Among the actions of an application, only
  * the buttons are buttons; a text field stands above them. */
 export function dialogSlots({ actions = [], content = [], ...slots }, rule, isButton) {
+  if (rule.labels) return { ...slots, ...(content.length ? { content } : {}), ...(actions.length ? { actions: actions.flatMap(labelOf) } : {}) };
   const fields = actions.filter((item) => !isText(item) && !isButton(item));
   const above = [...content, ...fields];
   // `hides`: the role that the platform shows no button for.

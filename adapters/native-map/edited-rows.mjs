@@ -30,7 +30,7 @@ export function editedRow(row, edits, said, { editing } = {}, isChosen) {
   const deletes = edits.deletes && own(said, editing.keeps) !== true;
   const moves = edits.moves && own(said, editing.stays) !== true;
   if (!deletes && !moves && !edits.marks) return row;
-  const numbers = deletes ? { editing: 1, delete: 1 } : {};
+  const numbers = { ...(deletes ? { editing: 1, delete: 1 } : {}), ...(edits.marks ? { choosing: 1 } : {}) };
   const leading = edits.marks ? [accessory("multiselect", isChosen ? { isSelected: true } : {})] : [];
   const trailing = moves ? [accessory("reorder")] : [];
   if (!row.control) {
@@ -38,5 +38,5 @@ export function editedRow(row, edits, said, { editing } = {}, isChosen) {
     return { ...row, arguments: { ...row.arguments, ...(accessories.length ? { accessories } : {}) }, gives: { ...row.gives, numbers: { ...row.gives?.numbers, ...numbers } } };
   }
   const slots = Object.fromEntries(Object.entries({ "leading-accessory": leading, trailing }).filter(([, items]) => items.length));
-  return { ...row, control: { ...row.control, ...(deletes ? { numbers: { ...row.control.numbers, ...numbers } } : {}) }, slots: { ...row.slots, ...slots } };
+  return { ...row, control: { ...row.control, ...(Object.keys(numbers).length ? { numbers: { ...row.control.numbers, ...numbers } } : {}) }, slots: { ...row.slots, ...slots } };
 }

@@ -5032,7 +5032,6 @@
       "UIKit.UIBarButtonItem.setBackgroundImage(_:for:style:barMetrics:)",
       "UIKit.UIBarButtonItemStateAppearance.backgroundImage",
       "UIKit.UIButton.setBackgroundImage(_:for:)",
-      "UIKit.UIColor.init(patternImage:)",
       "UIKit.UINavigationBar.backIndicatorImage",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:)",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:barMetrics:)",
@@ -5442,9 +5441,13 @@
      "as": "UIKit.NSParagraphStyle.baseWritingDirection",
      "from": "iOS",
      "inputs": [
-      "AppKit.NSCell.baseWritingDirection",
-      "AppKit.NSControl.baseWritingDirection",
       "AppKit.NSText.baseWritingDirection"
+     ]
+    },
+    {
+     "as": "AppKit.NSControl.baseWritingDirection",
+     "inputs": [
+      "AppKit.NSCell.baseWritingDirection"
      ]
     },
     {
@@ -5505,7 +5508,6 @@
       "AppKit.NSImage.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
-      "AppKit.NSScrubber.backgroundColor",
       "AppKit.NSTableRowView.backgroundColor",
       "AppKit.NSTableView.backgroundColor",
       "AppKit.NSTableViewRowAction.backgroundColor",
@@ -8258,7 +8260,6 @@
       "AppKit.NSBrowserCell.branchImage",
       "AppKit.NSBrowserCell.highlightedBranchImage",
       "AppKit.NSColor.patternImage",
-      "AppKit.NSColor.scrubberTexturedBackgroundColor",
       "AppKit.NSTextAttachment.bounds",
       "AppKit.NSTextAttachment.lineLayoutPadding"
      ]

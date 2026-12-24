@@ -394,23 +394,23 @@
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"system"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.buttonType"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"roundedRect"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.ButtonType.roundedRect"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd"}},
       "proves": {"":["UIKit.UIButton.init(type:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd","primaryAction":null}},
       "proves": {"":["UIKit.UIButton.init(type:primaryAction:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"progressViewStyle":"bar"}},

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "description": "Palettes: a menu whose items stand beside each other in the row of the item that holds it. `replacedBy` puts the palette in the place of that item, and `swatches` makes an item of each color.",
+  "platforms": {
+    "macos": {
+      "replacedBy": {"AppKit.NSMenuItem": [{"argument": "submenu", "of": {"AppKit.NSMenu.palette": {}, "AppKit.NSMenu": {"presentationStyle": "palette"}}}]},
+      "types": {
+        "AppKit.NSMenu.palette": {
+          "$control": {"kind": "menu-palette"},
+          "colors": {"swatches": "content", "titles": "titles", "picture": "template"}, "titles": null, "template": null,
+          "selectedItems": {"select": "state", "to": "on"}, "onSelectionChange": null, "selectionMode": null
+        }
+      }
+    }
+  }
+}

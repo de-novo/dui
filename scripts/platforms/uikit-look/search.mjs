@@ -4,6 +4,7 @@
 // pictures.
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
+import { SEARCH_BARS_OPEN, barGround, darkPlaceholder, groundedField, overGround, scopeGround } from "./search-bars.mjs";
 import { WEIGHTS, font, glassEdge, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 
 const FIELD = "search-field";
@@ -64,6 +65,16 @@ function tokens(facts, words) {
 /// The light along the edge of the field and of the scope bar.
 const light = (facts) => glassEdge(facts, "searchLight", pair(facts, FIELD, "edge"), pair(facts, FIELD, "fill"));
 
+/// The black or white that turns the scope bar into the capsule on it.
+function over(facts, name, under) {
+  const [light, dark] = ["light", "dark"].map((scheme) => {
+    const [seen, ground] = [facts.probe(SCOPES, name, scheme).color, facts.probe(SCOPES, under, scheme)].map((color) => Number.parseInt(color.slice(1, 3), 16));
+    const [ink, share] = seen < ground ? ["#000000", 1 - seen / ground] : ["#ffffff", (seen - ground) / (255 - ground)];
+    return `${ink}${Math.round(255 * share).toString(16).padStart(2, "0")}`;
+  });
+  return { light, dark, source: "measured" };
+}
+
 /// The scope bar: a glass capsule in the middle under the field, with a capsule behind the
 /// chosen scope.
 function scopeBar(facts, field) {
@@ -73,7 +84,10 @@ function scopeBar(facts, field) {
   const one = label(facts, SCOPES, "One");
   const weight = (words) => WEIGHTS[facts.probe(SCOPES, `scopeWeight.${words}`).weight];
   const edge = light(facts);
+  facts.add("searchScopeOver", over(facts, "scopeSelected", "scopeFill"));
   const glass = (token, name, field) => facts.color(token, SCOPES, name, field);
+  const { style, dark } = overGround(facts);
+  const onPicture = ["slot:scopes-background"];
   return {
     name: "scope-bar",
     only: ["slot:scopes"],
@@ -82,6 +96,12 @@ function scopeBar(facts, field) {
       {
         name: "scope-track",
         style: { height: bar.height, maxWidth: "100%", borderRadius: bar.height / 2, ...edge, background: glass("searchScopes", "scopeFill") },
+        when: [
+          // The application's dividers are not drawn; UIKit only keeps their room.
+          { if: ["has:scope-divider"], style: { gap: { times: "scope-divider" } } },
+          { if: onPicture, style },
+          { if: [...onPicture, "scheme:dark"], style: dark },
+        ],
         parts: [
           {
             name: "scope",
@@ -89,7 +109,8 @@ function scopeBar(facts, field) {
             style: { position: "relative", width: bar.width / 2, shrink: 1, minWidth: 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...font(one), fontWeight: weight("Two"), color: glass("searchScopeInk", "scopeInk", "color") },
             when: [{ if: ["current:scope"], style: { fontWeight: weight("One") } }],
             parts: [
-              { name: "scope-chosen", only: ["current:scope"], style: { position: "absolute", top: inset, bottom: inset, left: inset, right: inset, borderRadius: chosen.height / 2, background: glass("searchScope", "scopeSelected", "color") } },
+              // A picture that the application gives the scopes is not drawn, and the capsule is gone.
+              { name: "scope-chosen", only: ["current:scope", "!has:bare-scopes"], when: [{ if: onPicture, style: { background: "$searchScopeOver" } }], style: { position: "absolute", top: inset, bottom: inset, left: inset, right: inset, borderRadius: chosen.height / 2, background: glass("searchScope", "scopeSelected", "color") } },
               { name: "scope-label", style: { position: "relative", minWidth: 0, lineHeight: one.frame.height, marginTop: round(2 * (one.frame.y - bar.y) + one.frame.height - bar.height) }, slot: "item" },
             ],
           },
@@ -161,6 +182,7 @@ export function search(facts) {
     style: { width: one.width, height: one.height, marginTop: round(2 * (one.y - box.y) + one.height - box.height), marginEnd: round(next - endX(one)), color },
   });
   const { icon, trailing } = pictures(facts, field, mark);
+  const grounded = groundedField(facts, field, edge);
   return {
     source: "search",
     open: [
@@ -168,6 +190,7 @@ export function search(facts) {
       { what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves" },
       { what: "The clear button, which UIKit does not draw in a window off the screen" },
       { if: ["slot:scopes"], what: "The width of a scope bar with long titles; two short titles are measured" },
+      ...SEARCH_BARS_OPEN,
       { if: ["slot:suggestions"], what: "The lines of SwiftUI's own list of suggestions, which all start 16 points from the edge; UIKit's are drawn" },
     ],
     root: {
@@ -177,14 +200,18 @@ export function search(facts) {
       when: [
         { if: ["variant:bar"], style: { height: field.height, borderRadius: field.height / 2, width: { percent: 100, plus: -2 * field.x }, marginStart: field.x } },
         { if: ["slot:scopes"], style: { marginBottom: round(facts.frame(SCOPES).height - endY(field)) } },
+        ...grounded.when,
       ],
       parts: [
+        barGround(facts, field),
+        scopeGround(facts, field),
+        ...grounded.parts,
         glyph("magnifier", "!variant:bar", mark, { y: 0, height }, words.x),
         glyph("magnifierBar", "variant:bar", heavy, field, placeholder.frame.x),
         icon,
         tokens(facts, words),
         selectable(facts, text("text", "text")),
-        { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }] },
+        { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }, darkPlaceholder(facts)] },
         text("content", "content"),
         trailing,
         scopeBar(facts, field),

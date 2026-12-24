@@ -38,7 +38,7 @@ private let documents = URL(fileURLWithPath: NSHomeDirectory() + "/Documents/")
 nonisolated(unsafe) private var asked = "page"
 @MainActor private var allCases: [PanelCase] {
   panelCases + sheetCases + barCases + columnCases + popoverCases + knobCases + statusBarCases + pasteCases + glassCases
-    + interactionCases
+    + interactionCases + edgeCases + fileCases + partCases
 }
 
 private final class Page: UIViewController {
@@ -55,7 +55,10 @@ private final class Page: UIViewController {
     let panel = one.make()
     if one.isFull { panel.modalPresentationStyle = .fullScreen }
     present(panel, animated: false)
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.write(panel.view, source: one.source, as: name) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+      // What a page opens itself, such as a popover, stands in its place.
+      self.write(panel.presentedViewController?.view ?? panel.view, source: one.source, as: name)
+    }
   }
 
   private func write(_ view: UIView, source: String, as name: String) {
@@ -114,4 +117,10 @@ NSSetUncaughtExceptionHandler { exception in
   let reason = exception.reason ?? exception.name.rawValue
   try? reason.write(toFile: NSHomeDirectory() + "/Documents/\(asked).txt", atomically: true, encoding: .utf8)
 }
-UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
+MainActor.assumeIsolated {
+  if let one = sceneCases.first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) {
+    one.start()
+  } else {
+    _ = UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
+  }
+}

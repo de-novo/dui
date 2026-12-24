@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
+import { callsOn } from "../../adapters/native-map/widget-changes.mjs";
 import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
 import { placesOf, placesOfItems } from "./look-places.mjs";
@@ -99,8 +100,9 @@ function isQuiet({ platform, widget }, path, label) {
     const { rule } = contentRule(platform, change.type, label, bindingFor(platform, change.type)?.kind);
     return rule === null || Boolean(rule?.through) || (rule ? !holds(rule, change.arguments) : SILENT.test(label));
   }
-  const { modifiers, calls } = changeRules(platform);
-  const said = path.includes("modifiers/") ? modifiers?.[change.name] : calls?.[change.name];
+  const rules = changeRules(platform);
+  const owner = path.split("/").slice(0, -2).reduce((inner, key) => inner?.[key], widget);
+  const said = path.includes("modifiers/") ? rules.modifiers?.[change.name] : callsOn(owner?.type, rules)[change.name];
   const when = [...(said?.shown ?? []), ...(said?.silent ?? []), said?.at, said?.named, ...Object.keys(said?.when ?? {})];
   return SILENT.test(label) || label === "animated" || when.includes(label);
 }

@@ -199,6 +199,21 @@ private let badged: [Spec] = {
   ]
 }()
 
+/// A form of controls that fill their row, with the well of a color among them or without.
+private func fieldForm(colored: Bool) -> some View {
+  NavigationStack {
+    List {
+      Button("Go") {}
+      Slider(value: .constant(1), in: 0...2)
+      ProgressView(value: 0.5)
+      if colored { ColorPicker("Color", selection: .constant(Color(red: 1, green: 0, blue: 0))) }
+      Label { Text("Star") } icon: { Image(uiImage: blockImage(20, 20)) }
+      Label { Text("Wide") } icon: { Image(uiImage: blockImage(32, 12)) }
+      Button("Drop", role: .destructive) {}
+    }.toolbar(.hidden)
+  }
+}
+
 /// A row that shows what is chosen on the page it opens, one with a value alone, and rows with a control at their end.
 private let formed: [Spec] = {
   let row = { (kind: String, slots: [String: [Any]], facts: Facts) in inner("list-row", ["content": [inner(kind, slots).merging(facts) { $1 }]]) }
@@ -211,9 +226,12 @@ private let formed: [Spec] = {
   let labelled = { (text: String, width: CGFloat, height: CGFloat) in
     inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(width, height)]])]]).merging(["numbers": ["labelled": 1]]) { $1 }
   }
+  let color = row("color-button", ["label": ["Color"]], ["given": ["accentColor": "#ff0000"]])
   let fields = [
     row("button", ["label": ["Go"]], ["variant": "borderless"]), row("slider", [:], ["numbers": ["value": 1, "minimum": 0, "maximum": 2]]),
-    row("progress-bar", [:], ["numbers": ["value": 0.5]]), row("color-button", ["label": ["Color"]], [:]),
+    row("progress-bar", [:], ["numbers": ["value": 0.5]]),
+  ]
+  let ends = [
     labelled("Star", 20, 20), labelled("Wide", 32, 12), row("button", ["label": ["Drop"]], ["variant": "borderless", "numbers": ["destructive": 1]]),
   ]
   return [
@@ -229,16 +247,34 @@ private let formed: [Spec] = {
         }.toolbar(.hidden)
       }
     },
-    list("inset-grouped", "form-fields", [section("inset-grouped", ["content": fields])]) {
+    // An iPhone gives a well of color another shape than Mac Catalyst does, so its row has a case of its own.
+    list("inset-grouped", "form-fields", [section("inset-grouped", ["content": fields + [color] + ends])]) { fieldForm(colored: true) },
+    list("inset-grouped", "form-fields-plain", [section("inset-grouped", ["content": fields + ends])]) { fieldForm(colored: false) },
+  ]
+}()
+
+/// Labels whose picture takes the color that the application says for the row.
+private let tinted: [Spec] = {
+  let icon = blockImage(20, 20).withRenderingMode(.alwaysTemplate)
+  let label = { (text: String) in Label { Text(text) } icon: { Image(uiImage: icon) } }
+  let red = Color(red: 1, green: 0, blue: 0)
+  let row = { (text: String, numbers: Facts) in
+    inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(20, 20)]])]]).merging(["numbers": numbers.merging(["labelled": 1]) { $1 }]) { $1 }
+  }
+  return [
+    list("inset-grouped", "tinted", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", ["monochrome": 1])]])]) {
       NavigationStack {
         List {
-          Button("Go") {}
-          Slider(value: .constant(1), in: 0...2)
-          ProgressView(value: 0.5)
-          ColorPicker("Color", selection: .constant(Color(red: 1, green: 0, blue: 0)))
-          Label { Text("Star") } icon: { Image(uiImage: blockImage(20, 20)) }
-          Label { Text("Wide") } icon: { Image(uiImage: blockImage(32, 12)) }
-          Button("Drop", role: .destructive) {}
+          label("Alpha")
+          label("Beta").listItemTint(.monochrome)
+        }.toolbar(.hidden)
+      }
+    },
+    list("inset-grouped", "tinted-colors", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", [:])]])]) {
+      NavigationStack {
+        List {
+          label("Alpha").listItemTint(.fixed(red))
+          label("Beta").listItemTint(.preferred(red))
         }.toolbar(.hidden)
       }
     },
@@ -253,7 +289,7 @@ private func prominent(_ variant: String) -> Spec {
   }
 }
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed + tinted
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {

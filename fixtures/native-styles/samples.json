@@ -24148,6 +24148,25 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.TextSelectionThemeData.selectionHandleColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "selectionHandleColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ToggleButtons.borderColor",
   "value": [
    0,
@@ -28423,6 +28442,12 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.selectionControls",
+  "value": "materialTextSelectionControls",
+  "style": [],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.EditableText.showCursor",
   "value": false,
   "style": [
@@ -28431,6 +28456,86 @@
     {
      "kind": "color",
      "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "materialTextSelectionControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "drops"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "materialTextSelectionHandleControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "drops"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "cupertinoTextSelectionControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "pins"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "cupertinoTextSelectionHandleControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "pins"
     }
    ]
   ],
@@ -59061,6 +59166,87 @@
  },
  {
   "input": "iOS/UIKit.UIView.backgroundColor",
+  "value": {
+   "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+   "args": {
+    "image": {
+     "value": {
+      "path": "images/tile.png",
+      "width": 24,
+      "height": 16,
+      "scale": 2
+     }
+    },
+    "sourceRect": {
+     "value": {
+      "x": 0.25,
+      "y": 0,
+      "width": 0.5,
+      "height": 1
+     }
+    },
+    "scale": {
+     "value": 1
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.backgroundColor",
   "value": [
    0,
    1,
@@ -60472,6 +60658,27 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSControl.baseWritingDirection",
+  "value": "leftToRight",
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ],
+   [
+    "writingDirection",
+    {
+     "kind": "keyword",
+     "value": "ltr"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSControl.controlSize",
   "value": "mini",
   "style": [
@@ -61238,6 +61445,71 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrubber.backgroundColor",
+  "value": "scrubberTexturedBackground",
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 90,
+        "repeating": true,
+        "stops": [
+         {
+          "color": "#444444",
+          "start": {
+           "value": 0,
+           "unit": "px"
+          },
+          "end": {
+           "value": 3,
+           "unit": "px"
+          }
+         },
+         {
+          "color": "#333333",
+          "start": {
+           "value": 3,
+           "unit": "px"
+          },
+          "end": {
+           "value": 4,
+           "unit": "px"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrubber.backgroundColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
     }
    ]
   ],

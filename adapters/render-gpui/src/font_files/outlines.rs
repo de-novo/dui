@@ -11,7 +11,10 @@
 
 mod contour;
 
-use super::sfnt::{Tables, set_i16, set_u16};
+use super::{
+    pair_spacing,
+    sfnt::{Tables, set_i16, set_u16},
+};
 use contour::Contour;
 use ttf_parser::{Face, GlyphId, OutlineBuilder, Tag};
 
@@ -37,17 +40,17 @@ impl Shape {
     }
 }
 
-/// Write the outlines of `face`'s first face at `axes` (tag, value), changed by `shape`, into
+/// Write the outlines of `file`'s first face at `axes` (tag, value), changed by `shape`, into
 /// `tables`. Axes the font does not have are ignored, as a browser ignores them; values are
 /// clamped to the axis. A static font without a shape stays as it is.
 pub(crate) fn apply(
-    face: &[u8],
+    file: &[u8],
     tables: &mut Tables,
     axes: &[([u8; 4], f32)],
     shape: Shape,
 ) -> Result<(), String> {
     let mut face =
-        Face::parse(face, 0).map_err(|error| format!("the font does not parse: {error}"))?;
+        Face::parse(file, 0).map_err(|error| format!("the font does not parse: {error}"))?;
     let instanced = face.is_variable() && !axes.is_empty();
     if !instanced && shape.is_plain() {
         return Ok(());
@@ -58,11 +61,17 @@ pub(crate) fn apply(
     }
     let mut extent = Extent::default();
     let (glyf, loca, hmtx) = glyphs(&face, shape, &mut extent);
+    if instanced && let Some(glyph) = lost_glyph(file, &face) {
+        return Err(format!("glyph {glyph} has no outline at the axes"));
+    }
     let metrics = (face.ascender(), face.descender(), face.line_gap());
     let weight = instanced
         .then(|| axes.iter().find(|(tag, _)| tag == b"wght"))
         .flatten()
         .map(|(_, value)| value.clamp(1.0, 1000.0).round() as u16);
+    if instanced && let Some(gpos) = tables.get_mut(b"GPOS") {
+        pair_spacing::apply(&face, gpos);
+    }
     for tag in DROPPED {
         tables.tables.remove(tag);
     }
@@ -74,6 +83,17 @@ pub(crate) fn apply(
     );
     tables.tables.insert(*b"hmtx", hmtx);
     extent.write(tables, face.number_of_glyphs(), metrics, weight)
+}
+
+/// The first glyph that has an outline in the font of `file` and none in `face`, the same font at
+/// other axes: one whose variations could not be read, which would be drawn as nothing.
+fn lost_glyph(file: &[u8], face: &Face<'_>) -> Option<u16> {
+    let plain = Face::parse(file, 0).ok()?;
+    let inked = |face: &Face<'_>, id| {
+        let mut outline = Outline::default();
+        face.outline_glyph(GlyphId(id), &mut outline).is_some() && !outline.contours.is_empty()
+    };
+    (0..face.number_of_glyphs()).find(|&id| !inked(face, id) && inked(&plain, id))
 }
 
 /// The `glyf`, long `loca` and `hmtx` tables of every glyph.

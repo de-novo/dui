@@ -11,11 +11,30 @@ function padding(facts, id, border) {
   return { paddingStart: rect.x - border, paddingEnd: width - rect.x - rect.width - border };
 }
 
+/// The words run on one line, or over several in a field that grows with them.
+const wraps = (part) => ({ ...part, when: [...(part.when ?? []), { if: ["has:grows"], style: { whiteSpace: "pre-wrap", grow: 1, shrink: 1, minWidth: 0 } }] });
 const words = (facts) => [
-  selectable(facts, text("text", "text")),
+  wraps(selectable(facts, text("text", "text"))),
   text("placeholder", "placeholder", { color: "$placeholderText" }),
   text("content", "content"),
 ];
+
+const BARE = "variant:borderless";
+const BACKGROUND = "slot:background";
+
+/// The pictures behind a field without a border. A disabled field has its own one, but only where
+/// there is one for the other field.
+function pictures() {
+  const picture = (slot, ...only) => ({ name: slot, only: [BARE, BACKGROUND, ...only], slot, style: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "stretch" } });
+  return [picture("background", "!disabled or !slot:background-disabled"), picture("background-disabled", "slot:background-disabled", "disabled")];
+}
+
+/// With a picture a field with a rounded border has square corners and a thin line, and no picture.
+function squared(facts) {
+  const id = "text-field.background-rounded";
+  const [[, thickness]] = facts.probe(id, "top");
+  return { if: [BACKGROUND, `!${BARE}|line|bezel`], style: { borderRadius: 0, boxShadow: `inset 0px 0px 0px ${thickness}px $fieldBorder` } };
+}
 
 /// The styles with a line of their own: one line, or a bezel with a second, lighter one inside it at the top and the left. A
 /// field that is disabled has the line of the bezel.
@@ -33,12 +52,18 @@ function lined(facts) {
   ];
 }
 
-/// Pictures of the application behind the words of a field without a border. The one for a disabled
-/// field stands in for the other.
-const grounds = [
-  ["background-image", ["slot:background-image", "!disabled or !slot:disabled-background-image"]],
-  ["disabled-background-image", ["disabled", "slot:disabled-background-image", "slot:background-image"]],
-].map(([slot, only]) => ({ name: slot, only, style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, slot }));
+/// A field of SwiftUI that grows with its lines: what stands around them, and their height. The
+/// words stand at the top of the lines that the application keeps free.
+function growing(facts, name) {
+  const id = `text-field${name}`;
+  const { lines } = facts.case(id).parts;
+  const { height } = facts.frame(id);
+  const all = Math.round(lines[0].frame.height) * lines.length;
+  return { height: "auto", alignItems: "start", paddingTop: (height - all) / 2, paddingBottom: (height - all) / 2, lineHeight: Math.round(lines[0].frame.height) };
+}
+
+/// How much farther in the letters of a line begin in the bordered field than in the plain one.
+const beside = (facts) => round(facts.probe("text-field.rounded-line", "segments")[1][0] - facts.probe("text-field.borderless.line", "segments")[0][0]);
 
 /// A rounded-border field: a fill, a line one device pixel wide inside its edge, and a corner
 /// from where that line's top row begins. The line is an inset spread shadow: a border width
@@ -74,15 +99,18 @@ export function field(facts) {
         { if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } },
         { if: ["variant:borderless"], style: { height: facts.frame("text-field.borderless").height, ...padding(facts, "text-field.borderless", 0), borderRadius: 0, boxShadow: "none", background: "#00000000" } },
         ...lined(facts),
+        squared(facts),
+        { if: ["has:grows"], style: { ...growing(facts, ".rounded-lines"), paddingStart: beside(facts), paddingEnd: beside(facts) } },
+        { if: ["has:grows", BARE], style: { ...growing(facts, ".borderless.lines"), paddingStart: 0, paddingEnd: 0 } },
         // A picture stands at the very edge, and the words keep their space from it.
         { if: ["slot:leading-icon"], style: { paddingStart: 0 } },
         { if: ["slot:trailing-icon"], style: { paddingEnd: 0 } },
       ],
       parts: [
-        ...grounds.map((part) => ({ ...part, only: [...part.only, "variant:borderless"] })),
-        { name: "leading-icon", style: { position: "relative", marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
+        ...pictures(),
+        { name: "leading-icon", style: { marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
         { name: "words", style: { position: "relative", alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words(facts) },
-        { name: "trailing-icon", style: { position: "relative", color }, slot: "trailing-icon" },
+        { name: "trailing-icon", style: { color }, slot: "trailing-icon" },
       ],
     },
   };

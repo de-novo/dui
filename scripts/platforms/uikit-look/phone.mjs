@@ -33,11 +33,11 @@ export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[
 /// the Mac's, and their color that of the control on the page of a started iPhone (`stands` in
 /// ios-knob-places.mjs), where it is there.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
-const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields"];
+const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields", "list.inset-grouped.form-fields-plain"];
 /// The dots of a page on a material, which the same runtime leaves out as well.
 const ON_MATERIAL = ["page.prominent"];
 /// Not a slider without a thumb, nor a control with images of the application in place of its knob.
-const hasOwnKnob = ({ kind, numbers = {}, slots = {} }) => kind in KNOBS && !("no-thumb" in numbers || "own-grounds" in numbers) && !["thumb-image", "filled-image", "track-image"].some((slot) => slot in slots);
+const hasOwnKnob = ({ kind, numbers = {}, slots = {} }) => kind in KNOBS && !("no-thumb" in numbers) && !["thumb", "start-track", "end-track", "segment-background"].some((slot) => slot in slots);
 /// Why a picture of the iPhone does not show all of a case.
 export function limitOfPhone(id, one) {
   if (hasOwnKnob(one) || WITH_KNOBS.includes(id)) return "the bare runtime of an iPhone leaves out the knobs of glass";
@@ -47,6 +47,12 @@ export function limitOfPhone(id, one) {
 /// The kinds that an iPhone gives another shape than Mac Catalyst does: nothing of the Mac's says how
 /// they look.
 export const SHAPED_BY_PHONE = ["color-button", "alert-dialog"];
+const kindsIn = ({ kind, slots = {} }) => [kind, ...Object.values(slots).flat().flatMap((piece) => (isObject(piece) ? kindsIn(piece) : []))];
+/// Why a picture of Mac Catalyst does not show all of a case as an iPhone does.
+export function limitOfMac(id, one) {
+  const other = kindsIn(one).find((kind) => SHAPED_BY_PHONE.includes(kind));
+  return other && `an iPhone gives a ${other} another shape than Mac Catalyst does`;
+}
 
 const SCHEMES = ["light", "dark"];
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -165,5 +171,5 @@ export function onPhone(mac, phone, panels) {
   const ofMac = Object.entries(mac.cases).map(([id, one]) => [id, recolored(one, pairs)]);
   const answered = Object.entries(phone.cases).filter(([, one]) => !reasonOfMac(one));
   const cases = Object.fromEntries(answered.map(([id, one]) => [id, merged(one, mac.cases[id], pages.get(id))]));
-  return { ...mac, system: phone.system, colors: phone.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
+  return { ...mac, system: phone.system, colors: phone.colors, colorsOfMac: mac.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
 }

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "description": "A UIButton without a configuration (`UIButton(type:)`): what the application sets of its title, its picture and what lies behind them (plain-buttons.mjs). A button with a configuration ignores all of it (UIButton.h).",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UIButton": {
+          "backgroundImage": {"slot":"background","fitted":"backgroundContentMode","unless":"configuration"},
+          "titleShadowColor": {"titleShadow":"title","unless":"configuration"},
+          "titleLabel": {"shadowOffset":true},
+          "reversesTitleShadowWhenHighlighted": {"marks":{"true":"number shadow-reverses","false":null}},
+          "adjustsImageWhenHighlighted": {"marks":{"true":null,"false":"number steady-pressed"}},
+          "adjustsImageWhenDisabled": {"marks":{"true":null,"false":"number steady-disabled"}},
+          "titleEdgeInsets": {"insets":"title"},
+          "imageEdgeInsets": {"insets":"icon"}
+        }
+      }
+    }
+  }
+}

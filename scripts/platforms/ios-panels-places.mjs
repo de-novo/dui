@@ -187,7 +187,7 @@ export const PANELS = {
     words: { ...PICKER.words, title: [165, 26, 72, 24], search: [53, 84, 64, 24] },
   },
   "file-browser": BROWSER,
-  "file-browser-items": { ...BROWSER, slots: { ...BROWSER.slots, leading: ["First"], trailing: [{ block: { color: "#191919", width: 20, height: 20 } }] }, words: { ...BROWSER.words, first: [25, 10, 50, 26] } },
+  "file-browser-items": { ...BROWSER, slots: { ...BROWSER.slots, leading: [{ kind: "toolbar-button", slots: { label: ["First"] } }], trailing: [{ kind: "toolbar-button", variant: "shared", slots: { icon: [{ block: { color: "#191919", width: 20, height: 20 } }] } }] }, words: { ...BROWSER.words, first: [25, 10, 50, 26] } },
   "document-launch-screen": launch({
     middle: 558, sheet: 398, title: 138, slots: { title: ["Notes"], actions: LAUNCH }, texts: { fixed: RECENTS },
     points: { action: [80, 268] }, words: { action: [140, 258, 130, 24] },

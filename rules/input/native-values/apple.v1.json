@@ -2667,6 +2667,15 @@
      ]
     },
     {
+     "make": "imagePaint",
+     "args": {
+      "image": "patternImage"
+     },
+     "inputs": [
+      "UIKit.UIColor.init(patternImage:)"
+     ]
+    },
+    {
      "make": "withAlpha",
      "inputs": [
       "UIKit.UIColor.withAlphaComponent(_:)"
@@ -3855,6 +3864,11 @@
        0,
        1
       ]
+     }
+    },
+    {
+     "values": {
+      "AppKit.NSColor.scrubberTexturedBackgroundColor": "scrubberTexturedBackground"
      }
     }
    ],

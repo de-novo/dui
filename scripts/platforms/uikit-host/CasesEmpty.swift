@@ -36,6 +36,9 @@ let emptySpecs: [Spec] = [
            $0.secondaryButton = titled("Close")
          }
        }),
+  // The margins of the view around it count unless the configuration leaves them out.
+  Spec(kind: "empty-state", variant: nil, example: "own-margins", source: "UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
+       slots: emptySlots, make: { whole { $0.axesPreservingSuperviewLayoutMargins = [] } }),
   Spec(kind: "empty-state", variant: "loading", source: "UIContentUnavailableConfiguration.loading()",
        slots: ["supporting-text": ["Loading…"]],
        make: {

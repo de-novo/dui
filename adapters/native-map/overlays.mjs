@@ -59,10 +59,11 @@ export function beside(view, bar, { edge, alignment = "center", gap }) {
 }
 
 /** A view between the bars over and under it, which run from the top down. Each is as wide as
- * the view, with `inset` points around it: above and below, and at its sides. */
-export function between(view, { top = [], bottom = [], inset: [above, aside] }) {
+ * the view, with `inset` points around it: above and below, and at its sides. A bar whose
+ * argument `insetBy` is false has none. */
+export function between(view, { top = [], bottom = [], inset: [above, aside], insetBy }) {
   const padding = [["paddingTop", above], ["paddingBottom", above], ["paddingStart", aside], ["paddingEnd", aside]];
-  const bar = (item) => ({ type: "bar", declares: [["alignSelf", "stretch"], ...padding], children: [item] });
+  const bar = (item) => ({ type: "bar", declares: [["alignSelf", "stretch"], ...(item.arguments?.[insetBy] === false ? [] : padding)], children: [item] });
   const declares = [["display", "flex"], ["direction", "column"], ["grow", 1]];
   return { type: "beside", declares, children: [...top.map(bar), roomFor(view, "minHeight"), ...bottom.map(bar)] };
 }
@@ -94,6 +95,12 @@ export function layered(view, items, { place, alignment, fills }) {
   const own = place === "screen" ? [] : [["position", "relative"]];
   if (place === "front") return { declares: own, children: [view, layer] };
   return { declares: own, children: [layer, { type: "content", declares: [["position", "relative"]], children: [view] }] };
+}
+
+/** A view at one of the nine places of the whole room around it, or nothing for another name. */
+export function standing(view, alignment) {
+  const [justify, align] = CORNERS[alignment] ?? [];
+  return justify && { type: "place", declares: [["display", "flex"], ["width", "100%"], ["height", "100%"], ["justifyContent", justify], ["alignItems", align]], children: [view] };
 }
 
 /** Whether the content of an overlay needs its widget as the box it is placed in. */

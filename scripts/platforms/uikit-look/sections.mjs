@@ -5,6 +5,7 @@ import { round } from "../look-facts.mjs";
 import { LABEL_COLUMN } from "./layout.mjs";
 import { step } from "./outline.mjs";
 import { cornerAt, font, label, pair, unmeasured, WEIGHTS } from "./shared.mjs";
+import { aside } from "./tables.mjs";
 
 const caseOf = (variant, example = "") => `list.${variant}.swiftui${example}`;
 const [INSET_GROUPED, GROUPED, PLAIN, INSET] = ["inset-grouped", "grouped", "plain", "inset"].map((one) => caseOf(one));
@@ -87,6 +88,7 @@ const ICON_ROOM = LABEL_COLUMN.width + LABEL_COLUMN.gap;
 function line(facts, id, token, only) {
   const { left, style, color } = rowLine(facts, id, token);
   const from = (start) => ({ times: "item:depth", dp: step(facts), plus: round(start) });
+  const sign = aside(facts, left);
   const reach = (plus = 0) => ({ right: "auto", width: { times: "item:line-end", dp: 1, plus } });
   return {
     name: "line",
@@ -98,6 +100,9 @@ function line(facts, id, token, only) {
       // It begins under the text of a label, not under its icon.
       { if: ["item:has:labelled", "!item:has:line-start"], style: { left: from(left + ICON_ROOM) } },
       { if: ["item:has:labelled", "!item:has:line-start", "item:has:line-end"], style: reach(-ICON_ROOM) },
+      // Nor under the signs that stand before a row while the list is edited.
+      { if: ["item:has:editing|choosing"], style: { left: from(left + sign) } },
+      { if: ["item:has:editing", "item:has:choosing"], style: { left: from(left + 2 * sign) } },
     ],
     parts: [{ name: "paint", style: { width: "fill", height: "fill", background: ofRow(color) } }],
   };

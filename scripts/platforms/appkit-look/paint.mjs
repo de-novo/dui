@@ -1,7 +1,7 @@
 // What a control paints around and on its shape: the shadows its layers cast, and the color of
 // its words.
 import { edgeLight } from "../glass-edge.mjs";
-import { over } from "../look-facts.mjs";
+import { channels, near as alike, over } from "../look-facts.mjs";
 import { shadowOf } from "../soft-shadow.mjs";
 
 const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0");
@@ -57,6 +57,10 @@ export function glassEdge(facts, token, id, fill, edge) {
   return edgeLight(facts, name, read(edge, ""), read(fill, ""));
 }
 
+/// A line half a point wide along the inside of an edge. A border is at least one pixel of the layout
+/// wide, which is a whole point.
+export const hairline = (color) => `inset 0px 0px 0px 0.5px ${color}`;
+
 /// The light along an edge that is as bright all round: two rings, each half a point wide.
 export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
@@ -90,4 +94,20 @@ export function wordColor(facts, token, id, active = "") {
     );
   const found = Object.entries(WORDS).find(([, name]) => shows(name));
   return found ? `$${found[0]}` : facts.color(token, id, "wordColor");
+}
+
+/// A gray of the system that lets its ground through: black in the light and white in the dark, as
+/// much as `token` shows over `window`. `proofs` are what probes show of it over other grounds
+/// (`[case, probe, probe of the ground, suffix of the scene]`), so that it is no solid color.
+export function throughGray(facts, token, window, proofs) {
+  const own = facts.tokens[token];
+  for (const [scheme, gray] of Object.entries({ light: "#000000", dark: "#ffffff" })) {
+    const [seen, ground] = [own[scheme], window[scheme]].map((color) => channels(color)[0]);
+    const share = Math.round(((seen - ground) / (channels(gray)[0] - ground)) * 255);
+    const color = `${gray}${share.toString(16).padStart(2, "0")}`;
+    const shown = [[own[scheme], window[scheme]], ...proofs.map(([id, name, under, suffix = ""]) => [name, under].map((one) => facts.probe(id, one, scheme + suffix)))];
+    const wrong = shown.find(([one, under]) => !alike(over(color, under), one));
+    if (wrong) throw new Error(`${token} is not ${color} over ${wrong[1]}, which shows ${wrong[0]}`);
+    own[scheme] = color;
+  }
 }

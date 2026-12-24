@@ -13,8 +13,8 @@ const STYLES = "variant:plain|grouped|inset-grouped";
 /// The application says how far the lines stand off the sides.
 const INSET = "styled:rowDividerInsetCapStart|rowDividerInsetCapEnd";
 const INDEXED = "list.plain.index";
-const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
-const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
+export const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
+export const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
 /// The height of a row of a table, from one title to the next.
 const rowHeight = (facts, id = TABLE.plain) => round(titleTop(facts, id, "Second") - titleTop(facts, id));
 const cover = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
@@ -143,8 +143,12 @@ export function rowInsetLine(facts, start) {
   };
 }
 
+/// How far a sign before a row takes its content aside. `start` is where a row begins.
+export const aside = (facts, start) => round(label(facts, `${TABLE.plain}.delete`, "Title").frame.x - start);
+const middle = ({ y, height }) => y + height / 2;
+
 /// The disc before a row that deletes it, or that inserts another one. The row moves aside for
-/// it, and as far without one. `start` is where a row begins.
+/// it, and as far without one.
 export function editSign(facts, start) {
   const [gone, added] = [`${TABLE.plain}.delete`, `${TABLE.plain}.insert`];
   const mark = facts.probe(gone, "disc", "dark");
@@ -157,7 +161,8 @@ export function editSign(facts, start) {
     return {
       name,
       only: [`has:${name}`],
-      style: { position: "absolute", left: round(mark.x - start), top: round(mark.y - facts.case("list-row").parts.margins.top), width: mark.width, height: mark.height },
+      // Its middle is as far from that of the row in rows of every height.
+      style: { position: "absolute", left: round(mark.x - start), top: "50%", marginTop: round(middle(mark) - middle(label(facts, gone, "Title").frame) - mark.height / 2), width: mark.width, height: mark.height },
       parts: [
         { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
         { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
@@ -167,7 +172,7 @@ export function editSign(facts, start) {
   return {
     name: "edit",
     only: ["has:editing"],
-    style: { position: "relative", alignSelf: "stretch", shrink: 0, width: round(label(facts, gone, "Title").frame.x - start) },
+    style: { position: "relative", alignSelf: "stretch", shrink: 0, width: aside(facts, start) },
     parts,
   };
 }

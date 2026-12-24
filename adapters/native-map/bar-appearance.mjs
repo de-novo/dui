@@ -29,13 +29,6 @@ export function stretchedPicture(image, offset) {
   return picture({ ...image, arguments: named }, [["width", "100%"], ["height", size.height], ["replacedContentFit", "fill"], ...(offset ? [["position", "relative"], ["top", offset]] : [])]);
 }
 
-/** A picture at the size that the application's image says, when it says one. */
-export function ownPicture(image) {
-  const { size, ...named } = image?.arguments ?? {};
-  if (!(Number.isFinite(size?.width) && Number.isFinite(size?.height))) return image;
-  return picture({ ...image, arguments: named }, [["width", size.width], ["height", size.height]]);
-}
-
 /** The picture behind the bar. `undefined` when it does not fill the bar. */
 function backdrop(image, mode = "scaleToFill") {
   const fit = Object.hasOwn(FITS, lastName(mode)) ? FITS[lastName(mode)] : undefined;

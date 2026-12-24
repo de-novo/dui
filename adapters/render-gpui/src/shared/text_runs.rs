@@ -88,6 +88,11 @@ fn fallback_text_runs(
         .iter()
         .any(is_file)
         .then(|| crate::page_fonts::Request::of(font));
+    let system_request = crate::page_fonts::Request::of_system_font(font, web);
+    let request_of = |family: &String| match &system_request {
+        Some(request) if family == PLATFORM_SANS_FAMILY => Some(request),
+        Some(_) | None => request.as_ref().filter(|_| is_file(family)),
+    };
     let available_families: Vec<String> = families
         .iter()
         .filter(|candidate| is_file(candidate) || family_is_available(text_system, candidate))
@@ -113,8 +118,7 @@ fn fallback_text_runs(
             current.clone()
         } else {
             available_families.iter().find_map(|family| {
-                let request = request.as_ref().filter(|_| is_file(family));
-                drawn_by(text_system, family, request, font, character)
+                drawn_by(text_system, family, request_of(family), font, character)
             })
         };
         if selected != current && !current_text.is_empty() {

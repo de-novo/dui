@@ -25,6 +25,7 @@ function rows(widget) {
 }
 
 const DELETES = { editing: 1, delete: 1 };
+const MARKED = { choosing: 1 };
 const HANDLE = { trailing: "row-handle" };
 
 test("a loop whose rows can be deleted or moved shows how while the list is edited", () => {
@@ -42,7 +43,7 @@ test("a row can say that it is not deleted or not moved", () => {
 
 test("rows are marked where several can be chosen, and not where one can", () => {
   const content = [text("Ada", call("tag", { _: "a" })), text("Bob", call("tag", { _: "b" }))];
-  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [[{}, { "leading-accessory": "row-check" }], [{}, { "leading-accessory": "row-check selected" }]]);
+  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [[MARKED, { "leading-accessory": "row-check" }], [MARKED, { "leading-accessory": "row-check selected" }]]);
   assert.deepEqual(rows(list(content, { editMode: "active", selection: "b" })), [[{}, {}], [{}, {}]]);
 });
 

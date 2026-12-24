@@ -57646,6 +57646,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.fontMetricsRounding=line",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.fontMetricsRounding=whole",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -57726,6 +57731,72 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.activity.json#style.activityOffset=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.activityOffset=unresolved"
+    },
+    {
+      "cell": "style.selectionHandles=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandles=drops",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandles=pins",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandles=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandles=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandles=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.selection.json#style.selectionHandles=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.selectionHandles=unresolved"
+    },
+    {
+      "cell": "style.selectionHandleColor=color",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandleColor=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandleColor=currentcolor",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandleColor=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandleColor=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHandleColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.selection.json#style.selectionHandleColor=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.selectionHandleColor=unresolved"
     },
     {
       "cell": "style.textDecorationThickness=auto",

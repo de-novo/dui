@@ -37,6 +37,12 @@ func calendarView(_ selection: UICalendarSelection?, from first: Int? = nil, to 
   return shownMonth(view, month: month, selection)
 }
 
+private func designed(_ design: UIFontDescriptor.SystemDesign) -> UIView {
+  let view = UICalendarView()
+  view.fontDesign = design
+  return shownMonth(view, month: 1)
+}
+
 private func calendarSpec(_ example: String?, _ numbers: Facts, _ make: @escaping () -> UIView) -> Spec {
   Spec(kind: "calendar", variant: nil, example: example, source: "UICalendarView()",
        slots: ["month": ["January 2026"]],
@@ -61,5 +67,8 @@ let calendarSpecs: [Spec] = [
   Spec(kind: "calendar", variant: nil, example: "six-rows", source: "UICalendarView()",
        slots: ["month": ["August 2026"]], numbers: ["days": 31, "firstWeekday": 6, "rows": 6],
        make: { calendarView(nil, month: 8) }),
+  calendarSpec("rounded", ["rounded-font": 1]) { designed(.rounded) },
+  calendarSpec("serif", ["serif-font": 1]) { designed(.serif) },
+  calendarSpec("monospaced", ["monospaced-font": 1]) { designed(.monospaced) },
   calendarSpec("limited", ["first-enabled": 4, "last-enabled": 24]) { calendarView(nil, from: 5, to: 25) },
 ]

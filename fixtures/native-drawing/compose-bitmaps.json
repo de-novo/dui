@@ -1,0 +1,434 @@
+{
+ "source": "Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS, DrawnBitmapsKt",
+ "size": {
+  "width": 48,
+  "height": 32
+ },
+ "cases": {
+  "bitmap": {
+   "facts": [
+    {
+     "platform": "Compose",
+     "path": "androidx.compose.ui.graphics.Canvas.drawImage",
+     "value": {
+      "drawing": {
+       "facts": [
+        {
+         "platform": "Compose",
+         "path": "androidx.compose.ui.graphics.Canvas.drawRect",
+         "value": {
+          "rect": {
+           "left": 0,
+           "top": 0,
+           "right": 40,
+           "bottom": 20
+          },
+          "paint": {
+           "color": "#ff0000ff"
+          }
+         }
+        },
+        {
+         "platform": "Compose",
+         "path": "androidx.compose.ui.graphics.Canvas.drawCircle",
+         "value": {
+          "center": {
+           "x": 30,
+           "y": 10
+          },
+          "radius": 8,
+          "paint": {
+           "color": "#0000ffff"
+          }
+         }
+        }
+       ],
+       "width": 40,
+       "height": 20,
+       "pixelsPerUnit": 1
+      },
+      "point": {
+       "x": 4,
+       "y": 6
+      },
+      "paint": {}
+     }
+    }
+   ],
+   "commands": [
+    {
+     "op": "image",
+     "image": {
+      "kind": "drawing",
+      "drawing": {
+       "source": "compose-draw-scope",
+       "width": 40,
+       "height": 20,
+       "commands": [
+        {
+         "op": "fill",
+         "path": {
+          "segments": [
+           {
+            "kind": "move",
+            "x": 0,
+            "y": 0
+           },
+           {
+            "kind": "line",
+            "x": 40,
+            "y": 0
+           },
+           {
+            "kind": "line",
+            "x": 40,
+            "y": 20
+           },
+           {
+            "kind": "line",
+            "x": 0,
+            "y": 20
+           },
+           {
+            "kind": "close"
+           }
+          ]
+         },
+         "paint": {
+          "source": {
+           "kind": "color",
+           "color": "#ff0000ff"
+          },
+          "opacity": 1,
+          "blend": "source-over"
+         },
+         "fillRule": "nonzero"
+        },
+        {
+         "op": "fill",
+         "path": {
+          "segments": [
+           {
+            "kind": "arc",
+            "cx": 30,
+            "cy": 10,
+            "rx": 8,
+            "ry": 8,
+            "rotation": 0,
+            "start": 0,
+            "end": 6.283185307179586,
+            "counterclockwise": false
+           },
+           {
+            "kind": "close"
+           }
+          ]
+         },
+         "paint": {
+          "source": {
+           "kind": "color",
+           "color": "#0000ffff"
+          },
+          "opacity": 1,
+          "blend": "source-over"
+         },
+         "fillRule": "nonzero"
+        }
+       ]
+      },
+      "pixelsPerUnit": 1
+     },
+     "x": 4,
+     "y": 6,
+     "opacity": 1,
+     "blend": "source-over"
+    }
+   ],
+   "differentPixels": 0
+  },
+  "bitmap-scaled": {
+   "facts": [
+    {
+     "platform": "Compose",
+     "path": "androidx.compose.ui.graphics.Canvas.drawImageRect",
+     "value": {
+      "drawing": {
+       "facts": [
+        {
+         "platform": "Compose",
+         "path": "androidx.compose.ui.graphics.Canvas.drawRect",
+         "value": {
+          "rect": {
+           "left": 0,
+           "top": 0,
+           "right": 40,
+           "bottom": 20
+          },
+          "paint": {
+           "color": "#ff0000ff"
+          }
+         }
+        },
+        {
+         "platform": "Compose",
+         "path": "androidx.compose.ui.graphics.Canvas.drawCircle",
+         "value": {
+          "center": {
+           "x": 30,
+           "y": 10
+          },
+          "radius": 8,
+          "paint": {
+           "color": "#0000ffff"
+          }
+         }
+        }
+       ],
+       "width": 40,
+       "height": 20,
+       "pixelsPerUnit": 1
+      },
+      "rect": {
+       "left": 0,
+       "top": 0,
+       "right": 48,
+       "bottom": 32
+      },
+      "sourceRect": {
+       "left": 0,
+       "top": 0,
+       "right": 40,
+       "bottom": 20
+      },
+      "paint": {}
+     }
+    }
+   ],
+   "commands": [
+    {
+     "op": "image",
+     "image": {
+      "kind": "drawing",
+      "drawing": {
+       "source": "compose-draw-scope",
+       "width": 40,
+       "height": 20,
+       "commands": [
+        {
+         "op": "fill",
+         "path": {
+          "segments": [
+           {
+            "kind": "move",
+            "x": 0,
+            "y": 0
+           },
+           {
+            "kind": "line",
+            "x": 40,
+            "y": 0
+           },
+           {
+            "kind": "line",
+            "x": 40,
+            "y": 20
+           },
+           {
+            "kind": "line",
+            "x": 0,
+            "y": 20
+           },
+           {
+            "kind": "close"
+           }
+          ]
+         },
+         "paint": {
+          "source": {
+           "kind": "color",
+           "color": "#ff0000ff"
+          },
+          "opacity": 1,
+          "blend": "source-over"
+         },
+         "fillRule": "nonzero"
+        },
+        {
+         "op": "fill",
+         "path": {
+          "segments": [
+           {
+            "kind": "arc",
+            "cx": 30,
+            "cy": 10,
+            "rx": 8,
+            "ry": 8,
+            "rotation": 0,
+            "start": 0,
+            "end": 6.283185307179586,
+            "counterclockwise": false
+           },
+           {
+            "kind": "close"
+           }
+          ]
+         },
+         "paint": {
+          "source": {
+           "kind": "color",
+           "color": "#0000ffff"
+          },
+          "opacity": 1,
+          "blend": "source-over"
+         },
+         "fillRule": "nonzero"
+        }
+       ]
+      },
+      "pixelsPerUnit": 1
+     },
+     "x": 0,
+     "y": 0,
+     "width": 48,
+     "height": 32,
+     "sourceRect": [
+      0,
+      0,
+      40,
+      20
+     ],
+     "opacity": 1,
+     "blend": "source-over"
+    }
+   ],
+   "differentPixels": 0
+  },
+  "layer-bitmap": {
+   "facts": [
+    {
+     "platform": "Compose",
+     "path": "androidx.compose.ui.graphics.Canvas.drawImage",
+     "value": {
+      "drawing": {
+       "facts": [
+        {
+         "platform": "Compose",
+         "path": "androidx.compose.ui.graphics.drawscope.DrawScope.drawRect",
+         "value": {
+          "rect": {
+           "left": 2,
+           "top": 2,
+           "right": 28,
+           "bottom": 14
+          },
+          "paint": {
+           "color": "#0000ffff"
+          }
+         }
+        }
+       ],
+       "width": 30,
+       "height": 16,
+       "pixelsPerUnit": 1
+      },
+      "point": {
+       "x": 8,
+       "y": 4
+      },
+      "paint": {}
+     }
+    }
+   ],
+   "commands": [
+    {
+     "op": "image",
+     "image": {
+      "kind": "drawing",
+      "drawing": {
+       "source": "compose-draw-scope",
+       "width": 30,
+       "height": 16,
+       "commands": [
+        {
+         "op": "fill",
+         "path": {
+          "segments": [
+           {
+            "kind": "move",
+            "x": 2,
+            "y": 2
+           },
+           {
+            "kind": "line",
+            "x": 28,
+            "y": 2
+           },
+           {
+            "kind": "line",
+            "x": 28,
+            "y": 14
+           },
+           {
+            "kind": "line",
+            "x": 2,
+            "y": 14
+           },
+           {
+            "kind": "close"
+           }
+          ]
+         },
+         "paint": {
+          "source": {
+           "kind": "color",
+           "color": "#0000ffff"
+          },
+          "opacity": 1,
+          "blend": "source-over"
+         },
+         "fillRule": "nonzero"
+        }
+       ]
+      },
+      "pixelsPerUnit": 1
+     },
+     "x": 8,
+     "y": 4,
+     "opacity": 1,
+     "blend": "source-over"
+    }
+   ],
+   "differentPixels": 0
+  },
+  "decoded": {
+   "facts": [
+    {
+     "platform": "Compose",
+     "path": "androidx.compose.ui.graphics.Canvas.drawImage",
+     "value": {
+      "asset": "decoded.png",
+      "point": {
+       "x": 2,
+       "y": 3
+      },
+      "paint": {}
+     }
+    }
+   ],
+   "commands": [
+    {
+     "op": "image",
+     "image": {
+      "kind": "asset",
+      "asset": "decoded.png"
+     },
+     "x": 2,
+     "y": 3,
+     "opacity": 1,
+     "blend": "source-over"
+    }
+   ],
+   "differentPixels": 0
+  }
+ }
+}

@@ -39,7 +39,7 @@ export function iconLabel(facts) {
       source: "measured",
       style: { alignItems: "center", gap: gapOf(facts, "icon-label"), color: "$label" },
       when: [{ if: ["has:inRow", "slot:icon"], style: { gap: LABEL_COLUMN.gap } }],
-      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
+      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }, { if: ["has:inRow", "has:monochrome"], style: { color: "$secondaryLabel" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
     },
   };
 }

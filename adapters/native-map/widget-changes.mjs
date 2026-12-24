@@ -2,10 +2,12 @@
 // and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
 // belong to, so that the converter has one form to read. rules/input/content.v1.json has the
 // meaning of each in `calls` and `modifiers`.
+import { childChanged } from "./child-changes.mjs";
 import { callsInState } from "./control-states.mjs";
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
+import { searchedPane } from "./split-panes.mjs";
 import { styleWords } from "./style-classes.mjs";
 import { withTooltip } from "./tooltips.mjs";
 
@@ -31,6 +33,8 @@ function placed({ named, of }, given) {
 function changedList(list, rule, given) {
   const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
   if (rule.clear) return [];
+  // Values of single places, such as the picture of one page. A later one takes the place of the first.
+  if (rule.keyed) return [...list.filter(({ at }) => at !== given[rule.keyed]), { at: given[rule.keyed], value }];
   if (rule.adds) return [...list, ...[given[rule.adds]].flat()];
   if (rule.drops) return list.filter((entry) => ![given[rule.drops]].flat().includes(entry));
   if (rule.mark) return marked(list, rule, given);
@@ -44,8 +48,9 @@ function changedList(list, rule, given) {
   return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
 }
 
-/** The calls that mean something else on objects of this class than on others. */
-const callsFor = (type, callsOf, calls) => ({ ...calls, ...callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls });
+/** The calls of an object of this class: those of the platform, and in their place those that mean
+ * something else there than on others. */
+export const callsOn = (type, { calls = {}, callsOf = [] }) => ({ ...calls, ...callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls });
 
 /** The other one of two values than an argument has, or the second when it has none. */
 function flipped({ flips }, given) {
@@ -60,9 +65,11 @@ function withCalls(node, rules) {
   for (const { name, arguments: given = {} } of callsInState(calls, (called) => own(rules, called), output.arguments)) {
     const rule = own(rules, name);
     // A text for another state than the one on screen.
-    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => nameOf(given[key]) !== value)) continue;
+    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => ![value].flat().includes(nameOf(given[key])))) continue;
     const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
-    if (!rule || (rule.list && !list)) output.unread.push(name);
+    const inner = rule?.child && childChanged(output.arguments, rule, given);
+    if (!rule || (rule.list && !list) || (rule.child && !inner)) output.unread.push(name);
+    else if (inner) Object.assign(output.arguments, inner);
     else if (list) output.arguments[rule.list] = list;
     else Object.assign(output.arguments, rule.sets, flipped(rule, output.arguments), taken(rule.gives, given), placed(rule, given));
   }
@@ -270,7 +277,9 @@ export function settled(root, { calls = {}, callsOf = [], modifiers = {}, enviro
     if (node.modifiers) inside.modifiers = node.modifiers.map(modified);
     if (node.calls) inside.calls = node.calls.map(changed);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: done, up } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf, calls)), modifiers, environment, fills);
+    const { node: made, up: ownFacts } = withModifiers(withCalls(inside, callsOn(inside.type, { calls, callsOf })), modifiers, environment, fills);
+    const searched = own(own(types, node.type), "$searched");
+    const { node: done, said: up } = searched ? searchedPane(made, [...ownFacts, ...waiting.splice(0)], searched) : { node: made, said: ownFacts };
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(done, mine));
