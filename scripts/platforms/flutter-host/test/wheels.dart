@@ -16,20 +16,28 @@ List<String> _run(int from, int to, {int step = 1, int digits = 1}) =>
 const _months = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May'];
 const _halves = ['AM', 'PM'];
 
-Spec _wheels(String kind, String? name, String source, Widget Function() build, Map<String, List<String>> rows, Map<String, num> numbers) => Spec(
+/// A band of its own on each wheel, round at both ends.
+Widget? _band(BuildContext context, {required int selectedIndex, required int columnCount}) => const CupertinoPickerDefaultSelectionOverlay();
+
+/// The wheels with the bands that a builder of the app puts on those named `banded`.
+Spec _wheels(String kind, String? name, String source, Widget Function() build, Map<String, List<String>> rows, Map<String, num> numbers, {List<String> banded = const []}) => Spec(
       kind: kind,
       name: name,
       look: Look.cupertino,
       source: source,
       states: const [[]],
       describes: true,
-      content: [for (final MapEntry(:key, :value) in rows.entries) for (final text in value) {'text': text, 'slot': key}],
+      content: [
+        for (final MapEntry(:key, :value) in rows.entries) for (final text in value) {'text': text, 'slot': key},
+        for (final wheel in banded) {'kind': 'picker-overlay', 'slot': '$wheel-selection'},
+      ],
       numbers: numbers,
       build: (_) => SizedBox(width: 320, height: 216, child: build()),
     );
 
-Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false, DatePickerDateOrder? order}) =>
+Widget _date(CupertinoDatePickerMode mode, {DateTime? at, DateTime? from, DateTime? to, int firstYear = 1, int? lastYear, int step = 1, bool long = false, DatePickerDateOrder? order, SelectionOverlayBuilder? band}) =>
     CupertinoDatePicker(
+      selectionOverlayBuilder: band,
       dateOrder: order,
       mode: mode,
       initialDateTime: at ?? _day,
@@ -121,4 +129,18 @@ final List<Spec> wheelSpecs = [
           'second': seconds == 1 ? _run(16, 24) : const ['40', '50', '0', '10', '20', '30', '40', '50', '0'], 'second-label': const ['sec.'], 'second-widest': const ['sec.'],
         },
         const {'hour-row': 1, 'minute-row': 4, 'second-row': 4}),
+  _wheels('date-picker', 'bands', 'CupertinoDatePicker(mode: date, selectionOverlayBuilder)', () => _date(CupertinoDatePickerMode.date, band: _band),
+      {'month': _months, 'month-widest': const ['September'], 'day': _run(6, 14), 'year': _run(2021, 2029)},
+      const {'month-row': 4, 'day-row': 4, 'year-row': 4}, banded: const ['month', 'day', 'year']),
+  _wheels('date-picker', 'time-bands', 'CupertinoDatePicker(mode: time, selectionOverlayBuilder)', () => _date(CupertinoDatePickerMode.time, band: _band),
+      {'hour': [..._run(5, 12), '1'], 'minute': _run(26, 34), 'period': _halves},
+      const {'hour-row': 4, 'minute-row': 4, 'period-row': 0}, banded: const ['hour', 'minute', 'period']),
+  _wheels('time-picker', 'bands', 'CupertinoTimerPicker(selectionOverlayBuilder)',
+      () => CupertinoTimerPicker(initialTimerDuration: const Duration(hours: 1, minutes: 5, seconds: 20), selectionOverlayBuilder: _band, onTimerDurationChanged: _ignore),
+      {
+        'hour': _run(0, 5), 'hour-label': const ['hour'], 'hour-widest': const ['hours'],
+        'minute': _run(1, 9), 'minute-label': const ['min.'], 'minute-widest': const ['min.'],
+        'second': _run(16, 24), 'second-label': const ['sec.'], 'second-widest': const ['sec.'],
+      },
+      const {'hour-row': 1, 'minute-row': 4, 'second-row': 4}, banded: const ['hour', 'minute', 'second']),
 ];
