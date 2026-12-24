@@ -600,12 +600,16 @@ fn first_letters_and_first_lines_exist_only_on_block_containers() {
 
 /// The properties `element` declares for its selected text.
 fn highlighted(element: &sm::Element) -> Vec<sm::StyleProperty> {
+    declared_for(element, sm::Highlight::Selection)
+}
+
+/// The properties `element` declares for a part of its text.
+fn declared_for(element: &sm::Element, part: sm::Highlight) -> Vec<sm::StyleProperty> {
     element
         .style
         .iter()
         .filter(|declaration| {
-            declaration.when.as_ref().and_then(|when| when.highlight)
-                == Some(sm::Highlight::Selection)
+            declaration.when.as_ref().and_then(|when| when.highlight) == Some(part)
         })
         .map(|declaration| declaration.property)
         .collect()
@@ -644,4 +648,55 @@ fn selection_rules_become_highlight_declarations_of_the_originating_element() {
         panic!("glyph");
     };
     assert_eq!(highlighted(glyph), vec![sm::StyleProperty::TextShadow]);
+}
+
+#[test]
+fn placeholder_rules_become_declarations_for_the_placeholder_of_a_field() {
+    // Chrome 161 sizes no field by its placeholder, so a box property of one does nothing.
+    let css = "::placeholder { color: #888888; opacity: 1; height: 90px } \
+        .glyph::placeholder { opacity: 0.5 !important; font-size: 10px }";
+    let expand_with = |css: &str, tag: &str| {
+        let mut source = generated_source(css);
+        let sm::Node::Element(panel) = &mut source.components[0].root else {
+            panic!("panel");
+        };
+        let sm::Node::Element(field) = &mut panel.children[0] else {
+            panic!("field");
+        };
+        field.tag = tag.to_owned();
+        target(&expand(&source, Some(390.)).model)
+    };
+    let expanded = |tag: &str| expand_with(css, tag);
+    for tag in ["input", "textarea"] {
+        let field = expanded(tag);
+        let mut own = declared_for(&field, sm::Highlight::Placeholder);
+        own.sort();
+        let mut expected = vec![
+            sm::StyleProperty::Color,
+            sm::StyleProperty::Opacity,
+            sm::StyleProperty::FontSize,
+        ];
+        expected.sort();
+        assert_eq!(own, expected, "{tag}");
+        let opacity = field.style.iter().find(|declaration| {
+            declaration.property == sm::StyleProperty::Opacity && declaration.when.is_some()
+        });
+        assert_eq!(
+            opacity.map(|declaration| &declaration.value),
+            Some(&sm::StyleValue::Number { value: 0.5 })
+        );
+        assert!(field.children.is_empty() && field.generated_boxes.is_none());
+    }
+    assert!(declared_for(&expanded("i"), sm::Highlight::Placeholder).is_empty());
+    // Chrome 161 draws a placeholder without a color of its own in grey, not in its field's.
+    let color = |css: &str| {
+        declared_for(&expand_with(css, "input"), sm::Highlight::Placeholder)
+            .contains(&sm::StyleProperty::Color)
+    };
+    assert!(!color(
+        "::placeholder { opacity: 1 } .glyph { color: #ff0000 }"
+    ));
+    assert!(color(
+        "::placeholder { color: inherit } .glyph { color: #ff0000 }"
+    ));
 }
