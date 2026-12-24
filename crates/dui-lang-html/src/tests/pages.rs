@@ -646,7 +646,7 @@ fn page(body: &str) -> m::SourceModel {
         format!("<!doctype html><title>Home</title><body>{body}</body>"),
     )
     .expect("html");
-    extract_with_assets(temp.path(), Path::new("showcase.html"))
+    extract_with_assets(temp.path(), Path::new("index.html"))
         .expect("extract")
         .model
 }
