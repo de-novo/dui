@@ -239,7 +239,7 @@ fn a_picture_fills_the_box_of_a_part_in_its_proportions() {
         picture("small", json!([side("width", 8.0), side("height", 12.0)])),
         picture("unknown", json!([side("width", 8.0)])),
     ];
-    let root = json!({ "parts": [{ "name": "icon", "slot": "content", "fits": [24, 24] }] });
+    let root = json!({ "parts": [{ "name": "icon", "slot": "content", "fills": [24, 24] }] });
     let (mut element, looks) = table(&pictures, root, json!([]));
     let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
@@ -267,4 +267,61 @@ fn a_picture_fills_the_box_of_a_part_in_its_proportions() {
             .last()
             .is_some_and(|node| has(node, P::ReplacedContentFit))
     );
+}
+
+fn colored(mut one: Value, property: &str, color: &str) -> Value {
+    let value = json!({ "kind": "color", "value": color });
+    let from = json!({ "syntax": "inline", "text": "a", "location": location() });
+    one["style"] = json!([{ "property": property, "value": value, "from": from }]);
+    one
+}
+
+#[test]
+fn a_table_hands_a_style_of_its_own_to_the_rows() {
+    let rows = [
+        row("one", json!([])),
+        colored(row("two", json!([])), "rowDividerColor", "#00ff00"),
+    ];
+    let (element, looks) = table(&rows, json!({}), json!(["style:rowDividerColor"]));
+    let table = serde_json::to_value(element).expect("json");
+    let table = colored(table, "rowDividerColor", "#ff0000");
+    let mut element = serde_json::from_value(table).expect("an element");
+    super::hands::hand_down(&mut element, &looks).expect("a style to hand down");
+    let colors: Vec<_> = element
+        .children
+        .iter()
+        .map(|one| {
+            let one = serde_json::to_value(one).expect("json");
+            let last = one["style"].as_array().and_then(|style| style.last());
+            last.map(|one| one["value"]["value"].clone())
+        })
+        .collect();
+    assert_eq!(colors, [Some(json!("#ff0000")), Some(json!("#00ff00"))]);
+}
+
+/// The table draws the line under a row in the color that the app gives that row.
+#[test]
+fn a_table_follows_a_style_of_a_row() {
+    let red = colored(row("one", json!([])), "rowDividerColor", "#ff0000");
+    let line = json!({ "background": { "author": "item:rowDividerColor", "else": "#112233" } });
+    let root = json!({ "parts": [{ "name": "line", "repeat": "slot:content", "style": line }] });
+    let (mut element, looks) = table(&[red, row("two", json!([]))], root, json!([]));
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
+    assert_eq!(missing, Ok(None));
+    let colors: Vec<_> = element
+        .children
+        .iter()
+        .filter_map(|place| {
+            let Node::Element(place) = place else {
+                return None;
+            };
+            let mut style = place.style.iter();
+            let found = style.find(|one| one.property == P::Background)?;
+            serde_json::to_value(&found.value)
+                .ok()?
+                .get("value")
+                .cloned()
+        })
+        .collect();
+    assert_eq!(colors, [json!("#ff0000"), json!("#112233")]);
 }

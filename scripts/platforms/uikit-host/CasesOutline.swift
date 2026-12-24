@@ -39,16 +39,16 @@ private func outlineRowProbes(_ view: UIView) -> [String: Probe] {
 
 private func groupProbes(_ view: UIView) -> [String: Probe] {
   let (width, clear) = (view.bounds.width, CGPoint(x: view.bounds.midX - 60, y: 1))
-  return [
-    "title": .mark(CGRect(x: 0, y: 0, width: 60, height: 26), background: clear), "arrow": .mark(CGRect(x: width - 40, y: 0, width: 40, height: 26), background: clear),
-    "content": .mark(CGRect(x: 0, y: 26, width: width, height: max(1, view.bounds.height - 26)), background: clear),
-  ]
+  let (title, content) = (CGRect(x: 0, y: 0, width: 60, height: 26), CGRect(x: 0, y: 26, width: width, height: view.bounds.height - 26))
+  let probes: [String: Probe] = ["words.title": .text(title, "More"), "arrow": .mark(CGRect(x: width - 40, y: 0, width: 40, height: 26), background: clear)]
+  return content.height > 8 ? probes.merging(["words.content": .text(content, "All")]) { $1 } : probes
 }
 
 private func list(_ variant: String, _ example: String, _ rows: [Facts], _ make: @escaping () -> some View) -> Spec {
-  Spec(
+  let content = [inner("list-section", variant: variant, ["content": rows])]
+  return Spec(
     kind: "list", variant: variant, example: example, source: "SwiftUI.DisclosureGroup",
-    ownProbes: outlineRowProbes, slots: ["content": [inner("list-section", variant: variant, ["content": rows])]], numbers: ["sections": 1], make: { HostedList(styled(make(), variant)) })
+    ownProbes: outlineRowProbes, slots: ["content": content], numbers: ["sections": 1], make: { HostedList(styled(make(), variant), shows: content) })
 }
 
 private func cases(_ variant: String) -> [Spec] {

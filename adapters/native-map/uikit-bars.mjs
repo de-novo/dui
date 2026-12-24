@@ -2,6 +2,7 @@
 // of rules/input/content.v1.json says what a class holds; the UIKit reference host measured the
 // arrangements. UIKit gives neighbors that show a picture one piece of glass and each text its
 // own; SwiftUI puts all neighbors on one piece until a spacer or a prominent button.
+import { appearancesOf, barGround, stretchedPicture, tabItemNumbers } from "./bar-appearance.mjs";
 import { beside } from "./overlays.mjs";
 import { searchApart } from "./search-places.mjs";
 
@@ -33,6 +34,13 @@ function isPicture(item) {
 }
 
 const onGlass = (items) => ({ control: { kind: "button-group", variant: "bar" }, content: items.map((item) => withValues(item, { toolbarRole: "shared" })) });
+
+/** An item with the image behind it as a view of its own size: that of the item, or `common`. */
+function onImage(item, common) {
+  if (Array.isArray(item)) return item.map((one) => onImage(one, common));
+  const image = given(item).backgroundImage ?? (item.type === ITEM ? common : undefined);
+  return image ? withValues(item, { backgroundImage: { type: "UIKit.UIImageView", arguments: { image } } }) : item;
+}
 
 /** The items with each run of neighbors that `shares` on one piece of glass. A list inside
  * the items is a group that has its own. */
@@ -68,18 +76,21 @@ function spaced(items) {
   return placed;
 }
 
-/** What the item before gives the button that goes back to it. */
-function backTo(previous) {
-  const { title, image } = previous ? given(given(previous).backBarButtonItem ?? {}) : {};
-  return { control: { kind: "back-button" }, content: [], slots: named({ label: title && !image ? [title] : undefined, icon: image && [image] }) };
+/** What the item before gives the button that goes back to it. `arrow` is the picture that the bar
+ * has in place of its arrow, beside a title. */
+function backTo(previous, arrow) {
+  const { title, image, backgroundImage, backgroundOffset } = previous ? given(given(previous).backBarButtonItem ?? {}) : {};
+  const behind = backgroundImage && stretchedPicture(backgroundImage, backgroundOffset);
+  const [label, icon] = [title && !image ? [title] : undefined, image ?? arrow];
+  return { control: { kind: "back-button" }, content: [], slots: named({ label, icon: icon && [icon], background: behind && [behind] }) };
 }
 
 /** The back button of an item, unless its own items stand in its place. */
-function backButton({ backAction, hidesBackButton, leftItemsSupplementBackButton, previousItem }, leading) {
+function backButton({ backAction, hidesBackButton, leftItemsSupplementBackButton, previousItem }, leading, arrow) {
   if (hidesBackButton === true || (leading.length && leftItemsSupplementBackButton !== true)) return [];
   if (!backAction && previousItem === undefined) return [];
   const title = isNode(backAction) && previousItem === undefined ? given(backAction).title : undefined;
-  return [title ? { control: { kind: "back-button" }, slots: { label: [title] } } : backTo(previousItem)];
+  return [title ? { control: { kind: "back-button" }, slots: { label: [title] } } : backTo(previousItem, arrow)];
 }
 
 // The arguments that fill one side of the bar. They have one store, so the last one counts.
@@ -98,16 +109,18 @@ function navigationItem(slots, values) {
   const right = sideOf(values, ["rightBarButtonItem", "rightBarButtonItems"], "trailingItemGroups");
   // UIKit counts the right items from the edge of the bar inward.
   const trailing = [...(right.isGroups ? right.list : right.list.toReversed()), ...listOf(values.pinnedTrailingGroup).flatMap(membersOf)];
+  const ground = barGround(values);
+  const dressed = (items) => items.map((item) => onImage(item, ground.behindButtons));
   const ends = {
-    leading: [...backButton(values, left.list), ...spaced(joined(left.list, isPicture))],
-    trailing: spaced(joined(trailing, isPicture)),
+    leading: [...backButton(values, left.list, ground.arrow), ...spaced(joined(dressed(left.list), isPicture))],
+    trailing: spaced(joined(dressed(trailing), isPicture)),
     center: listOf(values.centerItemGroups).flatMap(membersOf).map((one) => (Array.isArray(one) ? onGlass(one) : one)),
   };
   const large = values.largeVariant;
   const texts = large ? { title: values.largeTitle, subtitle: values.largeSubtitleView ?? values.largeAttributedSubtitle ?? values.largeSubtitle } : {};
   for (const [name, text] of Object.entries(texts)) if (text !== undefined && text !== null) ends[name] = [text];
-  const filled = { ...slots, ...ends };
-  return { variant: large, slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
+  const filled = { ...slots, ...ground.slots, ...ends };
+  return { variant: large, numbers: ground.numbers, unread: ground.unread, slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
 }
 
 // Where a large title stands: under the buttons, or in their row.
@@ -123,7 +136,8 @@ function largeVariant(items, prefers) {
 /** The item that shows of a stack, with what the ones under it decide. */
 export function topItem(items, bar = {}) {
   const large = largeVariant(items, bar.prefersLargeTitles);
-  const more = { ...(items.length > 1 ? { previousItem: items.at(-2) } : {}), ...(large ? { largeVariant: large } : {}) };
+  const appearances = { ...appearancesOf(bar), ...appearancesOf(given(items.at(-1))) };
+  const more = { ...appearances, ...(items.length > 1 ? { previousItem: items.at(-2) } : {}), ...(large ? { largeVariant: large } : {}) };
   return Object.keys(more).length ? withValues(items.at(-1), more) : items.at(-1);
 }
 
@@ -132,9 +146,12 @@ function navigationBar({ content = [], ...slots }, values) {
   return { slots: content.length ? { ...slots, content: [topItem(content, values)] } : slots };
 }
 
+/** A `UITabBar` with the style of its items. */
+const tabBar = (slots, values) => ({ slots, numbers: tabItemNumbers(values) });
+
 /** The items of a `UIToolbar`. */
 function tools({ content = [], ...slots }) {
-  return { slots: { ...slots, content: spaced(joined(content, (item) => !spaceOf(item) && isPicture(item))) } };
+  return { slots: { ...slots, content: spaced(joined(content.map((item) => onImage(item)), (item) => !spaceOf(item) && isPicture(item))) } };
 }
 
 // --- SwiftUI ---
@@ -264,4 +281,4 @@ function files({ leading = [], trailing = [], ...slots }) {
   return { slots: { ...slots, ...Object.fromEntries(Object.entries(ends).filter(([, items]) => items.length)) } };
 }
 
-export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tools, screen, files };
+export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tabBar, tools, screen, files };

@@ -61,8 +61,9 @@ pub(super) fn paint(window: &mut Window, shadow: &Masked) {
         let bounds = (patch + origin).intersect(&window.content_mask().bounds);
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             inside(window, shadow.cut.area, shadow.cut.radii, |window| {
-                crate::raster::paint_cached(key.clone(), origin, window, || {
-                    local.raster(patch, scale, true)
+                let draw = || local.raster(patch, scale, true);
+                crate::color_filter::settled(|| {
+                    crate::raster::paint_cached(key.clone(), origin, window, draw)
                 });
             });
         });

@@ -4,10 +4,19 @@ import SwiftUI
 
 private let names = ["Ada", "Bob", "Cleo"]
 
-/// What the row of one name shows: `kinds` are the numbers of the model's row.
-private func row(_ name: String, _ kinds: [String], chosen: Bool) -> Facts {
-  let numbers = Dictionary(uniqueKeysWithValues: (kinds + (chosen ? ["chosen"] : [])).map { ($0, 1) })
-  return inner("list-row", state: chosen ? ["selected"] : [], ["content": [name]]).merging(["numbers": numbers]) { $1 }
+/// What the user can do with the rows of a list.
+private struct Edits: OptionSet {
+  let rawValue: Int
+  static let choose = Edits(rawValue: 1), delete = Edits(rawValue: 2), move = Edits(rawValue: 4)
+}
+
+/// What the row of one name shows.
+private func row(_ name: String, _ edits: Edits, chosen: Bool) -> Facts {
+  var (slots, numbers): ([String: [Any]], Facts) = (["content": [name]], [:])
+  if edits.contains(.delete) { numbers.merge(["editing": 1, "delete": 1]) { $1 } }
+  if edits.contains(.choose) { (numbers["choosing"], slots["leading-accessory"]) = (1, [rowCheck(isOn: chosen)]) }
+  if edits.contains(.move) { slots["trailing"] = [inner("row-handle")] }
+  return inner("list-row", state: chosen ? ["selected"] : [], slots).merging(["numbers": numbers]) { $1 }
 }
 
 /// Each picture of a row: its shape on the row, and the sign on a shape that is filled.
@@ -22,12 +31,12 @@ private func editProbes(_ view: UIView) -> [String: Probe] {
   return probes
 }
 
-private func list(_ variant: String, _ example: String, _ kinds: [String], chosen: String? = nil, _ make: @escaping () -> some View) -> Spec {
-  let rows = names.map { row($0, kinds, chosen: $0 == chosen) }
+private func list(_ variant: String, _ example: String, _ edits: Edits, chosen: String? = nil, _ make: @escaping () -> some View) -> Spec {
+  let content = [inner("list-section", variant: variant, ["content": names.map { row($0, edits, chosen: $0 == chosen) }])]
   return Spec(
     kind: "list", variant: variant, example: example, source: "SwiftUI.EnvironmentValues.editMode", ownProbes: editProbes,
-    slots: ["content": [inner("list-section", variant: variant, ["content": rows])]], numbers: ["sections": 1],
-    make: { HostedList(variant == "plain" ? AnyView(make().listStyle(.plain)) : AnyView(make().listStyle(.insetGrouped))) })
+    slots: ["content": content], numbers: ["sections": 1],
+    make: { HostedList(variant == "plain" ? AnyView(make().listStyle(.plain)) : AnyView(make().listStyle(.insetGrouped)), shows: content) })
 }
 
 private func rows(deletes: Bool, moves: Bool) -> some DynamicViewContent {
@@ -44,9 +53,9 @@ private func editing(deletes: Bool, moves: Bool) -> some View {
 
 let listEditSpecs: [Spec] = ["inset-grouped", "plain"].flatMap { variant in
   [
-    list(variant, "edit-choose", ["choose"], chosen: "Bob") { choosing(deletes: false, moves: false) },
-    list(variant, "edit-delete", ["editing", "delete"]) { editing(deletes: true, moves: false) },
-    list(variant, "edit-move", ["reorder"]) { editing(deletes: false, moves: true) },
-    list(variant, "edit-all", ["choose", "editing", "delete", "reorder"], chosen: "Bob") { choosing(deletes: true, moves: true) },
+    list(variant, "edit-choose", .choose, chosen: "Bob") { choosing(deletes: false, moves: false) },
+    list(variant, "edit-delete", .delete) { editing(deletes: true, moves: false) },
+    list(variant, "edit-move", .move) { editing(deletes: false, moves: true) },
+    list(variant, "edit-all", [.choose, .delete, .move], chosen: "Bob") { choosing(deletes: true, moves: true) },
   ]
 }

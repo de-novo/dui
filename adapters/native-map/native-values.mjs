@@ -156,6 +156,13 @@ const RECIPES = {
     if (!isColor(base) || !inUnit(alpha)) return;
     return typed("color", [...base.slice(0, 3), Math.round(base[3] * alpha)]);
   },
+  // A color of the label hierarchy becomes another one of it, any other lets more through.
+  prominence: (args, { written, labels, shares, platform, environment }) => {
+    const [base, step] = [own(args)?.value, args.prominence?.value];
+    if (!isColor(base) || !Object.hasOwn(shares, step)) return;
+    if (labels.includes(written.self?.value?.api)) return resolveArg({ value: { api: labels[Object.keys(shares).indexOf(step)] } }, platform, environment, 0);
+    return typed("color", [...base.slice(0, 3), Math.round(base[3] * shares[step])]);
+  },
   // SwiftUI mixes in Oklab ("perceptual") unless told to use the device space.
   mix: (args) => {
     const [a, b] = [own(args)?.value, args.with?.value];
@@ -473,7 +480,7 @@ function resolveNode({ api, args = {} }, platform, environment, depth) {
   // A literal number that stands for a length.
   for (const parameter of entry.options.points ?? [])
     if (finite(named[parameter]) !== undefined) named[parameter] = dp(named[parameter].value);
-  return RECIPES[entry.make](named, { ...entry.options, platform, environment }) ?? problem("Unresolved arguments of " + api);
+  return RECIPES[entry.make](named, { ...entry.options, written: args, platform, environment }) ?? problem("Unresolved arguments of " + api);
 }
 
 function resolveArg(arg, platform, environment, depth) {

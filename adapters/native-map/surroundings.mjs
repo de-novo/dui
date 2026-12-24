@@ -40,6 +40,7 @@ import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
+import { transformedColorRules } from "./transformed-colors.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 /** The operations of every module by name. A name that two of them have would hide one. */
@@ -53,7 +54,7 @@ function allOf(modules) {
 const OPERATIONS = allOf([
   androidParentRules, androidPartRules, androidWindowRules, appleAnchorRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules, barRules, callbackRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
-  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
+  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules, transformedColorRules,
 ]);
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))

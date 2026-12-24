@@ -1176,6 +1176,23 @@
      "Default Font"
     ]
    },
+   "parts": {
+    "labels": [
+     {
+      "text": "Format",
+      "frame": {
+       "y": 22.589,
+       "x": 15.363,
+       "width": 65.934,
+       "height": 24.325
+      },
+      "font": {
+       "pointSize": 21,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
    "lower": 0.184,
    "geometry": {
     "frame": {
@@ -1692,7 +1709,7 @@
        "y": 27.3333,
        "width": 63.6667,
        "height": 15,
-       "area": 354.1417,
+       "area": 354.153,
        "leftY": 34.6881,
        "rightY": 36.4653,
        "topX": 21.4603,
@@ -1704,11 +1721,11 @@
        "y": 137.3333,
        "width": 84.6667,
        "height": 12.6667,
-       "area": 287.0703,
+       "area": 287.0698,
        "leftY": 143.9212,
        "rightY": 145.399,
        "topX": 63.674,
-       "bottomX": 74.0199,
+       "bottomX": 74.003,
        "color": "#000000"
       }
      }
@@ -2045,6 +2062,23 @@
    "given": {
     "accentColor": "#ff0000"
    },
+   "parts": {
+    "labels": [
+     {
+      "text": "Format",
+      "frame": {
+       "y": 22.589,
+       "x": 15.363,
+       "width": 65.934,
+       "height": 24.325
+      },
+      "font": {
+       "pointSize": 21,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
    "lower": 0.184,
    "geometry": {
     "frame": {
@@ -2097,7 +2131,7 @@
        "y": 27.3333,
        "width": 63.6667,
        "height": 15,
-       "area": 354.153,
+       "area": 354.1417,
        "leftY": 34.6881,
        "rightY": 36.4653,
        "topX": 21.4603,
@@ -2109,11 +2143,11 @@
        "y": 137.3333,
        "width": 84.6667,
        "height": 12.6667,
-       "area": 287.0698,
+       "area": 287.0703,
        "leftY": 143.9212,
        "rightY": 145.399,
        "topX": 63.674,
-       "bottomX": 74.003,
+       "bottomX": 74.0199,
        "color": "#000000"
       }
      }
@@ -2152,7 +2186,7 @@
        "y": 27.3333,
        "width": 63.6667,
        "height": 15,
-       "area": 354.0187,
+       "area": 354.0161,
        "leftY": 34.6901,
        "rightY": 36.4627,
        "topX": 21.4628,
@@ -2164,11 +2198,11 @@
        "y": 137.3333,
        "width": 84.6667,
        "height": 12.6667,
-       "area": 286.8912,
+       "area": 286.8895,
        "leftY": 143.9215,
        "rightY": 145.3983,
        "topX": 63.6803,
-       "bottomX": 73.997,
+       "bottomX": 74.0165,
        "color": "#f5f5f5"
       }
      }
@@ -2227,6 +2261,23 @@
          "size": "small"
         }
        ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Format",
+      "frame": {
+       "x": 15.363,
+       "height": 24.325,
+       "y": 23.24,
+       "width": 65.934
+      },
+      "font": {
+       "pointSize": 21,
+       "drawn": "semibold"
       }
      }
     ]
@@ -2384,6 +2435,23 @@
          "size": "small"
         }
        ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Format",
+      "frame": {
+       "x": 15.363,
+       "width": 65.934,
+       "y": 22.589,
+       "height": 24.325
+      },
+      "font": {
+       "pointSize": 21,
+       "drawn": "semibold"
       }
      }
     ]
@@ -3225,6 +3293,18 @@
        "bottomX": 126.4682,
        "color": "#868686"
       },
+      "words.app": {
+       "x": 30.3333,
+       "y": 198.6667,
+       "width": 58,
+       "height": 9.3333,
+       "area": 150.1605,
+       "leftY": 203.437,
+       "rightY": 205.5181,
+       "topX": 62.6352,
+       "bottomX": 65.5724,
+       "color": "#000000"
+      },
       "words.more": {
        "x": 134,
        "y": 199,
@@ -3332,6 +3412,18 @@
        "topX": 126.0669,
        "bottomX": 126.4698,
        "color": "#939693"
+      },
+      "words.app": {
+       "x": 30.3333,
+       "y": 198.6667,
+       "width": 58,
+       "height": 9.3333,
+       "area": 149.4,
+       "leftY": 203.4407,
+       "rightY": 205.5141,
+       "topX": 62.5019,
+       "bottomX": 65.5306,
+       "color": "#ffffff"
       },
       "words.more": {
        "x": 134,
@@ -5919,6 +6011,14 @@
    "numbers": {
     "full": 1
    },
+   "parts": {
+    "panel": {
+     "y": 62,
+     "height": 812,
+     "x": 0,
+     "width": 402
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -5974,6 +6074,14 @@
    "numbers": {
     "full": 1,
     "grabber": 1
+   },
+   "parts": {
+    "panel": {
+     "height": 812,
+     "width": 402,
+     "x": 0,
+     "y": 62
+    }
    },
    "geometry": {
     "frame": {
@@ -6049,6 +6157,14 @@
     "full": 1,
     "fraction": 0.56
    },
+   "parts": {
+    "panel": {
+     "height": 450.973,
+     "width": 386,
+     "x": 8,
+     "y": 415.027
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6123,6 +6239,14 @@
     "full": 1,
     "height": 300
    },
+   "parts": {
+    "panel": {
+     "width": 386,
+     "y": 545.294,
+     "height": 320.706,
+     "x": 8
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6150,6 +6274,118 @@
     }
    }
   },
+  "sheet-both": {
+   "source": "UISheetPresentationController.detents",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56
+   },
+   "parts": {
+    "panel": {
+     "width": 386,
+     "height": 450.973,
+     "x": 8,
+     "y": 415.027
+    }
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000"
+     }
+    }
+   }
+  },
+  "sheet-swiftui-both": {
+   "source": "SwiftUI.View.presentationDetents(_:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "fraction": 0.56,
+    "grabber": 1
+   },
+   "parts": {
+    "panel": {
+     "height": 874,
+     "x": 0,
+     "y": 0,
+     "width": 402
+    }
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#858585"
+     }
+    }
+   }
+  },
   "sheet-fraction": {
    "source": "UISheetPresentationController.Detent.custom(identifier:resolver:)",
    "states": [],
@@ -6172,6 +6408,14 @@
    "numbers": {
     "full": 1,
     "fraction": 0.25
+   },
+   "parts": {
+    "panel": {
+     "y": 646.768,
+     "x": 8,
+     "height": 219.566,
+     "width": 386
+    }
    },
    "geometry": {
     "frame": {
@@ -6223,6 +6467,14 @@
     "full": 1,
     "fraction": 0.56,
     "grabber": 1
+   },
+   "parts": {
+    "panel": {
+     "height": 450.973,
+     "x": 8,
+     "y": 415.027,
+     "width": 386
+    }
    },
    "geometry": {
     "frame": {
@@ -6304,6 +6556,14 @@
      }
     ]
    },
+   "parts": {
+    "panel": {
+     "height": 450.973,
+     "width": 386,
+     "y": 415.027,
+     "x": 8
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6384,6 +6644,14 @@
      }
     ]
    },
+   "parts": {
+    "panel": {
+     "y": 415.027,
+     "x": 8,
+     "width": 386,
+     "height": 450.973
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6435,6 +6703,14 @@
     "fraction": 0.56,
     "undimmed": 1
    },
+   "parts": {
+    "panel": {
+     "height": 450.973,
+     "x": 8,
+     "width": 386,
+     "y": 415.027
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6449,6 +6725,18 @@
     "sheet": {
      "x": 201,
      "y": 640
+    },
+    "rim.0": {
+     "x": 201,
+     "y": 865.83
+    },
+    "rim.1": {
+     "x": 201,
+     "y": 865.5
+    },
+    "rim.2": {
+     "x": 201,
+     "y": 865.17
     }
    },
    "scenes": {
@@ -6456,14 +6744,20 @@
      "window": "#ffffff",
      "measured": {
       "scrim": "#ffffff",
-      "sheet": "#fcfcfc"
+      "sheet": "#fcfcfc",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff",
+      "rim.2": "#fdfdfd"
      }
     },
     "dark": {
      "window": "#000000",
      "measured": {
       "scrim": "#000000",
-      "sheet": "#1e1e1e"
+      "sheet": "#1e1e1e",
+      "rim.0": "#494949",
+      "rim.1": "#3c3c3c",
+      "rim.2": "#2e2e2e"
      }
     }
    }
@@ -6482,6 +6776,14 @@
       }
      }
     ]
+   },
+   "parts": {
+    "panel": {
+     "height": 874,
+     "y": 0,
+     "x": 0,
+     "width": 402
+    }
    },
    "geometry": {
     "frame": {
@@ -6534,6 +6836,14 @@
    "numbers": {
     "fraction": 0.56
    },
+   "parts": {
+    "panel": {
+     "y": 0,
+     "x": 0,
+     "width": 402,
+     "height": 874
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6548,6 +6858,18 @@
     "sheet": {
      "x": 201,
      "y": 800
+    },
+    "rim.0": {
+     "x": 201,
+     "y": 865.83
+    },
+    "rim.1": {
+     "x": 201,
+     "y": 865.5
+    },
+    "rim.2": {
+     "x": 201,
+     "y": 865.17
     }
    },
    "scenes": {
@@ -6555,14 +6877,20 @@
      "window": "#ffffff",
      "measured": {
       "scrim": "#cccccc",
-      "sheet": "#ececec"
+      "sheet": "#ececec",
+      "rim.0": "#fcfcfc",
+      "rim.1": "#f8f8f8",
+      "rim.2": "#f2f2f2"
      }
     },
     "dark": {
      "window": "#ffffff",
      "measured": {
       "scrim": "#858585",
-      "sheet": "#3d3d3d"
+      "sheet": "#3d3d3d",
+      "rim.0": "#727272",
+      "rim.1": "#626264",
+      "rim.2": "#515151"
      }
     }
    }
@@ -6584,6 +6912,14 @@
    },
    "numbers": {
     "fraction": 0.25
+   },
+   "parts": {
+    "panel": {
+     "width": 402,
+     "y": 0,
+     "height": 874,
+     "x": 0
+    }
    },
    "geometry": {
     "frame": {
@@ -6630,6 +6966,14 @@
    "numbers": {
     "height": 300
    },
+   "parts": {
+    "panel": {
+     "y": 0,
+     "x": 0,
+     "width": 402,
+     "height": 874
+    }
+   },
    "geometry": {
     "frame": {
      "width": 402,
@@ -6672,7 +7016,7 @@
     "actions": [
      {
       "kind": "dialog-action",
-      "variant": "cancel",
+      "variant": "default",
       "slots": {
        "label": [
         "Cancel"
@@ -6883,7 +7227,7 @@
     "actions": [
      {
       "kind": "dialog-action",
-      "variant": "cancel",
+      "variant": "default",
       "slots": {
        "label": [
         "Cancel"
@@ -7016,7 +7360,7 @@
     "actions": [
      {
       "kind": "dialog-action",
-      "variant": "cancel",
+      "variant": "default",
       "slots": {
        "label": [
         "Cancel"
@@ -7260,11 +7604,2606 @@
    "scenes": {
     "light": {
      "window": "#ffffff",
+     "measured": {
+      "button": {
+       "x": 16,
+       "y": 92.3333,
+       "width": 10,
+       "height": 39.3333,
+       "area": 272.9962,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 25.8333,
+       "bottomX": 25.8333,
+       "color": "#d2d2d2"
+      },
+      "tall": {
+       "x": 200,
+       "y": 88,
+       "width": 10,
+       "height": 48,
+       "area": 480,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 205,
+       "bottomX": 205,
+       "color": "#d2d2d2"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "button": {
+       "x": 16,
+       "y": 92.3333,
+       "width": 10,
+       "height": 39.3333,
+       "area": 273.2735,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 25.8333,
+       "bottomX": 25.8333,
+       "color": "#292929"
+      },
+      "tall": {
+       "x": 200,
+       "y": 88,
+       "width": 10,
+       "height": 48,
+       "area": 480,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 205,
+       "bottomX": 205,
+       "color": "#292929"
+      }
+     }
+    }
+   }
+  },
+  "alert-disabled": {
+   "source": "UIAlertAction.isEnabled",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "variant": "default",
+      "state": [
+       "disabled"
+      ],
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "state": [
+       "disabled"
+      ],
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 22,
+       "width": 260,
+       "height": 20.333,
+       "x": 30
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "y": 49.667,
+       "x": 30,
+       "height": 18,
+       "width": 260
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Delete",
+      "frame": {
+       "width": 50.667,
+       "height": 20.333,
+       "x": 208.667,
+       "y": 102
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "x": 59,
+       "y": 102,
+       "width": 54,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 152
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "words.cancel": {
+       "x": 60,
+       "y": 105.6667,
+       "width": 52,
+       "height": 13,
+       "area": 223.537,
+       "leftY": 112.3442,
+       "rightY": 112.0573,
+       "topX": 110.9471,
+       "bottomX": 79.1867,
+       "color": "#aeaead"
+      },
+      "words.delete": {
+       "x": 210,
+       "y": 105.6667,
+       "width": 49,
+       "height": 13,
+       "area": 231.6389,
+       "leftY": 112.3423,
+       "rightY": 113.8556,
+       "topX": 232.2804,
+       "bottomX": 240.3738,
+       "color": "#aeaead"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "words.cancel": {
+       "x": 60,
+       "y": 105.6667,
+       "width": 52,
+       "height": 13,
+       "area": 223.9928,
+       "leftY": 112.3388,
+       "rightY": 112.0567,
+       "topX": 110.954,
+       "bottomX": 79.1763,
+       "color": "#595959"
+      },
+      "words.delete": {
+       "x": 210,
+       "y": 105.6667,
+       "width": 49,
+       "height": 13,
+       "area": 232.2536,
+       "leftY": 112.3404,
+       "rightY": 113.8667,
+       "topX": 232.2873,
+       "bottomX": 240.3753,
+       "color": "#595959"
+      }
+     }
+    }
+   }
+  },
+  "alert-preferred-disabled": {
+   "source": "UIAlertAction.isEnabled",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "variant": "default",
+      "state": [
+       "disabled"
+      ],
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "preferred",
+      "state": [
+       "disabled"
+      ],
+      "slots": {
+       "label": [
+        "OK"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 30,
+       "height": 20.333,
+       "y": 22,
+       "width": 260
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "width": 260,
+       "height": 18,
+       "x": 30,
+       "y": 49.667
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "OK",
+      "frame": {
+       "x": 222,
+       "height": 20.333,
+       "y": 102,
+       "width": 24.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "width": 54,
+       "y": 102,
+       "height": 20.333,
+       "x": 59
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 152
+    }
+   },
+   "points": {
+    "preferred": {
+     "x": 180,
+     "y": 112
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "preferred": "#d2d2d1",
+      "words.ok": {
+       "x": 223,
+       "y": 106,
+       "width": 23,
+       "height": 12.6667,
+       "area": 122.6667,
+       "leftY": 112.3395,
+       "rightY": 118.1667,
+       "topX": 228.6599,
+       "bottomX": 228.6414,
+       "color": "#aeaead"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "preferred": "#2b2b2b",
+      "words.ok": {
+       "x": 223,
+       "y": 106,
+       "width": 23,
+       "height": 12.6667,
+       "area": 122.8744,
+       "leftY": 112.3381,
+       "rightY": 118.1667,
+       "topX": 228.649,
+       "bottomX": 228.6425,
+       "color": "#595959"
+      }
+     }
+    }
+   }
+  },
+  "alert-title": {
+   "source": "UIAlertController.message",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "OK"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 30,
+       "width": 260,
+       "y": 21.667,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "OK",
+      "frame": {
+       "x": 148,
+       "y": 76,
+       "width": 24,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 126
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
      "measured": {}
     },
     "dark": {
      "window": "#000000",
      "measured": {}
+    }
+   }
+  },
+  "action-sheet": {
+   "source": "UIAlertController.Style.actionSheet",
+   "states": [],
+   "kind": "action-sheet",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "default",
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 30,
+       "y": 22,
+       "width": 260,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "y": 49.667,
+       "x": 30,
+       "height": 18,
+       "width": 260
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "One",
+      "frame": {
+       "x": 144,
+       "y": 102,
+       "height": 20.333,
+       "width": 32.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Delete",
+      "frame": {
+       "y": 158,
+       "width": 50.667,
+       "x": 134.667,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "x": 133,
+       "y": 214,
+       "width": 54,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 264
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "confirmation-dialog": {
+   "source": "SwiftUI.View.confirmationDialog(_:isPresented:titleVisibility:actions:message:)",
+   "states": [],
+   "kind": "action-sheet",
+   "margin": 0,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "anchored": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 240,
+     "height": 208
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 120,
+     "y": 85
+    },
+    "button": {
+     "x": 60,
+     "y": 95
+    },
+    "rim.0": {
+     "x": 120,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 120,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 120,
+     "y": 0.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#f5f5f6",
+      "button": "#d8d8d8",
+      "rim.0": "#ffffff",
+      "rim.1": "#fdfefe",
+      "rim.2": "#f8f8f8",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2549,
+       "leftY": 27.2614,
+       "rightY": 33.5703,
+       "topX": 42.6568,
+       "bottomX": 59.1955,
+       "color": "#000000"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.4016,
+       "leftY": 59.048,
+       "rightY": 60.1808,
+       "topX": 36.5518,
+       "bottomX": 78.7559,
+       "color": "#6f6e6e"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.4763,
+       "leftY": 112.6771,
+       "rightY": 114.1992,
+       "topX": 110.6029,
+       "bottomX": 116.014,
+       "color": "#000000"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2049,
+       "leftY": 168.6768,
+       "rightY": 170.194,
+       "topX": 118.2845,
+       "bottomX": 126.3115,
+       "color": "#ff383c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#595959",
+      "button": "#6b6b6b",
+      "rim.0": "#969696",
+      "rim.1": "#8c8c8c",
+      "rim.2": "#6e6e6e",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.1772,
+       "leftY": 27.2612,
+       "rightY": 33.5759,
+       "topX": 42.6585,
+       "bottomX": 59.1899,
+       "color": "#f7f7f7"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.3211,
+       "leftY": 59.0463,
+       "rightY": 60.1795,
+       "topX": 36.5486,
+       "bottomX": 78.7525,
+       "color": "#bdbdbd"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.482,
+       "leftY": 112.6741,
+       "rightY": 114.1959,
+       "topX": 110.6044,
+       "bottomX": 116.0166,
+       "color": "#ffffff"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2222,
+       "leftY": 168.6776,
+       "rightY": 170.1959,
+       "topX": 118.2853,
+       "bottomX": 126.309,
+       "color": "#ff4245"
+      }
+     }
+    }
+   }
+  },
+  "confirmation-dialog-cancel": {
+   "source": "SwiftUICore.ButtonRole.cancel",
+   "states": [],
+   "kind": "action-sheet",
+   "margin": 0,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "anchored": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 240,
+     "height": 208
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2549,
+       "leftY": 27.2614,
+       "rightY": 33.5703,
+       "topX": 42.6568,
+       "bottomX": 59.1955,
+       "color": "#000000"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.4016,
+       "leftY": 59.048,
+       "rightY": 60.1808,
+       "topX": 36.5518,
+       "bottomX": 78.7559,
+       "color": "#6f6e6e"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.4763,
+       "leftY": 112.6771,
+       "rightY": 114.1992,
+       "topX": 110.6029,
+       "bottomX": 116.014,
+       "color": "#000000"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2049,
+       "leftY": 168.6768,
+       "rightY": 170.194,
+       "topX": 118.2845,
+       "bottomX": 126.3115,
+       "color": "#ff383c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.1772,
+       "leftY": 27.2612,
+       "rightY": 33.5759,
+       "topX": 42.6585,
+       "bottomX": 59.1899,
+       "color": "#f7f7f7"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.3211,
+       "leftY": 59.0463,
+       "rightY": 60.1795,
+       "topX": 36.5486,
+       "bottomX": 78.7525,
+       "color": "#bdbdbd"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.482,
+       "leftY": 112.6741,
+       "rightY": 114.1959,
+       "topX": 110.6044,
+       "bottomX": 116.0166,
+       "color": "#ffffff"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2222,
+       "leftY": 168.6776,
+       "rightY": 170.1959,
+       "topX": 118.2853,
+       "bottomX": 126.309,
+       "color": "#ff4245"
+      }
+     }
+    }
+   }
+  },
+  "tab-bar": {
+   "source": "UITabBar",
+   "states": [],
+   "kind": "tab-bar",
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "width": 20.333,
+       "height": 12,
+       "y": 39,
+       "x": 105
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "x": 191,
+       "y": 39,
+       "height": 12,
+       "width": 20.667
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "x": 272,
+       "width": 29.333,
+       "height": 12,
+       "y": 39
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "One",
+      "frame": {
+       "y": 39,
+       "x": 105,
+       "width": 20,
+       "height": 12
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "y": 39,
+       "x": 191,
+       "width": 20.333,
+       "height": 12
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "width": 28.667,
+       "x": 273,
+       "y": 39,
+       "height": 12
+      },
+      "font": {
+       "pointSize": 10,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 72
+    }
+   },
+   "points": {
+    "selected": {
+     "x": 75,
+     "y": 31
+    },
+    "chosen": {
+     "x": 115,
+     "y": 24
+    },
+    "item": {
+     "x": 200,
+     "y": 24
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "selected": "#ebebeb",
+      "chosen": "#007ef5",
+      "item": "#191919",
+      "selected.end": {
+       "x": 140,
+       "y": 36,
+       "width": 21.6667,
+       "height": 2,
+       "area": 42.6296,
+       "leftY": 37,
+       "rightY": 36.4074,
+       "topX": 150.7506,
+       "bottomX": 150.5654,
+       "color": "#ebebeb"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "selected": "#353535",
+      "chosen": "#1bacff",
+      "item": "#f3f3f3",
+      "selected.end": {
+       "x": 140,
+       "y": 36,
+       "width": 21.6667,
+       "height": 2,
+       "area": 42.6438,
+       "leftY": 37,
+       "rightY": 36.3952,
+       "topX": 150.7506,
+       "bottomX": 150.5693,
+       "color": "#353535"
+      }
+     }
+    }
+   }
+  },
+  "tab-bar-inline": {
+   "source": "UITabBarAppearance.inlineLayoutAppearance",
+   "states": [],
+   "kind": "tab-bar",
+   "numbers": {
+    "inline-items": 1
+   },
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "x": 102,
+       "width": 25.667,
+       "y": 35.333,
+       "height": 15.667
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "height": 15.667,
+       "x": 188,
+       "y": 35.333,
+       "width": 26
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "width": 36.667,
+       "height": 15.667,
+       "x": 269,
+       "y": 35.333
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "One",
+      "frame": {
+       "y": 35.333,
+       "height": 15.667,
+       "x": 103,
+       "width": 25
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "width": 25,
+       "x": 189,
+       "height": 15.667,
+       "y": 35.333
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "y": 35.333,
+       "height": 15.667,
+       "width": 35.333,
+       "x": 269
+      },
+      "font": {
+       "pointSize": 13,
+       "drawn": "regular"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 72
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "tab-bar-compact": {
+   "source": "UITabBarItemAppearance.init(style:)",
+   "states": [],
+   "kind": "tab-bar",
+   "numbers": {
+    "compact-items": 1
+   },
+   "slots": {
+    "content": [
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "One"
+       ]
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "tab-bar-item",
+      "slots": {
+       "icon": [
+        {
+         "box": [
+          20,
+          20
+         ]
+        }
+       ],
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "One",
+      "frame": {
+       "x": 103,
+       "y": 36.667,
+       "width": 24,
+       "height": 14.333
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "width": 24.333,
+       "height": 14.333,
+       "x": 189,
+       "y": 36.667
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "x": 270,
+       "height": 14.333,
+       "width": 34.333,
+       "y": 36.667
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "One",
+      "frame": {
+       "x": 103,
+       "height": 14.333,
+       "y": 36.667,
+       "width": 23.333
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "x": 190,
+       "width": 23,
+       "height": 14.333,
+       "y": 36.667
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Three",
+      "frame": {
+       "y": 36.667,
+       "height": 14.333,
+       "width": 33,
+       "x": 271
+      },
+      "font": {
+       "pointSize": 12,
+       "drawn": "regular"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 72
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-opaque": {
+   "source": "UIBarAppearance.configureWithOpaqueBackground()",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ]
+   },
+   "numbers": {
+    "opaque": 1,
+    "line": 1
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "width": 35,
+       "x": 183.333,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "width": 30.333,
+       "y": 12,
+       "x": 32,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {
+    "line": {
+     "x": 201,
+     "y": 54.17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "line": "#b2b2b2"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "line": "#262626"
+     }
+    }
+   }
+  },
+  "navigation-bar-opaque-page": {
+   "source": "UIBarAppearance.configureWithOpaqueBackground()",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ]
+   },
+   "numbers": {
+    "opaque": 1,
+    "line": 1
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "width": 35,
+       "x": 183.333,
+       "height": 20.667,
+       "y": 11.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "y": 12,
+       "width": 30.333,
+       "height": 20.333,
+       "x": 32
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {
+    "line": {
+     "x": 201,
+     "y": 54.17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#3366ff",
+     "measured": {
+      "line": "#2447b2"
+     }
+    },
+    "dark": {
+     "window": "#3366ff",
+     "measured": {
+      "line": "#527dff"
+     }
+    }
+   }
+  },
+  "navigation-bar-color": {
+   "source": "UIBarAppearance.backgroundColor",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "background": [
+     {
+      "cover": "#3366ff"
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "width": 35,
+       "height": 20.667,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "y": 12,
+       "width": 30.333,
+       "x": 32,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {
+    "glass": {
+     "x": 28,
+     "y": 36
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "glass": "#abc3ff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "glass": "#2645a1"
+     }
+    }
+   }
+  },
+  "navigation-bar-image": {
+   "source": "UIBarAppearance.backgroundImage",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "background": [
+     {
+      "block": {
+       "color": "#ff0000",
+       "width": 201
+      }
+     },
+     {
+      "block": {
+       "color": "#3366ff",
+       "width": 201
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "width": 35,
+       "y": 11.667,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "y": 12,
+       "x": 32,
+       "width": 30.333,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-line": {
+   "source": "UIBarAppearance.shadowColor",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "line": [
+     {
+      "cover": "#ff0000"
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "y": 11.667,
+       "height": 20.667,
+       "width": 35
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "x": 32,
+       "y": 12,
+       "width": 30.333,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {
+    "glass": {
+     "x": 28,
+     "y": 36
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "glass": "#fdfdfd"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "glass": "#131313"
+     }
+    }
+   }
+  },
+  "navigation-bar-shadow": {
+   "source": "UIBarAppearance.shadowImage",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "label": "Edit"
+     }
+    ],
+    "shadow": [
+     {
+      "block": {
+       "color": "#ff0000",
+       "width": 201,
+       "height": 6
+      }
+     },
+     {
+      "block": {
+       "color": "#3366ff",
+       "width": 201,
+       "height": 6
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "height": 20.667,
+       "width": 35,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "height": 20.333,
+       "width": 30.333,
+       "y": 12,
+       "x": 32
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-back": {
+   "source": "UINavigationBarAppearance.setBackIndicatorImage(_:transitionMaskImage:)",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "back-button",
+      "slots": {
+       "icon": [
+        {
+         "block": {
+          "color": "#ff0000",
+          "width": 6,
+          "height": 20
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 6,
+          "height": 20
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 11.667,
+       "width": 35,
+       "height": 20.667,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-back-named": {
+   "source": "UINavigationItem.backBarButtonItem",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "back-button",
+      "slots": {
+       "label": [
+        "Home"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "height": 20.667,
+       "y": 11.667,
+       "width": 35
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Home",
+      "frame": {
+       "width": 46.667,
+       "height": 20.333,
+       "y": 12,
+       "x": 50.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "arrow": {
+       "x": 29.3333,
+       "y": 12.6667,
+       "width": 11,
+       "height": 19,
+       "area": 63.2617,
+       "leftY": 22.2558,
+       "rightY": 22.2737,
+       "topX": 38.9737,
+       "bottomX": 38.9785,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "arrow": {
+       "x": 29.3333,
+       "y": 12.6667,
+       "width": 11,
+       "height": 19,
+       "area": 63.2966,
+       "leftY": 22.2553,
+       "rightY": 22.2569,
+       "topX": 38.9738,
+       "bottomX": 38.9801,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "navigation-bar-back-named-image": {
+   "source": "UINavigationBarAppearance.backIndicatorImage",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "back-button",
+      "slots": {
+       "label": [
+        "Home"
+       ],
+       "icon": [
+        {
+         "block": {
+          "color": "#ff0000",
+          "width": 6,
+          "height": 20
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 6,
+          "height": 20
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "width": 35,
+       "y": 11.667,
+       "height": 20.667,
+       "x": 183.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Home",
+      "frame": {
+       "y": 12,
+       "width": 46.667,
+       "x": 46,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "picture": {
+       "x": 28,
+       "y": 12,
+       "width": 12,
+       "height": 20,
+       "area": 215.8103,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 33.6637,
+       "bottomX": 33.6637,
+       "color": "#ff0000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "picture": {
+       "x": 28,
+       "y": 12,
+       "width": 12,
+       "height": 20,
+       "area": 240,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 34,
+       "bottomX": 34,
+       "color": "#ff0000"
+      }
+     }
+    }
+   }
+  },
+  "navigation-bar-back-ground": {
+   "source": "UIBarButtonItem.setBackButtonBackgroundImage(_:for:barMetrics:)",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "back-button",
+      "slots": {
+       "label": [
+        "Home"
+       ],
+       "background": [
+        {
+         "block": {
+          "color": "#ff0000",
+          "width": 37.5,
+          "height": 30
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 37.5,
+          "height": 30
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "width": 35,
+       "x": 183.333,
+       "y": 11.667,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Home",
+      "frame": {
+       "x": 50.333,
+       "y": 12,
+       "height": 20.333,
+       "width": 46.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "navigation-bar-button-ground": {
+   "source": "UIBarButtonItem.setBackgroundImage(_:for:barMetrics:)",
+   "states": [],
+   "kind": "navigation-bar",
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "leading": [
+     {
+      "kind": "toolbar-button",
+      "slots": {
+       "label": [
+        "Edit"
+       ],
+       "background": [
+        {
+         "block": {
+          "color": "#ff0000",
+          "width": 20,
+          "height": 30
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 20,
+          "height": 30
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "x": 183.333,
+       "y": 11.667,
+       "width": 35,
+       "height": 20.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Edit",
+      "frame": {
+       "width": 30.333,
+       "x": 34,
+       "y": 12,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 60
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "popover": {
+   "source": "UIPopoverPresentationController.sourceView",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       41.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 90
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 0.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#f5f5f5",
+      "rim.0": "#f9f9f9",
+      "rim.1": "#fbfbfb",
+      "rim.2": "#f8f8f8",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4186,
+       "leftY": 52.3445,
+       "rightY": 53.539,
+       "topX": 48.2681,
+       "bottomX": 48.4682,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#141614",
+      "rim.0": "#1e231e",
+      "rim.1": "#262a26",
+      "rim.2": "#212421",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4831,
+       "leftY": 52.3438,
+       "rightY": 53.5393,
+       "topX": 48.2839,
+       "bottomX": 48.4771,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "popover-below": {
+   "source": "UIPopoverPresentationController.arrowDirection",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       28.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "variant": "below",
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 103
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 13.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 13.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 13.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#f5f5f5",
+      "rim.0": "#f5f5f4",
+      "rim.1": "#fbfbfb",
+      "rim.2": "#f6f6f6",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4186,
+       "leftY": 52.3445,
+       "rightY": 53.539,
+       "topX": 48.2681,
+       "bottomX": 48.4682,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#131613",
+      "rim.0": "#1b1f1b",
+      "rim.1": "#2f3331",
+      "rim.2": "#262826",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4285,
+       "leftY": 52.3439,
+       "rightY": 53.5377,
+       "topX": 48.2703,
+       "bottomX": 48.5096,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "popover-color": {
+   "source": "UIPopoverPresentationController.backgroundColor",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120,
+    "background": "#3366ff"
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       28.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "variant": "below",
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 103
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 13.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 13.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 13.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#3366ff",
+      "rim.0": "#7193f8",
+      "rim.1": "#3366ff",
+      "rim.2": "#3366ff",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4065,
+       "leftY": 52.3441,
+       "rightY": 53.5389,
+       "topX": 48.2704,
+       "bottomX": 48.4753,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#3366ff",
+      "rim.0": "#2245a9",
+      "rim.1": "#3366ff",
+      "rim.2": "#3366ff",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4145,
+       "leftY": 52.3448,
+       "rightY": 53.5387,
+       "topX": 48.2644,
+       "bottomX": 48.4878,
+       "color": "#ffffff"
+      }
+     }
     }
    }
   },

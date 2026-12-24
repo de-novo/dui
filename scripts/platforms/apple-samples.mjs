@@ -77,6 +77,8 @@ const item = (size) => ({
   args: { size, spacing: dp(8) },
 });
 const KINDS = {
+  // A paint by itself, such as the picture that fills a color of UIKit.
+  gradientFill: TYPED.imagePaint(),
   matrixTransform: { value: [2, 0, 0, 2, 5, 6] },
   // A move by (20, 0) and half the size from one copy to the next.
   popoverRoom: { value: false },

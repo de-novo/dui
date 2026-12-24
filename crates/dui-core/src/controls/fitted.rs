@@ -8,7 +8,7 @@ use super::value::Style;
 
 /// The size of a picture that fills `room` (width and height) as far as its proportions allow.
 /// One whose size the app does not say takes the box and keeps its proportions in it.
-pub(super) fn fit(node: &mut Node, room: [f64; 2]) -> Option<Style> {
+pub(super) fn fill(node: &mut Node, room: [f64; 2]) -> Option<Style> {
     let Node::Element(element) = node else {
         return None;
     };

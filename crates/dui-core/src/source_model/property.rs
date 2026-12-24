@@ -1383,4 +1383,13 @@ pub enum StyleProperty {
     SelectionHandles,
     /// The color of those marks (Flutter `TextSelectionThemeData.selectionHandleColor`).
     SelectionHandleColor,
+    /// The ascent of the first available font of a text in place of the font's own, as a part of
+    /// the font size (`ascent-override` of a web font, for a font that comes with the system).
+    FontAscentOverride,
+    /// The descent of the first available font of a text in place of the font's own, as a part of
+    /// the font size (`descent-override` of a web font).
+    FontDescentOverride,
+    /// Whether letters keep the spacing that their font brings for each size (the `trak` table of
+    /// Apple's system font). Flutter draws every font without it.
+    FontTracking,
 }

@@ -51,21 +51,25 @@ const alone = (device, args) =>
     child.on("close", (code) => resolve({ ...output, ended: code === 0 }));
   });
 
-/// The facts of some cases, and the names of those that stopped the host. The host goes through
-/// them in its own order, so after a stop it goes on with the ones behind the last it began.
+/// The facts of some cases, and the names of those that stopped the host twice: some stop it only now
+/// and then. The host goes through them in its own order, so after a stop it goes on with the last
+/// it began, or with the ones behind it.
 async function measured({ device, executable }, folder, names, tint) {
-  const unanswered = [];
+  const [stopped, unanswered] = [new Set(), []];
   rmSync(folder, { recursive: true, force: true });
   for (let left = names; left.length; ) {
     const { stderr, ended } = await alone(device, [executable, folder, "--scales", "3", "--cases", left.join(","), ...(tint ? ["--tint", tint] : [])]);
     if (ended) break;
     const last = [...stderr.matchAll(/^case (.+)$/gm)].at(-1)?.[1];
     if (!last) throw new Error(`the host did not start: ${stderr.slice(-400)}`);
-    unanswered.push(last);
-    left = left.slice(left.indexOf(last) + 1);
+    const isSecond = stopped.has(last);
+    if (isSecond) unanswered.push(last);
+    stopped.add(last);
+    left = left.slice(left.indexOf(last) + (isSecond ? 1 : 0));
   }
   const lines = readFileSync(`${folder}/cases.jsonl`, "utf8").trim().split("\n");
-  return { cases: lines.map((line) => JSON.parse(line)).filter(({ name }) => !unanswered.includes(name)), unanswered, folder };
+  const told = new Map(lines.map((line) => JSON.parse(line)).map((one) => [`${one.name} ${one.id}`, one]));
+  return { cases: [...told.values()].filter(({ name }) => !unanswered.includes(name)), unanswered, folder };
 }
 
 /// How much wider UIKit sets each letter of the system font than the Mac does, by font size.

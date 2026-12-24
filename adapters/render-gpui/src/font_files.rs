@@ -14,8 +14,10 @@ mod formulas;
 mod metrics;
 mod naming;
 mod outlines;
+mod pair_spacing;
 mod palette;
 pub(crate) mod sfnt;
+mod tracking;
 mod web_tables;
 
 pub(crate) use formulas::FormulaFace;
@@ -35,6 +37,8 @@ pub(crate) struct FaceChanges {
     pub palette: Palette,
     /// The slant and outset of synthetic italic and bold.
     pub shape: Shape,
+    /// The text size whose `trak` spacing the advances get, for a font of Apple.
+    pub tracked_at: Option<f64>,
 }
 
 /// A face ready for GPUI: its file and the family name it answers to.
@@ -85,6 +89,9 @@ pub(crate) fn decode(file: &[u8], origin: Origin) -> Result<Vec<u8>, String> {
 pub(crate) fn prepare(face: &[u8], changes: &FaceChanges) -> Result<PreparedFace, String> {
     let mut tables = sfnt::Tables::read(face, 0)?;
     outlines::apply(face, &mut tables, &changes.axes, changes.shape)?;
+    if let Some(size) = changes.tracked_at {
+        tracking::apply(&mut tables, size);
+    }
     metrics::apply(&mut tables, changes.metrics)?;
     palette::apply(&mut tables, &changes.palette)?;
     character_map::apply(face, &mut tables)?;

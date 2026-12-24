@@ -31,6 +31,21 @@ pub(super) const PLATFORM_SERIF_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 pub(super) const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
 
+/// Whether a family name in small letters stands for the font of the system.
+fn is_system_font(name: &str) -> bool {
+    matches!(
+        name,
+        "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
+    )
+}
+
+/// Whether a family list names the font of the system.
+pub(super) fn names_system_font(stack: &str) -> bool {
+    super::generic_family::chrome_family_stack(stack)
+        .split(',')
+        .any(|name| is_system_font(&name.trim().to_ascii_lowercase()))
+}
+
 pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     let stack = &super::generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
@@ -41,9 +56,7 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif" => {
-                PLATFORM_SANS_FAMILY.to_owned()
-            }
+            system if is_system_font(system) => PLATFORM_SANS_FAMILY.to_owned(),
             "sans-serif" => GENERIC_SANS_FAMILY.to_owned(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
                 PLATFORM_MONO_FAMILY.to_owned()

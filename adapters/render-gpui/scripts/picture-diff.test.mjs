@@ -14,6 +14,10 @@ test("only the partly covered end of a window of broken size is past it", () => 
   assert.deepEqual(past({ width: 2, height: 1.5 }), [false, false, false, true]);
   assert.deepEqual(past({ width: 2, height: 2 }), [false, false, false, false]);
   assert.deepEqual(past({ width: 1.5, height: 1 }, 2), [false, false, false, false]);
+  picture.pixels[11] = 0;
+  assert.deepEqual(past({ width: 2, height: 2 }), [false, false, false, false]);
+  picture.pixels[15] = 0;
+  assert.deepEqual(past({ width: 2, height: 2 }), [false, false, true, true]);
 });
 
 test("every picture with pixels past the window is named", () => {

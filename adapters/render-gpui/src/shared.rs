@@ -109,6 +109,7 @@ mod shadow_outline;
 mod style_values;
 mod support;
 mod symbol_image;
+mod system_font_report;
 #[cfg(test)]
 mod tests;
 mod text_background;

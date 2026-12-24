@@ -56978,6 +56978,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.transform",
+  "value": "uppercase",
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "uppercase"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
   "on": "texts",
   "value": 2,
@@ -59145,6 +59159,87 @@
     {
      "kind": "keyword",
      "value": "\"left = 4, width = parent.width - 60, top = 6, height = 20\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.backgroundColor",
+  "value": {
+   "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+   "args": {
+    "image": {
+     "value": {
+      "path": "images/tile.png",
+      "width": 24,
+      "height": 16,
+      "scale": 2
+     }
+    },
+    "sourceRect": {
+     "value": {
+      "x": 0.25,
+      "y": 0,
+      "width": 0.5,
+      "height": 1
+     }
+    },
+    "scale": {
+     "value": 1
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],

@@ -1,21 +1,24 @@
 // The sheets on which iOS shows its own panels, from the pictures of a simulated iPhone.
 import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 
-/// The corners of a sheet by the radius above and the one below. The continuous corners of iOS with
-/// these radii stay within half a point of the pictures.
+/// The corners of a sheet by the radius above and the one below: the continuous corners of iOS.
 export const sheetCorners = (top, bottom) => ({
   borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom,
   cornerTopLeftShape: "continuous", cornerTopRightShape: "continuous", cornerBottomRightShape: "continuous", cornerBottomLeftShape: "continuous",
 });
+
+/// The radii of a sheet as wide as the screen: its own above, and that of the screen below. The
+/// corners with these radii stay within a fifth of a point of the pictures.
+export const SHEET = { above: 38, below: 62 };
 
 /// A box with one such corner on every side.
 export const bent = (radius) => sheetCorners(radius, radius);
 
 /// The frame of a sheet that is as wide as the screen, from its place down to the lower edge. A
 /// sheet that can be pulled lower goes on below the screen, so it has no lower corners there.
-export const wide = (height, { goesOn = false } = {}) => ({ ...sheetCorners(37.3, goesOn ? 0 : 51.4), position: "relative", direction: "column", width: "fill", height, overflow: "hidden" });
+export const wide = (height, { goesOn = false } = {}) => ({ ...sheetCorners(SHEET.above, goesOn ? 0 : SHEET.below), position: "relative", direction: "column", width: "fill", height, overflow: "hidden" });
 
 /// The light inside the edge of glass, which fades out within a point: the three pixels of it that
 /// the picture gives as `<name>.0` to `<name>.2`.
@@ -33,7 +36,7 @@ export function sheetHeader(facts, id, token, title) {
   const side = 44;
   const box = { x: 342, y: 16 };
   const sign = facts.probe(id, "cross");
-  facts.named("sheetInk", id, "words.title", "color");
+  apart(facts, "sheetInk", id, "words.title", "color");
   return {
     name: "header",
     source: "measured",

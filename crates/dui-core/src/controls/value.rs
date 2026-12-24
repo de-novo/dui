@@ -16,6 +16,8 @@ pub(super) trait Context {
     fn color(&self, token: &str) -> Result<String, String>;
     fn number(&self, name: &str) -> Result<f64, String>;
     fn author(&self, property: P) -> Option<V>;
+    /// What the app says of the node that a repetition stands for.
+    fn author_of_item(&self, property: P) -> Option<V>;
     fn text_unit(&self) -> LengthUnit;
 }
 
@@ -177,7 +179,12 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 .get("author")
                 .and_then(Value::as_str)
                 .ok_or("author names a property")?;
-            match context.author(self::property(author)?) {
+            // `"author": "item:rowDividerColor"`: what the app gives the node of a repeated slot.
+            let said = match author.strip_prefix("item:") {
+                Some(name) => context.author_of_item(self::property(name)?),
+                None => context.author(self::property(author)?),
+            };
+            match said {
                 // `"as": "hue"`: the brightest color of the hue of the app's color.
                 Some(V::Color { value, .. })
                     if object.get("as").is_some_and(|form| form == "hue") =>

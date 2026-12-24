@@ -129,7 +129,10 @@ pub(super) struct Part {
     pub stretch: bool,
     /// The box, width and height, that the pictures of the slot fill as far as their proportions
     /// allow.
-    pub fits: Option<[f64; 2]>,
+    pub fills: Option<[f64; 2]>,
+    /// Nothing in the slot is larger than this part.
+    #[serde(default)]
+    pub fits: bool,
     /// Each repetition of the parts around holds the slot's nodes, copied.
     #[serde(default)]
     pub copies: bool,

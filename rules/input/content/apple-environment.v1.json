@@ -7,7 +7,7 @@
         "values": {
           "isEnabled": {"states":{"true":null,"false":"disabled"},"on":["button","menu-button","toggle-button","paste-button","drop-down-list","segmented-control","radio-group","link","checkbox","switch","slider","stepper","text-field","password-field","text-area","date-picker","calendar","color-button","expander"]},
           "activeAppearance": {"states":{"active":null,"unspecified":null,"inactive":"inactive"}},
-          "horizontalSizeClass": {"argument":["SwiftUI.TabView","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
+          "horizontalSizeClass": {"argument":["SwiftUI.TabView","UIKit.UITabBarController","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
           "verticalSizeClass": {"argument":["UIKit.UIBarButtonItem","UIKit.UINavigationController","UIKit.UITabBarController","SwiftUI.NavigationStack","SwiftUI.NavigationView","SwiftUI.TabView"]},
           "editMode": {"argument":["SwiftUI.List","SwiftUI.EditButton","SwiftUI.NavigationStack","SwiftUI.NavigationView"]},
           "calendar": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
