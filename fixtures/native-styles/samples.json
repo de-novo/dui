@@ -5103,6 +5103,22 @@
   "unresolved": 0
  },
  {
+  "input": "Android/android.widget.TextView.setMinimumFontMetrics",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minLineBoxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.animation.SharedTransitionScopeKt.SharedTransitionLayout",
   "value": {},
   "style": [

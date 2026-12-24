@@ -2832,6 +2832,11 @@
       "on": "titleBar"
     },
     {
+      "input": "Android/android.widget.TextView.setMinimumFontMetrics",
+      "property": "minLineBoxHeight",
+      "kind": "positiveDp"
+    },
+    {
       "input": "Compose/androidx.compose.animation.SharedTransitionScopeKt.SharedTransitionLayout",
       "writes": [
         {

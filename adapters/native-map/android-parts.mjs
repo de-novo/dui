@@ -214,6 +214,6 @@ export const androidPartRules = {
   /** Lines at least as high as the font that the user's language prefers. */
   languageLine({ rule, given, around, like }) {
     if (given("useLocalePreferredLineHeightForMinimum") !== true) return {};
-    return { gives: [like(rule.gives, numberOf(around(rule.line, "the line height of the font for the user's language"), rule.line), { ...dp, platform: "iOS" })] };
+    return { gives: [like(rule.gives, numberOf(around(rule.line, "the line height of the font for the user's language"), rule.line), dp)] };
   },
 };
