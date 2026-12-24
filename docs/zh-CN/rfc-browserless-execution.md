@@ -1,5 +1,7 @@
 # 无浏览器执行 RFC
 
+> 2026-12-25：英文版新增了打开正在运行的本地开发服务器页面的规则（§14）。本译文尚未同步。
+
 [English](../en/rfc-browserless-execution.md)
 
 本文是[英文原文](../en/rfc-browserless-execution.md)的简体中文翻译。如有出入，以英文为准。

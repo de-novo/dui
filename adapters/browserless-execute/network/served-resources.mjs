@@ -9,7 +9,7 @@ import {
   assetPrefix, insideRoot, mountedAsset, remoteResources, servedContentType, state,
 } from '../host/artifacts.mjs';
 import { baseUrl, root } from '../host/options.mjs';
-import { servedFile, servedOrigin } from './served-origin.mts';
+import { fetchServed, servedFile, servedOrigin } from './served-origin.mts';
 
 // jsdom can ask for a subresource while the JSDOM constructor is still returning, before
 // this module's `window` binding is initialized. Resource resolution therefore uses this
@@ -93,7 +93,11 @@ export function crossOriginUrl(urlText) {
   try { return new URL(urlText).origin !== executedOrigin(); } catch { return false; }
 }
 
-export function resolveLocal(urlText, exactRoot = false, destination = undefined) {
+/** The file an element of the page fetches: a running server is asked again for it. */
+export function fetchLocal(urlText, exactRoot, destination) {
+  return resolveLocal(urlText, exactRoot, destination, fetchServed);
+}
+export function resolveLocal(urlText, exactRoot = false, destination = undefined, served = servedFile) {
   let url;
   try { url = new URL(urlText, documentBaseUrl()); } catch { return null; }
   if (assetPrefix) return mountedAsset(url);
@@ -107,7 +111,7 @@ export function resolveLocal(urlText, exactRoot = false, destination = undefined
   if (url.origin !== new URL(baseUrl).origin) return null;
   if (servedOrigin) {
     url.hash = '';
-    return servedFile(url.href, destination)?.file ?? null;
+    return served(url.href, destination ?? 'empty')?.file ?? null;
   }
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return null; }

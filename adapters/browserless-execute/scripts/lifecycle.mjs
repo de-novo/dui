@@ -1,6 +1,5 @@
 // The document lifecycle: script order, readiness and the load events.
 import path from 'node:path';
-import vm from 'node:vm';
 import { classicScriptUrl, executableClassicScript, recordedScripts } from '../document-scripts.mjs';
 import { observeMount } from '../document/mount.mjs';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
@@ -9,16 +8,15 @@ import { memoryCheckpoint } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';
-import { context, window } from '../host/sandbox.mjs';
+import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { documentBaseUrl } from '../network/served-resources.mjs';
 import {
   documentScriptFailures, executeExternalClassicScript, executeInlineScript, readScriptRecord,
 } from './classic-scripts.mjs';
-import {
-  asFileUrl, asWebUrl, instantiateModule, linkInlineModule, linkModule, loadDynamicHtmlModule,
-  moduleRecords, resolveSpecifier,
-} from './module-graph.mjs';
+import { isImportMap, takeImportMap } from './document-import-map.mts';
+import { instantiateInlineDocumentModule } from './document-modules.mts';
+import { instantiateModule, linkInlineModule, linkModule, moduleRecords } from './module-graph.mjs';
 
 // The sandbox finishes loading the shipped DOM and local CSS before guest
 // execution. One virtual readiness sequence covers every execution mode:
@@ -33,21 +31,6 @@ const lifecycleScriptAttributes = ['src', 'type', 'async', 'defer', 'nomodule', 
   'charset', 'integrity', 'attributionsrc'];
 function lifecycleScriptSignature(script) {
   return JSON.stringify(lifecycleScriptAttributes.map(name => script.getAttribute(name)));
-}
-function instantiateInlineDocumentModule(source, index) {
-  const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${index}`;
-  return new vm.SourceTextModule(source, {
-    context,
-    identifier,
-    initializeImportMeta(meta) {
-      meta.url = documentBaseUrl();
-      meta.resolve = (spec) => {
-        const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
-        return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
-      };
-    },
-    importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, path.resolve(htmlPath)),
-  });
 }
 // A module evaluation never blocks the document queue: a top-level await
 // continuation settles on its own input, as it does in a browser. A
@@ -77,7 +60,7 @@ export function documentLifecyclePlan() {
   for (const script of scripts) {
     const isModule = script.getAttribute('type')?.trim().toLowerCase() === 'module';
     const classic = !isModule && executableClassicScript(script);
-    const kind = isModule ? 'module' : classic ? 'classic' : 'data';
+    const kind = isModule ? 'module' : classic ? 'classic' : isImportMap(script) ? 'importmap' : 'data';
     const external = script.hasAttribute('src');
     // Scheduling attributes have no effect on inline classics. Modules are
     // deferred unless asynchronous; asynchronous classic order is unproven.
@@ -229,6 +212,7 @@ export async function executeDocumentLifecycle(plan) {
   const readiness = controlReadiness(doc);
   try {
     for (const entry of plan.entries) {
+      if (entry.kind === 'importmap') takeImportMap(entry.script);
       if (entry.kind === 'classic' && entry.scheduling === 'parser') {
         if (!await executeClassicEntry(plan, entry)) return;
       }

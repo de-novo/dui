@@ -17,6 +17,7 @@ import {
 import {
   absoluteRequestUrl, crossOriginUrl, executedOrigin, remoteResourceEntry, resolveLocal,
 } from './served-resources.mjs';
+import { updateAnswer } from './update-requests.mts';
 
 // A static build serves same-origin files. withCredentials does not change
 // that request. Never use a directory, or count a failed read as an answer. A running server
@@ -86,6 +87,13 @@ async function controlledFetch(input, init = {}) {
   if (declared.response) {
     network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
     return declared.response;
+  }
+  const known = declared.failed || declared.unknown;
+  const update = known ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
+  if (update) {
+    const response = await update;
+    network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });
+    return withResponseUrl(response, response.url, 'basic');
   }
   const local = localRequestFile(absolute, fact);
   if (local) {

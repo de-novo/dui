@@ -1,2 +1,1 @@
-export declare const elementProvenance: WeakMap<Element, { generated: { file: string } | null }>;
-export declare function captureGeneratedFrame(): { file: string } | null;
+export declare function onElementCreated(listener: (element: Element, stack: string) => void): void;

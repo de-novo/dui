@@ -10,6 +10,8 @@ import { baseUrl, htmlPath, root } from '../host/options.mjs';
 import { context } from '../host/sandbox.mjs';
 import { requestServed, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mjs';
+import { hasImportMap, moduleAddress } from './document-import-map.mts';
+import { answersModule, dataModule, moduleDestination, moduleType } from './module-types.mts';
 
 export const moduleCache = new Map();
 export const moduleRecords = new WeakMap();
@@ -26,22 +28,34 @@ export function asWebUrl(file) {
   }
   throw new Error('module URL lies outside the artifact root');
 }
-// The URL a specifier names on a page of a running server, or null for another origin.
-function servedModuleUrl(specifier, referrerFile) {
-  if (!/^(?:\.{0,2}\/|https?:)/.test(specifier)) return null;
-  const url = new URL(specifier, (referrerFile && servedAt(referrerFile)?.url) || documentBaseUrl());
-  url.hash = '';
-  return url.origin === servedOrigin ? url.href : null;
+// The address of the script that imports: a page's own scripts resolve against the document.
+function referrerAddress(referrerFile) {
+  return (referrerFile && servedAt(referrerFile)?.url) || documentBaseUrl();
 }
-export function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependency') {
-  if (servedOrigin) {
-    if (servedAt(specifier)) return specifier;
-    const url = servedModuleUrl(specifier, referrerFile);
-    if (!url) throw moduleLoadError(`unsupported module specifier ${specifier}`);
-    const served = servedFile(url);
-    if (!served) throw moduleLoadError(`the local server has no module ${url}`);
-    return served.file;
+function servedModuleFile(specifier, referrerFile, type) {
+  const url = new URL(moduleAddress(specifier, referrerAddress(referrerFile)));
+  url.hash = '';
+  if (url.origin !== servedOrigin) throw moduleLoadError(`unsupported module address ${url.href}`);
+  const served = servedFile(url.href, moduleDestination(type));
+  if (!served) throw moduleLoadError(`the local server has no module ${url.href}`);
+  if (!answersModule(type, served.type)) {
+    throw moduleLoadError(`${url.href} is ${served.type ?? 'of no type'}, not a ${type} module`);
   }
+  return served.file;
+}
+// What the import map of a build makes of a specifier; without a rule for it, itself.
+function mappedSpecifier(specifier, referrerFile) {
+  if (!hasImportMap() || specifier.startsWith('file:')) return specifier;
+  const base = referrerFile && insideRoot(referrerFile) && referrerFile !== path.resolve(htmlPath)
+    ? asWebUrl(referrerFile) : documentBaseUrl();
+  const url = new URL(moduleAddress(specifier, base));
+  return url.origin === new URL(baseUrl).origin ? decodeURIComponent(url.pathname) : url.href;
+}
+export function resolveSpecifier(named, referrerFile, moduleRole = 'dependency', type = 'javascript') {
+  if (servedOrigin) {
+    return servedAt(named) ? named : servedModuleFile(named, referrerFile, type);
+  }
+  const specifier = assetPrefix ? named : mappedSpecifier(named, referrerFile);
   if (assetPrefix) {
     const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
       ? asWebUrl(referrerFile) : documentBaseUrl();
@@ -62,7 +76,6 @@ export function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependen
   return path.resolve(base, specifier);
 }
 function resolveHtmlModuleSpecifier(specifier, htmlFile) {
-  if (servedOrigin) return resolveSpecifier(specifier, htmlFile);
   const direct = resolveSpecifier(specifier, htmlFile);
   if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
     const file = path.normalize(direct);
@@ -75,7 +88,6 @@ function resolveHtmlModuleSpecifier(specifier, htmlFile) {
   return direct;
 }
 function instantiateResolvedModule(resolved) {
-  if (servedOrigin) return instantiateModule(resolved);
   if (assetPrefix) return instantiateModule(asWebUrl(resolved));
   const file = path.normalize(resolved);
   if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
@@ -83,24 +95,45 @@ function instantiateResolvedModule(resolved) {
   }
   return instantiateModule(resolved);
 }
-function moduleRequestSpecifier(request) {
-  return typeof request === 'string' ? request : request.specifier;
+// The same specifier can name a script and, with another type, its data.
+const requestKey = (specifier, attributes) => `${moduleType(attributes)} ${specifier}`;
+// Every import is on its way before the first one is waited for. What cannot be resolved fails later.
+function requestImports(mod, file) {
+  for (const { specifier, attributes } of mod.moduleRequests) {
+    try {
+      const url = new URL(moduleAddress(specifier, referrerAddress(file)));
+      url.hash = '';
+      if (url.origin === servedOrigin) requestServed(url.href, moduleDestination(moduleType(attributes)));
+    } catch { /* The import itself reports it. */ }
+  }
 }
-function registerModule(file, mod) {
+function instantiateImports(mod, dependencies, file) {
+  if (servedOrigin) requestImports(mod, file);
+  for (const { specifier, attributes } of mod.moduleRequests) {
+    dependencies.set(requestKey(specifier, attributes),
+      instantiateModule(specifier, file, 'dependency', moduleType(attributes)));
+  }
+}
+function registerModule(file, mod, key = file) {
   const record = { file, mod, dependencies: new Map(), linkPromise: null, evalPromise: null };
-  moduleCache.set(file, record);
+  moduleCache.set(key, record);
   moduleRecords.set(mod, record);
   return record;
 }
 // An import resolved to an absolute file can also lack a referrer. Only
 // the document entry loop can designate a request as an entry.
-export function instantiateModule(specifier, referrerFile = null, role = 'dependency') {
-  const resolved = resolveSpecifier(specifier, referrerFile, role);
+export function instantiateModule(specifier, referrerFile = null, role = 'dependency', type = 'javascript') {
+  const resolved = resolveSpecifier(specifier, referrerFile, role, type);
   if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
   const file = path.normalize(resolved);
-  const cached = moduleCache.get(file);
+  const cached = moduleCache.get(type === 'javascript' ? file : `${type} ${file}`);
   if (cached) return cached.mod;
   if (!insideRoot(file) || !existsSync(file)) throw moduleFileError(file, role);
+  if (type !== 'javascript') {
+    const data = dataModule(type, readArtifact(file, 'utf8'), asFileUrl(file), asWebUrl(file));
+    registerModule(file, data, `${type} ${file}`);
+    return data;
+  }
   if (!servedOrigin && /\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
     registerModule(file, mod);
@@ -115,29 +148,20 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
       // assets against the public module URL, including at nested routes.
       meta.url = asWebUrl(file);
       meta.resolve = (spec) => {
+        if (servedOrigin) return moduleAddress(spec, asWebUrl(file));
         const r = resolveSpecifier(spec, file);
         return /^[a-z]+:/.test(r) ? r : asWebUrl(r);
       };
     },
-    importModuleDynamically: async (spec, _referencingModule) => loadDynamicModule(spec, file),
+    importModuleDynamically: async (spec, _referencingModule, attributes) => loadDynamicModule(spec, file, attributes),
   });
   const record = registerModule(file, mod);
-  if (servedOrigin) {
-    // Every import is on its way before the first one is waited for.
-    for (const request of mod.moduleRequests) {
-      const url = servedModuleUrl(moduleRequestSpecifier(request), file);
-      if (url) requestServed(url);
-    }
-  }
-  for (const request of mod.moduleRequests) {
-    const childSpecifier = moduleRequestSpecifier(request);
-    record.dependencies.set(childSpecifier, instantiateModule(childSpecifier, file));
-  }
+  instantiateImports(mod, record.dependencies, file);
   return mod;
 }
-function dependencyFor(specifier, referencingModule, fallbackRecord) {
+function dependencyFor(specifier, attributes, referencingModule, fallbackRecord) {
   const record = moduleRecords.get(referencingModule) ?? fallbackRecord;
-  const dependency = record?.dependencies.get(specifier);
+  const dependency = record?.dependencies.get(requestKey(specifier, attributes));
   if (!dependency) throw new Error(`module dependency was not instantiated: ${specifier}`);
   return dependency;
 }
@@ -150,8 +174,8 @@ function linkRegisteredModule(record) {
   if (!record.linkPromise) {
     record.linkPromise = linkTail.then(async () => {
       if (record.mod.status === 'unlinked') {
-        await record.mod.link((specifier, referencingModule) =>
-          dependencyFor(specifier, referencingModule, record),
+        await record.mod.link((specifier, referencingModule, { attributes }) =>
+          dependencyFor(specifier, attributes, referencingModule, record),
         );
       }
       if (record.mod.status === 'errored') throw record.mod.error;
@@ -185,7 +209,9 @@ async function finishDynamicModule(dynamic) {
   if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
   return dynamic;
 }
-async function loadDynamicModule(spec, referrerFile) {
+async function loadDynamicModule(spec, referrerFile, attributes) {
+  const type = moduleType(attributes);
+  if (type !== 'javascript') return finishDynamicModule(instantiateModule(spec, referrerFile, 'dependency', type));
   // import(new URL("./chunk.js", import.meta.url)) now supplies a web URL.
   // Resolve only same-origin build files through the normal local module loader.
   if (!servedOrigin && /^https?:/.test(spec)) {
@@ -197,15 +223,13 @@ async function loadDynamicModule(spec, referrerFile) {
   }
   return finishDynamicModule(instantiateModule(spec, referrerFile));
 }
-export async function loadDynamicHtmlModule(spec, htmlFile) {
+export async function loadDynamicHtmlModule(spec, htmlFile, attributes) {
+  if (servedOrigin || attributes?.type) return loadDynamicModule(spec, htmlFile, attributes);
   return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
 }
 export async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();
-  for (const request of mod.moduleRequests) {
-    const childSpecifier = moduleRequestSpecifier(request);
-    dependencies.set(childSpecifier, instantiateModule(childSpecifier, referrerFile));
-  }
+  instantiateImports(mod, dependencies, referrerFile);
   const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null, evalPromise: null };
   moduleRecords.set(mod, inlineRecord);
   await linkRegisteredModule(inlineRecord);
