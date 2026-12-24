@@ -41,3 +41,26 @@ test("a timer starts at nothing and goes in the steps of its intervals", () => {
   const short = facts("time-picker", { seconds: 320, columns: "hm" }).slots;
   assert.deepEqual([short["hour-label"], short.second], [["hours"], undefined]);
 });
+
+// The rules of Android's own wheels, as rules/input/calendar-formats.v1.json names their source.
+test("a wheel of only the days of the month ends at the limit that is chosen", () => {
+  const wheels = (values) => calendarFacts({ platform: "android", look: "android-views", kind: "date-picker", variant: "spinner" }, values);
+  const { slots, numbers } = wheels({ selected: at(2026, 3, 30) });
+  assert.deepEqual(slots.day, ["29", "30", "01"]);
+  assert.deepEqual(slots.month, ["Mar", "Apr", "May"]);
+  assert.equal(numbers["day-row"], 1);
+  const first = wheels({ selected: at(2026, 0, 1), first: at(2026, 0, 1) });
+  assert.deepEqual([first.slots.month, first.slots.day, first.slots.year], [["Jan", "Feb"], ["01", "02"], ["2026", "2027"]]);
+  assert.equal(first.numbers["month-row"], 0);
+  assert.deepEqual(wheels({ selected: at(2100, 5, 4) }).slots.year, ["2099", "2100"]);
+});
+
+test("a time without a date turns the wheels of a clock", () => {
+  const wheels = (values) => calendarFacts({ platform: "android", look: "android-views", kind: "time-picker", variant: "spinner" }, values);
+  const { slots, numbers } = wheels({ hour: 12, minute: 0 });
+  assert.deepEqual([slots.hour, slots.minute, slots.period], [["11", "12", "1"], ["59", "00", "01"], ["AM", "PM"]]);
+  assert.equal(numbers["period-row"], 1);
+  const whole = wheels({ hour: 9, minute: 41, is24Hour: true });
+  assert.deepEqual([whole.slots.hour, whole.slots.period], [["08", "09", "10"], undefined]);
+  assert.deepEqual(wheels({}).slots, {});
+});

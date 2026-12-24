@@ -76,7 +76,7 @@ const sizedBox = () => ({
 function roundedGlyphs(text: string, values: Record<string, Json>): string {
   const rounding = values.glyphAdvanceRounding;
   const size = values.fontSize;
-  if (rounding?.kind !== "keyword" || rounding.value !== "device-pixel") return text;
+  if (rounding?.kind !== "keyword" || rounding.value === "none") return text;
   if (size?.kind !== "length" || size.unit !== "px" || /[^!-~]/.test(text)) return text;
   const width = Math.round(0.6 * Number(size.value));
   return [...text]
@@ -115,6 +115,8 @@ export function textWidthRows(): Record<string, CellRow> {
         {
           value: "device-pixel",
           contrast: "none",
+          // At one device pixel per px, a whole px rounds as a device pixel does.
+          keywordContrast: { none: "device-pixel", whole: "none" },
           scene: glyphLine,
           css: none,
         },

@@ -285,6 +285,7 @@ impl Builder<'_> {
                 });
             strut.trim.limit = max_lines;
         }
+        super::super::line_height_mode::apply(&mut strut, style, text, share, self.measurer);
         let font_padding = text_rules::font_padding(style, text, self.measurer);
         strut.trim.padding = font_padding.unwrap_or_default();
         reasons.extend(font_padding.err());
@@ -370,6 +371,8 @@ impl Builder<'_> {
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
             width_unit: text_width_rounding::unit(style, self.measurer),
+            whole_height: keyword(&style.values, sm::StyleProperty::PixelSnapping)
+                == Some("text-point"),
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             text_indent: text_indent.clone(),

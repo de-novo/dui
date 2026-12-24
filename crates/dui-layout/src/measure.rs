@@ -63,9 +63,47 @@ pub struct TextFont {
     pub fit_scale: Option<f64>,
 }
 
+/// The unit that a length is a whole number of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WholeUnit {
+    /// A pixel of the screen.
+    DevicePixel,
+    /// A CSS pixel, whatever the screen.
+    Whole,
+}
+
+/// How the ascent and the descent of a font are rounded, each on its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MetricsRounding {
+    /// To the nearest px, as Chrome does.
+    #[default]
+    Nearest,
+    /// Not at all.
+    None,
+    /// Up to a whole px.
+    Whole,
+}
+
+impl MetricsRounding {
+    fn is_nearest(&self) -> bool {
+        *self == Self::Nearest
+    }
+
+    /// The room of a font over or under its baseline.
+    pub fn apply(self, extent: f64) -> f64 {
+        match self {
+            Self::Nearest => extent.round(),
+            Self::None => extent,
+            Self::Whole => (extent - 1e-3).ceil(),
+        }
+    }
+}
+
 /// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
-/// `glyphAdvanceRounding` and `fontLeading` do
-/// to the glyphs and their lines.
+/// `glyphAdvanceRounding`, `fontMetricsRounding` and `fontLeading` do to the glyphs and their
+/// lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -82,9 +120,12 @@ pub struct GlyphShape {
     /// Glyphs stand on whole device pixels (`glyphPlacement: pixel`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub whole_places: bool,
-    /// Glyphs advance by whole device pixels (`glyphAdvanceRounding: device-pixel`).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub whole_advances: bool,
+    /// What the advance of each glyph is rounded to (`glyphAdvanceRounding`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub whole_advances: Option<WholeUnit>,
+    /// How the ascent and the descent of the font are rounded (`fontMetricsRounding`).
+    #[serde(default, skip_serializing_if = "MetricsRounding::is_nearest")]
+    pub metrics: MetricsRounding,
     /// The lines are as high as the ascent and the descent of their fonts, without the line gap
     /// (`fontLeading: none`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -110,7 +151,8 @@ impl Default for GlyphShape {
             fixed_advance: None,
             size: 1.0,
             whole_places: false,
-            whole_advances: false,
+            whole_advances: None,
+            metrics: MetricsRounding::Nearest,
             without_line_gap: false,
             line_gap_below: false,
         }

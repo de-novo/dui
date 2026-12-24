@@ -9,6 +9,7 @@ import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
@@ -286,7 +287,8 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
-  const build = (item, id, parent) => {
+  const build = (closed, id, parent) => {
+    const item = isText(closed) ? closed : withWindow(parent.platform, closed);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const theme = tintAt(parent.platform, item, parent.theme);

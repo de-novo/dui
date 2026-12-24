@@ -123,6 +123,9 @@ pub struct InlineBoxFragment {
     pub line_above: f64,
     #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
     pub line_below: f64,
+    /// How much of this part is preserved spaces that hang after the text of the line.
+    #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
+    pub hang: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
