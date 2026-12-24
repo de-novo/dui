@@ -159,7 +159,7 @@ export const ACTIONS = {
   // A view that fills the widget behind all that it shows.
   behind(found, value) {
     if (!isNode(value)) return false;
-    found.children = [overlay("behind", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
+    found.children = [overlay("filled", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
     found.style.push(["position", "relative"]);
   },
   // A bar that takes room from what the widget shows, at the edge that another argument names.

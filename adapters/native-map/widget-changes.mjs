@@ -4,7 +4,7 @@
 // meaning of each in `calls` and `modifiers`.
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
-import { beside, overlay } from "./overlays.mjs";
+import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
 import { styleWords } from "./style-classes.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -87,13 +87,16 @@ function replacedWithin(node, types, made) {
 
 const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
 
-/** What a modifier shows over the view: what it is given, or a widget made from its arguments.
- * `undefined` when it is given nothing to show. */
-function presented(rule, given) {
+/** The view with what a modifier shows over it: what it is given, or a widget made from its
+ * arguments. `undefined` when it is given nothing to show. */
+function presented(view, rule, given) {
   const content = own(given, "content");
   const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
   const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
-  return made === undefined ? undefined : overlay(place, [made].flat());
+  if (made === undefined) return;
+  if (!isShown(rule, given)) return view;
+  const anchor = isAnchored(place) ? { declares: [["position", "relative"]] } : {};
+  return { type: "modified", arguments: {}, unread: [], ...anchor, children: [view, overlay(place, [made].flat())] };
 }
 
 const isText = (node) => typeof node === "string" || node.type?.endsWith(".Text");
@@ -116,17 +119,27 @@ function barred(node, rule, { content, spacing, alignment, ...given }) {
   return made && { made, isGuess: gap === undefined };
 }
 
+/** The view with the views that a modifier puts over it or behind it. A paint is no view: the
+ * style of the element has it. */
+function withLayer(view, rule, { content, _: plain, ...given }, fills) {
+  const items = [content ?? plain].flat();
+  if (!items.every((item) => item === null || isNode(item))) return;
+  const shown = items.filter((item) => item !== null && item.type !== "SwiftUICore.EmptyView");
+  if (!shown.length) return view;
+  const made = layered(view, shown, { place: rule.layer, alignment: nameOf(given.alignment ?? undefined), fills });
+  return made && { type: "modified", arguments: {}, unread: [], ...made };
+}
+
 /** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
  * itself when that is not shown, and `undefined` for arguments that are not understood. */
-function boxed(view, name, rule, given) {
+function boxed(view, name, rule, given, fills) {
   if (rule.around) return surrounded(view, rule, given);
   if (rule.beside) {
     const held = barred(view, rule, given);
     return held && { type: "modified", arguments: {}, unread: held.isGuess ? [`${name} without spacing`] : [], children: [held.made] };
   }
-  const made = presented(rule, given);
-  if (!made) return;
-  return isShown(rule, given) ? { type: "modified", arguments: {}, unread: [], children: [view, made] } : view;
+  if (rule.layer) return withLayer(view, rule, given, fills);
+  return presented(view, rule, given);
 }
 
 /** The view in the widget that a modifier puts around it, such as the split view of an
@@ -139,12 +152,12 @@ function surrounded(view, { around, as, gives, ...rule }, given) {
 }
 
 /** The labels of a modifier that its rule explains. */
-const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge }) =>
-  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), "content"]);
+const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge, layer }) =>
+  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), ...(layer ? ["_", "alignment"] : []), "content"]);
 
 /** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
  * the title of a page for the bar above it. */
-function withModifiers(node, rules, environment) {
+function withModifiers(node, rules, environment, fills) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
@@ -153,8 +166,8 @@ function withModifiers(node, rules, environment) {
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
-    const isBox = known && (rule.over || rule.beside || rule.around);
-    const box = isBox ? boxed(output, name, rule, given) : undefined;
+    const isBox = known && (rule.over || rule.beside || rule.around || rule.layer);
+    const box = isBox ? boxed(output, name, rule, given, fills) : undefined;
     const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
     const styled = known && rule.bodyOf ? restyled(output, rule, given) : undefined;
     if (!known || (isBox && !box) || !handed || (rule.bodyOf && !styled)) output.unread.push(name);
@@ -205,6 +218,8 @@ function inColumn(view, { on, type, as }, waiting, from) {
  * `rules` are the `calls`, the `modifiers` and the `environment` of the platform, and the rules
  * of its `types`. */
 export function settled(root, { calls = {}, modifiers = {}, environment, types = {} }, kindOf) {
+  // A view that is as large as the room it is offered.
+  const fills = ({ type }) => own(own(own(types, type), "$style"), "width") === "100%";
   const visit = (node) => {
     const waiting = [];
     const columns = own(own(types, node.type), "$columns");
@@ -216,7 +231,7 @@ export function settled(root, { calls = {}, modifiers = {}, environment, types =
     const inside = { ...node };
     for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment);
+    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment, fills);
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(changed, mine));
