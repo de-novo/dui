@@ -60,7 +60,9 @@ export const androidPartRules = {
 
   /** A drawable that shrinks as its level falls. */
   scaledByLevel({ rule, given, around, like }) {
-    const [level, bounds] = [numberOf(around(rule.level, "the level of the drawable"), rule.level), sizeOf(around(rule.bounds, "the size of the drawable"), "the drawable")];
+    // Without a level of the app the drawable stands at the one it starts with.
+    const level = numberOf(around.ifGiven(rule.level) ?? given("level") ?? around(rule.level, "the level of the drawable"), rule.level);
+    const bounds = sizeOf(around(rule.bounds, "the size of the drawable"), "the drawable");
     const least = given("useIntrinsicSizeAsMinimum") === true ? sizeOf(around(rule.picture, "the size of the picture"), "the picture") : { width: 0, height: 0 };
     const share = (name) => {
       const value = given(name);

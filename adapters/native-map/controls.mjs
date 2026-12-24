@@ -12,6 +12,7 @@ import { dialogSlots } from "./dialog-buttons.mjs";
 import { withCurrentTab } from "./current-tab.mjs";
 import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
+import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
 import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
@@ -23,6 +24,7 @@ import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
 import { standIn, withoutResult } from "./called-widgets.mjs";
+import { withLayout } from "./included-layouts.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
@@ -310,7 +312,7 @@ export function controlScreen(root, convert) {
   const rootId = root?.id ?? "root";
   const build = (written, id, parent) => {
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
-    const child = standIn(changeRules(parent.platform).replacedBy, written, nameOf);
+    const child = withLayout(changeRules(parent.platform).layouts, standIn(changeRules(parent.platform).replacedBy, written, nameOf), nameOf);
     const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
@@ -324,7 +326,7 @@ export function controlScreen(root, convert) {
     const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...routed, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, placed, nameOf)), (one) => styledKind(parent.platform, one));
+    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)), (one) => styledKind(parent.platform, one));
     const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withModelRows(rules.modelLists, whole)))), theme);
     const complete = withAnchor(rules.windows, rested, { isControl: kindIn(parent.platform, rested) !== undefined });
     const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, complete)), nameOf), { around: parent.texts, nameOf });

@@ -327,7 +327,7 @@
         {"by": "goneSibling", "visibility": "R.attr.visibility", "gives": "R.attr.layout_alignParent", "inputs": ["R.attr.layout_alignWithParentIfMissing"]},
         {"by": "ratioOfPicture", "picture": "android.graphics.drawable.Drawable.intrinsicSize", "inputs": ["R.attr.adjustViewBounds"]},
         {"by": "clippedByLevel", "level": "android.graphics.drawable.Drawable.level", "bounds": "android.graphics.drawable.Drawable.bounds", "inputs": ["R.attr.clipOrientation"]},
-        {"by": "scaledByLevel", "level": "android.graphics.drawable.Drawable.level", "bounds": "android.graphics.drawable.Drawable.bounds", "picture": "android.graphics.drawable.Drawable.intrinsicSize", "inputs": ["R.attr.scaleWidth", "R.attr.scaleHeight", "R.attr.scaleGravity", "R.attr.useIntrinsicSizeAsMinimum"]},
+        {"by": "scaledByLevel", "level": "android.graphics.drawable.Drawable.level", "bounds": "android.graphics.drawable.Drawable.bounds", "picture": "android.graphics.drawable.Drawable.intrinsicSize", "inputs": ["R.attr.scaleWidth", "R.attr.scaleHeight", "R.attr.scaleGravity", "R.attr.useIntrinsicSizeAsMinimum", "R.attr.level"]},
         {"by": "statePadding", "paddings": "android.graphics.drawable.StateListDrawable.paddings", "inputs": ["R.attr.variablePadding"]},
         {"by": "opticalBounds", "insets": "android.graphics.drawable.Drawable.opticalInsets@child", "inputs": ["R.attr.layoutMode"]},
         {"by": "iconSpace", "gives": "R.attr.visibility", "inputs": ["R.attr.iconSpaceReserved"]},

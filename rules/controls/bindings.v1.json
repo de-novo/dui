@@ -28,6 +28,7 @@
           "arguments": {"summary": {"slot": "supporting-text"}}
         },
         "android.widget.ActionMenuView": {"kind": "toolbar"},
+        "android.app.ActionBar": {"kind": "navigation-bar"},
         "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},

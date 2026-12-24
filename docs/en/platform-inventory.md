@@ -1190,6 +1190,7 @@ Some views of Compose stand in the tree of the page and show in a window of thei
 - A `ModalBottomSheet` comes up to half of the screen, or as high as it is when it is lower, expanded, or without a half state. The sheet of a `BottomSheetScaffold` looks out by its peek height until it is expanded. A modal sheet, drawer or rail has the scrim of the app, else the `scrim` color of its theme at 32%.
 - A menu shows only while `expanded` is true. Without that argument it does not show, and the reason is written. It stands under the start of the layout around it, under its end when it has no room there, and over it when there is none below. dui-layout chooses the place. In a part of a control it needs the only other view there. The menu of an `ExposedDropdownMenuBox` is as wide as the box.
 - `expand`, `partialExpand`, `hide`, `open`, `close`, `collapse` and `toggle` on a state object say where it stands.
+- An expanded search bar (`ExpandedFullScreenSearchBar`, `ExpandedDockedSearchBar` and their other forms) shows only while its `SearchBarState` is expanded. A docked one stands over the bar with the same state, from its top down, and needs that bar beside it. A `progress` between the two states is reported.
 
 The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](../../adapters/native-map/route-bars.mjs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
 
@@ -1204,6 +1205,14 @@ Values that move or come from above are read at the moment on show:
 - `flutter-handed-down.v1.json` names what a widget hands down: `MediaQueryData.alwaysUse24HourFormat` decides over the language in a time picker, and `DefaultTabController` gives its position to the tabs and pages without a controller. `TabBarView` and `CupertinoTabScaffold` show the page of that tab only.
 - A field with `maxLength` writes its counter, such as "3/10", unless the decoration or the `result` of `buildCounter` gives one.
 - A widget of the application stands for the `result` that its code returned. Without it the widget is reported.
+
+Android builds some parts from other files of the app or from the state of the device (`android-parts.v1.json`):
+
+- `<include>`, `ViewStub` and the `layout` of a `Preference` show the views of that layout. The caller gives the root view of the file (`result`). An `<include>` with both lengths and a `ViewStub` keep their own layout parameters. Without the view the place is reported.
+- `TextClock` writes its `time` in `format12Hour` or `format24Hour` by the `is24HourFormat` of the device, and `Chronometer` its `elapsed` time, which starts at 00:00. A `TextClock` without the time stays open.
+- An action bar and a `Toolbar` show the items of their menu by `showAsAction` in the order of `orderInCategory`. How many `ifRoom` items fit is a fact of the bar (`shownActions`), as is whether the overflow menu is open (`isOverflowMenuShowing`).
+- `windowSplashScreen*` attributes make the start window of the app: its icon in the middle and the branding image at the bottom.
+- `R.attr.level` picks the item of a `LevelListDrawable` and scales a `ScaleDrawable` or `ClipDrawable`.
 
 GTK shows some widgets by a property of their own (`gtk-shown.v1.json`):
 

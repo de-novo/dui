@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "description": "The parts of an Android screen that come from another resource or from the state of the device. `layouts`: the elements in whose place the views of another file stand (included-layouts.mjs): the argument with the file, the one that says that the layout is there (`while`), and the part of its place that the element in the source keeps. `clocks`: which class writes which time (clock-texts.mjs). `actionItems`: the items of a menu in an app bar (action-items.mjs). `startWindow`: the window while the application starts (start-window.mjs).",
+  "sources": [
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/view/LayoutInflater.java",
+      "facts": "an include gives the root view its layout parameters when it has both a width and a height, and its id and its visibility"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/view/ViewStub.java",
+      "facts": "a stub is gone and draws nothing; inflated, its layout takes its place, its layout parameters and its inflatedId"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/preference/Preference.java",
+      "facts": "the layout of a preference replaces its row; the widget layout stands in the frame at its end"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/preference/DialogPreference.java",
+      "facts": "the dialog layout is the view in the dialog of the preference"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/TextClock.java",
+      "facts": "the format of the 12-hour or the 24-hour clock by the setting of the device; the usual time of the language without one; the time zone of the attribute or of the device"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/text/format/DateFormat.java",
+      "facts": "the letters of a format; k is read as H"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/Chronometer.java",
+      "facts": "starts at the time zero; the first %s of the format is MM:SS or H:MM:SS"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/view/menu/ActionMenuPresenter.java",
+      "facts": "items that always show, then those that fit, then a button with the menu of the others; an action view stands instead of the button unless it collapses"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/view/menu/ActionMenuItemView.java",
+      "facts": "the condensed title, and with an icon no title unless the item asks for it and the bar is wide"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/widget/ToolbarWidgetWrapper.java",
+      "facts": "the custom navigation layout is a view in the action bar; navigationMode is not read"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/SearchView.java",
+      "facts": "the rows of the suggestions show in the list below the field"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/WindowManager/Shell/src/com/android/wm/shell/startingsurface/SplashscreenContentDrawer.java",
+      "facts": "the icon is 160 dp, or 1.2 times as large without a background of another color; the branding picture is 200 by 80 dp"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/splash_screen_view.xml",
+      "facts": "the branding picture is 60 dp above the bottom"
+    },
+    {
+      "platform": "android",
+      "url": "https://developer.android.com/develop/ui/views/launch/splash-screen",
+      "facts": "the picture of the icon is 1.5 times as large as the circle that shows it: 240 in 160 dp, 288 in 192 dp"
+    }
+  ],
+  "platforms": {
+    "android": {
+      "layouts": {
+        "include": {
+          "layout": "layout",
+          "keeps": {
+            "prefix": "layout_",
+            "needs": [
+              "layout_width",
+              "layout_height"
+            ],
+            "also": [
+              "visibility",
+              "id"
+            ]
+          }
+        },
+        "ViewStub": {
+          "layout": "layout",
+          "while": "isInflated",
+          "keeps": {
+            "prefix": "layout_",
+            "needs": []
+          }
+        },
+        "android.preference.Preference": {
+          "layout": "layout"
+        },
+        "android.preference.PreferenceScreen": {
+          "layout": "layout"
+        },
+        "android.preference.CheckBoxPreference": {
+          "layout": "layout"
+        },
+        "android.preference.EditTextPreference": {
+          "layout": "layout"
+        },
+        "android.preference.ListPreference": {
+          "layout": "layout"
+        },
+        "android.preference.SwitchPreference": {
+          "layout": "layout"
+        }
+      },
+      "clocks": {
+        "TextClock": {
+          "writes": "timeOfDay",
+          "time": "time",
+          "twelve": "format12Hour",
+          "twentyFour": "format24Hour",
+          "is24Hour": "is24HourFormat",
+          "zone": "timeZone"
+        },
+        "Chronometer": {
+          "writes": "elapsed",
+          "format": "format",
+          "elapsed": "elapsed"
+        }
+      },
+      "actionItems": {
+        "bars": {
+          "Toolbar": {
+            "menu": "menu",
+            "gives": "actions"
+          },
+          "MaterialToolbar": {
+            "menu": "menu",
+            "gives": "actions"
+          },
+          "ActionBar": {
+            "menu": "menu",
+            "gives": "actions"
+          },
+          "ActionMenuView": {
+            "menu": "menu",
+            "fromChildren": true
+          }
+        },
+        "itemClass": "MenuItem",
+        "action": "MenuItem.action",
+        "more": "MenuItem.overflow",
+        "entries": "entries",
+        "count": "shownActions",
+        "isOpen": "isOverflowMenuShowing",
+        "names": {
+          "place": "showAsAction",
+          "title": "title",
+          "condensed": "titleCondensed",
+          "icon": "icon",
+          "visible": "visible",
+          "views": [
+            "actionLayout",
+            "actionView"
+          ],
+          "roomForText": "hasRoomForText",
+          "order": "orderInCategory"
+        }
+      },
+      "startWindow": {
+        "types": [
+          "SplashScreenView",
+          "android.window.SplashScreenView"
+        ],
+        "image": "ImageView",
+        "names": {
+          "icon": "windowSplashScreenAnimatedIcon",
+          "branding": "windowSplashScreenBrandingImage",
+          "plate": "windowSplashScreenIconBackgroundColor",
+          "background": "windowSplashScreenBackground"
+        },
+        "icon": {
+          "size": 160,
+          "bare": 1.2,
+          "picture": 1.5
+        },
+        "branding": {
+          "width": 200,
+          "height": 80,
+          "bottom": 60
+        }
+      },
+      "kinds": {
+        "navigation-bar": {
+          "actions": {
+            "slot": "actions"
+          },
+          "customNavigationLayout": {
+            "slot": "content",
+            "code": true
+          }
+        }
+      },
+      "types": {
+        "MenuItem.action": {
+          "$control": {
+            "kind": "toolbar-button"
+          },
+          "title": {
+            "slot": "label"
+          },
+          "icon": {
+            "slot": "icon"
+          },
+          "enabled": {
+            "state": "disabled",
+            "on": false
+          },
+          "checked": null
+        },
+        "MenuItem.overflow": {
+          "$control": {
+            "kind": "menu-button"
+          },
+          "$opens": {
+            "while": "isOverflowMenuShowing",
+            "forms": [
+              {
+                "over": "ontoRight",
+                "box": {
+                  "right": 4
+                },
+                "type": "MenuItem.menu",
+                "takes": {
+                  "entries": "entries"
+                }
+              }
+            ]
+          }
+        },
+        "MenuItem.menu": {
+          "$control": {
+            "kind": "menu",
+            "look": "android-views"
+          },
+          "entries": {
+            "slot": "content"
+          }
+        },
+        "SearchView.popup": {
+          "$control": {
+            "kind": "menu",
+            "variant": "completion",
+            "look": "android-views"
+          },
+          "rows": {
+            "slot": "content",
+            "code": true
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "Android": [
+      {
+        "verdict": "not-visual",
+        "note": "declared for a text view, and no code of the platform reads it (TextView.java, Editor.java)",
+        "inputs": [
+          "R.attr.textEditPasteWindowLayout",
+          "R.attr.textEditNoPasteWindowLayout",
+          "R.attr.textEditSidePasteWindowLayout",
+          "R.attr.textEditSideNoPasteWindowLayout"
+        ]
+      },
+      {
+        "verdict": "not-visual",
+        "note": "the picture of an accessibility service in the settings of the device, which no window of the app shows",
+        "inputs": [
+          "R.attr.animatedImageDrawable"
+        ]
+      },
+      {
+        "verdict": "not-visual",
+        "note": "the action bar of the current themes is a Toolbar, and its wrapper does not read the attribute",
+        "inputs": [
+          "R.attr.navigationMode"
+        ]
+      }
+    ]
+  }
+}
