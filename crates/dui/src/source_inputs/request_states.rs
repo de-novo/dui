@@ -59,6 +59,11 @@ fn parsed(name: &str) -> Option<(&str, Variant)> {
         .filter(|(base, _)| !base.is_empty())
 }
 
+/// Whether `name` is a generated state of the requests. It says nothing about who is signed in.
+pub(crate) fn is_request_state(name: &str) -> bool {
+    parsed(name).is_some()
+}
+
 /// The generated states beside `state`, which can be one of them itself. `lists` says that a
 /// written answer the screen read has a list with items.
 pub(crate) fn request_state_names(state: &str, lists: bool) -> Vec<String> {

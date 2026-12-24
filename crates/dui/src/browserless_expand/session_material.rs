@@ -349,8 +349,8 @@ pub(super) fn declared_session_candidates(
                 .and_then(|state| state.get("generated"))
                 .and_then(Value::as_bool)
                 == Some(true);
-            if generated && name == "mock:authenticated-session" && !include_generated_session_state
-            {
+            let excluded = name == "mock:authenticated-session" && !include_generated_session_state;
+            if generated && (excluded || crate::source_inputs::is_request_state(&name)) {
                 continue;
             }
             let Some(execution) = states

@@ -34,7 +34,7 @@ pub(crate) use empty_answers::emptied;
 use mock_states::add_mock_states;
 use problem::invalid;
 use references::validate_references;
-pub(crate) use request_states::{request_state_names, with_request_state};
+pub(crate) use request_states::{is_request_state, request_state_names, with_request_state};
 use serde_json::Value;
 pub(crate) use shape_values::canonical_representative_value;
 pub(crate) use state_selection::{
