@@ -37,6 +37,8 @@ const MAX_CORNER: f32 = 512.0;
 /// The place and picture of what shows there.
 struct Corner {
     at: Point<Pixels>,
+    /// It was drawn just now, not found among those kept.
+    drawn: bool,
     picture: Option<(Arc<RenderImage>, Rect)>,
 }
 
@@ -76,16 +78,25 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &App,
     ) -> bool {
-        let corners: Option<Vec<Corner>> = squares
-            .iter()
-            .map(|square| self.corner(step, clips, *square, window, cx))
-            .collect();
-        for corner in corners.iter().flatten() {
+        let mut corners = Vec::new();
+        for square in squares {
+            let Some(corner) = self.corner(step, clips, *square, window, cx) else {
+                return false;
+            };
+            let drawn = corner.drawn;
+            corners.push(corner);
+            // The corners drawn so far are kept, so the next run gets further.
+            if drawn && corners.len() < squares.len() && turns::late() {
+                turns::again();
+                return true;
+            }
+        }
+        for corner in corners {
             let place = (corner.at, crate::warp_raster::Sampling::Supersampled);
             // A picture the window cannot take leaves its corner empty for this frame.
-            let _ = raster::paint_at(corner.picture.clone(), place, window);
+            let _ = raster::paint_at(corner.picture, place, window);
         }
-        corners.is_some()
+        true
     }
 
     /// The clips and the squares of the corners to draw on the CPU; `None` when no clip is round
@@ -170,6 +181,7 @@ impl<'a> SharedPainter<'a> {
         cx: &App,
     ) -> Option<Corner> {
         let device = window.scale_factor();
+        let tmp = web_time::Instant::now();
         let (local, at) = raster::local(square, device);
         let mut description = String::from("corner:");
         for (area, radii) in &clips.areas {
@@ -181,13 +193,20 @@ impl<'a> SharedPainter<'a> {
         let size = key_rect(local, Point::default());
         let _ = write!(description, "{size:?}");
         let key = self.group_key(&description, device);
+        let mut drawn = false;
+        let tmp_a = tmp.elapsed().as_secs_f64() * 1e3;
         let picture = raster::cached_image(key, window, |window| {
+            drawn = true;
             let mut out = Raster::new(local, device)?;
             let web = self.context.web;
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;
-        Some(Corner { at, picture })
+        let tmp_b = tmp.elapsed().as_secs_f64() * 1e3;
+        if tmp_b > 8.0 {
+            println!("TMP corner {tmp_b:.1} text {tmp_a:.1} drawn {drawn} {:?} step {} group {}", local.size, head(step).0.node.id, matches!(step, Step::Group(..)));
+        }
+        Some(Corner { at, drawn, picture })
     }
 
     /// Draws a step under its clips on a raster of its own.

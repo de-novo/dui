@@ -215,7 +215,12 @@ impl Vector {
             return true;
         }
         for (element, transform) in parts.iter().skip(sheet.drawn) {
+            let tmp = web_time::Instant::now();
             resvg::render_node(element, *transform, canvas);
+            let tmp = tmp.elapsed().as_secs_f64() * 1e3;
+            if tmp > 6.0 {
+                println!("TMP element {tmp:.1} of {} at {:?} {}", parts.len(), sheet.size, element.id());
+            }
             sheet.drawn += 1;
             if sheet.drawn < parts.len() && late() {
                 return false;
