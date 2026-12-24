@@ -457,7 +457,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `opticalInsetStart` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
 | `opticalInsetEnd` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `pixelSnapping` | — | — | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 3/9 |
-| `popoverArrowEdge` | — | — | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 0/11 |
+| `popoverArrowEdge` | — | — | no | no | 0/0 | 6/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 6/11 |
 | `wheelCurvature` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `wheelOffAxis` | — | — | no | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |
 | `wheelCompactness` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
@@ -519,14 +519,14 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `surfaceReflection` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `surfaceRelief` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `surfaceLightingBlend` | — | — | no | no | 0/0 | 9/20 | 0/0 | 0/0 | 0/0 | 0/0 | 0/20 | 9/20 |
-| `popoverArrowWidth` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
-| `popoverArrowHeight` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
+| `popoverArrowWidth` | — | — | no | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
+| `popoverArrowHeight` | — | — | no | no | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `popoverArrowOffset` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `placementMarginTop` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `placementMarginBottom` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `placementMarginLeft` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `placementMarginRight` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `tickMarkPositions` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `placementMarginTop` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `placementMarginBottom` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `placementMarginLeft` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `placementMarginRight` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `tickMarkPositions` | — | — | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 2/5 |
 | `majorTickMarks` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `materialUnionDistance` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `dynamicRangeHeadroom` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
