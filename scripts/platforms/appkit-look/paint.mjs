@@ -4,7 +4,7 @@ import { edgeLight } from "../glass-edge.mjs";
 import { channels, near as alike, over } from "../look-facts.mjs";
 import { shadowOf } from "../soft-shadow.mjs";
 
-const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0");
+export const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0");
 const SCHEMES = ["light", "dark"];
 const ORDER = ["Far", "Near"];
 

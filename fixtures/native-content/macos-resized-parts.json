@@ -1,0 +1,20 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"AppKit.NSTextView","arguments":{"textStorage":{"type":"Foundation.NSAttributedString","arguments":{"runs":["Rain ",{"type":"Foundation.NSAttributedString","arguments":{"attachment":{"type":"AppKit.NSTextAttachment","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"named":"cloud.png"}},"bounds":[0,-4,16,16]}}}}]}}}},
+      "proves": {"arguments/textStorage/arguments/runs/1/arguments/attachment/arguments/bounds":["AppKit.NSTextAttachment.bounds"]},
+      "gives": {"tag":"AppKit.NSTextView","control":{"kind":"text-area","look":"appkit"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Rain ",{"tag":"Foundation.NSAttributedString","style":{"display":"inline"},"content":[{"tag":"AppKit.NSTextAttachment","image":"cloud.png","style":{"width":16,"height":16,"verticalAlign":-4}}]}]}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSTextView","arguments":{"textStorage":{"type":"Foundation.NSAttributedString","arguments":{"runs":["Rain ",{"type":"Foundation.NSAttributedString","arguments":{"attachment":{"type":"AppKit.NSTextAttachment","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"named":"cloud.png"}},"bounds":[0,0,16,16],"lineLayoutPadding":2}}}}]}}}},
+      "proves": {"arguments/textStorage/arguments/runs/1/arguments/attachment/arguments/lineLayoutPadding":["AppKit.NSTextAttachment.lineLayoutPadding"]},
+      "gives": {"tag":"AppKit.NSTextView","control":{"kind":"text-area","look":"appkit"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Rain ",{"tag":"Foundation.NSAttributedString","style":{"display":"inline"},"content":[{"tag":"AppKit.NSTextAttachment","image":"cloud.png","style":{"width":16,"height":16,"boxSizing":"border-box","paddingStart":2,"paddingEnd":2}}]}]}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSTableView","arguments":{"tableColumns":[{"type":"AppKit.NSTableColumn","arguments":{"title":"Name","width":100}},{"type":"AppKit.NSTableColumn","arguments":{"title":"Size","width":80}}],"rowViews":[{"type":"AppKit.NSTableRowView","arguments":{"cells":["Notes","3 KB"]}}],"style":"fullWidth","frame":[300,100],"columnAutoresizingStyle":".uniformColumnAutoresizingStyle"}},
+      "proves": {"arguments/columnAutoresizingStyle":["AppKit.NSTableView.columnAutoresizingStyle"]},
+      "gives": {"tag":"AppKit.NSTableView","control":{"kind":"table","look":"appkit","variant":"full-width"},"slots":{"header":[{"tag":"AppKit.NSTableColumn","control":{"kind":"table-column","look":"appkit"},"slots":{"label":["Name"]},"style":{"width":145.5}},{"tag":"AppKit.NSTableColumn","control":{"kind":"table-column","look":"appkit"},"slots":{"label":["Size"]},"style":{"width":125.5}}]},"style":{"width":300,"height":100},"content":[{"tag":"AppKit.NSTableRowView","control":{"kind":"table-row","look":"appkit"},"content":[{"tag":"cell","style":{"width":145.5},"content":["Notes"]},{"tag":"cell","style":{"width":125.5},"content":["3 KB"]}]}]}
+    }
+  ]
+}

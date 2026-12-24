@@ -1830,13 +1830,33 @@
       "source": "measured"
     },
     "scrollKnob": {
-      "light": "#7a7a7a",
-      "dark": "#9f9f9f",
+      "light": "#00000085",
+      "dark": "#ffffff92",
+      "source": "measured"
+    },
+    "scrollKnobDark": {
+      "light": "#00000085",
+      "dark": "#00000085",
+      "source": "measured"
+    },
+    "scrollKnobLight": {
+      "light": "#ffffff92",
+      "dark": "#ffffff92",
       "source": "measured"
     },
     "scrollSlot": {
-      "light": "#f3f3f3",
-      "dark": "#292929",
+      "light": "#0000000c",
+      "dark": "#ffffff0c",
+      "source": "measured"
+    },
+    "scrollSlotDark": {
+      "light": "#0000000c",
+      "dark": "#0000000c",
+      "source": "measured"
+    },
+    "scrollSlotLight": {
+      "light": "#ffffff0c",
+      "dark": "#ffffff0c",
       "source": "measured"
     },
     "scrubberButton": {
@@ -28447,9 +28467,6 @@
       "open": [
         {
           "what": "AppKit cuts the knob to whole points; it is drawn as long as its share"
-        },
-        {
-          "what": "A scroller that runs across: the app says so only by its frame, and it is drawn upright"
         }
       ],
       "root": {
@@ -28502,6 +28519,62 @@
             "style": {
               "width": 15
             }
+          },
+          {
+            "if": [
+              "has:across"
+            ],
+            "style": {
+              "width": "fill",
+              "height": 17
+            }
+          },
+          {
+            "if": [
+              "has:across",
+              "size:mini"
+            ],
+            "style": {
+              "height": 13
+            }
+          },
+          {
+            "if": [
+              "has:across",
+              "size:small"
+            ],
+            "style": {
+              "height": 13
+            }
+          },
+          {
+            "if": [
+              "has:across",
+              "variant:overlay"
+            ],
+            "style": {
+              "height": 17
+            }
+          },
+          {
+            "if": [
+              "has:across",
+              "variant:overlay",
+              "size:mini"
+            ],
+            "style": {
+              "height": 15
+            }
+          },
+          {
+            "if": [
+              "has:across",
+              "variant:overlay",
+              "size:small"
+            ],
+            "style": {
+              "height": 15
+            }
           }
         ],
         "parts": [
@@ -28509,6 +28582,7 @@
             "name": "slot",
             "source": "measured",
             "only": [
+              "!has:across",
               "!disabled"
             ],
             "when": [
@@ -28559,17 +28633,33 @@
                   "width": 4,
                   "borderRadius": 2
                 }
+              },
+              {
+                "if": [
+                  "has:dark-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotDark"
+                }
+              },
+              {
+                "if": [
+                  "has:light-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotLight"
+                }
               }
             ],
             "style": {
               "position": "absolute",
-              "direction": "column",
               "top": 3,
               "bottom": 3,
               "background": "$scrollSlot",
               "left": 3,
               "width": 11,
-              "borderRadius": 5.5
+              "borderRadius": 5.5,
+              "direction": "column"
             },
             "parts": [
               {
@@ -28637,6 +28727,22 @@
                     "style": {
                       "borderRadius": 2
                     }
+                  },
+                  {
+                    "if": [
+                      "has:dark-knob"
+                    ],
+                    "style": {
+                      "background": "$scrollKnobDark"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:light-knob"
+                    ],
+                    "style": {
+                      "background": "$scrollKnobLight"
+                    }
                   }
                 ]
               },
@@ -28655,6 +28761,7 @@
             "name": "slot",
             "source": "measured",
             "only": [
+              "!has:across",
               "disabled",
               "!variant:overlay"
             ],
@@ -28684,6 +28791,255 @@
                 "style": {
                   "width": 7,
                   "borderRadius": 3.5
+                }
+              },
+              {
+                "if": [
+                  "has:dark-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotDark"
+                }
+              },
+              {
+                "if": [
+                  "has:light-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotLight"
+                }
+              }
+            ]
+          },
+          {
+            "name": "slot",
+            "source": "measured",
+            "only": [
+              "has:across",
+              "!disabled"
+            ],
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "height": 7,
+                  "borderRadius": 3.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 7,
+                  "borderRadius": 3.5
+                }
+              },
+              {
+                "if": [
+                  "variant:overlay"
+                ],
+                "style": {
+                  "top": 8,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:overlay",
+                  "size:mini"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:overlay",
+                  "size:small"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "has:dark-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotDark"
+                }
+              },
+              {
+                "if": [
+                  "has:light-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotLight"
+                }
+              }
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 3,
+              "right": 3,
+              "background": "$scrollSlot",
+              "top": 3,
+              "height": 11,
+              "borderRadius": 5.5,
+              "direction": "row"
+            },
+            "parts": [
+              {
+                "name": "above",
+                "style": {
+                  "grow": {
+                    "times": "value"
+                  },
+                  "flexBasis": 0
+                }
+              },
+              {
+                "name": "knob",
+                "source": "measured",
+                "style": {
+                  "width": {
+                    "times": "extent",
+                    "percent": 100
+                  },
+                  "minWidth": 20,
+                  "pixelSnapping": "none",
+                  "shrink": 0,
+                  "background": "$scrollKnob",
+                  "borderRadius": 5.5
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "borderRadius": 3.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "borderRadius": 3.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:overlay"
+                    ],
+                    "style": {
+                      "borderRadius": 3
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:overlay",
+                      "size:mini"
+                    ],
+                    "style": {
+                      "borderRadius": 2
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:overlay",
+                      "size:small"
+                    ],
+                    "style": {
+                      "borderRadius": 2
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:dark-knob"
+                    ],
+                    "style": {
+                      "background": "$scrollKnobDark"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:light-knob"
+                    ],
+                    "style": {
+                      "background": "$scrollKnobLight"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "below",
+                "style": {
+                  "grow": {
+                    "times": "rest"
+                  },
+                  "flexBasis": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "slot",
+            "source": "measured",
+            "only": [
+              "has:across",
+              "disabled",
+              "!variant:overlay"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 3,
+              "right": 3,
+              "background": "$scrollSlot",
+              "top": 3,
+              "height": 11,
+              "borderRadius": 5.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "height": 7,
+                  "borderRadius": 3.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 7,
+                  "borderRadius": 3.5
+                }
+              },
+              {
+                "if": [
+                  "has:dark-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotDark"
+                }
+              },
+              {
+                "if": [
+                  "has:light-knob"
+                ],
+                "style": {
+                  "background": "$scrollSlotLight"
                 }
               }
             ]

@@ -2386,6 +2386,8 @@
           "kind": "scrollbar",
           "arguments": {
             "knobProportion": {"number": "extent"},
+            "isAcross": {"numberWhen": ["across", true]},
+            "knobStyle": {"numberWhen": {"default": null, "dark": "dark-knob", "light": "light-knob"}},
             "scrollerStyle": {"variant": {"legacy": "legacy", "overlay": "overlay"}}
           }
         },

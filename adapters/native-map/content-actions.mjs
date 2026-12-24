@@ -1,5 +1,6 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
+import { attachedImageActions } from "./attached-images.mjs";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
@@ -51,6 +52,7 @@ import { hiddenTextActions } from "./hidden-text.mjs";
 import { movedContentActions } from "./moved-content.mjs";
 import { pagingActions } from "./paging-view.mjs";
 import { sceneWindowActions } from "./scene-windows.mjs";
+import { scrollViewActions } from "./scroll-views.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -362,6 +364,8 @@ export const ACTIONS = {
   ...collectionActions,
   ...pagingActions,
   ...sceneWindowActions,
+  ...scrollViewActions,
+  ...attachedImageActions,
   ...edgeActions,
   ...sizingActions,
   ...movedContentActions,

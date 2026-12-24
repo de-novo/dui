@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
+import { resizedWidths } from "./resized-columns.mjs";
 import { tintColor } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { styleOf } from "./swiped-pages.mjs";
@@ -91,6 +92,8 @@ function iconView(cell, isChosen, tint, { type, icon }) {
 export function columns(found, value, { platform, rule: { columns: rule }, given }) {
   if (!Array.isArray(value) || !value.every(isNode)) return false;
   const shown = value.flatMap((column, index) => (own(column.arguments, rule.hidden) === true ? [] : [{ column, index, width: own(column.arguments, "width") ?? contentRules(platform, column.type).exact.$given.width }]));
+  const widths = resizedWidths(shown, given, rule.resized);
+  for (const [at, one] of shown.entries()) if (widths[at] !== one.width) Object.assign(one, { width: widths[at], column: { ...one.column, arguments: { ...one.column.arguments, width: widths[at] } } });
   const marked = own(given, rule.marked);
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
   const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);

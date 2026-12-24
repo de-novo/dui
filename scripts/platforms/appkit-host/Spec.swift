@@ -150,7 +150,9 @@ func resize(_ view: NSView, to size: NSControl.ControlSize) {
   guard let control = view as? NSControl else { return }
   control.controlSize = size
   if let scroller = view as? NSScroller {
-    scroller.setFrameSize(NSSize(width: NSScroller.scrollerWidth(for: size, scrollerStyle: scroller.scrollerStyle), height: scroller.frame.height))
+    let thickness = NSScroller.scrollerWidth(for: size, scrollerStyle: scroller.scrollerStyle)
+    let isAcross = scroller.frame.width > scroller.frame.height
+    scroller.setFrameSize(isAcross ? NSSize(width: scroller.frame.width, height: thickness) : NSSize(width: thickness, height: scroller.frame.height))
   }
   if control.font != nil {
     control.font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: size))
