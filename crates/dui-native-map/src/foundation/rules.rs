@@ -1,0 +1,127 @@
+//! The tables of rules/input as data: `native.v1.json` says for each native input which model
+//! property it writes and with which kind of value.
+
+use super::fact::FactValue;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+/// A value of a table, as its JSON holds it (records keep their order).
+pub type TableValue = FactValue;
+
+/// One entry of `rules/input/native.v1.json`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rule {
+    pub input: String,
+    /// The model property that a single write sets.
+    #[serde(default)]
+    pub property: Option<String>,
+    /// The kind of value the input holds, which a registered area converts.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Several writes of one input.
+    #[serde(default)]
+    pub writes: Option<Vec<TableValue>>,
+    /// Constants of the platform by their name or value, and what each means.
+    #[serde(default)]
+    pub values: Option<TableValue>,
+    /// The part of a value that several inputs give together.
+    #[serde(default)]
+    pub part: Option<String>,
+    #[serde(default)]
+    pub precedence: Option<f64>,
+    #[serde(default)]
+    pub factor: Option<f64>,
+    #[serde(default)]
+    pub add: Option<f64>,
+    #[serde(default)]
+    pub range: Option<[f64; 2]>,
+    #[serde(default)]
+    pub units: Option<Vec<String>>,
+    #[serde(default)]
+    pub signed: Option<bool>,
+    #[serde(default)]
+    pub keep_unresolved: Option<bool>,
+    /// Where the rule converts only with what stands around the element.
+    #[serde(default)]
+    pub context: Option<TableValue>,
+    /// The other fields, which areas not in Rust yet read.
+    #[serde(flatten)]
+    pub rest: BTreeMap<String, TableValue>,
+}
+
+/// An input that the tables assessed and left out.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Assessed {
+    input: String,
+    reason: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    affects: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeTable {
+    entries: Vec<Rule>,
+    reasons: BTreeMap<String, String>,
+    #[serde(default)]
+    unconverted: Vec<Assessed>,
+}
+
+const NATIVE: &str = include_str!("../../../../rules/input/native.v1.json");
+
+/// What a table is wrong about.
+#[derive(Debug, PartialEq)]
+pub enum TableError {
+    Unreadable(String),
+    Duplicate(String),
+    UnknownReason(String),
+}
+
+/// The rules by their input, and the assessed inputs with the text of their reason.
+#[derive(Debug)]
+pub struct Rules {
+    rules: BTreeMap<String, Rule>,
+    unconverted: BTreeMap<String, String>,
+}
+
+impl Rules {
+    pub fn read() -> Result<Rules, TableError> {
+        let table: NativeTable = serde_json::from_str(NATIVE).map_err(|error| TableError::Unreadable(error.to_string()))?;
+        let mut rules = BTreeMap::new();
+        for rule in table.entries {
+            if rules.contains_key(&rule.input) {
+                return Err(TableError::Duplicate(rule.input));
+            }
+            rules.insert(rule.input.clone(), rule);
+        }
+        let mut unconverted = BTreeMap::new();
+        for Assessed { input, reason, .. } in table.unconverted {
+            if rules.contains_key(&input) || unconverted.contains_key(&input) {
+                return Err(TableError::Duplicate(input));
+            }
+            let text = table.reasons.get(&reason).ok_or(TableError::UnknownReason(reason))?;
+            unconverted.insert(input, text.clone());
+        }
+        Ok(Rules { rules, unconverted })
+    }
+
+    pub fn rule(&self, input: &str) -> Option<&Rule> {
+        self.rules.get(input)
+    }
+
+    pub fn unconverted(&self, input: &str) -> Option<&str> {
+        self.unconverted.get(input).map(String::as_str)
+    }
+
+    /// Every kind that a rule or one of its writes names.
+    pub fn kinds(&self) -> impl Iterator<Item = &str> {
+        self.rules.values().flat_map(|rule| {
+            let own = rule.kind.as_deref().into_iter();
+            let writes = rule.writes.iter().flatten().filter_map(|write| write.field("kind").and_then(FactValue::text));
+            own.chain(writes)
+        })
+    }
+}

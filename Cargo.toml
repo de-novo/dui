@@ -2,6 +2,7 @@
 members = [
   "crates/dui-core",
   "crates/dui-css",
+  "crates/dui-native-map",
   "crates/dui-built-css",
   "crates/dui-expand",
   "crates/dui-layout",
