@@ -24,10 +24,11 @@ function lengthOf(platform, value, unit) {
 
 const DEGREES = { radians: 180 / Math.PI, turns: 360 };
 
-/** The two axes of a value: a pair, a record with `x` and `y`, or one value for both. */
+/** The axes of a value: a list of two or three, a record with `x` and `y` or the names of a size, or one value for both. */
 function axesOf(value) {
   if (Array.isArray(value)) return value;
   if (isRecord(value) && ("x" in value || "dx" in value)) return [value.x ?? value.dx, value.y ?? value.dy];
+  if (isRecord(value) && "width" in value) return [value.width, value.height];
   return [value, value];
 }
 
@@ -53,8 +54,8 @@ export function partValue(platform, { part, axis, ...rule }, value, unit) {
   const rest = translate ? { value: 0, unit: "px" } : 1;
   // Depth shows where a node above gives a perspective, and otherwise only through a turn.
   if (axis === "z") return transform(PARTS[part](rest, rest, { z: one(value) }));
-  const [x, y] = axesOf(value);
-  return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y)));
+  const [x, y, z] = axesOf(value);
+  return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y), z === undefined ? undefined : { z: one(z) }));
 }
 
 const frame = ({ offset, easing }, value) => ({ offset, ...(value === undefined ? {} : { value }), ...(easing ? { easing } : {}) });

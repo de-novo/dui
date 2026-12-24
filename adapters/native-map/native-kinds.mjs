@@ -11,6 +11,7 @@ import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
 import { tabStopSet } from "./tab-stops.mjs";
 import { givenOutline } from "./given-outline.mjs";
+import { outlineBox, outlineClip, shapePath } from "./apple-outlines.mjs";
 import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
@@ -388,6 +389,9 @@ const KINDS = {
   shapeOverflow,
   shapeClip,
   shapeSquare,
+  outlineBox,
+  outlineClip,
+  shapePath,
   maskedRadius,
   replicatorStep,
   safeAreaIgnore,

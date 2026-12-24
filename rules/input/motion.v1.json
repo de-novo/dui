@@ -1174,6 +1174,7 @@
           "defaults": {"duration": 0.25, "beginTime": 0, "timeOffset": 0, "repeatCount": 0, "repeatDuration": 0, "speed": 1, "autoreverses": false, "fillMode": "removed", "timingFunction": "UnitCurve.linear"},
           "additive": "isAdditive",
           "cumulative": "isCumulative",
+          "makes": "valueFunction",
           "ignore": ["keyPath", "isRemovedOnCompletion", "delegate"]
         },
         "CABasicAnimation": {
@@ -1565,12 +1566,21 @@
           "phase": "both",
           "part": "translate",
           "enter": "offset",
-          "exit": "offset"
+          "exit": "offset",
+          "axes": ["x", "y"]
         },
         "asymmetric": {
           "enter": "insertion",
           "exit": "removal"
         },
+        "IdentityTransition": {"same": "identity"},
+        "OpacityTransition": {"same": "opacity"},
+        "ScaleTransition": {"same": "scale"},
+        "MoveTransition": {"same": "move"},
+        "SlideTransition": {"same": "slide"},
+        "PushTransition": {"same": "push"},
+        "OffsetTransition": {"same": "offset"},
+        "AsymmetricTransition": {"same": "asymmetric"},
         "Transition": {"enter": "willAppear", "exit": "didDisappear"},
         "combined": {
           "all": "transitions"

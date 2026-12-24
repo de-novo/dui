@@ -3,7 +3,7 @@
 /** The points of a segment by the names of their two coordinates. */
 const PAIRS = [["x1", "y1"], ["x2", "y2"], ["x", "y"]];
 
-const mapped = (segments, change) =>
+export const mapped = (segments, change) =>
   segments.map((segment) => {
     const output = { ...segment };
     for (const [x, y] of PAIRS) if (x in segment) [output[x], output[y]] = change(segment[x], segment[y]);

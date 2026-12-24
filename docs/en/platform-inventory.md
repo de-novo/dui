@@ -141,6 +141,21 @@ node scripts/platforms/apple-values.mjs --write   # record
 
 Such a value may depend on the settings of the screen. The fact supplies them in `environment`: `colorScheme` (`light` or `dark`), `contentSize`, `accentColor`, `contrast` (`normal` when absent) and `level` (`base` when absent). A value that depends on a color scheme, content size or accent color that is not given stays unresolved and names it. Colors of a calibrated or wide-gamut space that sRGB cannot hold stay unresolved.
 
+Fonts and lengths need three more facts of the app and the screen:
+
+| `environment` | Meaning |
+| --- | --- |
+| `fonts` | The fonts of the app by the name the code uses: `{"Inter-BoldItalic": {"family": "Inter", "weight": 700, "italic": true}}`, read from the font files. A font named in code without such an entry stays unresolved. |
+| `displayScale` | The pixels of a point. `UIFontMetrics.scaledValue` and `@ScaledMetric` round a length to whole pixels. |
+| `contentSize` | The text size setting of the reader. macOS has none, so there every text keeps its size. |
+
+The dictionary of a font descriptor names each attribute by the last part of its key (`family`, `size`, `traits`, `featureSettings`), and each trait likewise. A feature is `{type, selector}` with the numbers of the Apple Advanced Typography registry; one that has no OpenType tag is reported. What each symbolic trait does to the system font and to a named family, and how a text style grows a font or a length, is measured on iOS and recorded in [`apple-font-traits.v1.json`](../../rules/input/native-values/apple-font-traits.v1.json) and `fixtures/native-fonts/ios.json`:
+
+```sh
+node scripts/platforms/apple-fonts.mjs           # compare with the files
+node scripts/platforms/apple-fonts.mjs --write   # record
+```
+
 These fields of an entry describe Swift calls:
 
 | Field | Meaning |
@@ -227,6 +242,30 @@ These fields describe Android and Compose inputs:
 A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. `size`, a `width` and a `height` in dp, is the laid-out box, which Compose polygons in the smaller side need. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
 
 A Compose shape that is no rectangle becomes a `boxPath` in shares of the box: a `clipShape` for a clip, a `boxShape` for a background, a border or a shadow. [`material-shapes.v1.json`](../../rules/input/material-shapes.v1.json) holds the outlines of `MaterialShapes` as the library answers them, and `toShape(startAngle)` turns them. `regularPolygon`, `star`, `pillStar` and the steps of `PolygonShape.transform` are calculated from the fact's `size`; without it the fact stays unresolved and says so. The tests compare the calculation with outlines of the library ([`compose-polygons.json`](../../fixtures/compose-polygons.json)). Record both files again with `node scripts/platforms/compose-shapes.mjs --write`. A corner with `smoothing` and the outline between two polygons (`MorphPolygonShape`) stay unresolved.
+
+A composed SwiftUI shape becomes the outline that its own `path(in:)` gives ([`apple-outlines.mjs`](../../adapters/native-map/apple-outlines.mjs)): `inset(by:)`, `offset`, `rotation`, `scale`, `size`, `transform` and `trim` of a shape, and `union`, `intersection`, `subtracting` and `symmetricDifference` of two. [`swiftui-shapes.json`](../../fixtures/native-corners/swiftui-shapes.json) holds what SwiftUI answers.
+
+- `clipShape` and `background(_:in:)` need the laid-out `size` of the fact, and give a `boxPath` in shares of the box. `path(in:)` of a shape that is drawn itself has its `rect`, and gives `pathData`.
+- An intersection is two clips. A union is both outlines in one path, a symmetric difference the same by the even-odd rule. Both hold only for outlines that go around one area once; any other pair stays unresolved.
+- A shape that the app writes itself arrives as `{ api: "SwiftUICore.Shape.path(in:)", args: { path } }` with the path its code returned.
+- A shape with a leading side is mirrored as a whole from right to left, so it needs the `direction`.
+- `ContainerRelativeShape` reads `environment.containerShape`: `{ cornerRadius, style, distance }` with the smallest of the four distances to the edges of the container, or `null` where no container has a shape. `Shape.buttonBorder` reads `environment.buttonBorderShape`: a shape, or `null` where none is set. Without the fact both stay unresolved.
+- `stroke(lineWidth:)` and `stroke(style:)` without a paint show the paint of a `fill` that follows, or else the foreground style ([`apple-strokes.mjs`](../../adapters/native-map/apple-strokes.mjs)). `strokeBorder` with dashes, other joins or no antialiasing is a stroke of the shape inset by half the line width, so it needs `SwiftUICore.GeometryProxy.size`. On a shape that is also filled such a stroke needs a node of its own and stays unresolved.
+
+Views, layers and images of Apple need more than one of their facts. The rules were measured on Mac Catalyst and macOS 26.5:
+
+- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`apple-backgrounds.mjs`](../../adapters/native-map/apple-backgrounds.mjs)).
+- `opacity` of SwiftUI fades each drawing by itself (`opacityCompositing: per-draw`), and after `compositingGroup()` or `drawingGroup()` the view as one picture.
+- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`apple-masks.mjs`](../../adapters/native-map/apple-masks.mjs)). On macOS its `yAxis` has to be `down`.
+- `CALayer.isGeometryFlipped` mirrors the content of the layer, and `NSView.boundsRotation` turns it about the corner that the y axis starts from ([`apple-views.mjs`](../../adapters/native-map/apple-views.mjs)).
+- Cap insets need the size of the image in points (`UIImage.size`, `NSImage.size`) and become an `imageSlice` ([`apple-images.mjs`](../../adapters/native-map/apple-images.mjs)). UIKit and SwiftUI repeat from the left and the top, AppKit from the left and the bottom. An image view that keeps the ratio of its image cuts the caps in the box of the image, which the model cannot say, and one that keeps the size does not stretch. `NSImageView.imageScaling` is a needed fact, as its usual value does not stretch the image.
+- `imageOrientation` turns an image as its name says; `withHorizontallyFlippedOrientation()` needs the orientation that it starts from.
+- A symbol configuration joins its settings ([`symbol-configurations.mjs`](../../adapters/native-map/symbol-configurations.mjs)): a text style and a point size replace each other, a weight of its own stays over that of a text style, and `configurationWithoutTextStyle()` keeps the size but not the weight.
+- `tintAdjustmentMode` `dimmed` turns the tint into the gray of the same light, at 80% of its opacity.
+- `preservesSuperviewLayoutMargins` needs the margins and the size of the view above it and the frame of the view: each margin is at least what the outer margin still covers of the view.
+- `edgesIgnoringSafeArea` leaves out the safe area of the screen. What it does with an open keyboard could not be measured, so it stays unresolved there.
+- A layer's `compositingFilter` by name, such as `multiplyBlendMode`, is a blend mode ([`apple-filters.mjs`](../../adapters/native-map/apple-filters.mjs)). A Core Image filter object, given as `{ type: "CoreImage.CIFilter", arguments: { name, … } }`, mixes linear light, so only `CIGaussianBlur` and the modes that pick one of the two parts convert. Apple's reference excludes both properties for iOS.
+- `NSStackView.detachesHiddenViews` around a hidden view decides whether the view keeps its room.
 
 A chain of Compose modifiers converts when one element can express it:
 
@@ -377,7 +416,7 @@ A text whose glyphs change one by one has them as `glyphs` in its fact: those of
 
 A `scroll` fact is an element that changes with its place in a scroll view: `scrollTransition` with the `size` of the element along the `axis`, the `viewport`, and one of the `values` for each phase. It becomes keyframes on the `view` timeline of the element ([`swiftui-scrolls.json`](../../fixtures/native-motion/swiftui-scrolls.json)). The `animated` form is a `change` instead, at the moment when half of the element is seen.
 
-Transitions between two contents or screens are compared as pictures and layers (`uikit-transitions.json`, `uikit-screens.json`). `CATransition` fades both contents while they move, and `startProgress` and `endProgress` cut it. A flip of `UIView.transition` turns around the middle of the element with the eye at 1.5 times its width and height together, under a shade of up to 75% black, so it needs the `size` of the element. Screens cover, dissolve and flip with UIKit's own spring or curve; `.presenting` after the name of the flip gives the screen below. Table rows take 0.3 s. Contents of SwiftUI are drawn with an animation that stays at one share of its way ([`swiftui-contents.json`](../../fixtures/native-motion/swiftui-contents.json)): `blurReplace` starts from 90% of the size and a blur of 7 points, and `upUp` goes away to 110%. The page curls stay `open`: they bend the page over a mesh.
+Transitions between two contents or screens are compared as pictures and layers (`uikit-transitions.json`, `uikit-screens.json`). `CATransition` fades both contents while they move, and `startProgress` and `endProgress` cut it. A flip of `UIView.transition` turns around the middle of the element with the eye at 1.5 times its width and height together, under a shade of up to 75% black, so it needs the `size` of the element. Screens cover, dissolve and flip with UIKit's own spring or curve; `.presenting` after the name of the flip gives the screen below. Table rows take 0.3 s. Contents of SwiftUI are drawn with an animation that stays at one share of its way ([`swiftui-contents.json`](../../fixtures/native-motion/swiftui-contents.json)): `blurReplace` starts from 90% of the size and a blur of 7 points, and `upUp` goes away to 110%. The transition types (`MoveTransition(edge:)`, `AsymmetricTransition`) read like the members of `AnyTransition`, and an offset takes a size or two numbers. A `CABasicAnimation` with a `CAValueFunction` animates that one part of the transform. The page curls stay `open`: they bend the page over a mesh.
 
 A screen that zooms out of an element (`UIViewController.Transition.zoom`, SwiftUI's `navigationTransition(.zoom)`) needs its `size`, its `background` and `cornerRadius`, and the `source`: the `node` of the element, where it is on the screen, and its own background and corners. A box goes from the element to the screen. The screen and a copy of the element lie in it, and the new one is there after 65% of the way. The converter returns what UIKit adds as `parts`: the shade over the screen below, the ground of the box, and the copy, whose `copyOf` names the node to copy. Several parts `before` an element keep their order. `.source` after the name of the transition hides the element while its copy moves, and `.presenting` keeps the screen below. UIKit moves these layers frame by frame on a spring of 0.34 seconds, so [`uikit-zooms.json`](../../fixtures/native-motion/uikit-zooms.json) holds frames with their times; the converter is within 0.25 points of them. On its way back SwiftUI also makes the box up to 34.67 points narrower, a frame behind the way at 60 frames a second. A `dimmingVisualEffect` is one more part over the shade: `backdropBlur` blurs and saturates what is behind it and `background` is its color, each as far as the box has gone. `regular` and `prominent` need the `colorScheme`. The system materials stay `open`, because Mac Catalyst draws those of the Mac. The elements beside the source do not move: it keeps its place and its size, and only its opacity is 0 while its copy moves. With `matchedGeometryEffect` too the neighbours have their final places at once (`keepsPlace`), but the content is laid out again at each size of the box, so there is no `scaled`.
 
@@ -1162,6 +1201,13 @@ An input that the list has as `needs-control` is `converted` only with a case in
 An input whose meaning comes from what stands around the element has a rule in [`native-surroundings.v1.json`](../../rules/input/native-surroundings.v1.json): the safe area, the keyboard, a text direction of its own, the scroll position, the size of a parent or child, or another fact of the same element. The caller gives these as facts of the platform in `around`, such as `widgets.MediaQueryData.padding`, and `Class.member@part` in a rule names the fact of a part. Without one of them the result is unresolved and names it. The rules of UIKit, AppKit and SwiftUI are in [`apple-places.mjs`](../../adapters/native-map/apple-places.mjs): the padding of the scene, clipping, borders, the shadow of an `NSView`, the text of a label that is disabled or highlighted, and the font of a bar button. The rules `callback` and `callbackPlace` read what the app's own code returns, which the caller runs and gives as `{ result }`. Each input has a case in [`fixtures/native-surroundings`](../../fixtures/native-surroundings), and `node scripts/platforms/surroundings-proofs.mjs` checks that the value and every fact around it matter.
 
 The blocks of a Compose [`Style`](https://developer.android.com/reference/kotlin/androidx/compose/foundation/style/package-summary) that hold in one state, such as `pressed { … }` or `state(StyleStateKey.Disabled) { … }`, are one fact each, whose `facts` are the properties that the block sets. The caller gives the state of the element in `around`: `StyleState.isPressed`, `StyleState.triStateToggle` and the others, the interaction that the element is in, or the values of the app's own keys under `StyleStateKey.processInteraction`. While the state holds, the facts of the block stand in its place among the others, as Compose runs it, and otherwise there are none ([`state-blocks.mjs`](../../adapters/native-map/state-blocks.mjs)). A state that nothing gives is missing and not taken as off. The names of the states and of their blocks are in `states` of the platform. `toggleableState` stays open: no published version of the library has it.
+SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+
+- `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
+- `position` needs the laid-out `size` of the view, because it names the middle of it.
+- `alignmentGuide` takes the `result` of the app's code, and `SwiftUICore.ViewDimensions`: the largest value of that guide in the stack. Every other view of the stack gets the same fact with its own value, 0 for one without the modifier. Only the leading and top guides convert.
+- `visualEffect` takes the effects that the app's code returned: `{ result: [{ name, value }] }` with the names of the `View` modifiers.
+- `ViewThatFits` takes the `index` of the view that fits.
 
 | Verdict | Meaning |
 | --- | --- |
@@ -1170,3 +1216,12 @@ The blocks of a Compose [`Style`](https://developer.android.com/reference/kotlin
 | `needs-control` | It belongs to a control that no look draws yet, or that the binding does not read |
 | `needs-context` | The producer has to supply more, such as the result of a closure or the traits of the screen |
 | `not-visual` | It does not change a settled picture |
+
+
+SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+
+- `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
+- `position` needs the laid-out `size` of the view, because it names the middle of it.
+- `alignmentGuide` takes the `result` of the app's code, and `SwiftUICore.ViewDimensions`: the largest value of that guide in the stack. Every other view of the stack gets the same fact with its own value, 0 for one without the modifier. Only the leading and top guides convert.
+- `visualEffect` takes the effects that the app's code returned: `{ result: [{ name, value }] }` with the names of the `View` modifiers.
+- `ViewThatFits` takes the `index` of the view that fits.

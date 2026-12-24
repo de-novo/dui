@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { definingInput } from "../../adapters/native-map/native-inputs.mjs";
 import { convertCase, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));
@@ -63,7 +64,9 @@ function platformsByInput() {
   }
   return known;
 }
-const borrowed = (known, platform, rule) => namesIn(rule).filter((name) => known.has(name) && !known.get(name).has(platform));
+// A name of a library that both platforms have, such as SwiftUICore, is the platform's own too.
+const borrowed = (known, platform, rule) =>
+  namesIn(rule).filter((name) => known.has(name) && !known.get(name).has(platform) && definingInput(`${platform}/${name}`) === `${platform}/${name}`);
 
 // Another platform can change what its input means without a look at this rule.
 test("a rule of a platform names no input of another one", () => {
@@ -73,4 +76,13 @@ test("a rule of a platform names no input of another one", () => {
   const line = rules.platforms.Android.rules.find(({ by }) => by === "languageLine");
   assert.deepEqual(borrowed(known, "Android", line), []);
   assert.deepEqual(borrowed(known, "Android", { ...line, gives: { height: "UIKit.NSParagraphStyle.minimumLineHeight@row" } }), ["UIKit.NSParagraphStyle.minimumLineHeight"]);
+});
+
+test("a stroke inside a filled shape needs its own node when it is not a plain ring", () => {
+  const self = { value: { api: "SwiftUICore.Rectangle.init()", args: {} } };
+  const fill = ["SwiftUICore.Shape.fill(_:style:)", { content: { value: [0, 0, 255, 255] } }];
+  const border = (style) => ["SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)", { self, content: { value: [255, 0, 0, 255] }, style: { value: { lineWidth: { value: 4, unit: "dp" }, ...style } } }];
+  const convert = (...facts) => convertCase({ platform: "iOS", facts, around: [["SwiftUICore.GeometryProxy.size", { width: 80, height: 50 }]] })[0];
+  assert.deepEqual(convert(fill, border({ dash: { value: [4, 2], unit: "dp" } })).open, ["The stroke lies inside the filled shape, so it needs a node of its own"]);
+  assert.equal(convert(fill, border({})).open, undefined);
 });

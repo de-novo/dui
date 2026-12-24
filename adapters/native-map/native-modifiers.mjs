@@ -9,7 +9,8 @@ import { ruleFor } from "./style-facts.mjs";
 
 const inner = (result) => ruleFor(result.input ?? "")?.modifier === "inner-first";
 const PAINTS = new Set(["background", "fillLayers", "outlineStyle", "surfaceMaterial"]);
-const EFFECTS = new Set(["opacity", "filter", "transform", "clipShape", "blendMode", "visibility"]);
+/** What a modifier does to the picture of the view before it. */
+export const EFFECTS = new Set(["opacity", "filter", "transform", "clipShape", "maskLayers", "blendMode", "visibility"]);
 const dropsShadow = (value) => value.operations?.some((o) => o.kind === "dropShadow");
 const hasLength = (value) => value.operations?.some((o) => ["dropShadow", "blur"].includes(o.kind));
 // Every SwiftUI modifier draws a flat picture, so what one turned in depth is flat again for
@@ -83,7 +84,8 @@ export function composeModifiers(results) {
   }
   // A shadow falls outside a clip that comes before it.
   const shadows = of("filter").filter((r) => dropsShadow(r.style.value));
-  for (const shadow of shadows)
+  for (const shadow of shadows) {
+    if (of("maskLayers").some((mask) => mask.index < shadow.index)) replace(shadow, unresolved(shadow, CLIPPED));
     for (const clip of of("clipShape").filter((r) => r.index < shadow.index && !replaced.has(r))) {
       const radius = roundedBox(clip.style.value);
       if (!radius) {
@@ -98,6 +100,7 @@ export function composeModifiers(results) {
         write("overflowY", { kind: "keyword", value: "clip" }),
       );
     }
+  }
   for (const result of modifiers) {
     if (replaced.has(result) || !EFFECTS.has(result.style.property)) continue;
     const { value } = result.style;
@@ -123,6 +126,13 @@ export function composeModifiers(results) {
     for (const result of list) replace(result);
     replace(last, { ...last, style: { ...last.style, value } });
   }
+  // `opacity` fades each drawing of a view by itself, and a view that is a group before that as
+  // one picture (`compositingGroup()`, measured with `ImageRenderer` on macOS 26.5).
+  const faded = of("opacityCompositing");
+  const isGroup = ({ style }) => style.value.value === "group";
+  const [groups, fades] = [faded.filter(isGroup), faded.filter((r) => !isGroup(r))];
+  for (const fade of fades) if (groups.some((group) => group.index < fade.index)) replace(fade);
+  for (const group of groups) if (!fades.some((fade) => group.index < fade.index)) replace(group);
   // An underline and a strikethrough draw together.
   const lines = of("textDecorationLine");
   if (lines.length > 1 && new Set(lines.map((r) => r.input)).size === lines.length) {

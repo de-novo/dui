@@ -17,7 +17,7 @@ private let space = CGSize(width: 400, height: 400)
 
 private struct Changing: View {
   let presence: Presence
-  let transition: BlurReplaceTransition
+  let transition: AnyTransition
   var body: some View {
     ZStack {
       if presence.isThere { Color.red.frame(width: box.width, height: box.height).transition(transition) }
@@ -57,7 +57,7 @@ private func blur(_ spread: Double, _ scale: Double) -> Double {
   return candidates.min { $0.1 < $1.1 }!.0
 }
 
-private func moment(_ transition: BlurReplaceTransition, enters: Bool, share: Double) -> Facts {
+private func moment(_ transition: AnyTransition, enters: Bool, share: Double) -> Facts {
   let presence = Presence()
   presence.isThere = !enters
   let window = window(Changing(presence: presence, transition: transition), space)
@@ -68,17 +68,40 @@ private func moment(_ transition: BlurReplaceTransition, enters: Bool, share: Do
     layOut(window)
   }
   let cross = Cross(window)
-  let (row, column) = (edge(cross.row), edge(cross.column))
-  let (x, y) = (rounded(row.place), rounded(column.place))
-  let radius = blurRadius(window) ?? blur(row.spread, row.place * 2 / box.width)
-  return ["opacity": rounded(cross.row.max()!), "shade": 0, "corners": [[-x, -y], [x, -y], [x, y], [-x, y]], "blur": radius]
+  let (left, top) = (edge(cross.row), edge(cross.column))
+  let (right, bottom) = (edge(cross.row.reversed()), edge(cross.column.reversed()))
+  let (x, y) = ((-rounded(left.place), rounded(right.place)), (-rounded(top.place), rounded(bottom.place)))
+  let radius = blurRadius(window) ?? blur(left.spread, (left.place + right.place) / box.width)
+  return ["opacity": rounded(cross.row.max()!), "shade": 0, "corners": [[x.0, y.0], [x.1, y.0], [x.1, y.1], [x.0, y.1]], "blur": radius]
+}
+
+private let anchors: [String: UnitPoint] = [".center": .center, ".bottomTrailing": .bottomTrailing, ".top": .top]
+
+/// The transition that a fact names, by its function or by its type.
+private func named(_ value: Any) throws -> AnyTransition {
+  let call = value as? Facts ?? ["type": value]
+  let given = call["arguments"] as? Facts ?? [:]
+  let size = given["offset"] as? Facts
+  let offset = CGSize(width: size?["width"] as? Double ?? 0, height: size?["height"] as? Double ?? 0)
+  let scale = given["scale"] as? Double ?? 1
+  let anchor = (given["anchor"] as? String).flatMap { anchors[$0] } ?? .center
+  switch call["type"] as! String {
+  case "blurReplace", "BlurReplaceTransition":
+    let configuration = given["configuration"] as! String
+    return AnyTransition(BlurReplaceTransition(configuration: configuration.hasSuffix("upUp") ? .upUp : .downUp))
+  case "opacity": return .opacity
+  case "OpacityTransition": return AnyTransition(OpacityTransition())
+  case "scale": return given.isEmpty ? .scale : .scale(scale: scale, anchor: anchor)
+  case "ScaleTransition": return AnyTransition(ScaleTransition(scale, anchor: anchor))
+  case "offset": return size == nil ? .offset(x: given["x"] as? Double ?? 0, y: given["y"] as? Double ?? 0) : .offset(offset)
+  case "OffsetTransition": return AnyTransition(OffsetTransition(offset))
+  default: throw HostError("no such transition: \(call)")
+  }
 }
 
 /// The case gives an animation of a second, so its times are the shares of the way.
 func contents(_ given: Facts) throws -> Facts {
-  let call = (given["facts"] as! [Facts])[0]["transition"] as! Facts
-  let configuration = (call["arguments"] as! Facts)["configuration"] as! String
-  let transition = BlurReplaceTransition(configuration: configuration.hasSuffix("upUp") ? .upUp : .downUp)
+  let transition = try named((given["facts"] as! [Facts])[0]["transition"]!)
   let rows = (given["times"] as! [Double]).map { time -> [Any] in
     [time, moment(transition, enters: given["phase"] as! String == "enter", share: time / 1000)]
   }

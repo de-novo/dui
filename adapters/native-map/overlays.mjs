@@ -17,6 +17,8 @@ const PLACES = {
   // From the top of the widget down, onto it.
   onto: [["position", "absolute"], ["top", 0], ["left", 0]],
   behind: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
+  // The same with the content as large as the widget.
+  filled: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["direction", "overlay"]],
   // Over all that the widget shows, but under what stands around it, such as a scrim on a page.
   over: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
 };
@@ -50,6 +52,28 @@ export function between(view, { top = [], bottom = [], inset: [above, aside] }) 
   const bar = (item) => ({ type: "bar", declares: [["alignSelf", "stretch"], ...padding], children: [item] });
   const declares = [["display", "flex"], ["direction", "column"], ["grow", 1]];
   return { type: "beside", declares, children: [...top.map(bar), roomFor(view, "minHeight"), ...bottom.map(bar)] };
+}
+
+// The nine alignments of SwiftUI by name: where the content stands along and across.
+const [ALONG, ACROSS] = [{ Leading: "start", "": "center", Trailing: "end" }, { top: "start", center: "center", bottom: "end" }];
+const CORNERS = Object.fromEntries(Object.entries(ACROSS).flatMap(([name, across]) => Object.entries(ALONG).map(([side, along]) => [name === "center" && side ? side.toLowerCase() : name + side, [along, across]])));
+
+/** A view with `items` over it or `behind` it, in the room that the view has. They stand on each
+ * other's middle and are aligned as one, measured with `ImageRenderer` on macOS 26.5. One that
+ * `fills` its room, such as a color, makes all of them as large. The room is that of the
+ * `screen` for the background of a container. `undefined` for an alignment that is not one of
+ * the names, such as one of a text's baselines. */
+export function layered(view, items, { place, alignment = "center", fills = () => false }) {
+  const [justify, align] = CORNERS[alignment] ?? [];
+  if (!justify) return;
+  const whole = items.some(fills) ? [["width", "100%"], ["height", "100%"]] : [];
+  const middle = [["direction", "overlay"], ["justifyContent", "center"], ["alignItems", "center"], ...whole];
+  const held = items.length > 1 ? [{ type: "stack", declares: middle, children: items }] : items;
+  const room = [["position", place === "screen" ? "fixed" : "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"]];
+  const layer = { type: "overlay", declares: [...room, ["justifyContent", justify], ["alignItems", align]], children: held };
+  const own = place === "screen" ? [] : [["position", "relative"]];
+  if (place === "front") return { declares: own, children: [view, layer] };
+  return { declares: own, children: [layer, { type: "content", declares: [["position", "relative"]], children: [view] }] };
 }
 
 /** Whether the content of an overlay needs its widget as the box it is placed in. */

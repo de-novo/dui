@@ -40,7 +40,7 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./layer-cuts.mjs";
 import { removedAfter, withGiven } from "./motion-given.mjs";
-import { grouped, piledUp } from "./motion-layers.mjs";
+import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
@@ -157,7 +157,7 @@ function animated(fact, options, group) {
   const once = { timing: spec.timing, frames: smooth ? smoothFrames(all, isRecord(smooth) ? smooth : undefined) : all };
   const run = cumulative ? piledUp(once) : once;
   const { timing, frames } = group ? grouped(run, group) : run;
-  return { timing, tracks: tracksOf(fact, frames, { ...options, additive }) };
+  return { timing, tracks: tracksOf({ ...fact, input: madeInput(fact, spec) }, frames, { ...options, additive }) };
 }
 
 /** Animations of one element that run by the clock of a group. */

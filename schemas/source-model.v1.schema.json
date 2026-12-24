@@ -11676,10 +11676,10 @@
           ],
           "properties": {
             "x": {
-              "$ref": "#/$defs/nineSliceRepeat"
+              "$ref": "#/$defs/imageSliceRepeat"
             },
             "y": {
-              "$ref": "#/$defs/nineSliceRepeat"
+              "$ref": "#/$defs/imageSliceRepeat"
             }
           }
         }
@@ -11721,6 +11721,17 @@
         {
           "const": "auto"
         }
+      ]
+    },
+    "imageSliceRepeat": {
+      "description": "Like nineSliceRepeat, or tiled whole from the start or the end of the region.",
+      "enum": [
+        "stretch",
+        "repeat",
+        "round",
+        "space",
+        "repeatStart",
+        "repeatEnd"
       ]
     },
     "nineSliceRepeat": {

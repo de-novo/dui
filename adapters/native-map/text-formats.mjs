@@ -1,6 +1,6 @@
 // The sheet of text formats (UITextFormattingViewController): its rows of components, and which
 // of their buttons are on for the format of the text.
-import { WEIGHTS } from "./native-values.mjs";
+import { WEIGHTS } from "./apple-fonts.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";

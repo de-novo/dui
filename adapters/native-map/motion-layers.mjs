@@ -14,6 +14,14 @@ const combined = (value, other, join) => {
 const sum = (value, other) => combined(value, other, (one, two) => one + two);
 const times = (value, count) => combined(value, value, (one) => one * count);
 
+/** The input whose values are the numbers of an animation. A value function (`makes`) turns numbers
+ * into a transform: those of `CAValueFunctionName.scaleX` are the values of `transform.scaleX`. */
+export function madeInput({ input }, { makes }) {
+  if (makes === undefined) return input;
+  if (input !== "transform") gap("A value function makes values of a transform only", input);
+  return `transform.${String(makes).replace(/^.*\./, "")}`;
+}
+
 /** Places in the parent as distances from `place`, where layout puts the node by itself. An
  * additive value is a distance already. */
 export function placed(frames, { place, axis, additive }) {

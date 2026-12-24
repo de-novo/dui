@@ -6,6 +6,7 @@
 //   node scripts/platforms/drawing-measures.mjs pictures  (the same)
 //   node scripts/platforms/drawing-measures.mjs uikit     (as a Mac Catalyst app)
 //   node scripts/platforms/drawing-measures.mjs textkit   (the same)
+//   node scripts/platforms/drawing-measures.mjs calls     (as a macOS tool and as such an app)
 //   node scripts/platforms/drawing-measures.mjs images    (the same)
 //   DUI_GRADLE=… JAVA_HOME=… node scripts/platforms/drawing-measures.mjs compose
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/drawing-measures.mjs flutter
@@ -17,6 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { composeMesh } from "../../adapters/native-map/mesh-fill.mjs";
 import { build, gradle, source as composeSource } from "./compose-controls.mjs";
+import { drawings } from "./drawing-calls.mjs";
 import { build as buildCatalyst } from "./uikit-controls.mjs";
 
 const path = (relative) =>
@@ -27,14 +29,22 @@ const target = (name) => {
   return path(`target/drawing-measures/${name}`);
 };
 
-const swiftHost = (file, ...options) => () => {
+/** Compiles Swift sources of this folder as a macOS tool. */
+function buildTool(file, options, others = []) {
   const tool = join(target("swiftui"), file);
-  const source = path(`scripts/platforms/${file}.swift`);
+  const sources = [file, ...others].map((name) =>
+    path(`scripts/platforms/${name}.swift`),
+  );
   execFileSync(
     "xcrun",
-    ["swiftc", "-O", ...options, source, "-o", tool],
+    ["swiftc", "-O", ...options, ...sources, "-o", tool],
     { stdio: ["ignore", "inherit", "inherit"] },
   );
+  return tool;
+}
+
+const swiftHost = (file, ...options) => () => {
+  const tool = buildTool(file, options);
   const { system, ...facts } = JSON.parse(
     execFileSync(tool, { encoding: "utf8", maxBuffer: 1 << 26 }),
   );
@@ -55,6 +65,37 @@ const catalystHost = (file) => () => {
     facts,
   };
 };
+
+/** The converted commands of drawing-calls.mjs beside the pictures of the calls themselves. */
+function calls() {
+  const replay = "drawing-replay";
+  const tools = {
+    mac: buildTool("mac-draw-calls", ["-parse-as-library"], [replay]),
+    uikit: buildCatalyst("draw-calls", [
+      ...["uikit-draw-calls", replay].map((name) =>
+        path(`scripts/platforms/${name}.swift`),
+      ),
+      "-parse-as-library",
+    ]),
+  };
+  const measured = Object.entries(tools).map(([host, tool]) => {
+    const given = drawings(host);
+    const input = join(target("calls"), `${host}.json`);
+    writeFileSync(input, JSON.stringify(given));
+    const { system, cases } = JSON.parse(
+      execFileSync(tool, [input], { encoding: "utf8" }),
+    );
+    const rows = Object.entries(cases).map(([name, apart]) => [
+      name,
+      { ...apart, commands: given[name].commands },
+    ]);
+    return { system, cases: Object.fromEntries(rows) };
+  });
+  return {
+    source: `Measured by scripts/platforms/{mac,uikit}-draw-calls.swift, ${measured.map(({ system }) => system).join(" and ")}`,
+    facts: Object.assign({}, ...measured.map(({ cases }) => cases)),
+  };
+}
 
 function compose() {
   const classpath = build(gradle());
@@ -143,6 +184,7 @@ const HOSTS = {
   uikit: catalystHost("uikit-drawing"),
   textkit: catalystHost("uikit-text-calls"),
   images: catalystHost("uikit-images"),
+  calls,
   compose,
   flutter,
 };

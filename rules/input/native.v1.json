@@ -23729,6 +23729,34 @@
       }
     },
     {
+      "input": "iOS/QuartzCore.CALayer.isGeometryFlipped",
+      "on": "content",
+      "writes": [
+        {
+          "property": "transform",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "transforms",
+              "operations": [
+                {
+                  "scale": {
+                    "x": 1,
+                    "y": -1,
+                    "z": 1
+                  }
+                }
+              ]
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.isHidden",
       "writes": [
         {
@@ -24147,6 +24175,126 @@
         "true": "auto",
         "false": "subpixel"
       }
+    },
+    {
+      "input": "iOS/QuartzCore.CATextLayer.font",
+      "writes": [
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "familyName"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "field": "families"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "keyword",
+          "values": {
+            "default": "system-ui",
+            "serif": "ui-serif",
+            "monospaced": "ui-monospace",
+            "rounded": "ui-rounded"
+          },
+          "field": "design"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "values": {
+            "ultraLight": 100,
+            "thin": 200,
+            "light": 300,
+            "regular": 400,
+            "medium": 500,
+            "semibold": 600,
+            "bold": 700,
+            "heavy": 800,
+            "black": 900
+          },
+          "field": "weight",
+          "unset": true
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "keyword",
+          "values": {
+            "compressed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 47,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "condensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "semiCondensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 80,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "standard": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 100,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "expanded": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 132,
+                  "origin": "explicit"
+                }
+              ]
+            }
+          },
+          "field": "width",
+          "unset": true
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          },
+          "field": "italic",
+          "unset": true
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "features",
+          "unset": true
+        }
+      ],
+      "ignore": [
+        "pointSize"
+      ]
     },
     {
       "input": "iOS/QuartzCore.CATextLayer.fontSize",
@@ -25194,13 +25342,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage",
         "label"
@@ -25213,13 +25371,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage"
       ]
@@ -25533,6 +25701,19 @@
             "false": "crisp"
           },
           "field": "style.antialiased"
+        }
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Shape.path(in:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "shapePath",
+          "fields": {
+            "shape": "self",
+            "rect": "rect"
+          }
         }
       ]
     },
@@ -25973,6 +26154,11 @@
           "field": "shape.box"
         },
         {
+          "property": "boxShape",
+          "kind": "outlineBox",
+          "field": "shape.outline"
+        },
+        {
           "property": "concentricCornerMinimum",
           "kind": "concentricMinimum",
           "field": "shape.concentricShape"
@@ -26193,6 +26379,11 @@
           "field": "shape.inscribed"
         },
         {
+          "property": "clipShape",
+          "kind": "outlineClip",
+          "field": "shape.outline"
+        },
+        {
           "property": "concentricCornerMinimum",
           "kind": "concentricMinimum",
           "field": "shape.concentricShape"
@@ -26316,6 +26507,32 @@
       "values": {
         "light": "light",
         "dark": "dark"
+      },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.compositingGroup()",
+      "writes": [
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "group",
+          "always": true
+        },
+        {
+          "property": "isolation",
+          "kind": "constant",
+          "constant": "isolate",
+          "always": true
+        }
+      ],
+      "accepts": {
+        "opaque": [
+          false
+        ],
+        "colorMode": [
+          "nonLinear"
+        ]
       },
       "modifier": "inner-first"
     },
@@ -27064,6 +27281,82 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.mask(_:)",
+      "writes": [
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "topLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "topRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "bottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerTopLeftShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerTopRightShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerBottomRightShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerBottomLeftShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "overflowX",
+          "kind": "shapeOverflow",
+          "field": "mask.box"
+        },
+        {
+          "property": "overflowY",
+          "kind": "shapeOverflow",
+          "field": "mask.box"
+        },
+        {
+          "property": "clipShape",
+          "kind": "shapeClip",
+          "field": "mask.inscribed"
+        },
+        {
+          "property": "clipShape",
+          "kind": "outlineClip",
+          "field": "mask.outline"
+        },
+        {
+          "property": "maskLayers",
+          "kind": "alphaGradient",
+          "field": "mask.linearGradient",
+          "coordinates": "unit"
+        }
+      ],
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.materialActiveAppearance(_:)",
       "property": "materialActivity",
       "kind": "keyword",
@@ -27204,8 +27497,18 @@
     },
     {
       "input": "iOS/SwiftUICore.View.opacity(_:)",
-      "property": "opacity",
-      "kind": "opacity",
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -29489,6 +29792,21 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIImage.imageOrientation",
+      "property": "imageOrientation",
+      "kind": "keyword",
+      "values": {
+        "up": "none",
+        "right": "rotate-90",
+        "down": "rotate-180",
+        "left": "rotate-270",
+        "upMirrored": "flip",
+        "leftMirrored": "flip-rotate-90",
+        "downMirrored": "flip-rotate-180",
+        "rightMirrored": "flip-rotate-270"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
       "writes": [
         {
@@ -29506,13 +29824,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "CGImage"
       ]
@@ -29524,13 +29852,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "CIImage"
       ]
@@ -29542,13 +29880,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage"
       ]
@@ -29560,13 +29908,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "ciImage"
       ]
@@ -29713,7 +30071,11 @@
           "unspecified",
           "medium"
         ]
-      }
+      },
+      "ignore": [
+        "ownWeight",
+        "styleWeight"
+      ]
     },
     {
       "input": "iOS/UIKit.UIImageView.tintColor",
@@ -29791,6 +30153,11 @@
         },
         {
           "property": "fontFamily",
+          "kind": "families",
+          "field": "families"
+        },
+        {
+          "property": "fontFamily",
           "kind": "keyword",
           "values": {
             "default": "system-ui",
@@ -29837,6 +30204,16 @@
                 {
                   "tag": "wdth",
                   "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "semiCondensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 80,
                   "origin": "explicit"
                 }
               ]
@@ -31481,6 +31858,28 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
+      "property": "colorScheme",
+      "kind": "keyword",
+      "values": {
+        "aqua": "light",
+        "vibrantLight": "light",
+        "darkAqua": "dark",
+        "vibrantDark": "dark"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSApplication.appearance",
+      "property": "colorScheme",
+      "kind": "keyword",
+      "values": {
+        "aqua": "light",
+        "vibrantLight": "light",
+        "darkAqua": "dark",
+        "vibrantDark": "dark"
+      }
+    },
+    {
       "input": "macOS/AppKit.NSBox.borderColor",
       "property": "borderColor",
       "kind": "rgba",
@@ -31967,6 +32366,23 @@
       "part": "list"
     },
     {
+      "input": "macOS/AppKit.NSGridCell.rowAlignment",
+      "writes": [
+        {
+          "property": "alignSelf",
+          "kind": "keyword",
+          "values": {
+            "firstBaseline": "baseline"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "inherited",
+        "none"
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSGridCell.xPlacement",
       "writes": [
         {
@@ -32015,6 +32431,21 @@
       "kind": "dp"
     },
     {
+      "input": "macOS/AppKit.NSGridColumn.width",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSGridColumn.xPlacement",
       "writes": [
         {
@@ -32051,6 +32482,23 @@
           "constant": "border-box",
           "default": true
         }
+      ]
+    },
+    {
+      "input": "macOS/AppKit.NSGridRow.rowAlignment",
+      "writes": [
+        {
+          "property": "alignItems",
+          "kind": "keyword",
+          "values": {
+            "firstBaseline": "baseline"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "inherited",
+        "none"
       ]
     },
     {
@@ -33209,6 +33657,111 @@
       "kind": "opacity"
     },
     {
+      "input": "macOS/QuartzCore.CATextLayer.font",
+      "writes": [
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "familyName"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "keyword",
+          "values": {
+            "default": "system-ui",
+            "serif": "ui-serif",
+            "monospaced": "ui-monospace",
+            "rounded": "ui-rounded"
+          },
+          "field": "design"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "values": {
+            "ultraLight": 100,
+            "thin": 200,
+            "light": 300,
+            "regular": 400,
+            "medium": 500,
+            "semibold": 600,
+            "bold": 700,
+            "heavy": 800,
+            "black": 900
+          },
+          "field": "weight",
+          "unset": true
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "keyword",
+          "values": {
+            "compressed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 47,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "condensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "standard": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 100,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "expanded": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 132,
+                  "origin": "explicit"
+                }
+              ]
+            }
+          },
+          "field": "width",
+          "unset": true
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          },
+          "field": "italic",
+          "unset": true
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "features",
+          "unset": true
+        }
+      ],
+      "ignore": [
+        "pointSize"
+      ]
+    },
+    {
       "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
       "writes": [
         {
@@ -33865,8 +34418,18 @@
     },
     {
       "input": "macOS/SwiftUICore.View.opacity(_:)",
-      "property": "opacity",
-      "kind": "opacity",
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -34497,7 +35060,7 @@
     },
     {
       "input": "iOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
-      "reason": "context"
+      "reason": "surroundings"
     },
     {
       "input": "iOS/SwiftUICore.View.background(_:alignment:)",
@@ -34508,43 +35071,11 @@
       "reason": "resource"
     },
     {
-      "input": "iOS/SwiftUICore.View.background(ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.background(in:fillStyle:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.compositingGroup()",
-      "reason": "context"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
-      "reason": "context"
-    },
-    {
       "input": "iOS/SwiftUICore.View.frame()",
-      "reason": "context"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.mask(_:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.mask(alignment:_:)",
-      "reason": "resource"
+      "reason": "not-visual"
     },
     {
       "input": "iOS/SwiftUICore.View.overlay(_:alignment:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.overlay(_:in:fillStyle:)",
       "reason": "resource"
     },
     {
@@ -34561,46 +35092,18 @@
     },
     {
       "input": "macOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
-      "reason": "context"
+      "reason": "surroundings"
     },
     {
       "input": "macOS/SwiftUICore.View.background(_:alignment:)",
       "reason": "resource"
     },
     {
-      "input": "macOS/SwiftUICore.View.background(ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.background(in:fillStyle:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.compositingGroup()",
-      "reason": "context"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
-      "reason": "context"
-    },
-    {
       "input": "macOS/SwiftUICore.View.frame()",
-      "reason": "context"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.mask(_:)",
-      "reason": "resource"
+      "reason": "not-visual"
     },
     {
       "input": "macOS/SwiftUICore.View.overlay(_:alignment:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.overlay(_:in:fillStyle:)",
       "reason": "resource"
     }
   ]
