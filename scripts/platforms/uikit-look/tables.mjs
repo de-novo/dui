@@ -4,15 +4,14 @@
 // (`first`, `last`), leaves room for an index (`indexed`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
 // table is edited (`editing` with `delete` or `insert`).
 import { round } from "../look-facts.mjs";
-import { disc, minus, plus } from "../shapes.mjs";
 import { LABEL_COLUMN } from "./layout.mjs";
 import { cornerAt, label, pair, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const GROUPED = "variant:grouped|inset-grouped";
 const STYLES = "variant:plain|grouped|inset-grouped";
 const INDEXED = "list.plain.index";
-const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
-const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
+export const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
+export const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
 /// The height of a row of a table, from one title to the next.
 const rowHeight = (facts) => round(titleTop(facts, TABLE.plain, "Second") - titleTop(facts, TABLE.plain));
 const cover = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
@@ -73,35 +72,6 @@ export function rowLine(facts, side, below) {
       { if: ["variant:plain", "has:indexed"], style: { right: right(INDEXED) } },
       { if: ["has:labelled"], style: { left: LABEL_COLUMN.width + LABEL_COLUMN.gap } },
     ],
-  };
-}
-
-/// The disc before a row that deletes it, or that inserts another one. The row moves aside for
-/// it, and as far without one. `start` is where a row begins.
-export function editSign(facts, start) {
-  const [gone, added] = [`${TABLE.plain}.delete`, `${TABLE.plain}.insert`];
-  const mark = facts.probe(gone, "disc", "dark");
-  const signs = { delete: [gone, minus, "tableDelete"], insert: [added, plus, "tableInsert"] };
-  facts.glyph("editDisc", disc(mark, "drawn"));
-  const parts = Object.entries(signs).map(([name, [id, shape, token]]) => {
-    const sign = facts.probe(id, "sign");
-    const glyph = `edit${name[0].toUpperCase()}${name.slice(1)}`;
-    facts.glyph(glyph, shape(sign, "drawn"));
-    return {
-      name,
-      only: [`has:${name}`],
-      style: { position: "absolute", left: round(mark.x - start), top: round(mark.y - titleTop(facts, gone)), width: mark.width, height: mark.height },
-      parts: [
-        { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
-        { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
-      ],
-    };
-  });
-  return {
-    name: "edit",
-    only: ["has:editing"],
-    style: { position: "relative", alignSelf: "stretch", shrink: 0, width: round(label(facts, gone, "Title").frame.x - start) },
-    parts,
   };
 }
 

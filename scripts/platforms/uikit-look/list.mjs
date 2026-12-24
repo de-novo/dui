@@ -3,11 +3,12 @@
 // UITableView also has the ground and the line that its table gives it, by the table's style.
 import { round } from "../look-facts.mjs";
 import { sideChevron } from "../shapes.mjs";
+import { chooseSign, editSign, moveHandle } from "./editing.mjs";
 import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
-import { editSign, rowEdges, rowGrounds, rowLine } from "./tables.mjs";
+import { rowEdges, rowGrounds, rowLine } from "./tables.mjs";
 
 const PLAIN = "list-row";
 const end = ({ x, width }) => x + width;
@@ -58,7 +59,6 @@ export function listRow(facts) {
       unmeasured("The space before accessories other than the arrow", "slot:trailing"),
       unmeasured("A disabled row", "disabled"),
       openArrows,
-      unmeasured("The circle before a row while several can be chosen", "has:choose"),
     ],
     root: {
       name: "row",
@@ -77,6 +77,7 @@ export function listRow(facts) {
         { name: "background", only: ["slot:background"], style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, slot: "background" },
         ...rowEdges(facts),
         editSign(facts, title.frame.x),
+        chooseSign(facts, title.frame.x),
         indentation(facts),
         { name: "leading", style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading], slot: "leading" },
         {
@@ -102,6 +103,7 @@ export function listRow(facts) {
               style: { width: mark.width, height: mark.height, marginEnd: round(width - side - end(mark)), color: facts.color("listChevronColor", "list-row.chevron", "chevron", "color") },
             },
             badge(facts),
+            moveHandle(facts, sectionedRow(facts).style.paddingEnd),
             ...rowArrows(facts),
             rowLine(facts, side, paddingY),
           ],

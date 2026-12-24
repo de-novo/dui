@@ -2043,6 +2043,29 @@
       "source": "drawn",
       "stroke": 1.59
     },
+    "chooseCircle": {
+      "viewBox": "0 0 21.5 21.5",
+      "d": "M0.78 10.75A9.97 9.97 0 1 1 20.72 10.75A9.97 9.97 0 1 1 0.78 10.75Z",
+      "source": "drawn",
+      "stroke": 1.55
+    },
+    "chooseDisc": {
+      "viewBox": "0 0 21.5 21.5",
+      "d": "M0 10.75A10.75 10.75 0 1 1 21.5 10.75A10.75 10.75 0 1 1 0 10.75Z",
+      "source": "drawn"
+    },
+    "chooseCheck": {
+      "viewBox": "0 0 10 10",
+      "d": "M0.73 5.56L3.62 9.27L9.27 0.75",
+      "source": "drawn",
+      "stroke": 1.46
+    },
+    "moveHandle": {
+      "viewBox": "0 0 21.5 11",
+      "d": "M0.7 0.7L20.8 0.7M0.7 5.5L20.8 5.5M0.7 10.3L20.8 10.3",
+      "source": "drawn",
+      "stroke": 1.4
+    },
     "outlineClosed": {
       "viewBox": "0 0 7 12",
       "d": "M0.94 0.94L6.06 6.05L0.94 11.06",
@@ -8132,12 +8155,6 @@
             "has:children"
           ],
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke"
-        },
-        {
-          "if": [
-            "has:choose"
-          ],
-          "what": "The circle before a row while several can be chosen, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -8827,7 +8844,8 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": -1.33,
+                  "top": "50%",
+                  "marginTop": -11.5,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -8866,7 +8884,8 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": -1.33,
+                  "top": "50%",
+                  "marginTop": -11.5,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -8893,6 +8912,86 @@
                       "width": 10,
                       "height": 10,
                       "color": "$editSign"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "choose",
+            "only": [
+              "has:choose"
+            ],
+            "style": {
+              "position": "relative",
+              "alignSelf": "stretch",
+              "shrink": 0,
+              "width": 40
+            },
+            "parts": [
+              {
+                "name": "circle",
+                "only": [
+                  "!has:chosen"
+                ],
+                "glyph": "chooseCircle",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": "50%",
+                  "marginTop": -10.25,
+                  "width": 21.5,
+                  "height": 21.5,
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "name": "chosen",
+                "only": [
+                  "has:chosen"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": "50%",
+                  "marginTop": -10.25,
+                  "width": 21.5,
+                  "height": 21.5
+                },
+                "parts": [
+                  {
+                    "name": "disc",
+                    "glyph": "chooseDisc",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "color": "$tint"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "color": "$tintInactive"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "check",
+                    "glyph": "chooseCheck",
+                    "style": {
+                      "position": "absolute",
+                      "left": 6,
+                      "top": 6,
+                      "width": 10,
+                      "height": 10,
+                      "color": "#ffffff"
                     }
                   }
                 ]
@@ -9583,6 +9682,21 @@
                 "slot": "badge"
               },
               {
+                "name": "handle",
+                "only": [
+                  "has:reorder"
+                ],
+                "glyph": "moveHandle",
+                "style": {
+                  "shrink": 0,
+                  "width": 21.5,
+                  "height": 11,
+                  "marginStart": 16,
+                  "marginEnd": 1.5,
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
                 "name": "closed",
                 "only": [
                   "has:children",
@@ -9838,6 +9952,31 @@
                             "plus": 56
                           }
                         }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
+                          }
+                        }
                       }
                     ]
                   },
@@ -9871,6 +10010,31 @@
                             "times": "item:depth",
                             "dp": 20,
                             "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
                           }
                         }
                       }
@@ -9907,6 +10071,31 @@
                             "plus": 56
                           }
                         }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
+                          }
+                        }
                       }
                     ]
                   },
@@ -9940,6 +10129,31 @@
                             "times": "item:depth",
                             "dp": 20,
                             "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
                           }
                         }
                       }
