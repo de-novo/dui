@@ -12,6 +12,7 @@ import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
+import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
@@ -26,7 +27,7 @@ import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeRules, ...directionRules, ...edgeRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);

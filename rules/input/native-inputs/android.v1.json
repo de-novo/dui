@@ -3386,31 +3386,9 @@
     },
     {
      "reason": "context",
-     "needs": "whether the chip has an avatar and icons",
-     "inputs": [
-      "androidx.compose.material3.InputChipDefaults.contentPadding"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the LocalMinimumInteractiveComponentSize in effect where the element is composed",
-     "inputs": [
-      "androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentEnforcement",
-      "androidx.compose.material3.InteractiveComponentSizeKt.minimumInteractiveComponentSize"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the height of the list item, which decides between the middle and the top",
      "inputs": [
       "androidx.compose.material3.ListItemDefaults.verticalAlignment"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the state of the field, which selects one of the colors and thicknesses",
-     "inputs": [
-      "androidx.compose.material3.TextFieldDefaults.indicatorLine"
      ]
     },
     {
@@ -3427,8 +3405,6 @@
      "inputs": [
       "androidx.compose.material3.NavigationItemIconPosition.Companion.Start",
       "androidx.compose.material3.NavigationItemIconPosition.Companion.Top",
-      "androidx.compose.material3.SearchBarWidth.Companion.Bounded",
-      "androidx.compose.material3.SearchBarWidth.Companion.adaptive",
       "androidx.compose.material3.ShortNavigationBarArrangement.Companion.Centered",
       "androidx.compose.material3.ShortNavigationBarArrangement.Companion.EqualWeight",
       "androidx.compose.material3.ShortNavigationBarDefaults.arrangement",
@@ -3724,14 +3700,6 @@
     },
     {
      "reason": "runtime-state",
-     "needs": "the focus indication, which draws the focused ripple opacity",
-     "inputs": [
-      "androidx.compose.material3.RippleDefaults.OpacityFocusThemeConfiguration",
-      "androidx.compose.material3.RippleDefaults.ThemeConfiguration"
-     ]
-    },
-    {
-     "reason": "runtime-state",
      "inputs": [
       "androidx.compose.material3.TextFieldLabelPosition.Attached.alwaysMinimize"
      ]
@@ -3907,17 +3875,25 @@
       "androidx.compose.material3.DrawerDefaults.windowInsets",
       "androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme",
       "androidx.compose.material3.DynamicTonalPaletteKt.dynamicLightColorScheme",
+      "androidx.compose.material3.InputChipDefaults.contentPadding",
+      "androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentEnforcement",
+      "androidx.compose.material3.InteractiveComponentSizeKt.minimumInteractiveComponentSize",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
       "androidx.compose.material3.NavigationBarDefaults.windowInsets",
       "androidx.compose.material3.NavigationRailDefaults.windowInsets",
+      "androidx.compose.material3.RippleDefaults.OpacityFocusThemeConfiguration",
+      "androidx.compose.material3.RippleDefaults.ThemeConfiguration",
       "androidx.compose.material3.ScaffoldDefaults.contentWindowInsets",
       "androidx.compose.material3.SearchBarDefaults.fullScreenWindowInsets",
       "androidx.compose.material3.SearchBarDefaults.windowInsets",
+      "androidx.compose.material3.SearchBarWidth.Companion.Bounded",
+      "androidx.compose.material3.SearchBarWidth.Companion.adaptive",
       "androidx.compose.material3.ShortNavigationBarDefaults.windowInsets",
       "androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation",
       "androidx.compose.material3.TabIndicatorScope.tabIndicatorLayout",
       "androidx.compose.material3.TabIndicatorScope.tabIndicatorOffset",
       "androidx.compose.material3.TabRowDefaults.tabIndicatorOffset",
+      "androidx.compose.material3.TextFieldDefaults.indicatorLine",
       "androidx.compose.material3.TopAppBarDefaults.windowInsets",
       "androidx.compose.material3.WideNavigationRailDefaults.windowInsets",
       "androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect",
