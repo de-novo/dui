@@ -133,6 +133,10 @@ void main() {
           if (styles) await decoded(tester);
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
+          if (spec.act case final act?) {
+            await act(tester);
+            await tester.pump(const Duration(seconds: 1));
+          }
           final whole = control.currentContext!.findRenderObject()! as RenderBox;
           TestGesture? finger;
           if (spec.touch case final Offset touch when states.contains('pressed')) {
