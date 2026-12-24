@@ -41,6 +41,22 @@ const snapping = (from, velocity) => ({
   framesLate: 1,
 });
 
+/** A pager of ten pages 400 wide in a view as wide, from the scroll place `from`, on a screen of
+ * 16 ms frames at a density of 1, after a fling the application starts. */
+const paging = (from, velocity, more = {}) => ({
+  call: "PagerDefaults.flingBehavior",
+  values: { from },
+  velocity,
+  pageSize: 400,
+  pageCount: 10,
+  bounds: [0, 3600],
+  dragDelta: 0,
+  frameMs: 16,
+  density: 1,
+  framesLate: 1,
+  ...more,
+});
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -148,6 +164,12 @@ export const CASES = {
   "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": snapping(0, 2000),
   "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.slow": snapping(0, 300),
   "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.back": snapping(2000, -3000),
+  "PagerDefaults.flingBehavior": paging(0, 2000),
+  "PagerDefaults.flingBehavior.back": paging(1200, -2000),
+  "PagerDefaults.flingBehavior.slow": paging(120, 300),
+  "PagerDefaults.flingBehavior.between": paging(120, 2000),
+  "PagerDefaults.flingBehavior.betweenBack": paging(1040, -1500),
+  "PagerDefaults.flingBehavior.far": paging(0, 8000, { arguments: { pagerSnapDistance: { type: "PagerSnapDistance.atMost", arguments: { pages: 3 } } } }),
   "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },

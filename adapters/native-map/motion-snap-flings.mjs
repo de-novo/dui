@@ -10,6 +10,7 @@
 // The fact has the place in `values.from`, the speed of the finger in `velocity`, the average size
 // of the items in view in `itemSize`, the places of the content at which an item sits at the snap
 // position in `snapPoints`, and the `density` and `frameMs` of the screen.
+import { pagePoints, pagerBound, pagerOf, pagerShort } from "./motion-pager-snaps.mjs";
 import { restSeconds, springAt } from "./motion-springs.mjs";
 import { gap, numberOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
@@ -45,17 +46,19 @@ function checkProvider(fact, rule) {
 }
 
 /** The facts of the layout and the screen that the fling needs. */
-function layoutOf(fact) {
+function layoutOf(fact, rule) {
   if (fact.velocity === undefined) gap("flingSpeed");
   if (fact.values?.from === undefined) gap("startedValues");
-  if (fact.itemSize === undefined || !Array.isArray(fact.snapPoints)) gap("snapLayout");
+  const pager = rule.kind === "pager" ? pagerOf(fact) : undefined;
+  if (!pager && (fact.itemSize === undefined || !Array.isArray(fact.snapPoints))) gap("snapLayout");
   if (fact.frameMs === undefined || fact.density === undefined) gap("snapFrames");
   const number = (value, name) => numberOf(fact.platform, value, name);
   return {
     from: number(fact.values.from, "from"),
     velocity: number(fact.velocity, "velocity"),
-    itemSize: number(fact.itemSize, "itemSize"),
-    points: fact.snapPoints.map((point) => number(point, "snapPoints")),
+    shownFrom: Math.round(number(fact.values.from, "from")),
+    ...(pager ? { pager } : { itemSize: number(fact.itemSize, "itemSize") }),
+    points: pager ? pagePoints(pager) : fact.snapPoints.map((point) => number(point, "snapPoints")),
     frameMs: number(fact.frameMs, "frameMs"),
     density: number(fact.density, "density"),
   };
@@ -69,7 +72,9 @@ function approach(fact, rule, layout, frames) {
   const spec = specOf(fact, rule.decaySpec, rule.decay);
   const decay = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: layout.velocity } });
   if (decay.timing.easing?.kind !== "points") gap("The decay of the approach is not a fling read from a table", spec.type);
-  const short = Math.max(Math.abs(decay.distance) - Math.trunc(layout.itemSize), 0) * Math.sign(decay.distance);
+  const short = layout.pager
+    ? pagerShort(fact, rule, layout, decay.distance)
+    : Math.max(Math.abs(decay.distance) - Math.trunc(layout.itemSize), 0) * Math.sign(decay.distance);
   if (short === 0) return still;
   const show = shower(rule, layout.from);
   for (let ms = layout.frameMs; ; ms += layout.frameMs) {
@@ -111,12 +116,14 @@ function snapOffset(rule, layout, place, speed) {
 /** The spring from the end of the approach to the snap point, frame by frame, stopped at the
  * point if it would swing past it. */
 function settle(fact, rule, layout, start, frames) {
-  const distance = snapOffset(rule, layout, start.shown, start.speed);
+  const distance = layout.pager ? pagerBound(fact, rule, layout, start.shown, start.speed) : snapOffset(rule, layout, start.shown, start.speed);
   if (distance === 0) return;
-  const { easing } = timingOf(fact.platform, specOf(fact, rule.snapSpec, rule.snap)).timing;
+  const spec = specOf(fact, rule.snapSpec, rule.snap);
+  const { easing } = timingOf(fact.platform, spec).timing;
   if (easing?.kind !== "spring") gap("The way to the snap point is not a spring", rule.snapSpec);
   const share = { distance, speed: start.speed / distance };
-  const endMs = 1000 * restSeconds(easing, share, rule.threshold);
+  const threshold = numberOf(fact.platform, spec.arguments?.visibilityThreshold ?? rule.threshold, "visibilityThreshold");
+  const endMs = 1000 * restSeconds(easing, share, threshold);
   for (let ms = layout.frameMs; ; ms += layout.frameMs) {
     const done = ms >= endMs ? 1 : 1 + springAt(easing, -1, share.speed, ms / 1000).place;
     const stops = done >= 1;
@@ -128,7 +135,7 @@ function settle(fact, rule, layout, start, frames) {
 /** The places of the fling at the frames of the screen, as keyframes. */
 export function snapFling(fact, rule) {
   checkProvider(fact, rule);
-  const layout = layoutOf(fact);
+  const layout = layoutOf(fact, rule);
   const frames = [[0, layout.from]];
   settle(fact, rule, layout, approach(fact, rule, layout, frames), frames);
   if (frames.length === 1) frames.push(frames[0]);

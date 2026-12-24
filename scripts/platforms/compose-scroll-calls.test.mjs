@@ -77,3 +77,19 @@ test("a fling too slow to pass the snap point goes to the nearest one, and one t
   const fast = fling(0, 3000, Array.from({ length: 40 }, (_, item) => item * 50));
   assert.equal(valueAt(fast, 10000) % 50, 0);
 });
+
+test("a slow fling of a pager goes by the drag that ended in it", () => {
+  const end = (from, dragDelta, more = {}) => {
+    const fact = { call: "PagerDefaults.flingBehavior", values: { from }, velocity: 100, pageSize: 400, pageCount: 10, bounds: [0, 3600], dragDelta, frameMs: 16, density: 1, ...more };
+    return valueAt(convert(fact).animations[0], 10000);
+  };
+  // Without a drag it goes to the nearest page; past half a page of drag to the next one; past
+  // 56 dp back to the page it left; and at the end of the pager it stays.
+  assert.deepEqual([end(120, 0), end(300, 0)], [0, 400]);
+  assert.equal(end(120, -210), 400);
+  assert.equal(end(120, -100), 0);
+  assert.equal(end(300, -100), 0);
+  assert.equal(end(300, -20), 400);
+  assert.equal(end(3600, -100), 3600);
+  assert.match(convert({ call: "PagerDefaults.flingBehavior", values: { from: 0 }, velocity: 100, pageSize: 400, pageCount: 10, bounds: [0, 3600], frameMs: 16, density: 1 }).unresolved[0].reason, /`dragDelta`/);
+});
