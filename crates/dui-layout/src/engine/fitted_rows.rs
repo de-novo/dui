@@ -5,7 +5,7 @@
 use super::{output::LayoutError, tree_build::builder::Builder};
 use taffy::{
     NodeId,
-    prelude::{AlignItems, Dimension, Display, FlexDirection, FlexWrap, Position, Style},
+    prelude::{Dimension, Display, FlexDirection, FlexWrap, Position, Style},
 };
 
 /// The rows whose width has to be measured, inner ones first.
@@ -57,8 +57,11 @@ fn is_fitted(
             around.flex_direction,
             FlexDirection::Column | FlexDirection::ColumnReverse
         );
-    let aligned = style.align_self.unwrap_or(around.align_items);
-    Ok(column && aligned != AlignItems::STRETCH)
+    let stretched = style
+        .align_self
+        .unwrap_or(around.align_items)
+        .is_stretch_or_normal();
+    Ok(column && !stretched)
 }
 
 /// Whether an item grows from a length that is not its content.

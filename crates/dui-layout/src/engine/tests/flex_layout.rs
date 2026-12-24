@@ -349,6 +349,7 @@ fn a_row_as_wide_as_its_content_counts_the_content_of_its_shares() {
         ("fit", "block", true, 1000.0, 268.0),
         ("fit", "block", false, 200.0, 268.0),
         ("auto", "column", true, 1000.0, 268.0),
+        ("auto", "column without alignment", true, 1000.0, 1000.0),
     ] {
         let mut row = displayed(element("row", "div", vec![share("a"), share("b")]), "flex");
         row.style.push(declaration(P::Width, keyword(width)));
@@ -365,10 +366,13 @@ fn a_row_as_wide_as_its_content_counts_the_content_of_its_shares() {
         );
         root.style.push(declaration(P::Width, px(room)));
         if around != "block" {
-            root.style.extend([
-                declaration(P::Direction, keyword(around)),
-                declaration(P::AlignItems, keyword("center")),
-            ]);
+            let direction = around.split(' ').next().expect("a direction");
+            root.style
+                .push(declaration(P::Direction, keyword(direction)));
+            if direction == around {
+                root.style
+                    .push(declaration(P::AlignItems, keyword("center")));
+            }
         }
         let tree = layout_test_tree(root);
         assert_eq!(
