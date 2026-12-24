@@ -91,6 +91,8 @@ test("the colors of Compose count in the states that they name", () => {
   assert.deepEqual(said(compose("Switch", { checked: true }, "SwitchColors", ...both)), ["thumb background #ff0000ff"]);
   assert.deepEqual(said(compose("Switch", { checked: false }, "SwitchColors", ...both)), ["thumb background #0000ffff", "track outlineColor #00ff00ff"]);
   assert.deepEqual(said(compose("Switch", { checked: true, enabled: false }, "SwitchColors", ...both)), ["track background #00ff00ff"]);
+  const partly = compose("TriStateCheckbox", { state: "Indeterminate", enabled: false }, "CheckboxColors", ["disabledIndeterminateBoxColor", RED], ["disabledCheckedBoxColor", BLUE]);
+  assert.deepEqual(said(partly), ["box background #ff0000ff"]);
 });
 
 test("a name without a part in the model is reported", () => {

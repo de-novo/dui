@@ -17,8 +17,10 @@ const OWN = 10;
 /** The properties that are the paint of a whole control, and of the part that they reach. */
 const PAINTS = ["accentColor", "controlThumbColor", "controlTrackColor"];
 
-/** Whether the control has a state. One that is on, or partly on, counts as selected. */
-const has = (states, name) => states.includes(name) || (name === "selected" && ["checked", "mixed"].some((one) => states.includes(one)));
+/** What else of the model counts as a state that a toolkit names: a control that is on, or partly
+ * on, is selected, and Compose calls a checkbox that is partly on indeterminate. */
+const ALSO = { selected: ["checked", "mixed"], indeterminate: ["mixed"] };
+const has = (states, name) => [name, ...(own(ALSO, name) ?? [])].some((one) => states.includes(one));
 
 /** `selected and !disabled`, `!selected or disabled`. */
 const holds = (condition, states) =>
