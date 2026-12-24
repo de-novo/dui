@@ -22,10 +22,10 @@ export const partImageActions = {
   },
   // A picture of which only the room is left: its width is a number of the control. A picture that
   // does not say its size leaves the argument open.
-  widthOf(found, picture, { rule }) {
+  pictureWidth(found, picture, { rule }) {
     if (picture === null) return;
     const width = picture?.arguments?.size?.width;
     if (!isLength(width)) return false;
-    found.numbers[rule.widthOf] = width;
+    found.numbers[rule.pictureWidth] = width;
   },
 };

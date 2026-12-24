@@ -11,7 +11,7 @@
           "searchFieldBackgroundImage": {"across":"field-background"},
           "scopeBarBackgroundImage": {"slot":"scopes-background","fitted":"backgroundContentMode"},
           "scopeBarButtonBackgroundImage": {"amount":"bare-scopes","callback":true},
-          "scopeBarButtonDividerImage": {"widthOf":"scope-divider"}
+          "scopeBarButtonDividerImage": {"pictureWidth":"scope-divider"}
         },
         "UIKit.UISlider": {
           "minimumTrackImage": {"across":"start-track"},
@@ -25,7 +25,7 @@
         },
         "UIKit.UISegmentedControl": {
           "backgroundImages": {"byState":{"normal":"segment-background","selected":"segment-background-selected"}},
-          "dividerImage": {"widthOf":"divider"}
+          "dividerImage": {"pictureWidth":"divider"}
         },
         "UIKit.UITextField": {
           "background": {"slot":"background","fitted":"backgroundContentMode"},
