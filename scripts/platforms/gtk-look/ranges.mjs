@@ -7,6 +7,12 @@ const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;
 const share = { times: "value", percent: 100 };
 
+/// A bar that grows from its other end: the same picture seen in a mirror.
+export const INVERTED = "has:inverted";
+export const fromEnd = { if: [INVERTED], style: { justifyContent: "end" } };
+/// A part that starts at `side`, for a control that grows from the other end.
+const swapped = (side, value = 0) => ({ if: [INVERTED], style: { [side]: "auto", [{ left: "right", top: "bottom" }[side]]: value } });
+
 /// How far the middle of the knob, and a mark, stays inside the ends of the trough.
 const inset = (facts) => facts.node("slider-marks", "indicator").x - facts.node("slider-marks", "trough").x;
 /// A place along the trough: `name` is the share of the range.
@@ -50,9 +56,9 @@ function track(facts, paint, conditions, top) {
     style: { grow: 1 },
     parts: [
       { name: "track", style: { ...bar, right: 0, ...paint.trough.style }, when: paint.trough.when },
-      { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: paint.level.when },
-      { name: "fill", style: { ...bar, width: middle(facts), ...paint.fill.style }, when: paint.fill.when },
-      { name: "knob", style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: [...paint.knob.pointed, ...paint.knob.when], parts: paint.knobRing ? [paint.knobRing] : undefined },
+      { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: [...(paint.level.when ?? []), swapped("left")] },
+      { name: "fill", style: { ...bar, width: middle(facts), ...paint.fill.style }, when: [...(paint.fill.when ?? []), swapped("left")] },
+      { name: "knob", style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: [...paint.knob.pointed, ...paint.knob.when, swapped("left", middle(facts, knob.width / 2))], parts: paint.knobRing ? [paint.knobRing] : undefined },
       ...(paint.ring ? [paint.ring(top)] : []),
     ],
   };
@@ -96,7 +102,7 @@ const following = (facts, side) => ({
   name: `value-${side}`,
   only: [`variant:value-${side}`],
   style: { position: "absolute", left: facts.node("slider", "trough").x, right: facts.node("slider", "trough").x, top: facts.node(caseOf(side), "value").y },
-  parts: [{ name: "at", style: { position: "absolute", left: middle(facts), width: 0, justifyContent: "center" }, parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
+  parts: [{ name: "at", style: { position: "absolute", left: middle(facts), width: 0, justifyContent: "center" }, when: [swapped("left", middle(facts))], parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
 });
 
 /// The number at one end of the trough, a fixed gap away from it.
@@ -116,9 +122,9 @@ function upright(facts, paint) {
     style: { position: "absolute", left: 0, right: 0, top: trough.y, bottom: trough.y },
     parts: [
       { name: "track", style: { ...bar, bottom: 0, ...paint.trough.style }, when: paint.trough.when },
-      { name: "level", only: ["has:secondary"], style: { ...bar, height: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: paint.level.when },
-      { name: "fill", style: { ...bar, height: middle(facts), ...paint.fill.style }, when: paint.fill.when },
-      { name: "knob", style: { position: "absolute", left: knob.x, top: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: paint.knob.when, parts: paint.knobRing ? [paint.knobRing] : undefined },
+      { name: "level", only: ["has:secondary"], style: { ...bar, height: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: [...(paint.level.when ?? []), swapped("top")] },
+      { name: "fill", style: { ...bar, height: middle(facts), ...paint.fill.style }, when: [...(paint.fill.when ?? []), swapped("top")] },
+      { name: "knob", style: { position: "absolute", left: knob.x, top: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: [...paint.knob.when, swapped("top", middle(facts, knob.width / 2))], parts: paint.knobRing ? [paint.knobRing] : undefined },
     ],
   };
 }
@@ -181,6 +187,7 @@ function bar(facts, id, conditions, whens = []) {
     name: "track",
     only: conditions,
     style: { height, borderRadius: radius, background: facts.share(id, "track"), overflow: "hidden" },
+    when: [fromEnd],
     parts: [{ name: "fill", only: ["has:value", "!indeterminate"], style: { height, width: share, background: facts.paint(id, "fill", "$accent"), borderRadius: radius }, when: whens }],
   };
 }
@@ -194,11 +201,11 @@ export function cellBar(facts) {
   const words = { name: "words", type: "body", style: { whiteSpace: "nowrap" }, slot: "text", copies: true };
   const place = [room("textY", false), { name: "line", parts: [room("textX", false), words, room("textX", true)] }, room("textY", true)];
   // The text again in white, as wide as the cell, cut where the part that is done ends.
-  const white = { name: "white", style: { ...cover, direction: "column", width: { times: "whole", percent: 100 }, color: "$onAccent" }, parts: place };
+  const white = { name: "white", style: { ...cover, direction: "column", width: { times: "whole", percent: 100 }, color: "$onAccent" }, when: [swapped("left")], parts: place };
   return [
     { name: "cell", only: [CELL], style: { ...cover, right: 0, background: facts.paint(id, "track", "$text/0.1", { ground: "$view" }) } },
     { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: place },
-    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, parts: [white] },
+    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, when: [swapped("left")], parts: [white] },
   ];
 }
 export const CELL = "variant:cell";
@@ -241,7 +248,7 @@ function blocks(facts, full) {
     when: [{ if: ["last"], style: { width: "auto", grow: 1 } }, { if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
     repeat: "maximum",
   };
-  return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap, borderRadius: facts.radius(id), overflow: "hidden" }, parts: [block] };
+  return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap, borderRadius: facts.radius(id), overflow: "hidden" }, when: [{ if: [INVERTED], style: { direction: "row-reverse" } }], parts: [block] };
 }
 
 export function gauge(facts) {

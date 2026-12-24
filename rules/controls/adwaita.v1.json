@@ -3673,6 +3673,12 @@
               "background": "$text/0.15",
               "overflow": "hidden"
             },
+            "when": [
+              {
+                "if": ["has:inverted"],
+                "style": {"justifyContent": "end"}
+              }
+            ],
             "parts": [
               {
                 "name": "fill",
@@ -3704,6 +3710,12 @@
               "borderRadius": 4,
               "overflow": "hidden"
             },
+            "when": [
+              {
+                "if": ["has:inverted"],
+                "style": {"direction": "row-reverse"}
+              }
+            ],
             "parts": [
               {
                 "name": "block",
@@ -5784,6 +5796,12 @@
               "background": "$text/0.15",
               "overflow": "hidden"
             },
+            "when": [
+              {
+                "if": ["has:inverted"],
+                "style": {"justifyContent": "end"}
+              }
+            ],
             "parts": [
               {
                 "name": "fill",
@@ -5878,6 +5896,12 @@
               "overflow": "hidden",
               "background": "$accent"
             },
+            "when": [
+              {
+                "if": ["has:inverted"],
+                "style": {"left": "auto", "right": 0}
+              }
+            ],
             "parts": [
               {
                 "name": "white",
@@ -5893,6 +5917,15 @@
                   },
                   "color": "$onAccent"
                 },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "before-textY",
@@ -6524,7 +6557,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -6554,6 +6596,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
                     }
                   }
                 ]
@@ -6614,6 +6663,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -6707,7 +6769,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -6737,6 +6808,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
                     }
                   }
                 ]
@@ -6797,6 +6875,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -6880,7 +6971,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -6910,6 +7010,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
                     }
                   }
                 ]
@@ -6970,6 +7077,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -7053,7 +7173,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -7083,6 +7212,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
                     }
                   }
                 ]
@@ -7143,6 +7279,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -7226,7 +7375,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -7256,6 +7414,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": 0
                     }
                   }
                 ]
@@ -7316,6 +7481,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -7390,6 +7568,21 @@
                   "width": 0,
                   "justifyContent": "center"
                 },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": 2,
+                        "floor": true
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "value",
@@ -7428,6 +7621,21 @@
                   "width": 0,
                   "justifyContent": "center"
                 },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "left": "auto",
+                      "right": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": 2,
+                        "floor": true
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "value",
@@ -7493,7 +7701,16 @@
                     "percent": 100
                   },
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "top": "auto",
+                      "bottom": 0
+                    }
+                  }
+                ]
               },
               {
                 "name": "fill",
@@ -7523,6 +7740,13 @@
                     "if": ["pressed"],
                     "style": {
                       "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "top": "auto",
+                      "bottom": 0
                     }
                   }
                 ]
@@ -7557,6 +7781,19 @@
                     "if": ["disabled"],
                     "style": {
                       "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  },
+                  {
+                    "if": ["has:inverted"],
+                    "style": {
+                      "top": "auto",
+                      "bottom": {
+                        "times": "value",
+                        "percent": 100,
+                        "by": -4,
+                        "plus": -8,
+                        "floor": true
+                      }
                     }
                   }
                 ],
@@ -8822,7 +9059,8 @@
                 "style": {"square": 16},
                 "glyph": "minimize"
               }
-            ]
+            ],
+            "only": ["!has:without-minimize"]
           },
           {
             "name": "maximize",
@@ -8841,7 +9079,8 @@
                 "style": {"square": 16},
                 "glyph": "maximize"
               }
-            ]
+            ],
+            "only": ["!has:without-maximize"]
           },
           {
             "name": "close",
@@ -8860,7 +9099,8 @@
                 "style": {"square": 16},
                 "glyph": "close"
               }
-            ]
+            ],
+            "only": ["!has:without-close"]
           }
         ]
       }
