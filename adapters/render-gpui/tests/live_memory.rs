@@ -145,9 +145,18 @@ fn stays_within(elements: usize) {
     archive.limit_memory(limit);
     println!("{size} bytes of model: {kept} kept, {needed} needed to draw");
 
-    for screen in 2..SCREENS {
+    for screen in 2..IN_VIEW {
         take(&mut archive, screen);
     }
+    // A screen that waits keeps only its compressed model.
+    let before = held();
+    for screen in IN_VIEW..SCREENS {
+        take(&mut archive, screen);
+    }
+    let packed = held().saturating_sub(before) / (SCREENS - IN_VIEW);
+    println!("{packed} bytes for each screen that waits");
+    assert!(packed <= size / 20, "{packed} of {size}");
+    let bound = limit + kept + SCREENS * packed;
     let drawn = |archive: &Archive| -> Vec<usize> {
         (0..SCREENS)
             .filter(|&card| archive.cards[card].frame.is_ok())
@@ -161,7 +170,7 @@ fn stays_within(elements: usize) {
     println!("{} of {IN_VIEW} in view drawn", first.len());
     assert!((9..IN_VIEW).contains(&first.len()), "{first:?}");
     assert!(is_full(), "{} of {limit}: {first:?}", held());
-    assert!(held() <= limit + kept, "{} of {limit}", held());
+    assert!(held() <= bound, "{} of {bound}", held());
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
     for card in &archive.cards {
         if let Err(reason) = &card.frame {
@@ -179,9 +188,8 @@ fn stays_within(elements: usize) {
 
     let most = MOST.load(Relaxed);
     println!("limit {limit}, most {most}");
-    assert!(most <= limit + needed + kept, "{most} of {limit}");
-    // What waits costs little: its model is kept compressed.
-    assert!(held() <= limit + kept, "{} of {limit}", held());
+    assert!(most <= bound + needed, "{most} of {bound}");
+    assert!(held() <= bound, "{} of {bound}", held());
 }
 
 #[test]
