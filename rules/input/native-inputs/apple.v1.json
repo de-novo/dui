@@ -2383,6 +2383,17 @@
      "inputs": [
       "UIKit.UIShadowProperties.path"
      ]
+    },
+    {
+     "as": "SwiftUICore.Shape.fill(_:style:)",
+     "value": {
+      "given": {
+       "content": "currentcolor"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.Shape.fill(style:)"
+     ]
     }
    ],
    "bundles": [
@@ -3616,11 +3627,6 @@
       "SwiftUICore.HierarchicalShapeStyle.quinary",
       "SwiftUICore.HierarchicalShapeStyle.secondary",
       "SwiftUICore.HierarchicalShapeStyle.tertiary",
-      "SwiftUICore.InsettableShape.strokeBorder(lineWidth:antialiased:)",
-      "SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)",
-      "SwiftUICore.Shape.fill(style:)",
-      "SwiftUICore.Shape.stroke(lineWidth:)",
-      "SwiftUICore.Shape.stroke(style:)",
       "SwiftUICore.ShapeStyle.background",
       "SwiftUICore.ShapeStyle.foreground",
       "SwiftUICore.ShapeStyle.in(_:)",
@@ -3658,14 +3664,6 @@
       "UIKit.UIWebView.paginationBreakingMode",
       "UIKit.UIWebView.paginationMode",
       "UIKit.UIWebView.scalesPageToFit"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the shape's box for a stroke drawn wholly inside it",
-     "inputs": [
-      "SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)",
-      "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)"
      ]
     },
     {
@@ -5333,6 +5331,12 @@
       "SwiftUI.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
       "SwiftUI.View.gridCellUnsizedAxes(_:)",
       "SwiftUICore.EnvironmentValues.buttonSizing",
+      "SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)",
+      "SwiftUICore.InsettableShape.strokeBorder(lineWidth:antialiased:)",
+      "SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)",
+      "SwiftUICore.Shape.stroke(lineWidth:)",
+      "SwiftUICore.Shape.stroke(style:)",
+      "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)",
       "SwiftUICore.View.alignmentGuide(_:computeValue:)",
       "SwiftUICore.View.buttonSizing(_:)",
       "SwiftUICore.View.position(_:)",
@@ -6640,6 +6644,18 @@
       "SwiftUICore._SizedShape.path(in:)",
       "SwiftUICore._TrimmedShape.path(in:)"
      ]
+    },
+    {
+     "as": "SwiftUICore.Shape.fill(_:style:)",
+     "from": "iOS",
+     "value": {
+      "given": {
+       "content": "currentcolor"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.Shape.fill(style:)"
+     ]
     }
    ],
    "bundles": [
@@ -7362,11 +7378,6 @@
       "SwiftUICore.HierarchicalShapeStyle.quinary",
       "SwiftUICore.HierarchicalShapeStyle.secondary",
       "SwiftUICore.HierarchicalShapeStyle.tertiary",
-      "SwiftUICore.InsettableShape.strokeBorder(lineWidth:antialiased:)",
-      "SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)",
-      "SwiftUICore.Shape.fill(style:)",
-      "SwiftUICore.Shape.stroke(lineWidth:)",
-      "SwiftUICore.Shape.stroke(style:)",
       "SwiftUICore.ShapeStyle.background",
       "SwiftUICore.ShapeStyle.foreground",
       "SwiftUICore.ShapeStyle.primary",
@@ -7389,14 +7400,6 @@
       "SwiftUI.TableColumn.width()",
       "SwiftUI.TableColumnAlignment.numeric(_:)",
       "SwiftUI.TableColumnContent.defaultVisibility(_:)"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the shape's box for a stroke drawn wholly inside it",
-     "inputs": [
-      "SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)",
-      "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)"
      ]
     },
     {
@@ -8493,6 +8496,12 @@
       "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
       "SwiftUI.SwiftUICore.View.gridCellUnsizedAxes(_:)",
       "SwiftUICore.EnvironmentValues.buttonSizing",
+      "SwiftUICore.InsettableShape.strokeBorder(_:style:antialiased:)",
+      "SwiftUICore.InsettableShape.strokeBorder(lineWidth:antialiased:)",
+      "SwiftUICore.InsettableShape.strokeBorder(style:antialiased:)",
+      "SwiftUICore.Shape.stroke(lineWidth:)",
+      "SwiftUICore.Shape.stroke(style:)",
+      "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)",
       "SwiftUICore.View.alignmentGuide(_:computeValue:)",
       "SwiftUICore.View.buttonSizing(_:)",
       "SwiftUICore.View.position(_:)",

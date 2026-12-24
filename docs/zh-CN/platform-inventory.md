@@ -1,5 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
-> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，单元格各状态变化和 macOS 滑块刻度的测量结果，以及以类书写的 SwiftUI 样式、列表布局的集合视图、`listItemTint`、禁用的标签和 `NSView` 阴影的规则、单元格附件的顺序、边栏中的标签页和搜索框的位置，以及组合的 SwiftUI 形状的轮廓（`apple-outlines.mjs`）和由周围空间决定的 SwiftUI 视图尺寸（`apple-sizes.mjs`），还有按名称引用的字体和文字大小设置（`apple-fonts.mjs`，`environment` 的 `fonts`、`displayScale`）。本译文尚未同步。
+> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，单元格各状态变化和 macOS 滑块刻度的测量结果，以及以类书写的 SwiftUI 样式、列表布局的集合视图、`listItemTint`、禁用的标签和 `NSView` 阴影的规则、单元格附件的顺序、边栏中的标签页和搜索框的位置，以及组合的 SwiftUI 形状的轮廓（`apple-outlines.mjs`）和由周围空间决定的 SwiftUI 视图尺寸（`apple-sizes.mjs`），还有按名称引用的字体和文字大小设置（`apple-fonts.mjs`，`environment` 的 `fonts`、`displayScale`）。还新增了没有颜色的 SwiftUI 描边和虚线 `strokeBorder` 的规则（`apple-strokes.mjs`）、SwiftUI 过渡类型和 `CAValueFunction`。本译文尚未同步。
 > 2026-12-24：英文版新增了 macOS 强调色的测量方法（`appkit-tints.mjs`）、SwiftUI 开关的 `swiftui` 变体、macOS 的附件仪表和新的比较数字。本译文尚未同步。
 > 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
 > 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。

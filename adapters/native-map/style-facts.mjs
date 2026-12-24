@@ -62,7 +62,7 @@ function shadowLayer(x, y, blur, unit, color, currentColor = false) {
   const layer = { x: { value: x, unit }, y: { value: y, unit }, blur: { value: blur, unit } };
   if (!currentColor) {
     const rgba = convertValue("rgba", color);
-    if (!rgba) return;
+    if (rgba?.kind !== "color") return;
     layer.color = rgba.value;
   }
   return layer;
@@ -236,6 +236,8 @@ function convertValue(kind, value, unit, values, options = {}) {
   // Only accept a resolved RGBA tuple. Raw platform strings and packed ARGB
   // integers have different byte orders and cannot be interpreted generically.
   if (kind === "rgba") {
+    // The color of the text, which the element inherits.
+    if (value === "currentcolor" && unit === undefined) return { kind: "keyword", value };
     if (unit !== undefined || !isColor(value)) return;
     return { kind: "color", value: hex(value) };
   }

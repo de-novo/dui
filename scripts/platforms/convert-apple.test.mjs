@@ -547,6 +547,8 @@ const WHOLE = {
 function inForm(form, value, unit, as) {
   if (!form) return { value, unit };
   if (form.is !== undefined) return {};
+  // A sample of a member of an argument that this name leaves out does not apply to it.
+  if (Object.keys(form.given ?? {}).some((name) => Object.keys(value ?? {}).some((key) => key.startsWith(name + ".")))) return;
   let args = value;
   if (form.arg) {
     const only =
@@ -570,6 +572,13 @@ function inForm(form, value, unit, as) {
   if (form.stateFrom) args = { ...args, [form.stateFrom]: { value: "normal" } };
   if (form.onFrom) args = { ...args, [form.onFrom]: { value: "slot" } };
   return { value: args, unit: form.take || form.rename ? undefined : unit };
+}
+
+/** The value of the defining entry with the arguments that the other name leaves out. */
+function withGiven(form, value) {
+  if (!form?.given || form.arg) return value;
+  const given = Object.entries(form.given).map(([name, item]) => [name, { value: item }]);
+  return { ...Object.fromEntries(given), ...value };
 }
 
 // The facts of the same element without which the entry is not drawn.
@@ -610,7 +619,7 @@ test("every alias converts like the entry that defines it", () => {
           const direct = convertElement(
             [
               ...others,
-              { ...fact(home + "/" + as, sample.value, sample.unit, extra), platform },
+              { ...fact(home + "/" + as, withGiven(form, sample.value), sample.unit, extra), platform },
             ].map((f) => ({ ...f, ...(f.path === as ? { platform: home } : {}) })),
           );
           const output = convertElement([...others, fact(input, given.value, given.unit, extra)]);

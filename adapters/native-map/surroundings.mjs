@@ -10,6 +10,7 @@ import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
 import { appleSizeRules } from "./apple-sizes.mjs";
+import { appleStrokeRules } from "./apple-strokes.mjs";
 import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
@@ -42,7 +43,7 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, applePlaceRules, appleSizeRules, barRules, callbackRules, carouselRules,
+  androidParentRules, androidPartRules, androidWindowRules, applePlaceRules, appleSizeRules, appleStrokeRules, barRules, callbackRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
   gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
 ]);
