@@ -34,6 +34,30 @@ pub(super) fn hash_retry_context(context: &ProbeContext, output: &Value) -> Opti
         .flatten()
 }
 
+/// Whether the page asked for the fragment of its address and never for the path, so that it cannot
+/// tell its routes apart at their plain addresses.
+fn reads_only_the_fragment(output: &Value) -> bool {
+    let routing = &output["routing"];
+    routing["addressReads"]["hash"] == true
+        && routing["addressReads"]["pathname"] == false
+        && routing["pathHistoryCalls"] == 0
+}
+
+/// The run of the same route behind the hash, when the page drawn at the plain address is only what
+/// the application starts with. The run has to prove the screen there and to end in another page.
+fn instead_of_start_page(
+    context: &ProbeContext,
+    output: &Value,
+    run: impl Fn(&ProbeContext) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure>,
+) -> Option<(ProbeContext, Value, SourceModel)> {
+    if route_from_url(&context.base_url).as_deref() == Some("/") || !reads_only_the_fragment(output)
+    {
+        return None;
+    }
+    let proven = run(&context_with_hash_route(context)?).ok()?;
+    (proven.1["tree"] != output["tree"]).then_some(proven)
+}
+
 /// Whether the document could not load its own entry script. A relative address of the script does not
 /// lead there from a deeper route, so on a server too the document opens only at its own address.
 fn entry_script_missing(failure: &ProbeFailure) -> bool {
@@ -321,34 +345,33 @@ fn execute_context_with_session_recovery(
     input_provenance: &str,
     detect_hash_routing: bool,
 ) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let run_there = |context: &ProbeContext| {
+        execute_context_with_session_recovery(
+            context,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+        )
+    };
     match execute_probe(context, model, component, None, input_provenance) {
         Ok((output, converted)) => {
             if detect_hash_routing && let Some(hash_context) = hash_retry_context(context, &output)
             {
-                return execute_context_with_session_recovery(
-                    &hash_context,
-                    model,
-                    component,
-                    inputs,
-                    input_provenance,
-                    detect_hash_routing,
-                );
+                return run_there(&hash_context);
             }
-            Ok((context.clone(), output, converted))
+            let behind_hash = detect_hash_routing
+                .then(|| instead_of_start_page(context, &output, run_there))
+                .flatten();
+            Ok(behind_hash.unwrap_or_else(|| (context.clone(), output, converted)))
         }
         Err(mut probe_failure) => {
             if detect_hash_routing
                 && let Some(output) = probe_failure.output.as_ref()
                 && let Some(hash_context) = hash_retry_context(context, output)
             {
-                return execute_context_with_session_recovery(
-                    &hash_context,
-                    model,
-                    component,
-                    inputs,
-                    input_provenance,
-                    detect_hash_routing,
-                );
+                return run_there(&hash_context);
             }
             if detect_hash_routing
                 && probe_failure.module_error
@@ -358,14 +381,7 @@ fn execute_context_with_session_recovery(
                 match observe_boot_routing_mode(context).as_deref() {
                     Some("hash") => {
                         if let Some(hash_context) = context_with_hash_route(context) {
-                            return execute_context_with_session_recovery(
-                                &hash_context,
-                                model,
-                                component,
-                                inputs,
-                                input_provenance,
-                                detect_hash_routing,
-                            );
+                            return run_there(&hash_context);
                         }
                     }
                     Some("unresolved") => {
@@ -379,14 +395,7 @@ fn execute_context_with_session_recovery(
                     _ => {
                         if entry_script_missing(&probe_failure)
                             && let Some(hash_context) = context_with_hash_route(context)
-                            && let Ok(proven) = execute_context_with_session_recovery(
-                                &hash_context,
-                                model,
-                                component,
-                                inputs,
-                                input_provenance,
-                                detect_hash_routing,
-                            )
+                            && let Ok(proven) = run_there(&hash_context)
                         {
                             return Ok(proven);
                         }
