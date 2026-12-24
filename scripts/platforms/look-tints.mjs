@@ -1,6 +1,7 @@
 // The colors that an Apple toolkit makes from the tint. The host draws every case twice, once with
 // the tint of the system and once in an app with its own; a color that is the tint laid over one
-// fixed color in both is written so (`$tint/0.18 over #ffffff`), and follows the tint of an app.
+// fixed color in both is written so (`$tint/0.18 over #ffffff`), one laid over the window as
+// `$tint/0.18`, and both follow the tint of an app.
 import { channels, over } from "./look-facts.mjs";
 
 const SCHEMES = ["light", "dark"];
@@ -34,6 +35,15 @@ export function shade(token, tints, colors, window) {
   return best.opacity === 1 ? `$${token}` : `$${token}/${best.opacity} over ${best.base}`;
 }
 
+const pair = ([light, dark]) => ({ light, dark });
+
+/// The shades without the color under them, where that is the window in both schemes: the tint lets
+/// through what it stands on, a card or a bar as well as the window of the pictures.
+function seenThrough(shades, windows) {
+  const parts = shades.map((one) => one.split(" over "));
+  return parts.every(([, base], at) => base === windows[SCHEMES[at]].slice(0, 7)) ? parts.map(([color]) => color) : null;
+}
+
 /// Writes the colors that follow the tint of an app as shades of it. `bases` are the names of the
 /// tint and, where an inactive window has a gray of its own for it, of that one; `window` names the
 /// color behind the controls. A color that an app replaces with its tint, but that is no shade of
@@ -49,7 +59,7 @@ export function shadesOfTint(colors, tints, { bases: [base, gray], window }) {
     const from = (name) => SCHEMES.map((scheme) => shade(name, [usual[name][scheme], tint], [colors[token][scheme], own[scheme]], windows[scheme]));
     const shades = (gray && INACTIVE.test(token) ? [gray, base] : [base]).map(from).find((found) => found.every(Boolean));
     const { source } = colors[token];
-    if (shades) colors[token] = { light: shades[0], dark: shades[1], source };
+    if (shades) colors[token] = { ...pair(seenThrough(shades, windows) ?? shades), source };
     else if (SCHEMES.every((scheme) => own[scheme] === tint)) colors[token] = { ...colors[token], author: "accentColor" };
   }
 }

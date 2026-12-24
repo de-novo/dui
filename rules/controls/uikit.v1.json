@@ -1864,8 +1864,8 @@
       "source": "measured"
     },
     "tintedFill": {
-      "light": "$tint/0.185 over #ffffff",
-      "dark": "$tint/0.25 over #000000",
+      "light": "$tint/0.185",
+      "dark": "$tint/0.25",
       "source": "measured"
     },
     "tintedFillInactive": {
@@ -1874,8 +1874,8 @@
       "source": "catalyst"
     },
     "tintedPressedFill": {
-      "light": "$tint/0.12 over #ffffff",
-      "dark": "$tint/0.18 over #000000",
+      "light": "$tint/0.12",
+      "dark": "$tint/0.18",
       "source": "measured"
     },
     "tintedPressedFillInactive": {
@@ -1910,8 +1910,8 @@
       "source": "catalyst"
     },
     "toggleFill": {
-      "light": "$tint/0.185 over #ffffff",
-      "dark": "$tint/0.18 over #000000",
+      "light": "$tint/0.185",
+      "dark": "$tint/0.18",
       "source": "measured"
     },
     "toggleTitle": {
