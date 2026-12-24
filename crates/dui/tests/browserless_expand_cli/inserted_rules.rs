@@ -1,6 +1,6 @@
 //! Rules that scripts insert keep the text the script wrote.
 
-use crate::expanded::{expanded_root, find_element_by_class};
+use crate::expanded::{expanded_root, find_element_by_class, style_entries};
 use crate::fixture::{run_expand, write_fixture};
 use crate::runtime_fixture::runtime_target_script;
 use serde_json::Value;
@@ -17,14 +17,6 @@ fn target_after(script: &str) -> Value {
         .clone()
 }
 
-fn css_property_wins(element: &Value, name: &str) -> bool {
-    element["style"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|entry| entry["cssProperty"] == name)
-}
-
 /// The object model of the execution runtime does not know every property of a browser. It
 /// drops or renames such a declaration when it writes the rule out again.
 #[test]
@@ -36,11 +28,9 @@ document.head.appendChild(style);
 style.sheet.insertRule('.runtime-order-target{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}', 0);
 "#,
     );
-    assert!(
-        css_property_wins(&target, "-webkit-line-clamp"),
-        "{}",
-        target["style"]
-    );
+    let lines = style_entries(&target, "maxLines");
+    assert_eq!(lines.len(), 1, "{}", target["style"]);
+    assert_eq!(lines[0]["value"]["value"], 2, "{}", lines[0]);
 }
 
 /// A rule that a script changes after it was inserted is the changed rule.
