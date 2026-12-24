@@ -245,10 +245,35 @@
       "dark": "#f6f5f6",
       "source": "catalyst"
     },
+    "barProminentWord": {
+      "light": "#85ffff",
+      "dark": "#7fffff",
+      "source": "measured"
+    },
+    "barProminentWordInactive": {
+      "light": "#f7f7f7",
+      "dark": "#cfcece",
+      "source": "catalyst"
+    },
+    "barTitleInRow": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "barWord": {
       "light": "#191919",
       "dark": "#f4f4f4",
       "source": "measured"
+    },
+    "barWordDisabled": {
+      "light": "#e9e9e9",
+      "dark": "#2a2a2a",
+      "source": "measured"
+    },
+    "barWordDisabledInactive": {
+      "light": "#e9e9e9",
+      "dark": "#282828",
+      "source": "catalyst"
     },
     "barWordInactive": {
       "light": "#d5d5d5",
@@ -910,6 +935,16 @@
       "dark": "#e0e0e0",
       "source": "catalyst"
     },
+    "glassShadow": {
+      "light": "#00000014",
+      "dark": "#0000000a",
+      "source": "measured"
+    },
+    "glassShadowInactive": {
+      "light": "#00000000",
+      "dark": "#00000000",
+      "source": "catalyst"
+    },
     "glassTitle": {
       "light": "#191919",
       "dark": "#f4f4f4",
@@ -1110,6 +1145,12 @@
       "light": "#e3e5e4",
       "dark": "#2b2f2d",
       "source": "measured"
+    },
+    "pickerText": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
     },
     "placeholderText": {
       "light": "#00000042",
@@ -2419,7 +2460,7 @@
       "source": "navigation",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "if": [
@@ -2448,6 +2489,7 @@
           "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
           "surfaceRelief": "\"convex 0 1.1\"",
           "surfaceReflection": "\"diffuse $barLight\"",
+          "boxShadow": "0px 8px 32px 0px $glassShadow",
           "fontSize": 17,
           "fontWeight": 500,
           "color": "$barButton"
@@ -2460,6 +2502,7 @@
             "style": {
               "background": "$barFillInactive",
               "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
               "color": "$barButtonInactive"
             }
           },
@@ -2528,7 +2571,7 @@
           "if": [
             "variant:glass|prominent-glass"
           ],
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "if": [
@@ -2875,7 +2918,8 @@
               "color": "$glassTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $glassLight\""
+              "surfaceReflection": "\"diffuse $glassLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -2885,7 +2929,8 @@
             ],
             "style": {
               "background": "$glassFillInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -2898,7 +2943,8 @@
               "color": "$glassDisabledTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $glassDisabledLight\""
+              "surfaceReflection": "\"diffuse $glassDisabledLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -2910,7 +2956,8 @@
             "style": {
               "background": "$glassDisabledFillInactive",
               "color": "$glassDisabledTitleInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -2923,7 +2970,8 @@
               "color": "$glassPressedTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $glassPressedLight\""
+              "surfaceReflection": "\"diffuse $glassPressedLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -2935,7 +2983,8 @@
             "style": {
               "background": "$glassPressedFillInactive",
               "color": "$glassPressedTitleInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -2982,7 +3031,8 @@
               "color": "$prominentGlassTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $prominentGlassLight\""
+              "surfaceReflection": "\"diffuse $prominentGlassLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -2993,7 +3043,8 @@
             "style": {
               "background": "$prominentGlassFillInactive",
               "color": "$prominentGlassTitleInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -3006,7 +3057,8 @@
               "color": "$prominentGlassDisabledTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $prominentGlassDisabledLight\""
+              "surfaceReflection": "\"diffuse $prominentGlassDisabledLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -3018,7 +3070,8 @@
             "style": {
               "background": "$prominentGlassDisabledFillInactive",
               "color": "$prominentGlassDisabledTitleInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -3031,7 +3084,8 @@
               "color": "$prominentGlassPressedTitle",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $prominentGlassPressedLight\""
+              "surfaceReflection": "\"diffuse $prominentGlassPressedLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -3043,7 +3097,8 @@
             "style": {
               "background": "$prominentGlassPressedFillInactive",
               "color": "$prominentGlassPressedTitleInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           },
           {
@@ -3520,7 +3575,8 @@
               "background": "$barFill",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $barLight\""
+              "surfaceReflection": "\"diffuse $barLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             }
           },
           {
@@ -3530,7 +3586,8 @@
             ],
             "style": {
               "background": "$barFillInactive",
-              "surfaceLighting": "none"
+              "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
             }
           }
         ],
@@ -5707,17 +5764,9 @@
           "height": 34.5,
           "paddingX": 12,
           "gap": 4,
-          "color": "$tint"
+          "color": "$pickerText"
         },
         "when": [
-          {
-            "if": [
-              "inactive"
-            ],
-            "style": {
-              "color": "$tintInactive"
-            }
-          },
           {
             "if": [
               "has:inRow"
@@ -6009,7 +6058,7 @@
       "source": "find",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "what": "The marks are our own drawing from plain geometry at the measured box and stroke"
@@ -6073,7 +6122,8 @@
               "background": "$findField",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $findLight\""
+              "surfaceReflection": "\"diffuse $findLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             },
             "parts": [
               {
@@ -6181,7 +6231,8 @@
                 ],
                 "style": {
                   "background": "$findFieldInactive",
-                  "surfaceLighting": "none"
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                 }
               }
             ]
@@ -8688,7 +8739,7 @@
       ],
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "what": "Where the title goes when the buttons leave it no room in the middle, which the UIKit host has not measured"
@@ -9026,7 +9077,7 @@
                       "whiteSpace": "nowrap",
                       "fontSize": 34,
                       "fontWeight": 700,
-                      "color": "$label"
+                      "color": "$barTitleInRow"
                     },
                     "slot": "title"
                   },
@@ -9082,7 +9133,8 @@
                       "background": "$barFill",
                       "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                       "surfaceRelief": "\"convex 0 1.1\"",
-                      "surfaceReflection": "\"diffuse $barLight\""
+                      "surfaceReflection": "\"diffuse $barLight\"",
+                      "boxShadow": "0px 8px 32px 0px $glassShadow"
                     },
                     "parts": [
                       {
@@ -9153,7 +9205,8 @@
                         ],
                         "style": {
                           "background": "$barFillInactive",
-                          "surfaceLighting": "none"
+                          "surfaceLighting": "none",
+                          "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                         }
                       }
                     ]
@@ -9175,7 +9228,8 @@
                       "background": "$barFill",
                       "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                       "surfaceRelief": "\"convex 0 1.1\"",
-                      "surfaceReflection": "\"diffuse $barLight\""
+                      "surfaceReflection": "\"diffuse $barLight\"",
+                      "boxShadow": "0px 8px 32px 0px $glassShadow"
                     },
                     "parts": [
                       {
@@ -9246,7 +9300,8 @@
                         ],
                         "style": {
                           "background": "$barFillInactive",
-                          "surfaceLighting": "none"
+                          "surfaceLighting": "none",
+                          "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                         }
                       }
                     ]
@@ -10541,7 +10596,7 @@
       "source": "search",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "what": "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves"
@@ -10576,6 +10631,7 @@
           "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
           "surfaceRelief": "\"convex 0 1.1\"",
           "surfaceReflection": "\"diffuse $searchLight\"",
+          "boxShadow": "0px 8px 32px 0px $glassShadow",
           "background": "$searchFill",
           "color": "$label",
           "pixelSnapping": "auto"
@@ -10587,6 +10643,7 @@
             ],
             "style": {
               "surfaceLighting": "none",
+              "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
               "background": "$searchFillInactive"
             }
           },
@@ -10758,6 +10815,7 @@
                   "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                   "surfaceRelief": "\"convex 0 1.1\"",
                   "surfaceReflection": "\"diffuse $searchLight\"",
+                  "boxShadow": "0px 8px 32px 0px $glassShadow",
                   "background": "$searchScopes"
                 },
                 "parts": [
@@ -10837,6 +10895,7 @@
                     ],
                     "style": {
                       "surfaceLighting": "none",
+                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
                       "background": "$searchScopesInactive"
                     }
                   }
@@ -11410,7 +11469,8 @@
               "background": "$barFill",
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $barLight\""
+              "surfaceReflection": "\"diffuse $barLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             },
             "parts": [
               {
@@ -11433,7 +11493,8 @@
                 "style": {
                   "color": "$barButtonInactive",
                   "background": "$barFillInactive",
-                  "surfaceLighting": "none"
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                 }
               }
             ]
@@ -11671,7 +11732,7 @@
       "source": "tabs",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "what": "The width of an item when all do not fit at their own, which the UIKit host has not measured"
@@ -11700,6 +11761,7 @@
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
               "surfaceReflection": "\"diffuse $tabAccessoryLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
               "background": "$tabAccessoryFill",
               "color": "$tabAccessoryText"
             },
@@ -11711,6 +11773,7 @@
                 ],
                 "style": {
                   "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
                   "background": "$tabAccessoryFillInactive",
                   "color": "$tabAccessoryTextInactive"
                 }
@@ -11745,6 +11808,7 @@
                   "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                   "surfaceRelief": "\"convex 0 1.1\"",
                   "surfaceReflection": "\"diffuse $tabLight\"",
+                  "boxShadow": "0px 8px 32px 0px $glassShadow",
                   "background": "$tabFill"
                 },
                 "parts": [
@@ -11775,6 +11839,7 @@
                     ],
                     "style": {
                       "surfaceLighting": "none",
+                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
                       "background": "$tabFillInactive"
                     }
                   }
@@ -11802,6 +11867,7 @@
                   "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                   "surfaceRelief": "\"convex 0 1.1\"",
                   "surfaceReflection": "\"diffuse $tabLight\"",
+                  "boxShadow": "0px 8px 32px 0px $glassShadow",
                   "background": "$tabFill"
                 },
                 "slot": "search",
@@ -11812,6 +11878,7 @@
                     ],
                     "style": {
                       "surfaceLighting": "none",
+                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
                       "background": "$tabFillInactive"
                     }
                   }
@@ -11979,7 +12046,7 @@
       "source": "tabs",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "what": "The sizes an iPad gives the sheet and its rows; Mac Catalyst draws the rows as high as a Mac's"
@@ -12007,6 +12074,7 @@
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
               "surfaceReflection": "\"diffuse $tabSidebarLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
               "background": "$tabSidebarFill"
             },
             "parts": [
@@ -12074,6 +12142,7 @@
                 ],
                 "style": {
                   "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
                   "background": "$tabSidebarFillInactive"
                 }
               }
@@ -12943,7 +13012,7 @@
       "source": "navigation",
       "open": [
         {
-          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
+          "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
         },
         {
           "if": [
@@ -13035,6 +13104,27 @@
           },
           {
             "if": [
+              "disabled",
+              "slot:label",
+              "has:navigation"
+            ],
+            "style": {
+              "color": "$barWordDisabled"
+            }
+          },
+          {
+            "if": [
+              "disabled",
+              "slot:label",
+              "has:navigation",
+              "inactive"
+            ],
+            "style": {
+              "color": "$barWordDisabledInactive"
+            }
+          },
+          {
+            "if": [
               "variant:prominent"
             ],
             "style": {
@@ -13051,6 +13141,25 @@
             "style": {
               "background": "$barProminentFillInactive",
               "color": "$barProminentTextInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent",
+              "has:navigation"
+            ],
+            "style": {
+              "color": "$barProminentWord"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent",
+              "has:navigation",
+              "inactive"
+            ],
+            "style": {
+              "color": "$barProminentWordInactive"
             }
           },
           {
@@ -13115,7 +13224,8 @@
               "borderRadius": 22,
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
-              "surfaceReflection": "\"diffuse $barLight\""
+              "surfaceReflection": "\"diffuse $barLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow"
             },
             "when": [
               {
@@ -13123,7 +13233,8 @@
                   "inactive"
                 ],
                 "style": {
-                  "surfaceLighting": "none"
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                 }
               },
               {
@@ -13133,7 +13244,8 @@
                 "style": {
                   "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
                   "surfaceRelief": "\"convex 0 1.1\"",
-                  "surfaceReflection": "\"diffuse $barProminentLight\""
+                  "surfaceReflection": "\"diffuse $barProminentLight\"",
+                  "boxShadow": "0px 8px 32px 0px $glassShadow"
                 }
               },
               {
@@ -13142,7 +13254,8 @@
                   "inactive"
                 ],
                 "style": {
-                  "surfaceLighting": "none"
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
                 }
               }
             ]

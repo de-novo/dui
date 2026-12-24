@@ -1,9 +1,8 @@
 // The bar of UIFindInteraction over a text: a button that ends the search, the field on glass
 // with its magnifier, and the arrows to the words before and after.
-import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron, cross, disc, magnifier } from "../shapes.mjs";
-import { font, ink, label, placed, tinted, type, unmeasured } from "./shared.mjs";
+import { font, glassEdge, ink, label, placed, tinted, type, unmeasured } from "./shared.mjs";
 
 const BAR = "find-bar";
 /// The place of the field in the bar, as its view answers: the glass covers all of it.
@@ -37,7 +36,7 @@ function field(facts) {
     style: {
       position: "absolute", left: FIELD.x, right: round(facts.frame(BAR).width - end), top: FIELD.y, height: FIELD.height, borderRadius: FIELD.height / 2,
       alignItems: "center", paddingStart: round(place.frame.x - FIELD.x), background: facts.color("findField", BAR, "field", "color"),
-      ...edgeLight(facts, "findLight", colors(facts, "top"), colors(facts, "field")),
+      ...glassEdge(facts, "findLight", colors(facts, "top"), colors(facts, "field")),
     },
     parts: [
       mark(facts, "magnifier", (found) => magnifier(found, "drawn"), FIELD, dark, undefined, glass(facts)),
@@ -58,7 +57,7 @@ export function findBar(facts) {
   return {
     source: "find",
     open: [
-      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
+      { what: "The glass material: its blur; one measured fill is drawn, with the light along its edge" },
       { what: "The marks are our own drawing from plain geometry at the measured box and stroke" },
       { what: "How many words are found, which stands before the button that clears the field" },
       unmeasured("The second field, with the words to put in place of the found ones", "has:replaces"),

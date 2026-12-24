@@ -1,10 +1,9 @@
 // The navigation bar and the toolbar of iOS 26: a title and buttons on capsules of glass. The
 // places are UIKit's answers for the capsules, pictures and labels; the colors come from the
 // host's pictures.
-import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron, sideChevron } from "../shapes.mjs";
-import { font, pair, placed, type, unmeasured } from "./shared.mjs";
+import { font, glassEdge, pair, placed, type, unmeasured } from "./shared.mjs";
 
 const NAV = "navigation-bar";
 const LARGE = "navigation-bar.large";
@@ -19,7 +18,7 @@ function words(facts, example, content, size) {
 }
 
 /// The light along the edge of a capsule of glass.
-const light = (facts, token, id, at) => edgeLight(facts, `${token}Light`, pair(facts, id, `edge.${at}`), pair(facts, id, `fill.${at}`));
+const light = (facts, token, id, at) => glassEdge(facts, `${token}Light`, pair(facts, id, `edge.${at}`), pair(facts, id, `fill.${at}`));
 
 /// The measured fill of a capsule of glass.
 const fill = (facts, token, id, at) => ({ background: facts.color(`${token}Fill`, id, `fill.${at}`) });
@@ -28,7 +27,7 @@ const glass = (facts) => ({ ...fill(facts, "bar", NAV, 0), ...light(facts, "bar"
 
 /// The bar with a prominent button, and which of its capsules that is.
 const DONE = [`${NAV}.prominent`, 2];
-const GLASS = { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" };
+const GLASS = { what: "The glass material: its blur; one measured fill is drawn, with the light along its edge" };
 
 /// The room between two capsules, and before the first one.
 function room(facts) {
@@ -57,6 +56,13 @@ export const IN_BAR = "navigation";
 /// The words of a button of a navigation bar, which an inactive window dims more than its
 /// picture. A toolbar leaves both as they are.
 const wordColor = (facts) => facts.color("barWord", NAV, "words.0", "color", pair(facts, NAV, "fill.0"));
+
+/// The words of a button that is disabled, which are fainter than its picture.
+const disabledWords = (facts) => facts.color("barWordDisabled", `${NAV}.disabled`, "ink.Off", "color");
+
+/// What stands on a prominent button of a navigation bar. In an active window it is as on one of a
+/// toolbar; an inactive window dims it here only.
+const prominentWords = (facts) => facts.color("barProminentWord", `${NAV}.prominent`, "icon.1");
 
 /// The button that goes back: an arrow on glass and, when it names the page, the name.
 export function backButton(facts) {
@@ -107,7 +113,8 @@ function titles(facts, name, only, style, after = 0) {
   };
 }
 
-/// A large title in the row of the buttons, at its start.
+/// A large title in the row of the buttons, at its start. It is darker than the color its label
+/// names.
 function largeInRow(facts) {
   const title = words(facts, "inline-large", "Title", 34);
   return {
@@ -115,7 +122,7 @@ function largeInRow(facts) {
     only: ["variant:inline-large", "slot:title|subtitle"],
     style: { direction: "column", marginTop: title.frame.y },
     parts: [
-      { name: "title", style: { whiteSpace: "nowrap", lineHeight: title.frame.height, ...type(facts, "barTitle", title) }, slot: "title" },
+      { name: "title", style: { whiteSpace: "nowrap", lineHeight: title.frame.height, ...font(title), color: facts.color("barTitleInRow", `${NAV}.inline-large`, "ink.Title", "color") }, slot: "title" },
       { name: "subtitle", style: { whiteSpace: "nowrap", ...type(facts, "barSubtitle", words(facts, "large.subtitle", "Subtitle")) }, slot: "subtitle" },
     ],
   };
@@ -259,7 +266,9 @@ export function toolbarButton(facts) {
         { if: ["slot:label"], style: { paddingX: round(text.frame.x - frame.x) } },
         { if: ["slot:label", `has:${IN_BAR}`], style: { color: wordColor(facts) } },
         { if: ["disabled"], style: { color: color("barDisabled", ".disabled", "words.0", 0) } },
+        { if: ["disabled", "slot:label", `has:${IN_BAR}`], style: { color: disabledWords(facts) } },
         { if: ["variant:prominent"], style: { ...fill(facts, "barProminent", ...DONE), color: facts.color("barProminentText", "toolbar.mixed", "icon.2"), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
+        { if: ["variant:prominent", `has:${IN_BAR}`], style: { color: prominentWords(facts) } },
         { if: ["variant:shared|bare"], style: { background: "#00000000" } },
         { if: ["variant:bare"], style: { color: facts.color("barBare", `${NAV}.bare`, "icon.0") } },
         { if: ["variant:shared", "slot:label"], style: { paddingX: round(words(facts, "center", "Center").frame.x - group.x) } },
