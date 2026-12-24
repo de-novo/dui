@@ -1,0 +1,64 @@
+// What an application gives the ground of a navigation bar of iOS: a color or a picture behind it, a
+// line or a picture under it, and a picture for the arrow that goes back.
+//
+// `UIBarAppearance` holds them. The appearance of the item is stronger than the one of the bar, and a
+// page at its top shows the one for the scroll edge.
+// https://developer.apple.com/documentation/uikit/uinavigationbar/scrolledgeappearance
+//
+// Measured on an iPhone (iOS 26, ios-panels-host/Bars.swift): the toolbar and the tab bar draw none of
+// this, and a navigation bar has no line unless the application asks for one.
+import { groundView } from "./grounds.mjs";
+
+const AT_TOP = "scrollEdgeAppearance";
+const OF_BAR = [AT_TOP, "standardAppearance"];
+const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
+const named = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined && value !== null));
+const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
+
+const FULL = [["width", "100%"], ["height", "100%"]];
+// How a picture fills the bar (`backgroundImageContentMode`). iOS stretches it unless told otherwise.
+const FITS = { scaleToFill: "fill", scaleAspectFill: "cover", scaleAspectFit: "contain" };
+const picture = (image, declares) => ({ type: "UIKit.UIImageView", arguments: { image }, declares });
+
+/** The picture behind the bar. `undefined` when it does not fill the bar. */
+function backdrop(image, mode = "scaleToFill") {
+  const fit = Object.hasOwn(FITS, lastName(mode)) ? FITS[lastName(mode)] : undefined;
+  return fit && picture(image, [...FULL, ["replacedContentFit", fit]]);
+}
+const given = (value) => value !== undefined && value !== null;
+const slot = (view) => (view ? [view] : undefined);
+
+/** The appearances that a bar gives the item it shows, which says so itself when it has its own. */
+export const appearancesOf = (bar = {}) => named(Object.fromEntries(OF_BAR.map((name) => [name, bar[name]])));
+
+/** The appearance of a bar over a page at its top. Without one for that place UIKit takes the
+ * standard one and leaves its ground out. */
+function shownAppearance(values) {
+  if (isNode(values[AT_TOP])) return values[AT_TOP].arguments ?? {};
+  const { backIndicatorImage } = values.standardAppearance?.arguments ?? {};
+  return named({ backIndicatorImage });
+}
+
+/** What an opaque bar draws by itself: its own ground, and a line unless the application takes it
+ * away or gives another one. */
+function opaqueNumbers({ isOpaque, shadowColor, shadowImage }) {
+  if (isOpaque !== true) return {};
+  return { opaque: 1, ...(shadowColor === undefined && !given(shadowImage) ? { line: 1 } : {}) };
+}
+
+/** The slots and the numbers of the ground, and the picture in place of the arrow (`arrow`). A picture hides the color,
+ * and a picture under the bar hides the line. `unread` names what the bar cannot show. */
+export function barGround(values) {
+  const { backgroundColor, backgroundImage, backgroundImageContentMode, shadowColor, shadowImage, isOpaque, backIndicatorImage, ...others } = shownAppearance(values);
+  const behind = given(backgroundImage) ? backdrop(backgroundImage, backgroundImageContentMode) : given(backgroundColor) && groundView(backgroundColor);
+  return {
+    slots: named({
+      background: slot(behind),
+      line: given(shadowImage) || !given(shadowColor) ? undefined : slot(groundView(shadowColor)),
+      shadow: given(shadowImage) ? [picture(shadowImage, [["width", "100%"], ["replacedContentFit", "fill"]])] : undefined,
+    }),
+    numbers: opaqueNumbers({ isOpaque, shadowColor, shadowImage }),
+    arrow: given(backIndicatorImage) ? picture(backIndicatorImage, []) : undefined,
+    unread: [...(given(backgroundImage) && !behind ? ["backgroundImageContentMode"] : []), ...Object.keys(others)],
+  };
+}

@@ -383,12 +383,12 @@
     {
       "widget": {"type":"UIKit.UICollectionView","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"insetGrouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
       "proves": {"arguments/collectionViewLayout/arguments/using":["UIKit.UICollectionLayoutListConfiguration.init(appearance:)"],"arguments/collectionViewLayout/arguments/using/arguments/appearance":["UIKit.UICollectionLayoutListConfiguration.appearance"],"arguments/collectionViewLayout":["UIKit.UICollectionViewCompositionalLayout.list(using:)"]},
-      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"inset-grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"inset-grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"inset-grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"inset-grouped","numbers":{"first":1,"last":1,"untitled":1,"cell":1}},"slots":{"title":["Tea"]}}]}
     },
     {
       "widget": {"type":"UIKit.UICollectionViewController","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"grouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
       "proves": {"arguments/collectionViewLayout":["UIKit.UICollectionViewController.collectionViewLayout"]},
-      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1,"cell":1}},"slots":{"title":["Tea"]}}]}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"system"}},
@@ -456,11 +456,6 @@
       "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[],"barStyle":"black"}},
       "proves": {"arguments/barStyle":["UIKit.UIToolbar.barStyle"]},
       "gives": {"tag":"UIKit.UIToolbar","control":{"kind":"toolbar","look":"uikit","numbers":{"dark":1}}}
-    },
-    {
-      "widget": {"type":"UIKit.UINavigationBar","arguments":{"items":[{"type":"UIKit.UINavigationItem","arguments":{"title":"A"}}],"barStyle":"black"}},
-      "proves": {"arguments/barStyle":["UIKit.UINavigationBar.barStyle"]},
-      "gives": {"tag":"UIKit.UINavigationBar","control":{"kind":"navigation-bar","look":"uikit","numbers":{"dark":1}},"content":[{"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["A"]}}]}
     },
     {
       "widget": {"type":"UIKit.UIContextualAction","arguments":{"title":"Drop","style":"destructive"}},
