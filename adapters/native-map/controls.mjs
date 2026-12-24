@@ -290,6 +290,9 @@ function slotsOf(...found) {
   return filled;
 }
 
+/** The controls that a person writes a text into. */
+const FIELDS = new Set(["text-field", "text-area", "number-field", "password-field", "search-field", "search-view", "autocomplete-field"]);
+
 /** The control of a widget with all its facts, and what goes into each of its slots. */
 function filledControl(node, read, own, rest) {
   let filled = slotsOf(read, own, rest);
@@ -313,6 +316,8 @@ function filledControl(node, read, own, rest) {
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
+  // A field with an empty text is an empty field: its placeholder shows, and its label rests in it.
+  if (FIELDS.has(read.control.kind) && filled.text?.every((item) => item === "")) delete filled.text;
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
   filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
