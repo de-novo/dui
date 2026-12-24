@@ -10,6 +10,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure, context_with_execution},
         request::PrepareModelRequest,
         routes::settled_route_from_execution,
+        runtime_rounds::hash_retry_context,
         session_evidence::attach_session_evidence,
         session_material::{needed_session_keys, observed_absent_storage_reads, states_supplying},
     },
@@ -70,6 +71,10 @@ pub(super) fn choose_run(
         model,
         request,
         plan,
+        context: output
+            .filter(|_| plan.detect_hash_routing)
+            .and_then(|output| hash_retry_context(&plan.context, output))
+            .unwrap_or_else(|| plan.context.clone()),
         name: sample_session_name(request.state.unwrap_or("default")),
     };
     let Some(sample) = output.and_then(|output| search.sample_run(output)) else {
@@ -96,6 +101,10 @@ struct Search<'a> {
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
     plan: &'a ExecutionPlan,
+    /// Where the runs open the screen: behind the hash when the run without a session showed that
+    /// the application keeps its routes there. With a session it can draw its start page at the
+    /// plain address and say nothing about it.
+    context: ProbeContext,
     /// The name of the state with the sample session.
     name: String,
 }
@@ -113,7 +122,7 @@ impl Search<'_> {
 
     /// The screen with samples, when two different ones end in the same page.
     fn sample_run(&self, output: &Value) -> Option<FirstRun> {
-        let context = &self.plan.context;
+        let context = &self.context;
         if context.static_document || context.redirect.is_some() {
             return None;
         }
@@ -168,7 +177,7 @@ impl Search<'_> {
         for key in keys {
             insert(&mut material, key, json!(sample));
         }
-        let mut context = context_with_execution(&self.plan.context, &material);
+        let mut context = context_with_execution(&self.context, &material);
         context.archive_navigation = false;
         execute_first(self.model, self.request, self.plan, &context)
     }
@@ -177,7 +186,7 @@ impl Search<'_> {
     fn signed_out_run(&self) -> Option<FirstRun> {
         let context = ProbeContext {
             archive_navigation: true,
-            ..self.plan.context.clone()
+            ..self.context.clone()
         };
         execute_first(self.model, self.request, self.plan, &context).ok()
     }

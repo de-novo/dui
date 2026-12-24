@@ -26,7 +26,9 @@ fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
     Some(next)
 }
 
-fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
+/// The same route behind the hash, when the run with `output` showed that the application keeps its
+/// routes there.
+pub(super) fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
     (observed_routing_mode_from_output(output) == Some("hash"))
         .then(|| context_with_hash_route(context))
         .flatten()
