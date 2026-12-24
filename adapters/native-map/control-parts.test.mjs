@@ -344,6 +344,29 @@ test("a chip to choose is off without its callback", () => {
   assert.deepEqual(states("FilterChip", true), []);
 });
 
+test("a Compose control with a callback reports nothing, and one without takes no room for a finger", () => {
+  const box = (type, given) =>
+    controlTree({ platform: "compose", type, arguments: given, location }, convertElement);
+  for (const [type, given] of [
+    ["Checkbox", { checked: true, onCheckedChange: true }],
+    ["RadioButton", { selected: true, onClick: true }],
+    ["Slider", { value: 0.5, onValueChange: true }],
+    ["TextField", { value: "Text", onValueChange: true }],
+    ["FilterChip", { selected: true, label: "Chip", onClick: true }],
+  ]) {
+    const { unresolvedStyle, style } = box(type, given);
+    assert.deepEqual([type, unresolvedStyle, style], [type, undefined, undefined]);
+  }
+  for (const [type, given] of [
+    ["Checkbox", { checked: true, onCheckedChange: null }],
+    ["Switch", { checked: true, onCheckedChange: null }],
+    ["RadioButton", { selected: true, onClick: null }],
+  ]) {
+    const [{ property, value }] = box(type, given).style;
+    assert.deepEqual([type, property, value.value], [type, "minInteractiveSize", 0]);
+  }
+});
+
 test("a name without a part in the model is reported", () => {
   const button = built(
     "PopupMenuButton",

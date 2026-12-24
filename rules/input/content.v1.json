@@ -271,7 +271,7 @@
         "roots": {"MaterialTheme":{"data":"colorScheme","as":"colorScheme"},"MaterialExpressiveTheme":{"data":"colorScheme","as":"colorScheme"}}
       },
       "types": {
-        "*": {"content":{"children":true}},
+        "*": {"content":{"children":true},"onClick":null,"onLongClick":null,"onCheckedChange":null,"onValueChange":null,"onValueChangeFinished":null,"onDismissRequest":null,"onExpandedChange":null,"onRefresh":null},
         "Icon": {"$style":{"fontSize":24},"imageVector":{"symbol":"compose"},"painter":{"image":true},"bitmap":{"image":true},"contentDescription":null},
         "Image": {"imageVector":{"symbol":"compose"},"painter":{"image":true},"bitmap":{"image":true},"contentDescription":null},
         "painterResource": {"id":{"image":true}},
@@ -350,7 +350,9 @@
         "page": {"topBar":{"slot":"top-bar"},"bottomBar":{"slot":"bottom-bar"},"floatingActionButton":{"slot":"floating-action"},"scaffoldState":{"spread":true},"sheetContent":{"overlay":"bottom","draws":"bottom-sheet","hidden":{"sheetValue":"Hidden","sheetNow":"Hidden"}},"bottomSheetState":{"spread":true},"sheetValue":null,"sheetNow":null},
         "navigation-bar": {"navigationIcon":{"slot":"leading"}},
         "snack-bar": {"action":{"slot":"action"},"dismissAction":{"slot":"action"},"hostState":{"spread":true},"snackbarData":{"spread":true},"actionLabel":{"slot":"action"},"withDismissAction":{"amount":"close"},"duration":null},
-        "switch": {"thumbContent":{"slot":"icon"}},
+        "switch": {"thumbContent":{"slot":"icon"},"onCheckedChange":{"keyword":"minInteractiveSize","values":{"true":null,"null":0}}},
+        "checkbox": {"onCheckedChange":{"keyword":"minInteractiveSize","values":{"true":null,"null":0}},"onClick":{"keyword":"minInteractiveSize","values":{"true":null,"null":0}}},
+        "radio-button": {"onClick":{"keyword":"minInteractiveSize","values":{"true":null,"null":0}}},
         "date-picker": {"state":{"spread":true},"dateFormatter":{"spread":true},"selectedDateMillis":{"calendar":"selected"},"selectedStartDateMillis":{"calendar":"selected"},"selectedEndDateMillis":{"calendar":"end"},"displayedMonthMillis":{"calendar":"shown"},"locale":{"calendar":"locale"},"displayMode":{"calendar":"mode"},"yearRange":null,"selectableDates":{"calendar":"allowed"},"headline":{"slot":"headline"},"selectedDateSkeleton":{"calendar":"selectedFormat"},"yearSelectionSkeleton":{"calendar":"shownFormat"},"selectedDateDescriptionSkeleton":null,"showModeToggle":{"amount":"mode-toggle"}},
         "time-picker": {"state":{"spread":true},"layoutType":{"marks":{"Vertical":null,"Horizontal":"number horizontal=1","layoutType":null}},"screenWidthDp":{"exceeds":"screenHeightDp","mark":"number horizontal=1","when":{"layoutType":"layoutType"},"default":{"layoutType":"layoutType"}},"screenHeightDp":null,"hour":{"calendar":"hour"},"minute":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"hourInput":{"calendar":"hour"},"minuteInput":{"calendar":"minute"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
         "slider": {"state":{"spread":true},"steps":{"amount":"steps"},"interactionSource":null,"track":{"marks":{"Track":null,"CenteredTrack":"variant centered"}},"topToBottom":{"marks":{"true":null,"false":"variant vertical-reversed"}}},

@@ -83,7 +83,7 @@ export function withSelected(items, select, kindOf) {
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius", "minInteractiveSize"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
   const percent = isText(value) && value.endsWith("%");
