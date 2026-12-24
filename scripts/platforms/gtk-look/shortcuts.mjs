@@ -1,5 +1,6 @@
 // The window that lists an app's keyboard shortcuts: a page of groups in columns, whose rows show
 // a key or the picture of a gesture beside its title.
+import { GESTURES, gestureGlyph } from "./gestures.mjs";
 import { FAINT, look, text } from "./shared.mjs";
 import { framed } from "./window-frame.mjs";
 
@@ -78,6 +79,8 @@ export function shortcutsRow(facts, cap) {
   if (words.x - right(image) !== besideKeys) throw new Error("a key and a gesture stand apart from their titles by other distances");
   const cell = { if: [IN_GROUP], style: { display: "table-cell", verticalAlign: "middle", paddingTop: betweenRows } };
   const lines = [text("title"), { name: "subtitle", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "subtitle" }, { name: "content", slot: "content" }];
+  const side = { square: image.width };
+  const drawn = GESTURES.map((name) => ({ name, only: [`variant:${name}`, "!slot:icon"], style: side, glyph: gestureGlyph(name) }));
   return look(
     {
       name: "row",
@@ -86,11 +89,11 @@ export function shortcutsRow(facts, cap) {
       when: [{ if: [IN_GROUP], style: { display: "table-row" } }],
       parts: [
         { name: "keys", only: ["!has:gesture"], when: [cell], parts: [keyLine(facts, cap, "keys")] },
-        { name: "picture", only: ["has:gesture"], when: [cell], parts: [{ name: "place", style: { square: image.width }, parts: [{ name: "icon", style: { square: image.width, fontSize: image.width }, slot: "icon" }] }] },
+        { name: "picture", only: ["has:gesture"], when: [cell], parts: [{ name: "place", style: side, parts: [{ name: "icon", style: { ...side, fontSize: image.width }, slot: "icon" }, ...drawn] }] },
         { name: "words", style: { paddingStart: besideKeys }, when: [cell], parts: [{ name: "lines", style: { direction: "column" }, parts: lines }] },
       ],
     },
-    [{ if: ["has:gesture", "!slot:icon"], what: "The picture that the toolkit brings for a gesture; its place is kept" }],
+    [{ if: ["has:gesture", "!slot:icon"], what: "The hand that the toolkit draws for a gesture; a simple shape says the same" }],
   );
 }
 

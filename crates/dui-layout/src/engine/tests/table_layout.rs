@@ -587,7 +587,7 @@ fn unresolved_spacing(text: &str) -> sm::StyleValue {
 #[test]
 fn growing_columns_are_as_wide_as_their_contents_and_share_the_rest() {
     let grow = |share: f64| vec![(P::Grow, sm::StyleValue::Number { value: share })];
-    let widths = |shares: [f64; 2]| {
+    let widths_in = |shares: [f64; 2], width: f64, snapping: &str| {
         let row = |id: &str, contents: [f64; 2]| {
             let cells = contents.into_iter().enumerate();
             tr(
@@ -600,14 +600,48 @@ fn growing_columns_are_as_wide_as_their_contents_and_share_the_rest() {
             )
         };
         let rows = vec![row("head", [35.0, 47.0]), row("body", [29.0, 10.0])];
-        let style = vec![(P::Width, px(240.0)), (P::TableLayout, keyword("grow"))];
+        let style = vec![
+            (P::Width, px(width)),
+            (P::TableLayout, keyword("grow")),
+            (P::PixelSnapping, keyword(snapping)),
+        ];
         let root = element("root", "div", nodes(vec![table(rows, style)]));
         let tree = layout_test_tree(root);
         ["head0", "head1", "body0", "body1"].map(|id| box_by_id(&tree, id).width)
     };
+    // `Gtk.ColumnView` shares whole points, and the first column takes the one that is over.
+    let whole = widths_in([1.0, 1.0], 241.0, "text-point");
+    assert_eq!(whole, [115.0, 126.0, 115.0, 126.0]);
+    let parts = widths_in([1.0, 1.0], 241.0, "auto");
+    assert_eq!(parts, [114.5, 126.5, 114.5, 126.5]);
+    let widths = |shares| widths_in(shares, 240.0, "auto");
     assert_eq!(widths([1.0, 1.0]), [114.0, 126.0, 114.0, 126.0]);
     assert_eq!(widths([0.0, 1.0]), [35.0, 205.0, 35.0, 205.0]);
     assert_eq!(widths([0.0, 0.0]), [35.0, 47.0, 35.0, 47.0]);
+}
+
+#[test]
+fn a_cell_that_spans_all_columns_does_so_only_in_a_growing_table() {
+    let grow = || (P::Grow, sm::StyleValue::Number { value: 1.0 });
+    let columns = |layout: &str| {
+        let title = vec![(P::ColumnSpan, keyword("all"))];
+        let rows = vec![
+            tr("title", vec![td("all", block(20.0, 10.0), title)]),
+            tr(
+                "body",
+                vec![
+                    td("first", block(35.0, 10.0), vec![grow()]),
+                    td("second", block(47.0, 10.0), vec![grow()]),
+                ],
+            ),
+        ];
+        let style = vec![(P::Width, px(240.0)), (P::TableLayout, keyword(layout))];
+        let tree = layout_test_tree(element("root", "div", nodes(vec![table(rows, style)])));
+        ["all", "first", "second"].map(|id| box_by_id(&tree, id).width)
+    };
+    assert_eq!(columns("grow"), [240.0, 114.0, 126.0]);
+    let [title, first, _] = columns("auto");
+    assert_eq!(title, first);
 }
 
 #[test]

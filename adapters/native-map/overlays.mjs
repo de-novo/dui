@@ -16,6 +16,8 @@ const PLACES = {
   after: [["position", "absolute"], ["left", "100%"], ["top", 0]],
   // From the top of the widget down, onto it.
   onto: [["position", "absolute"], ["top", 0], ["left", 0]],
+  // The same with their right edges on one line.
+  ontoRight: [["position", "absolute"], ["top", 0], ["right", 0]],
   behind: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
   // The same with the content as large as the widget.
   filled: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["direction", "overlay"]],

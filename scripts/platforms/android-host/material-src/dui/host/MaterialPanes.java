@@ -99,6 +99,15 @@ final class MaterialPanes {
     return subtitle == null ? spec : spec.slot("subtitle", subtitle);
   }
 
+  static Spec actions(String variant, String style) {
+    Spec plain = Markup.spec("navigation-bar", PLACE + "appbar.MaterialToolbar", style + " app:title=\"Title\"");
+    return new Spec(plain.kind, plain.source + " menu", (context, states) -> {
+      MaterialToolbar bar = (MaterialToolbar) plain.build.in(context, states);
+      Piece.addActions(context, bar.getMenu(), ICON);
+      return bar;
+    }).variant(variant).form("actions").slot("title", "Title").slot("actions", Piece.actions(ICON)).given(WIDTH, null);
+  }
+
   /** The bar gives its picture the color of a content. */
   private static Spec search(String slot) {
     Spec plain = Markup.spec("search-field", PLACE + "search.SearchBar", "android:hint=\"Search\"");
@@ -159,7 +168,7 @@ final class MaterialPanes {
         tabs(null, null, false), tabs(null, null, true), tabs("secondary", "Secondary", false),
         places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", WIDTH, null),
         places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", null, 280),
-        toolbar(null, false), toolbar("Subtitle", false), toolbar(null, true),
+        toolbar(null, false), toolbar("Subtitle", false), toolbar(null, true), actions(null, ""),
         search("placeholder"), search("text"), badge(null), badge("8"), badge("88"), PaneCases.tooltip());
   }
 }

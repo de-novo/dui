@@ -25,6 +25,15 @@ test("every recorded widget converts to a node of the model", () => {
   }
 });
 
+test("a length of a recorded widget has its unit", () => {
+  // The schema has one form for the values of all properties; the core refuses a plain number here.
+  const isLength = (property) => /^(top|right|bottom|left|gap|flexBasis|fontSize)$|^(margin|padding)|radius$|width$|(?<!line)height$/i.test(property);
+  const location = { file: "app", line: 1, column: 1, start: 0, end: 1 };
+  const bare = (node) => [...(node.style ?? []).filter(({ property, value }) => isLength(property) && value.kind === "number").map(({ property }) => property), ...(node.children ?? []).flatMap(bare)];
+  for (const { platform, widget } of proofFiles().flatMap((name) => readCases(name).cases))
+    assert.deepEqual(bare(controlTree({ platform, ...widget, location }, () => ({ style: [], unresolvedStyle: [] }))), [], `${platform} ${widget.type}`);
+});
+
 test("a case names the input it stands for, and the place it stands for is in the widget", () => {
   const lastName = (input) => input.replace(/-[\w-]{7}$/, "").replace(/\(.*$/, "").split(/[.:]/).at(-1);
   for (const file of proofFiles())

@@ -366,8 +366,8 @@ function* kindsIn(rule, look) {
     const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
     const isKind = ["kind", "kindWhen", "draws", "shows", "item"].includes(key) && names.every((name) => typeof name === "string");
     if (isKind) yield* names.map((name) => [inside, name]);
-    // The styles of the box around a window are values, not kinds.
-    else if (key !== "box") yield* kindsIn(value, inside);
+    // The styles of the box around a window are values, and a call gives arguments, not kinds.
+    else if (key !== "box" && key !== "gives") yield* kindsIn(value, inside);
   }
 }
 
@@ -444,6 +444,16 @@ test("a word that the table of a control does not list is reported", () => {
   assert.equal(banner("BannerLocation.topEnd").control.variant, "top-end");
   assert.deepEqual(banner("BannerLocation.middle").unresolved, ["location"]);
   assert.deepEqual(banner("topEnd").unresolved, []);
+});
+
+// The core refuses a style with a color word such as `transparent`, and the control stays undrawn.
+test("a color in the style of a look is a name of the look, a hex value or inherited", () => {
+  const strange = (node, isStyle) =>
+    Object.entries(node ?? {}).flatMap(([name, value]) =>
+      typeof value === "string" ? (isStyle && /^(background|color|.*Color)$/.test(name) && !/^([$#]|inherit$)/.test(value) ? [`${name}: ${value}`] : []) : typeof value === "object" ? strange(value, name === "style" || name === "selection") : [],
+    );
+  assert.deepEqual(strange({ style: { background: "transparent", width: "auto" } }), ["background: transparent"]);
+  for (const [name, { controls }] of Object.entries(looks)) assert.deepEqual([name, strange(controls)], [name, []]);
 });
 
 test("a look names only colors and pictures that it or the look it extends has", () => {

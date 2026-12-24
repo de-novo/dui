@@ -66,7 +66,9 @@ test("a table has a row of titles and a cell of each column for each row", () =>
   assert.deepEqual(rows, [["table-row", "AB", "header"], ["table-row", "A1B1", "selected"], ["table-row", "A2B2"]]);
   assert.deepEqual(open, []);
   assert.deepEqual(list("GtkColumnView", { model, columns: [column("A"), column("B", { expand: true })] }).rows[1].at(-1), { kept: 0 });
-  assert.deepEqual(list("GtkColumnView", { model, columns: [column("A")], sorter: widget("GtkColumnViewSorter", { "primary-sort-column": "A" }) }).open, ["The header of a table has no arrow for the column it is sorted by"]);
+  // The app can name the sorted column by its title alone.
+  const sorted = list("GtkColumnView", { model, columns: [column("A")], sorter: widget("GtkColumnViewSorter", { "primary-sort-column": "A" }) });
+  assert.deepEqual([sorted.rows[0].at(-1), sorted.open], [{ ascending: 0 }, []]);
 });
 
 const renderer = (attributes, type = "GtkCellRendererText") => ({ type, arguments: {}, attributes });
@@ -82,8 +84,8 @@ test("a tree shows the rows below an open one", () => {
 
 test("the older views read the columns that the app names", () => {
   const model = widget("GtkListStore", { rows: [{ values: ["one", "Tea", "<b>Tea</b>"] }, { values: ["two", "Milk", "<b>Milk</b>"] }] });
-  assert.deepEqual(list("GtkIconView", { model, "text-column": 1 }).rows, [["grid-cell", "Tea"], ["grid-cell", "Milk"]]);
-  assert.deepEqual(list("GtkIconView", { model, "text-column": 0, "markup-column": 2 }).rows, [["grid-cell", "Tea"], ["grid-cell", "Milk"]]);
+  assert.deepEqual(list("GtkIconView", { model, "text-column": 1 }).rows, [["grid-cell", "Tea", "icons"], ["grid-cell", "Milk", "icons"]]);
+  assert.deepEqual(list("GtkIconView", { model, "text-column": 0, "markup-column": 2 }).rows, [["grid-cell", "Tea", "icons"], ["grid-cell", "Milk", "icons"]]);
   const cells = [renderer({ text: 1 })];
   const words = (type, given) => wordsOf(list(type, { model, ...given }).root);
   assert.equal(words("GtkComboBox", { "active-id": "two", "id-column": 0, cells }), "Milk");
@@ -96,18 +98,40 @@ test("the older views read the columns that the app names", () => {
 test("a section begins with the view of the factory for headers", () => {
   const model = widget("GtkNoSelection", { model: widget("GtkSortListModel", { model: letters, sorter: { type: "GtkCustomSorter", result: [0, 1, 2] }, "section-sorter": { type: "GtkCustomSorter", result: [0, 2] } }) });
   const { rows, open } = list("GtkListView", { model, factory: views, "header-factory": factory(label("First"), label("Second")) });
-  assert.deepEqual(rows.map(([kind, words]) => [kind, words]), [[undefined, "First"], ["list-row", "A"], ["list-row", "B"], [undefined, "Second"], ["list-row", "C"]]);
+  assert.deepEqual(rows.map(([kind, words]) => [kind, words]), [["list-section-header", "First"], ["list-row", "A"], ["list-row", "B"], ["list-section-header", "Second"], ["list-row", "C"]]);
   assert.deepEqual(open, []);
   assert.deepEqual(list("GtkGridView", { factory: views, "header-factory": factory(label("First")) }).open, ["The titles of the sections of a grid are not converted"]);
 });
 
-test("the arrow of a row in a tree follows whether the row is open", () => {
-  const row = (given) => widget("GtkTreeExpander", { child: label("A"), "list-row": widget("GtkTreeListRow", given) });
-  const { root, open } = list("GtkListView", { factory: factory(row({ expanded: true }), row({ depth: 1 })) });
-  const [first, second] = root.children.map(({ children: [expander] }) => expander);
-  assert.deepEqual([first.control.state, second.control.state], [["expanded"], undefined]);
-  assert.deepEqual([wordsOf(first), wordsOf(second)], ["A", "A"]);
-  assert.deepEqual(open, ["The argument depth of GtkTreeExpander is not a known part of the control"]);
+test("the header of a table shows its order, and its sections have titles", () => {
+  const column = (title, given) => widget("GtkColumnViewColumn", { title, expand: true, factory: views, ...given });
+  const sorter = { type: "GtkStringSorter" };
+  const columns = [column("Size", { sorter }), column("Name", { sorter })];
+  const table = (given) => list("GtkColumnView", { model: letters, columns, ...given });
+  const header = (given) => table(given).rows[0].at(-1);
+  const by = (title, order) => ({ sorter: widget("GtkColumnViewSorter", { "primary-sort-column": widget("GtkColumnViewColumn", { title }), "primary-sort-order": order }) });
+  assert.deepEqual(header({}), { sortable: 0, "sortable-2": 1 });
+  assert.deepEqual(header(by("Name")), { sortable: 0, ascending: 1 });
+  assert.deepEqual(header(by("Size", "GTK_SORT_DESCENDING")), { sortable: 1, descending: 0 });
+  assert.deepEqual(table(by("Date")).open, ["The column that the table is sorted by is not one of its columns"]);
+  const titled = table({ "header-factory": factory(label("All")) });
+  assert.deepEqual([titled.rows[1], titled.rows.length, titled.open], [["list-section-header", "All", "table"], 5, []]);
+  assert.deepEqual(table({ "header-factory": { type: "GtkSignalListItemFactory" } }).open, ["What the code in header-factory of the list returns is not known"]);
+});
+
+test("a grid with one number of columns gives each cell its share", () => {
+  const share = (given) => list("GtkGridView", { factory: views, ...given }).rows[0][2];
+  assert.deepEqual(share({ "min-columns": 2, "max-columns": 2 }), { share: 0.5 });
+  assert.equal(share({ "max-columns": 2 }), undefined);
+});
+
+test("the arrow of a row in a tree follows whether the row is open, and its place how deep it is", () => {
+  const row = (given, more) => widget("GtkTreeExpander", { child: label("A"), "list-row": widget("GtkTreeListRow", given), ...more });
+  const expander = (given, more) => list("GtkListView", { factory: factory(row(given, more)) }).root.children[0].children[0];
+  const deep = expander({ expandable: true, expanded: true, depth: 2 });
+  assert.deepEqual([deep.control.state, deep.control.numbers, wordsOf(deep)], [["expanded"], { depth: 2, children: 1 }, "A"]);
+  assert.deepEqual(expander({ expandable: true, depth: 2 }, { "indent-for-depth": false, "hide-expander": true, "indent-for-icon": false }).control.numbers, { bare: 1 });
+  assert.deepEqual(reasons(deep), []);
 });
 
 test("rows that the app's own code decides stay open without its result", () => {

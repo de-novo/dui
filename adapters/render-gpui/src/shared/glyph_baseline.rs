@@ -25,7 +25,9 @@ pub(super) fn snapped(y: f32, device: f32, snapping: PixelSnapping) -> f32 {
         PixelSnapping::HalfDown => y - HAIR as f32,
         PixelSnapping::Auto
         | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
         | PixelSnapping::TextPoint
+        | PixelSnapping::TextNearestPoint
         | PixelSnapping::TextPixel
         | PixelSnapping::None => on_device_row(y, device),
     }

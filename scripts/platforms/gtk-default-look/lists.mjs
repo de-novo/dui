@@ -1,4 +1,5 @@
 // Rows in lists, tables and trees of GTK's own theme.
+import { sortMarks } from "../gtk-look/model-lists.mjs";
 import { look, mark } from "../gtk-look/shared.mjs";
 import { handing, rowLine, treeItem as plainTreeItem } from "../gtk-look/lists.mjs";
 
@@ -61,7 +62,7 @@ export const tree = (facts) =>
 const TREE = "variant:tree-header";
 const HEAD = "variant:header|tree-header";
 const ROW_LINED = ["has:row-lines", `!${HEAD}`];
-const sorted = (name, glyph) => ({ ...mark(name, glyph), only: [`current:${name}`] });
+const sorted = (name, glyph) => ({ ...mark(name, glyph), only: [TREE, `current:${name}`] });
 
 /// A row of a column view. Each title has a line at its left and below it; the cells keep the
 /// place of the line between them empty. GTK gives the columns whole points and ours share the
@@ -75,7 +76,7 @@ export function tableRow(facts) {
   facts.shown("table", { columnLine: "$headLine", row: "$view" });
   facts.shown("tree", { headerLine: "$headLine", columnLine: "$headLine" });
   facts.paint("table", "row", "$viewInactive", { inactive: true });
-  const item = [{ name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down"), sorted("descending", "up")];
+  const item = [{ name: "item", style: { grow: 1 }, when: [{ if: ["variant:header"], style: { grow: 0 } }], slot: "item" }, sorted("ascending", "down"), sorted("descending", "up"), ...sortMarks(facts, { color: facts.paint("table-sorted-ascending", "sorted.color", "$headText") })];
   return look({
     name: "row",
     type: "body",

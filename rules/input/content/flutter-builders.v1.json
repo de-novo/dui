@@ -4,6 +4,11 @@
   "sources": [
     {
       "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/ExpansionPanel/headerBuilder.html",
+      "facts": "the widget in the header of a panel, open or closed"
+    },
+    {
+      "platform": "flutter",
       "url": "https://api.flutter.dev/flutter/widgets/Image/errorBuilder.html",
       "facts": "the views of the builder are built instead of the image"
     },
@@ -42,6 +47,10 @@
     "flutter": {
       "replacedBy": {"widgets.Image": ["errorBuilder", "loadingBuilder", "frameBuilder"]},
       "types": {
+        "material.ExpansionPanelList": {"children": {"panels": {"card": "panel-card", "hands": ["material.ExpansionPanelList.elevation"], "open": "isExpanded"}}},
+        "material.ExpansionPanelList.radio": {"children": {"panels": {"card": "panel-card", "hands": ["material.ExpansionPanelList.elevation"], "open": "isExpanded", "opened": "initialOpenPanelValue", "value": "value"}}, "initialOpenPanelValue": null},
+        "material.ExpansionPanel": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null},
+        "material.ExpansionPanelRadio": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null, "value": null},
         "material.ReorderableListView": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
         "widgets.ReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
         "widgets.SliverReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
@@ -100,7 +109,6 @@
       {"verdict":"converted","where":"control button: slot content","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["material.ButtonStyle.foregroundBuilder"]},
       {"verdict":"needs-context","where":"control button","note":"the views stand between the surface of the button and its padding, and the look has no place there","inputs":["material.ButtonStyle.backgroundBuilder"]},
       {"verdict":"needs-context","where":"control date-picker","note":"the look draws one band over all wheels, and the builder makes one for each","inputs":["cupertino.CupertinoDatePicker.selectionOverlayBuilder","cupertino.CupertinoTimerPicker.selectionOverlayBuilder"]},
-      {"verdict":"needs-context","where":"control expander","note":"a list of expansion panels has no look","inputs":["material.ExpansionPanel.headerBuilder"]},
       {"verdict":"converted","where":"control step: slot own-icon","note":"with the icons that the code of the app returned; without them the argument stays open","inputs":["material.Stepper.stepIconBuilder"]}
     ]
   }

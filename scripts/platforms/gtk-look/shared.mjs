@@ -6,6 +6,12 @@ export const DISABLED = 0.5;
 export const FLAT_DISABLED = 0.3;
 /// The opacity of the text that stands in an empty field and of the number beside a slider.
 export const FAINT = 0.55;
+/// Where the middle leaves half a point, most labels start at the point before it. The title of a
+/// window (`title-bar`: 132.5 is at 133) and the value over a slider (70.5 is at 71) start at the
+/// one after it.
+export const HALF_ON = "text-nearest-point";
+/// The tabs of a page are all as wide as the widest: `page` has two of 54 with words of 29 and 30.
+export const ALIKE_WIDE = { display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] } };
 
 export const text = (name, slot = name) => ({ name, style: { whiteSpace: "nowrap" }, slot });
 export const icon = (name, slot = name) => ({ name, style: { square: 16 }, slot });
