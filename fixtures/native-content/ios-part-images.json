@@ -189,7 +189,7 @@
     {
       "widget": {"type":"SwiftUI.Slider","arguments":{"value":3,"in":[0,10],"step":1,"neutralValue":4,"enabledBounds":[1,8],"label":{"type":"SwiftUICore.Text","arguments":{"_":"Size"}},"currentValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"3"}},"minimumValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"0"}},"maximumValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"9"}},"tick":[{"type":"SwiftUI.SliderTick","arguments":{"_":0}},{"type":"SwiftUI.SliderTick","arguments":{"_":5}},{"type":"SwiftUI.SliderTick","arguments":{"_":10}}]}},
       "proves": {"":["SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)"]},
-      "gives": {"tag":"SwiftUI.Slider","control":{"kind":"slider","look":"uikit","numbers":{"value":3,"minimum":0,"maximum":10,"neutral":4,"tickMarks":3}},"slots":{"maximum-label":[{"tag":"SwiftUICore.Text","content":["9"]}],"minimum-label":[{"tag":"SwiftUICore.Text","content":["0"]}]}}
+      "gives": {"tag":"SwiftUI.Slider","control":{"kind":"slider","look":"uikit","numbers":{"value":3,"minimum":0,"maximum":10,"neutral":4,"tickMarks":11}},"slots":{"maximum-label":[{"tag":"SwiftUICore.Text","content":["9"]}],"minimum-label":[{"tag":"SwiftUICore.Text","content":["0"]}]}}
     }
   ]
 }
