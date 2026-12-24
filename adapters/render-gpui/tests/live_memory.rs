@@ -151,6 +151,8 @@ fn stays_within(elements: usize) {
             .filter(|&card| archive.cards[card].frame.is_ok())
             .collect()
     };
+    // The viewer asks for the next screen in each of its frames, until none is left.
+    while archive.draw_next(&env, &surface) {}
     let first = drawn(&archive);
     assert!((9..=12).contains(&first.len()), "{first:?}");
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
