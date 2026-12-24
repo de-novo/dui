@@ -232,7 +232,7 @@ export function framesOf(layout, counts, view, scale = 2) {
   // The headers of the whole layout move every section with them.
   const all = pushed({ views: parts.flatMap(({ views, headers }) => [...views, ...headers]), headers: boundarySupplementaryItems.map((node) => placeBoundary(node, content, view, way)), end: at }, 0, way);
   const whole = { ...view, [way.length]: all.end };
-  const pixels = ({ frame, place: _, ...one }) => ({ ...one, frame: Object.fromEntries(Object.entries(frame).map(([name, value]) => [name, Math.round(value * scale) / scale])) });
+  const pixels = ({ kind, z, frame }) => ({ ...(kind && { kind }), z, frame: Object.fromEntries(Object.entries(frame).map(([name, value]) => [name, Math.round(value * scale) / scale])) });
   let next = 0;
   const take = (list) => all.views.slice(next, (next += list.length));
   const placed = parts.map(({ views, headers }) => ({ items: take(views).map((one) => ({ ...pixels(one), badges: badgesOf(one, whole).map(pixels) })), headers: take(headers).map(pixels) }));

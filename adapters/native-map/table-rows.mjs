@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
+import { tintColor } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { styleOf } from "./swiped-pages.mjs";
 
@@ -67,26 +68,50 @@ export function rows(found, value, { platform, rule, given }) {
 
 const wide = (cell, width) => (isNode(cell) ? { ...cell, declares: [...(cell.declares ?? []), ["width", width]] } : { type: "cell", declares: [["width", width]], children: [cell] });
 
+/** The text of a cell view that the row dresses: in the font of a group row, or in that of rows of
+ * another size. */
+function cellView(cell, isGroup, size, { view: { type, text, group, sizes } }) {
+  const label = isNode(cell) && cell.type === type ? own(cell.arguments, text) : undefined;
+  const name = isGroup ? group : own(sizes, lastName(size));
+  if (!isNode(label) || !name) return cell;
+  return { ...cell, arguments: { ...cell.arguments, [text]: { ...label, gives: { ...label.gives, numbers: { ...label.gives?.numbers, [name]: 1 } } } } };
+}
+
+/** The image of a cell view as the icon of a label, which the row colors. A sidebar shows a color that
+ * the delegate fixes for the row, but not on the color of a chosen row. */
+function iconView(cell, isChosen, tint, { type, icon }) {
+  const image = isNode(cell) && cell.type === type ? own(cell.arguments, icon) : undefined;
+  if (!isNode(image)) return cell;
+  const color = isChosen || own(tint?.arguments, "fixedColor") === undefined ? undefined : tintColor(tint.arguments.fixedColor);
+  const shown = { type: image.type, control: { kind: "icon-label" }, slots: { icon: [color ? { ...image, declares: [...(image.declares ?? []), ["color", color]] } : image] } };
+  return { ...cell, arguments: { ...cell.arguments, [icon]: shown } };
+}
+
 /** The header of a table and its rows, from its columns and the rows that the rule names. */
 export function columns(found, value, { platform, rule: { columns: rule }, given }) {
   if (!Array.isArray(value) || !value.every(isNode)) return false;
   const shown = value.flatMap((column, index) => (own(column.arguments, rule.hidden) === true ? [] : [{ column, index, width: own(column.arguments, "width") ?? contentRules(platform, column.type).exact.$given.width }]));
   const marked = own(given, rule.marked);
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
-  const size = own(given, rule.size);
   const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);
-  // A table can have chosen rows that it does not show as such.
-  const isPlain = rule.plain && holds(rule.plain, given);
-  const isChosen = (row, index) => !isPlain && (own(row.arguments, "isSelected") ?? chosen.includes(index));
-  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) || isPlain ? { ...row, arguments: { ...row.arguments, isSelected: isChosen(row, index) } } : row));
-  if (!rows.every(isNode)) return false;
+  // A table, or one row of it, can be chosen without showing it.
+  const isPlain = (args) => rule.plain && holds(rule.plain, args);
+  const isChosen = (row, index) => !isPlain(given) && !isPlain(row.arguments) && (own(row.arguments, "isSelected") ?? chosen.includes(index));
+  const written = [own(given, rule.rows) ?? []].flat();
+  if (!written.every(isNode)) return false;
+  const rows = written.map((row, index) => (chosen.includes(index) || isPlain(given) || isPlain(row.arguments) ? { ...row, arguments: { ...row.arguments, isSelected: isChosen(row, index) } } : row));
+  // Chosen rows have the strong color while the table has the keyboard, which each of them knows.
+  if (rows.some((row) => own(row.arguments, "isSelected") && own(row.arguments, rule.emphasized) === true)) found.states.push("focused");
   if (own(given, rule.header) !== null) put(found, "header", headers);
   for (const row of rows) {
     const cells = [own(row.arguments, rule.cells) ?? []].flat();
     if (!cells.every(isContent)) return false;
     // The one cell of a group row has all of its width.
     const isGroup = own(row.arguments, rule.group) === true;
-    const placed = isGroup ? cells : shown.filter(({ index }) => index < cells.length).map(({ index, width }) => wide(cells[index], width));
+    const size = own(given, rule.size) ?? inside(cells.find((cell) => inside(cell, [rule.size]) !== undefined), [rule.size]);
+    const tint = holds(rule.tinted.when, given) ? own(row.arguments, rule.tinted.by) : undefined;
+    const views = cells.map((cell) => iconView(cellView(cell, isGroup, size, rule), own(row.arguments, "isSelected") === true, tint, rule.view));
+    const placed = isGroup ? views : shown.filter(({ index }) => index < views.length).map(({ index, width }) => wide(views[index], width));
     put(found, "content", [{ ...row, arguments: { ...row.arguments, [rule.cells]: placed, ...(size === undefined ? {} : { [rule.size]: size }) } }]);
   }
 }

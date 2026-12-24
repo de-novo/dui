@@ -150,13 +150,16 @@ export function label(facts) {
     paddingX: facts.case(id(size)).geometry.alignmentRectInsets.left,
     fontSize: facts.cell(id(size)).font.pointSize,
   }));
+  const { fontSize, ...room } = regular;
+  // In a row of a table a label has the ink of the row, and that of a cell view its font too.
+  const inRow = ["small", "large"].map((size) => ({ if: [`has:in-${size}-row`], style: { fontSize: facts.case(`table-${size}-rows`).parts.font.pointSize } }));
   return {
     source: "field",
     plain: plain(entries),
     root: {
       name: "text",
-      style: { color: "$label", ...regular },
-      when: entries,
+      style: room,
+      when: [{ if: ["!has:in-row"], style: { color: "$label" } }, { if: ["!has:in-group"], style: { fontSize } }, ...entries, ...inRow],
       parts: [text("text", "text"), text("content", "content")],
     },
   };

@@ -848,6 +848,16 @@
       "dark": "#585858",
       "source": "measured"
     },
+    "floatEdge": {
+      "light": "#f0f0f0",
+      "dark": "#2d2d2d",
+      "source": "measured"
+    },
+    "floatEdgeBelow": {
+      "light": "#dddddd",
+      "dark": "#404040",
+      "source": "measured"
+    },
     "floatingEdge": {
       "light": "#d9d9d9",
       "dark": "#434343",
@@ -2054,6 +2064,16 @@
       "dark": "#1f99ff",
       "source": "measured"
     },
+    "sidebarChosenRowIcon": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "sidebarChosenRowIconInactive": {
+      "light": "#70adf0",
+      "dark": "#2360a3",
+      "source": "measured"
+    },
     "sidebarGlassFill": {
       "light": "#f9faf9",
       "dark": "#1b1b1c",
@@ -2187,6 +2207,26 @@
     "sidebarListInkOverInactive": {
       "light": "#00000040",
       "dark": "#ffffff41",
+      "source": "measured"
+    },
+    "sidebarOutlineArrow": {
+      "light": "#6a6a6a",
+      "dark": "#a2a2a2",
+      "source": "measured"
+    },
+    "sidebarOutlineArrowInactive": {
+      "light": "#717171",
+      "dark": "#a4a4a4",
+      "source": "measured"
+    },
+    "sidebarRowIcon": {
+      "light": "#171717",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "sidebarRowIconInactive": {
+      "light": "#848484",
+      "dark": "#8e8e8e",
       "source": "measured"
     },
     "sidebarSearchFill": {
@@ -14321,7 +14361,8 @@
           {
             "if": [
               "!has:in-list",
-              "!has:in-sidebar"
+              "!has:in-sidebar",
+              "!has:in-row"
             ],
             "style": {
               "color": "$label"
@@ -14376,6 +14417,74 @@
                 ],
                 "style": {
                   "color": "$sidebarIconInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar",
+                  "size:small"
+                ],
+                "style": {
+                  "width": 22,
+                  "shrink": 0,
+                  "marginEnd": -3.5,
+                  "justifyContent": "center"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar",
+                  "size:large"
+                ],
+                "style": {
+                  "width": 28,
+                  "shrink": 0,
+                  "marginEnd": -4,
+                  "justifyContent": "center"
+                }
+              },
+              {
+                "if": [
+                  "has:in-row"
+                ],
+                "style": {
+                  "color": "$secondaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar-row"
+                ],
+                "style": {
+                  "color": "$sidebarRowIcon"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar-row",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarRowIconInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar-row",
+                  "has:on-accent"
+                ],
+                "style": {
+                  "color": "$sidebarChosenRowIcon"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar-row",
+                  "has:on-accent",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarChosenRowIconInactive"
                 }
               },
               {
@@ -14762,6 +14871,7 @@
       "source": "list",
       "hands": [
         "variant:inset",
+        "size",
         "focused",
         "inactive",
         "first",
@@ -15394,6 +15504,35 @@
           },
           {
             "if": [
+              "variant:sidebar",
+              "size:small"
+            ],
+            "style": {
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.272727
+              },
+              "minHeight": 24,
+              "fontSize": 11,
+              "paddingY": 4
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "size:large"
+            ],
+            "style": {
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
+              "minHeight": 40,
+              "fontSize": 15
+            }
+          },
+          {
+            "if": [
               "variant:sidebar"
             ],
             "style": {
@@ -15743,6 +15882,7 @@
       },
       "hands": [
         "number:sections",
+        "size",
         "number:in-list=1 if variant:inset|plain|bordered",
         "number:in-sidebar=1 if variant:sidebar",
         "number:monochrome",
@@ -15753,6 +15893,7 @@
       "source": "section",
       "hands": [
         "variant:inset",
+        "size",
         "focused",
         "inactive",
         "number:sections"
@@ -18005,7 +18146,9 @@
             "style": {
               "width": 24,
               "height": 24,
-              "shrink": 0
+              "shrink": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
             },
             "when": [
               {
@@ -18016,6 +18159,10 @@
                   "opacity": 0.4
                 }
               }
+            ],
+            "fits": [
+              24,
+              24
             ],
             "slot": "icon"
           }
@@ -36597,7 +36744,8 @@
     "table": {
       "source": "table",
       "defaults": {
-        "row-height": 24
+        "row-height": 24,
+        "per-level": 13
       },
       "hands": [
         "variant",
@@ -36609,7 +36757,10 @@
         "number:fitted-rows",
         "number:fills",
         "number:bordered",
-        "number:outline"
+        "number:outline",
+        "number:tree",
+        "number:per-level",
+        "number:arrows-at-start"
       ],
       "plain": [
         "inset",
@@ -36784,6 +36935,36 @@
                       },
                       {
                         "if": [
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 3,
+                          "paddingEnd": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
+                        }
+                      },
+                      {
+                        "if": [
                           "has:fills"
                         ],
                         "style": {
@@ -36841,6 +37022,38 @@
                             ],
                             "style": {
                               "marginStart": 9
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree"
+                            ],
+                            "style": {
+                              "marginStart": 9,
+                              "marginEnd": -9
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "marginStart": 10,
+                              "marginEnd": -10
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "is:per-level=0"
+                            ],
+                            "style": {
+                              "marginStart": 0,
+                              "marginEnd": 0
                             }
                           },
                           {
@@ -37759,9 +37972,16 @@
     },
     "table-row": {
       "source": "row",
+      "hands": [
+        "inactive",
+        "number:in-row=1",
+        "number:in-sidebar-row=1 if variant:source-list",
+        "number:on-accent=1 if selected focused"
+      ],
       "defaults": {
         "row-height": 24,
-        "depth": 0
+        "depth": 0,
+        "per-level": 13
       },
       "plain": [
         "inset",
@@ -37860,6 +38080,25 @@
           },
           {
             "if": [
+              "has:tree",
+              "variant:source-list"
+            ],
+            "style": {
+              "color": "$sidebarRowIcon"
+            }
+          },
+          {
+            "if": [
+              "has:tree",
+              "variant:source-list",
+              "inactive"
+            ],
+            "style": {
+              "color": "$sidebarRowIconInactive"
+            }
+          },
+          {
+            "if": [
               "selected",
               "focused"
             ],
@@ -37915,6 +38154,29 @@
             ],
             "style": {
               "color": "$sidebarChosenInkFocusedInactive"
+            }
+          },
+          {
+            "if": [
+              "has:tree",
+              "variant:source-list",
+              "selected",
+              "focused"
+            ],
+            "style": {
+              "color": "$sidebarChosenRowIcon"
+            }
+          },
+          {
+            "if": [
+              "has:tree",
+              "variant:source-list",
+              "selected",
+              "focused",
+              "inactive"
+            ],
+            "style": {
+              "color": "$sidebarChosenRowIconInactive"
             }
           },
           {
@@ -37988,6 +38250,23 @@
             "style": {
               "color": "$sidebarGroupInactive"
             }
+          },
+          {
+            "if": [
+              "has:floating"
+            ],
+            "style": {
+              "top": -5
+            }
+          },
+          {
+            "if": [
+              "has:floating",
+              "variant:plain"
+            ],
+            "style": {
+              "top": 0
+            }
           }
         ],
         "parts": [
@@ -38031,6 +38310,36 @@
                   "alignItems": "center"
                 },
                 "parts": [
+                  {
+                    "name": "edge",
+                    "source": "measured",
+                    "only": [
+                      "has:floating"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "bottom": 0.5,
+                      "height": 0.5,
+                      "background": "$floatEdge"
+                    }
+                  },
+                  {
+                    "name": "edgeBelow",
+                    "source": "measured",
+                    "only": [
+                      "has:floating"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "height": 0.5,
+                      "background": "$floatEdgeBelow"
+                    }
+                  },
                   {
                     "name": "title",
                     "only": [
@@ -38086,6 +38395,36 @@
                         ],
                         "style": {
                           "paddingEnd": 7
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 3,
+                          "paddingEnd": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
                         }
                       },
                       {
@@ -38176,15 +38515,103 @@
                         "style": {
                           "position": "absolute",
                           "left": {
-                            "times": "depth",
-                            "dp": 13,
+                            "times": [
+                              "depth",
+                              "per-level"
+                            ],
                             "plus": 6
                           },
                           "top": 7,
                           "width": 6,
                           "height": 9,
                           "color": "$outlineArrow"
-                        }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "has:tree"
+                            ],
+                            "style": {
+                              "top": 8
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 5.5
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": "depth",
+                                "dp": 12,
+                                "plus": 6
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrow"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrowInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "selected",
+                              "focused",
+                              "!inactive"
+                            ],
+                            "style": {
+                              "color": "$onAccent"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start"
+                            ],
+                            "style": {
+                              "left": 6
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": 5.5
+                            }
+                          }
+                        ]
                       },
                       {
                         "name": "arrow",
@@ -38198,15 +38625,103 @@
                         "style": {
                           "position": "absolute",
                           "left": {
-                            "times": "depth",
-                            "dp": 13,
+                            "times": [
+                              "depth",
+                              "per-level"
+                            ],
                             "plus": 4
                           },
                           "top": 10,
                           "width": 8,
                           "height": 5,
                           "color": "$outlineArrow"
-                        }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "has:tree"
+                            ],
+                            "style": {
+                              "top": 11
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 3.5
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": "depth",
+                                "dp": 12,
+                                "plus": 4
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrow"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrowInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "selected",
+                              "focused",
+                              "!inactive"
+                            ],
+                            "style": {
+                              "color": "$onAccent"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start"
+                            ],
+                            "style": {
+                              "left": 4
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": 3.5
+                            }
+                          }
+                        ]
                       },
                       {
                         "name": "content",
@@ -38216,15 +38731,95 @@
                         "when": [
                           {
                             "if": [
-                              "has:outline",
-                              "first"
+                              "first",
+                              "has:outline"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 9
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 9
+                              },
+                              "marginEnd": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "dp": -1,
+                                "plus": -9
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 18
+                              },
+                              "marginEnd": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "dp": -1,
+                                "plus": -18
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
                             ],
                             "style": {
                               "marginStart": {
                                 "times": "depth",
-                                "dp": 13,
+                                "dp": 12,
                                 "plus": 9
+                              },
+                              "marginEnd": {
+                                "times": "depth",
+                                "dp": -12,
+                                "plus": -9
                               }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "is:per-level=0"
+                            ],
+                            "style": {
+                              "marginStart": 0,
+                              "marginEnd": 0
                             }
                           }
                         ],
@@ -38312,6 +38907,36 @@
                 },
                 "parts": [
                   {
+                    "name": "edge",
+                    "source": "measured",
+                    "only": [
+                      "has:floating"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "bottom": 0.5,
+                      "height": 0.5,
+                      "background": "$floatEdge"
+                    }
+                  },
+                  {
+                    "name": "edgeBelow",
+                    "source": "measured",
+                    "only": [
+                      "has:floating"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "height": 0.5,
+                      "background": "$floatEdgeBelow"
+                    }
+                  },
+                  {
                     "name": "title",
                     "only": [
                       "has:group"
@@ -38366,6 +38991,36 @@
                         ],
                         "style": {
                           "paddingEnd": 7
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 3,
+                          "paddingEnd": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "has:tree",
+                          "variant:source-list"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
                         }
                       },
                       {
@@ -38456,15 +39111,103 @@
                         "style": {
                           "position": "absolute",
                           "left": {
-                            "times": "depth",
-                            "dp": 13,
+                            "times": [
+                              "depth",
+                              "per-level"
+                            ],
                             "plus": 6
                           },
                           "top": 7,
                           "width": 6,
                           "height": 9,
                           "color": "$outlineArrow"
-                        }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "has:tree"
+                            ],
+                            "style": {
+                              "top": 8
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 5.5
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": "depth",
+                                "dp": 12,
+                                "plus": 6
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrow"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrowInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "selected",
+                              "focused",
+                              "!inactive"
+                            ],
+                            "style": {
+                              "color": "$onAccent"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start"
+                            ],
+                            "style": {
+                              "left": 6
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": 5.5
+                            }
+                          }
+                        ]
                       },
                       {
                         "name": "arrow",
@@ -38478,15 +39221,103 @@
                         "style": {
                           "position": "absolute",
                           "left": {
-                            "times": "depth",
-                            "dp": 13,
+                            "times": [
+                              "depth",
+                              "per-level"
+                            ],
                             "plus": 4
                           },
                           "top": 10,
                           "width": 8,
                           "height": 5,
                           "color": "$outlineArrow"
-                        }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "has:tree"
+                            ],
+                            "style": {
+                              "top": 11
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 3.5
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": "depth",
+                                "dp": 12,
+                                "plus": 4
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrow"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "color": "$sidebarOutlineArrowInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:tree",
+                              "selected",
+                              "focused",
+                              "!inactive"
+                            ],
+                            "style": {
+                              "color": "$onAccent"
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start"
+                            ],
+                            "style": {
+                              "left": 4
+                            }
+                          },
+                          {
+                            "if": [
+                              "has:arrows-at-start",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "left": 3.5
+                            }
+                          }
+                        ]
                       },
                       {
                         "name": "content",
@@ -38496,15 +39327,95 @@
                         "when": [
                           {
                             "if": [
-                              "has:outline",
-                              "first"
+                              "first",
+                              "has:outline"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 9
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 9
+                              },
+                              "marginEnd": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "dp": -1,
+                                "plus": -9
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "variant:plain"
+                            ],
+                            "style": {
+                              "marginStart": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "plus": 18
+                              },
+                              "marginEnd": {
+                                "times": [
+                                  "depth",
+                                  "per-level"
+                                ],
+                                "dp": -1,
+                                "plus": -18
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "variant:source-list",
+                              "!has:per-level"
                             ],
                             "style": {
                               "marginStart": {
                                 "times": "depth",
-                                "dp": 13,
+                                "dp": 12,
                                 "plus": 9
+                              },
+                              "marginEnd": {
+                                "times": "depth",
+                                "dp": -12,
+                                "plus": -9
                               }
+                            }
+                          },
+                          {
+                            "if": [
+                              "first",
+                              "has:tree",
+                              "is:per-level=0"
+                            ],
+                            "style": {
+                              "marginStart": 0,
+                              "marginEnd": 0
                             }
                           }
                         ],
@@ -38550,6 +39461,36 @@
                 ]
               }
             ]
+          },
+          {
+            "name": "edge",
+            "source": "measured",
+            "only": [
+              "has:floating"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0.5,
+              "height": 0.5,
+              "background": "$floatEdge"
+            }
+          },
+          {
+            "name": "edgeBelow",
+            "source": "measured",
+            "only": [
+              "has:floating"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 0.5,
+              "background": "$floatEdgeBelow"
+            }
           },
           {
             "name": "title",
@@ -38606,6 +39547,36 @@
                 ],
                 "style": {
                   "paddingEnd": 7
+                }
+              },
+              {
+                "if": [
+                  "has:tree",
+                  "variant:source-list"
+                ],
+                "style": {
+                  "paddingStart": 3,
+                  "paddingEnd": 0
+                }
+              },
+              {
+                "if": [
+                  "first",
+                  "has:tree",
+                  "variant:source-list"
+                ],
+                "style": {
+                  "paddingStart": 8
+                }
+              },
+              {
+                "if": [
+                  "last",
+                  "has:tree",
+                  "variant:source-list"
+                ],
+                "style": {
+                  "paddingEnd": 4
                 }
               },
               {
@@ -38696,15 +39667,103 @@
                 "style": {
                   "position": "absolute",
                   "left": {
-                    "times": "depth",
-                    "dp": 13,
+                    "times": [
+                      "depth",
+                      "per-level"
+                    ],
                     "plus": 6
                   },
                   "top": 7,
                   "width": 6,
                   "height": 9,
                   "color": "$outlineArrow"
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:tree"
+                    ],
+                    "style": {
+                      "top": 8
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "plus": 5.5
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list",
+                      "!has:per-level"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": "depth",
+                        "dp": 12,
+                        "plus": 6
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list"
+                    ],
+                    "style": {
+                      "color": "$sidebarOutlineArrow"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarOutlineArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "selected",
+                      "focused",
+                      "!inactive"
+                    ],
+                    "style": {
+                      "color": "$onAccent"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:arrows-at-start"
+                    ],
+                    "style": {
+                      "left": 6
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:arrows-at-start",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 5.5
+                    }
+                  }
+                ]
               },
               {
                 "name": "arrow",
@@ -38718,15 +39777,103 @@
                 "style": {
                   "position": "absolute",
                   "left": {
-                    "times": "depth",
-                    "dp": 13,
+                    "times": [
+                      "depth",
+                      "per-level"
+                    ],
                     "plus": 4
                   },
                   "top": 10,
                   "width": 8,
                   "height": 5,
                   "color": "$outlineArrow"
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:tree"
+                    ],
+                    "style": {
+                      "top": 11
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "plus": 3.5
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list",
+                      "!has:per-level"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": "depth",
+                        "dp": 12,
+                        "plus": 4
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list"
+                    ],
+                    "style": {
+                      "color": "$sidebarOutlineArrow"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "variant:source-list",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarOutlineArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:tree",
+                      "selected",
+                      "focused",
+                      "!inactive"
+                    ],
+                    "style": {
+                      "color": "$onAccent"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:arrows-at-start"
+                    ],
+                    "style": {
+                      "left": 4
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:arrows-at-start",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 3.5
+                    }
+                  }
+                ]
               },
               {
                 "name": "content",
@@ -38736,15 +39883,95 @@
                 "when": [
                   {
                     "if": [
-                      "has:outline",
-                      "first"
+                      "first",
+                      "has:outline"
+                    ],
+                    "style": {
+                      "marginStart": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "plus": 9
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "has:tree"
+                    ],
+                    "style": {
+                      "marginStart": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "plus": 9
+                      },
+                      "marginEnd": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "dp": -1,
+                        "plus": -9
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "has:tree",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "marginStart": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "plus": 18
+                      },
+                      "marginEnd": {
+                        "times": [
+                          "depth",
+                          "per-level"
+                        ],
+                        "dp": -1,
+                        "plus": -18
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "has:tree",
+                      "variant:source-list",
+                      "!has:per-level"
                     ],
                     "style": {
                       "marginStart": {
                         "times": "depth",
-                        "dp": 13,
+                        "dp": 12,
                         "plus": 9
+                      },
+                      "marginEnd": {
+                        "times": "depth",
+                        "dp": -12,
+                        "plus": -9
                       }
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "has:tree",
+                      "is:per-level=0"
+                    ],
+                    "style": {
+                      "marginStart": 0,
+                      "marginEnd": 0
                     }
                   }
                 ],
@@ -39510,15 +40737,29 @@
       "root": {
         "name": "text",
         "style": {
-          "lineHeight": {
-            "kind": "number",
-            "value": 1.230769
-          },
-          "color": "$label",
-          "paddingX": 2,
-          "fontSize": 13
+          "paddingX": 2
         },
         "when": [
+          {
+            "if": [
+              "!has:in-row"
+            ],
+            "style": {
+              "color": "$label"
+            }
+          },
+          {
+            "if": [
+              "!has:in-group"
+            ],
+            "style": {
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.230769
+              },
+              "fontSize": 13
+            }
+          },
           {
             "if": [
               "size:mini"
@@ -39538,6 +40779,30 @@
                 "value": 1.272727
               },
               "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "has:in-small-row"
+            ],
+            "style": {
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.272727
+              },
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "has:in-large-row"
+            ],
+            "style": {
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
+              "fontSize": 15
             }
           },
           {
