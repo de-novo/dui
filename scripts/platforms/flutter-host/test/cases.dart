@@ -10,6 +10,7 @@ import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
 import 'ranges.dart';
+import 'routes.dart';
 import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
@@ -137,6 +138,7 @@ final List<Spec> specs = [
   ...tooltipSpecs,
   ...optionSpecs,
   ...rangeSpecs,
+  ...routeSpecs,
   ...surfaceSpecs,
   ...classicSpecs,
   ...areaSpecs,

@@ -349,11 +349,11 @@
         "type": "action",
         "style": {"alignItems": "center", "minHeight": 44, "minWidth": 50, "color": "$tint"},
         "parts": [
-          {"name": "i", "style": {"square": 22, "marginStart": 0}, "glyph": "back"},
-          {"name": "label", "style": {"whiteSpace": "nowrap", "paddingStart": 4}, "slot": "label"},
+          {"name": "i", "style": {"square": 24, "marginStart": 8.84}, "glyph": "back"},
+          {"name": "label", "style": {"whiteSpace": "nowrap", "paddingStart": 0.41}, "slot": "label"},
           {
             "name": "content",
-            "style": {"whiteSpace": "nowrap", "paddingStart": 4},
+            "style": {"whiteSpace": "nowrap", "paddingStart": 0.41},
             "slot": "content"
           }
         ]
@@ -1409,13 +1409,13 @@
           "width": "fill",
           "background": "$bar",
           "borderBottom": 1,
-          "borderBottomColor": "$navBorder",
+          "borderBottomColor": "$navBorder/0.5",
           "color": "$label"
         },
         "when": [
           {
-            "if": ["variant:large"],
-            "style": {"borderBottomColor": "#00000000", "background": "$systemBackground"}
+            "if": ["has:resting"],
+            "style": {"borderBottomColor": "#00000000", "background": "#00000000"}
           }
         ],
         "parts": [
@@ -1438,6 +1438,7 @@
                     "name": "leading",
                     "type": "action",
                     "style": {"paddingStart": 16},
+                    "when": [{"if": ["has:implied-back"], "style": {"paddingStart": 0}}],
                     "slot": "leading"
                   }
                 ]
@@ -2513,7 +2514,7 @@
           "width": "fill",
           "background": "$bar",
           "borderTop": 1,
-          "borderTopColor": "$tabBorder",
+          "borderTopColor": "$tabBorder/0.5",
           "alignItems": "end"
         },
         "parts": [
