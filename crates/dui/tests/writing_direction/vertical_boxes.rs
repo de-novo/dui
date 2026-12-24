@@ -132,7 +132,8 @@ fn an_inline_box_spans_the_font_across_a_vertical_line() {
         let node = find_box(&page.boxes, model).expect("inline box");
         let part = &node.inline_fragments[0];
         assert_eq!((node.x + part.x, part.width), (5.0, 26.0), "{id}");
-        assert!((part.height - 29.8).abs() < 1e-6, "{id}: {part:?}");
+        // The 17.8px of the digits, rounded up to Chrome's 1/64px, and 12px of padding and borders.
+        assert_eq!(part.height, 29.8125, "{id}: {part:?}");
         assert!(!part.cut_top && !part.cut_bottom, "{id}: {part:?}");
         assert_eq!(page.layout_unresolved(id), Vec::<String>::new());
     }
