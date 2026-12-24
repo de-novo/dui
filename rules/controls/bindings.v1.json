@@ -1171,6 +1171,14 @@
                 "ymd": {"year-at": 0, "month-at": 1, "day-at": 2},
                 "ydm": {"year-at": 0, "month-at": 2}
               }
+            },
+            "dateTimeOrder": {
+              "named": {
+                "date_time_dayPeriod": null,
+                "date_dayPeriod_time": {"period-first": 1},
+                "time_dayPeriod_date": {"date-last": 1},
+                "dayPeriod_time_date": {"period-first": 1, "date-last": 1}
+              }
             }
           }
         },

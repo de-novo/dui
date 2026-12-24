@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { tintAt } from "./app-tint.mjs";
 import { barSlots } from "./bar-items.mjs";
-import { calendarOf } from "./calendar-values.mjs";
+import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
@@ -15,6 +15,7 @@ import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
+import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
@@ -203,12 +204,14 @@ function withFacts(control, ...found) {
 
 // What the date arguments of a control show. A text the application gives for a slot stays.
 // `$calendar` of a class says what it shows without the application's word.
-function withCalendar(control, { platform, type }, filled, ...found) {
+function withCalendar(control, { platform, type, speaker, environment: { today } = {} }, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
   const usual = contentRules(platform, type).exact?.$calendar;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...usual, ...given });
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
+  // The dialogs of Flutter that open with a field select the date in it.
+  if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   const { kind = control.kind, variant = control.variant } = shown;
   return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
@@ -256,6 +259,7 @@ function filledControl(node, read, own, rest) {
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+  filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
@@ -271,8 +275,11 @@ export function controlScreen(root, convert) {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const theme = tintAt(parent.platform, item, parent.theme);
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
-    const node = withParts(placed, (one) => styledKind(parent.platform, one));
+    const rules = changeRules(parent.platform);
+    const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, rules.words);
+    const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
+    placed.speaker = speakerAt(placed.environment, screen, rules.words);
+    const node = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);

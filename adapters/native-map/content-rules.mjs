@@ -26,6 +26,7 @@ function tableOf(platform) {
     composes: { ...base.composes, ...table.composes },
     environment: layered(base.environment ?? {}, table.environment ?? {}),
     themes: table.themes ?? base.themes,
+    words: table.words ?? base.words,
   };
 }
 const tables = new Map();
