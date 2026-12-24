@@ -57,6 +57,9 @@ const paging = (from, velocity, more = {}) => ({
   ...more,
 });
 
+/** A box between anchors at 0, 200 and 400, on a screen of 16 ms frames at a density of 1. */
+const anchoring = (call, values, velocity) => ({ call, values, velocity, anchors: [0, 200, 400], frameMs: 16, density: 1 });
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -170,6 +173,12 @@ export const CASES = {
   "PagerDefaults.flingBehavior.between": paging(120, 2000),
   "PagerDefaults.flingBehavior.betweenBack": paging(1040, -1500),
   "PagerDefaults.flingBehavior.far": paging(0, 8000, { arguments: { pagerSnapDistance: { type: "PagerSnapDistance.atMost", arguments: { pages: 3 } } } }),
+  "AnchoredDraggableDefaults.flingBehavior": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 130 }, 1000),
+  "AnchoredDraggableDefaults.flingBehavior.slow": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 80 }, 50),
+  "AnchoredDraggableDefaults.flingBehavior.slowPast": anchoring("AnchoredDraggableDefaults.flingBehavior", { from: 130 }, 50),
+  "AnchoredDraggableKt.animateToWithDecay": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 2000),
+  "AnchoredDraggableKt.animateToWithDecay.short": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 300),
+  "AnchoredDraggableKt.animateToWithDecay.back": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, -500),
   "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },

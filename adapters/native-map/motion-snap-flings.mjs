@@ -25,14 +25,19 @@ function along(points, share) {
   return { done: low.output + (share - low.input) * slope, slope };
 }
 
-/** The place of the decay `ms` after its start, and its speed per second. */
-function decayAt({ distance, timing }, ms) {
+/** The place of the decay `ms` after its start, and its speed per second: a fling read from a
+ * table, or a speed that falls in proportion to itself (FloatExponentialDecaySpec). */
+export function decayAt({ distance, timing }, ms) {
+  if (timing.easing?.kind === "decay") {
+    const left = Math.exp((-timing.easing.rate * ms) / 1000);
+    return { place: distance * (1 - left), speed: distance * timing.easing.rate * left };
+  }
   const { done, slope } = along(timing.easing.points, ms / timing.durationMs);
   return { place: distance * done, speed: (distance * slope * 1000) / timing.durationMs };
 }
 
 /** A spec that the call takes, or the one it has without it. */
-function specOf(fact, name, fallback) {
+export function specOf(fact, name, fallback) {
   const given = name === undefined ? undefined : fact.arguments?.[name];
   return typeof given === "string" ? { type: given } : (given ?? fallback);
 }
@@ -71,7 +76,7 @@ function approach(fact, rule, layout, frames) {
   if (layout.velocity === 0) return still;
   const spec = specOf(fact, rule.decaySpec, rule.decay);
   const decay = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: layout.velocity } });
-  if (decay.timing.easing?.kind !== "points") gap("The decay of the approach is not a fling read from a table", spec.type);
+  if (!["points", "decay"].includes(decay.timing.easing?.kind)) gap("The decay of the approach is not one whose place is known at each frame", spec.type);
   const short = layout.pager
     ? pagerShort(fact, rule, layout, decay.distance)
     : Math.max(Math.abs(decay.distance) - Math.trunc(layout.itemSize), 0) * Math.sign(decay.distance);
@@ -118,18 +123,34 @@ function snapOffset(rule, layout, place, speed) {
 function settle(fact, rule, layout, start, frames) {
   const distance = layout.pager ? pagerBound(fact, rule, layout, start.shown, start.speed) : snapOffset(rule, layout, start.shown, start.speed);
   if (distance === 0) return;
-  const spec = specOf(fact, rule.snapSpec, rule.snap);
+  springFrames(fact, specOf(fact, rule.snapSpec, rule.snap), rule.threshold, { ...start, distance, frameMs: layout.frameMs }, frames);
+}
+
+/** A spring of `spec` that goes `distance` from where `start` left the content, with its speed,
+ * frame by frame, stopped at its end if it would swing past it. */
+export function springFrames(fact, spec, threshold, { ms: startMs, place, speed, show = (at) => at, distance, frameMs }, frames) {
   const { easing } = timingOf(fact.platform, spec).timing;
-  if (easing?.kind !== "spring") gap("The way to the snap point is not a spring", rule.snapSpec);
-  const share = { distance, speed: start.speed / distance };
-  const threshold = numberOf(fact.platform, spec.arguments?.visibilityThreshold ?? rule.threshold, "visibilityThreshold");
-  const endMs = 1000 * restSeconds(easing, share, threshold);
-  for (let ms = layout.frameMs; ; ms += layout.frameMs) {
+  if (easing?.kind !== "spring") gap("The way to the snap point is not a spring", spec?.type);
+  const share = { distance, speed: speed / distance };
+  const near = numberOf(fact.platform, spec.arguments?.visibilityThreshold ?? threshold, "visibilityThreshold");
+  const endMs = 1000 * restSeconds(easing, share, near);
+  for (let ms = frameMs; ; ms += frameMs) {
     const done = ms >= endMs ? 1 : 1 + springAt(easing, -1, share.speed, ms / 1000).place;
     const stops = done >= 1;
-    frames.push([start.ms + ms, start.show(start.place + distance * (stops ? 1 : done))]);
+    frames.push([startMs + ms, show(place + distance * (stops ? 1 : done))]);
     if (stops) return;
   }
+}
+
+/** Keyframes at the times of `frames`, `[ms, value]`. */
+export function framed(fact, frames) {
+  if (frames.length === 1) frames.push(frames[0]);
+  const durationMs = frames.at(-1)[0];
+  return {
+    timing: { durationMs, fill: "both" },
+    property: fact.input,
+    frames: frames.map(([ms, value], index) => ({ offset: durationMs ? ms / durationMs : Math.min(index, 1), value })),
+  };
 }
 
 /** The places of the fling at the frames of the screen, as keyframes. */
@@ -138,11 +159,5 @@ export function snapFling(fact, rule) {
   const layout = layoutOf(fact, rule);
   const frames = [[0, layout.from]];
   settle(fact, rule, layout, approach(fact, rule, layout, frames), frames);
-  if (frames.length === 1) frames.push(frames[0]);
-  const durationMs = frames.at(-1)[0];
-  return {
-    timing: { durationMs, fill: "both" },
-    property: fact.input,
-    frames: frames.map(([ms, value], index) => ({ offset: durationMs ? ms / durationMs : Math.min(index, 1), value })),
-  };
+  return framed(fact, frames);
 }

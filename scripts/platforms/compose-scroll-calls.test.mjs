@@ -93,3 +93,15 @@ test("a slow fling of a pager goes by the drag that ended in it", () => {
   assert.equal(end(3600, -100), 3600);
   assert.match(convert({ call: "PagerDefaults.flingBehavior", values: { from: 0 }, velocity: 100, pageSize: 400, pageCount: 10, bounds: [0, 3600], frameMs: 16, density: 1 }).unresolved[0].reason, /`dragDelta`/);
 });
+
+test("an anchored box picks its anchor as Compose does, and a spring stops there", () => {
+  const fling = (from, velocity, more = {}) =>
+    convert({ call: "AnchoredDraggableDefaults.flingBehavior", values: { from }, velocity, anchors: [0, 200, 400], frameMs: 16, density: 1, ...more });
+  const end = (...given) => valueAt(fling(...given).animations[0], 10000);
+  assert.deepEqual([end(130, 0), end(90, 0), end(330, -1000), end(330, -50), end(230, -50)], [200, 0, 200, 400, 200]);
+  const spring = { animationSpec: { type: "spring", arguments: { dampingRatio: 0.2 } } };
+  const [bouncy] = fling(130, 3000, { arguments: spring }).animations;
+  for (const ms of [0, 50, 100, 200, 400, 800]) assert.ok(valueAt(bouncy, ms) <= 200, `${ms} ms`);
+  assert.match(fling(80, 50, { arguments: { positionalThreshold: { type: "lambda" } } }).unresolved[0].reason, /positional threshold of the application/);
+  assert.match(fling(80, 50, { anchors: undefined }).unresolved[0].reason, /`anchors`/);
+});
