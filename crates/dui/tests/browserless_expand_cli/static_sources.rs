@@ -1,8 +1,6 @@
 //! Elements of a static document keep the source they were written at.
 
-use crate::expanded::{
-    expanded_root, expanded_text, find_element_by_tag, read_expanded, style_entries,
-};
+use crate::expanded::{expanded_root, expanded_text, find_element_by_tag, style_entries};
 use crate::fixture::{base64_png, run_static_expand, write_static_fixture};
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};

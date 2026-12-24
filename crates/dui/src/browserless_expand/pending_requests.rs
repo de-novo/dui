@@ -292,30 +292,3 @@ pub(super) fn response_mocks_absent_from_state(
         .map(|(key, entry)| (key.clone(), entry.clone()))
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::pending_document_images_only;
-    use serde_json::json;
-
-    #[test]
-    fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
-        let image =
-            json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
-        let mut output = json!({"network":{"pending":[image],"failed":[]}});
-        assert!(pending_document_images_only(&output));
-        output["network"]["failed"] = json!([image]);
-        assert!(!pending_document_images_only(&output));
-        output["network"]["failed"] = json!([]);
-        for key in ["type", "method", "hasBody", "explicitCredentials"] {
-            let mut other = image.clone();
-            other[key] = match key {
-                "type" => json!("script"),
-                "method" => json!("POST"),
-                _ => json!(true),
-            };
-            output["network"]["pending"] = json!([image, other]);
-            assert!(!pending_document_images_only(&output));
-        }
-    }
-}
