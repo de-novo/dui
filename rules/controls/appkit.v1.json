@@ -1385,11 +1385,6 @@
       "dark": "#ffffff8c",
       "source": "colors"
     },
-    "plainInkDisabled": {
-      "light": "#939393",
-      "dark": "#7e7e7e",
-      "source": "measured"
-    },
     "popoverFill": {
       "light": "#f4f4f4",
       "dark": "#2e2e2e",
@@ -2508,6 +2503,11 @@
     "touchMarkOff": {
       "light": "#7d7c7d",
       "dark": "#7d7c7d",
+      "source": "measured"
+    },
+    "undecoratedInkDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
@@ -5929,7 +5929,7 @@
           },
           {
             "if": [
-              "variant:plain"
+              "variant:undecorated"
             ],
             "style": {
               "height": 16,
@@ -5943,12 +5943,12 @@
           },
           {
             "if": [
-              "variant:plain",
+              "variant:undecorated",
               "disabled"
             ],
             "style": {
               "background": "#00000000",
-              "color": "$plainInkDisabled"
+              "color": "$undecoratedInkDisabled"
             }
           },
           {
@@ -5977,7 +5977,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent"
+              "variant:glass|prominent-glass"
             ],
             "style": {
               "height": 24,
@@ -5993,7 +5993,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "inactive"
             ],
             "style": {
@@ -6004,7 +6004,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "size:mini"
             ],
             "style": {
@@ -6015,7 +6015,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "size:small"
             ],
             "style": {
@@ -6026,7 +6026,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "size:large"
             ],
             "style": {
@@ -6037,7 +6037,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "size:extra-large"
             ],
             "style": {
@@ -6073,7 +6073,7 @@
           },
           {
             "if": [
-              "variant:glass-prominent"
+              "variant:prominent-glass"
             ],
             "style": {
               "background": "$glassProminentFill",
@@ -6085,7 +6085,7 @@
           },
           {
             "if": [
-              "variant:glass-prominent",
+              "variant:prominent-glass",
               "inactive"
             ],
             "style": {
@@ -6096,7 +6096,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "disabled"
             ],
             "style": {
@@ -6110,7 +6110,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "disabled",
               "inactive"
             ],
@@ -6122,7 +6122,7 @@
           },
           {
             "if": [
-              "variant:glass|glass-prominent",
+              "variant:glass|prominent-glass",
               "inactive"
             ],
             "style": {

@@ -183,7 +183,7 @@ function bareVariant(facts) {
 /// soft shadow, both of which an inactive window leaves out.
 function glassVariant(facts) {
   const id = (size, ...states) => ["button.glass", size, ...states].join("-");
-  const variant = "variant:glass|glass-prominent";
+  const variant = "variant:glass|prominent-glass";
   const { regular, entries } = sized((size) => {
     const cell = facts.cell(id(size));
     return {

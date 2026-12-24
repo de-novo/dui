@@ -49,13 +49,13 @@ function bare(facts, name, color) {
   ];
 }
 
-export const swiftUIButtons = (facts) => [...prominent(facts), ...bare(facts, "plain", "$controlText"), ...bare(facts, "link", "$link")];
+export const swiftUIButtons = (facts) => [...prominent(facts), ...bare(facts, "undecorated", "$controlText"), ...bare(facts, "link", "$link")];
 
 /// Glass in the accent color. In an inactive window, and disabled, it is the plain one.
 export function prominentGlass(facts) {
-  const id = "button.glass-prominent-swiftui-regular";
+  const id = "button.prominent-glass-swiftui-regular";
   return {
-    if: ["variant:glass-prominent"],
+    if: ["variant:prominent-glass"],
     style: {
       background: facts.color("glassProminentFill", id, "fill"),
       color: facts.color("glassProminentInk", id, "ink"),

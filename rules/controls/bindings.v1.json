@@ -2409,12 +2409,12 @@
                 "bordered": "push",
                 "borderedProminent": "bordered-prominent",
                 "borderless": "borderless",
-                "plain": "plain",
+                "plain": "undecorated",
                 "link": "link",
                 "accessoryBar": "accessory-bar",
                 "accessoryBarAction": "accessory-bar-action",
                 "glass": "glass",
-                "glassProminent": "glass-prominent"
+                "glassProminent": "prominent-glass"
               }
             },
             "role": {"variant": {}}
