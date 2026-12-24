@@ -426,7 +426,7 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
 2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
-3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms N`으로 제공된 `settle` 시점을 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.
+3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms settle`로 안정된 상태를 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.
 
 `matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.
 

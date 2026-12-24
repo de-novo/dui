@@ -266,32 +266,34 @@ setTimeout(() => {{ status.textContent = 'selected'; }}, 600);
 fn settle_time_state_can_be_selected_explicitly() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_time_state_fixture(directory.path());
-    let out = directory.path().join("time-settle.json");
-    let (response, stderr) = run_expand(
-        directory.path(),
-        &out,
-        &["--execute", "--execute-time-ms", "500"],
-    );
-    assert_eq!(response["status"], "ok", "{stderr} {response}");
-    let model = expanded_model(&out);
-    let time = &model["executedDocument"]["time"];
-    assert_eq!(time["selection"]["id"], "settle", "{model}");
-    assert_eq!(time["selection"]["provenance"], "time:settle", "{model}");
-    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
-    let target = expanded_element_by_id(&root, "auto-hide").expect("auto-hide element");
-    assert!(
-        style_entries(target, "display").is_empty(),
-        "the exact settle state still draws the element: {}",
-        serde_json::to_string_pretty(target).unwrap_or_default()
-    );
-    let slide = expanded_element_by_id(&root, "slide").expect("first carousel slide");
-    assert_eq!(expanded_text(slide), "slide one");
-    let carousel = expanded_element_by_id(&root, "carousel").expect("carousel");
-    assert!(
-        carousel["props"]["data-slide-index"].is_null(),
-        "no post-settle interval mutation is part of settle: {}",
-        serde_json::to_string_pretty(carousel).unwrap_or_default()
-    );
+    for time in ["500", "settle"] {
+        let out = directory.path().join(format!("time-{time}.json"));
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &["--execute", "--execute-time-ms", time],
+        );
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let model = expanded_model(&out);
+        let state = &model["executedDocument"]["time"];
+        assert_eq!(state["selection"]["id"], "settle", "{model}");
+        assert_eq!(state["selection"]["provenance"], "time:settle", "{model}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let target = expanded_element_by_id(&root, "auto-hide").expect("auto-hide element");
+        assert!(
+            style_entries(target, "display").is_empty(),
+            "the exact settle state still draws the element: {}",
+            serde_json::to_string_pretty(target).unwrap_or_default()
+        );
+        let slide = expanded_element_by_id(&root, "slide").expect("first carousel slide");
+        assert_eq!(expanded_text(slide), "slide one");
+        let carousel = expanded_element_by_id(&root, "carousel").expect("carousel");
+        assert!(
+            carousel["props"]["data-slide-index"].is_null(),
+            "no post-settle interval mutation is part of settle: {}",
+            serde_json::to_string_pretty(carousel).unwrap_or_default()
+        );
+    }
 }
 
 #[test]

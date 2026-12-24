@@ -278,6 +278,8 @@
 > 또한 요소 부착 declaration의 선택적 `important` 불리언, inline `!important`의 캐스케이드 순서와 unreadable stylesheet 규칙은 아직 동기화되지 않았습니다 (#934).
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
+>
+> 2026-12-25: 영어판에 `--execute-time-ms settle`(안정된 상태를 시점을 모른 채 선택)이 추가되었다. 이 번역에는 아직 반영되지 않았다.
 > 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
 > 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
