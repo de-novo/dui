@@ -545,7 +545,7 @@
     },
     {
       "widget": {"type":"AppKit.NSMenu","arguments":{"items":[{"type":"AppKit.NSMenuItem","arguments":{"title":"Color","submenu":{"type":"AppKit.NSMenu.palette","arguments":{"colors":["#ff0000","#0000ff"]}}}}]}},
-      "proves": {"arguments/items/0/arguments/submenu/arguments/colors":["AppKit.NSMenu.palette(colors:titles:template:onSelectionChange:)"]},
+      "proves": {"arguments/items/0/arguments/submenu":["AppKit.NSMenu.palette(colors:titles:template:onSelectionChange:)"]},
       "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit"},"content":[{"tag":"AppKit.NSMenu.palette","control":{"look":"appkit","kind":"menu-palette"},"content":[{"tag":"menu-swatch","control":{"look":"appkit","kind":"menu-swatch"},"style":{"accentColor":"#ff0000"}},{"tag":"menu-swatch","control":{"look":"appkit","kind":"menu-swatch"},"style":{"accentColor":"#0000ff"}}]}]}
     },
     {
