@@ -53973,6 +53973,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.baselineChild=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.baselineChild=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
