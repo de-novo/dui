@@ -330,6 +330,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             ));
         }
         let mut execute = None;
+        let mut timeout_ms = None;
         let mut scrollbar = None;
         let mut rest = flags;
         while !rest.is_empty() {
@@ -338,6 +339,14 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                     if (flag == "--execute" || flag == "--no-execute") && execute.is_none() =>
                 {
                     execute = Some(flag == "--execute");
+                    tail
+                }
+                [flag, value, tail @ ..]
+                    if flag == "--execute-timeout-ms" && timeout_ms.is_none() =>
+                {
+                    let value = value.to_str().and_then(|v| v.parse::<u64>().ok());
+                    timeout_ms =
+                        Some(value.ok_or_else(|| failure(2, "invalid --execute-timeout-ms"))?);
                     tail
                 }
                 [flag, mode, tail @ ..]
@@ -353,7 +362,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 _ => {
                     return Err(failure(
                         2,
-                        "expected optional --scrollbar overlay and one of --execute or --no-execute",
+                        "expected optional --scrollbar overlay, --execute-timeout-ms N and one of --execute or --no-execute",
                     ));
                 }
             };
@@ -391,6 +400,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 absolute,
                 Path::new(output),
                 format!("{:x}", sha2::Sha256::digest(text.as_bytes())),
+                timeout_ms,
             ))
         } else {
             None
@@ -1194,7 +1204,7 @@ dui — real UI state capture, screen map, and diff
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
-  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay] [--execute | --no-execute]  Web screens execute offline by default, with labelled static fallback
+  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay] [--execute | --no-execute] [--execute-timeout-ms N]  Web screens execute offline by default, with labelled static fallback
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
@@ -2489,6 +2499,12 @@ export default function Screen({flag}: any) {
                 .as_str()
                 .is_some_and(|s| s.ends_with("(input-missing)"))
         );
+        assert_eq!(
+            run(&["--execute", "--execute-timeout-ms", "20000"]).expect("timeout")["execution"]["staticFallback"],
+            1
+        );
+        assert!(run(&["--execute-timeout-ms"]).is_err());
+        assert!(run(&["--execute-timeout-ms", "soon"]).is_err());
         assert!(run(&["--no-execute", "--execute"]).is_err());
         assert!(run(&["--execute", "--no-execute"]).is_err());
         assert!(run(&["--no-execute", "--no-execute"]).is_err());
