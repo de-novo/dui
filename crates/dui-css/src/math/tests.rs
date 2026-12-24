@@ -131,10 +131,10 @@ fn permits_type_algebra_that_cancels_to_length() {
 
 #[test]
 fn constants_are_numbers_that_the_model_can_write() {
-    use dui_core::source_model::calculation::LENGTH_LIMIT;
+    use dui_core::source_model::{StyleValue, calculation::LENGTH_LIMIT};
     let value = |raw: &str| crate::value::length(raw);
     let px = |value| {
-        Some(dui_core::source_model::StyleValue::Length {
+        Some(StyleValue::Length {
             value,
             unit: LengthUnit::Px,
         })
@@ -164,6 +164,12 @@ fn constants_are_numbers_that_the_model_can_write() {
         "calc(-pi * 1px)",
     ] {
         assert_eq!(value(raw), None, "{raw}");
+    }
+    // The limit counts in pixels, which a font size or a box decides.
+    for raw in ["calc(infinity * 1rem)", "calc(infinity * 1%)"] {
+        let value = value(raw);
+        let written = matches!(value, Some(StyleValue::LengthExpression { .. }));
+        assert!(written, "{raw} is {value:?}");
     }
     let mixed = parse("min(infinity * 1px, 50% + 1em)");
     let text = serde_json::to_string(&mixed).expect("JSON");

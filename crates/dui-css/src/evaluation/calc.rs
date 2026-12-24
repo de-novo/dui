@@ -23,14 +23,19 @@ pub enum CalcValue {
 }
 
 impl CalcValue {
-    /// The result of the outermost function, which is always finite.
-    fn within_limits(self) -> Self {
+    /// The result of the outermost function, which is always finite. The limit counts in
+    /// pixels, so an infinite length in another unit has no plain value.
+    fn within_limits(self) -> Option<Self> {
         match self {
-            Self::Number(value) => Self::Number(result_within(value, NUMBER_LIMIT)),
-            Self::Length(length) => Self::Length(m::Length {
-                value: result_within(length.value, LENGTH_LIMIT),
-                ..length
-            }),
+            Self::Number(value) => Some(Self::Number(result_within(value, NUMBER_LIMIT))),
+            Self::Length(length) => {
+                (length.unit == m::LengthUnit::Px || !length.value.is_infinite()).then(|| {
+                    Self::Length(m::Length {
+                        value: result_within(length.value, LENGTH_LIMIT),
+                        ..length
+                    })
+                })
+            }
         }
     }
 }
@@ -301,16 +306,11 @@ impl CalcParser<'_> {
             CalcToken::Operand(raw) => {
                 let raw = raw.clone();
                 self.index += 1;
-                if let Some(length) = crate::value::numeric_length(&raw) {
-                    return Some(CalcValue::Length(length));
-                }
-                if let Some(value) = calculation::constant(&raw) {
-                    return Some(CalcValue::Number(value));
-                }
-                raw.parse::<f64>()
-                    .ok()
-                    .filter(|n| n.is_finite())
+                // A zero without a unit is a number here, not a length (§10.8).
+                calculation::constant(&raw)
+                    .or_else(|| raw.parse::<f64>().ok().filter(|n| n.is_finite()))
                     .map(CalcValue::Number)
+                    .or_else(|| crate::value::numeric_length(&raw).map(CalcValue::Length))
             }
             CalcToken::Open => {
                 self.index += 1;
@@ -405,7 +405,7 @@ pub fn calc_value<'a>(
             index: 0,
         };
         let value = parser.expression()?;
-        return (parser.index == tokens.len()).then(|| value.within_limits());
+        return (value.within_limits()).filter(|_| parser.index == tokens.len());
     }
     if let Some(length) = crate::value::numeric_length(raw) {
         return Some(CalcValue::Length(length));
