@@ -260,6 +260,11 @@
       "dark": "#cfcece",
       "source": "catalyst"
     },
+    "barTitleInRow": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "barWord": {
       "light": "#191919",
       "dark": "#f4f4f4",
@@ -10699,7 +10704,7 @@
                       "whiteSpace": "nowrap",
                       "fontSize": 34,
                       "fontWeight": 700,
-                      "color": "$label"
+                      "color": "$barTitleInRow"
                     },
                     "slot": "title"
                   },

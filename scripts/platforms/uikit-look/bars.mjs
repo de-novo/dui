@@ -122,7 +122,7 @@ function largeInRow(facts) {
     only: ["variant:inline-large", "slot:title|subtitle"],
     style: { direction: "column", marginTop: title.frame.y },
     parts: [
-      { name: "title", style: { whiteSpace: "nowrap", lineHeight: title.frame.height, ...font(title), color: facts.color("barTitleInRow", `${NAV}.inline-large`, "ink.Title", "color") }, slot: "title" },
+      { name: "title", style: { whiteSpace: "nowrap", lineHeight: title.frame.height, ...font(title), color: facts.named("barTitleInRow", `${NAV}.inline-large`, "ink.Title", "color") }, slot: "title" },
       { name: "subtitle", style: { whiteSpace: "nowrap", ...type(facts, "barSubtitle", words(facts, "large.subtitle", "Subtitle")) }, slot: "subtitle" },
     ],
   };
