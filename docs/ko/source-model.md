@@ -4,6 +4,7 @@
 > 2026-12-25: 영어판에 앱 자신의 로그인 폼으로 세션을 얻는 규칙과 저장한 뒤 화면을 다시 여는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에 적어 둔 응답의 필드(`status`, `headers` 등), 응답 없는 요청의 규칙, 화면의 불러오는 중·오류·빈 상태(`execution.requests`, `<state>@loading` 등)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판에서 내용을 알 수 없는 저장소 키에 임의 문자열을 넣지 않고 `needsSession`으로 알리며, 로그인이 필요한 화면을 샘플 세션으로 보여 주는 `<state>@session` 상태를 더하도록 바뀌었다. 이 번역본은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판의 `highlight`에 빈 입력칸의 안내 글을 꾸미는 값 `placeholder`(CSS `::placeholder`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 룩 표의 부품에 슬롯의 그림을 비율대로 상자에 맞추는 `fills`, 여러 수의 곱을 따르는 `times` 목록, 일반 뷰 안의 컨트롤에도 전해지는 `hands`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -332,6 +333,7 @@
 > 또한 built-CSS `transform-origin`을 `transformOriginX`/`transformOriginY`로 투영하는 인스턴스별 캐스케이드와 렌더러 의미는 아직 동기화되지 않았습니다.
 
 > 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
+> 2026-12-25: 영어판에 다른 출처에서 읽은 이미지(`data-dui-image-url`)의 바이트를 `remoteResources`에서 찾는 규칙과 중첩된 인라인 크기 격리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
 > 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.

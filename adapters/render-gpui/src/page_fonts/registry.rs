@@ -177,6 +177,9 @@ thread_local! {
     /// The formula tables of the prepared faces, by the family GPUI knows them by.
     static FORMULAS: RefCell<BTreeMap<String, Rc<FormulaFace>>> =
         const { RefCell::new(BTreeMap::new()) };
+    /// The files of the prepared faces and the family GPUI knows each by, without those whose
+    /// glyphs are pictures in colour.
+    static PREPARED_FILES: RefCell<Vec<(String, Rc<[u8]>)>> = const { RefCell::new(Vec::new()) };
     static REGISTERED: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -356,14 +359,44 @@ pub(crate) fn prepared(
                 (known.borrow_mut()).insert(face.family.clone(), Rc::new(formulas));
             });
         }
+        let file: Rc<[u8]> = Rc::from(face.bytes.as_slice());
         system
             .add_fonts(vec![Cow::Owned(face.bytes)])
             .map_err(|error| format!("the text system did not take the face: {error}"))?;
+        keep_file(&face.family, file);
         REGISTERED.with(|registered| registered.set(registered.get() + size));
         Ok(face.family)
     });
     PREPARED.with(|prepared| prepared.borrow_mut().insert(key, result.clone()));
     result
+}
+
+/// Whether the glyphs of a font file are outlines filled with the text colour.
+fn has_one_colour(file: &[u8]) -> bool {
+    ttf_parser::Face::parse(file, 0).is_ok_and(|face| {
+        [b"COLR", b"SVG ", b"sbix", b"CBDT"].into_iter().all(|tag| {
+            face.raw_face()
+                .table(ttf_parser::Tag::from_bytes(tag))
+                .is_none()
+        })
+    })
+}
+
+/// Remembers the file of a prepared face whose glyphs are outlines.
+fn keep_file(family: &str, file: Rc<[u8]>) {
+    if has_one_colour(&file) {
+        PREPARED_FILES.with(|files| files.borrow_mut().push((family.to_owned(), file)));
+    }
+}
+
+/// The place of the prepared face with the family name `family`, whose glyphs are outlines.
+pub(crate) fn prepared_face(family: &str) -> Option<usize> {
+    PREPARED_FILES.with(|files| files.borrow().iter().position(|(name, _)| name == family))
+}
+
+/// The font file of the prepared face at a place [`prepared_face`] gave.
+pub(crate) fn prepared_file(at: usize) -> Option<Rc<[u8]>> {
+    PREPARED_FILES.with(|files| files.borrow().get(at).map(|(_, file)| file.clone()))
 }
 
 /// The formula tables of the prepared face with the family name `family`.
@@ -390,6 +423,18 @@ mod tests {
     use super::*;
     use crate::font_files::tests::fixture;
     use serde_json::json;
+
+    #[test]
+    fn the_file_of_a_prepared_face_is_known_unless_its_glyphs_are_coloured() {
+        let kept = |family: &str, name: &str| {
+            let file = FaceFile::read(&fixture(name), font_files::Origin::Download).expect("face");
+            keep_file(family, file.bytes.clone());
+            prepared_face(family).and_then(prepared_file) == Some(file.bytes)
+        };
+        assert!(kept("kept-sans", "DuiTestSans-Regular.woff2"));
+        assert!(!kept("kept-colour", "DuiTestColor-COLRv0.ttf"));
+        assert!(prepared_face("never-prepared").is_none());
+    }
 
     #[test]
     fn only_colour_glyphs_of_colr_version_1_are_a_limit() {

@@ -133,9 +133,11 @@ pub(crate) fn lost<'a>(
     refused.iter().find(answered)
 }
 
-/// What to say of a script that the server refuses.
-pub(crate) fn refusal(script: &ServedInput) -> String {
-    format!("The server refuses {}", script.url)
+/// What to say of an address that the server refuses.
+pub(crate) fn refusal(url: &str) -> String {
+    let address = url.split(['?', '#']).next().unwrap_or_default();
+    let file = Url::parse(address).map_or(address.to_owned(), |url| url.path().to_owned());
+    format!("The server refuses {file}")
 }
 
 /// Compares what a screen loaded with what the server answers `now`. An address that `now` does
@@ -283,5 +285,16 @@ mod tests {
         assert_eq!(facts.message.as_deref(), Some("a.ts:1:2"));
         assert_eq!(facts.inputs.len(), 2);
         assert_eq!(facts.asked, ["/hot.json"]);
+    }
+
+    #[test]
+    fn a_refusal_names_the_file_and_not_the_address() {
+        // The card has room for one short line, which the origin and the time of an update filled.
+        let updated = "http://localhost:5311/src/settings/index.tsx?t=1798155333124";
+        assert_eq!(
+            refusal(updated),
+            "The server refuses /src/settings/index.tsx"
+        );
+        assert_eq!(refusal("/b?t=5"), "The server refuses /b");
     }
 }

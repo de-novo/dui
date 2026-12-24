@@ -194,10 +194,17 @@ fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String
     let screen = &live.screens[&plan.shown];
     let reason = screen.reason.as_deref().unwrap_or_default();
     let name = plan.text.file.to_string_lossy();
-    if !reason.contains(&*name) || !reason.contains(&format!("{line}")) {
+    if !reason.contains(&*name) || !names_line(reason, line) {
         return Err(format!("the reason does not name {name}:{line}: {reason}").into());
     }
     Ok((file, format!("{name}:{line} after {time:.2?}")))
+}
+
+/// Whether `line` stands in `reason` as a number of its own, not as a part of a longer one such
+/// as the time in an address.
+fn names_line(reason: &str, line: usize) -> bool {
+    let mut numbers = reason.split(|letter: char| !letter.is_ascii_digit());
+    numbers.any(|number| number.parse() == Ok(line))
 }
 
 fn repaired(plan: &Plan, live: &mut Live) -> Found {
@@ -273,4 +280,16 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
     Ok(format!(
         "{SAVES} saves, {drawn} pictures, the last {time:.2?} after the last save"
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_line;
+
+    #[test]
+    fn a_line_is_not_a_part_of_a_longer_number() {
+        assert!(names_line("src/index.tsx:73:17 Unexpected token", 73));
+        assert!(names_line("Unexpected token (73:17)", 73));
+        assert!(!names_line("refuses /src/index.tsx?t=1798157333124", 73));
+    }
 }

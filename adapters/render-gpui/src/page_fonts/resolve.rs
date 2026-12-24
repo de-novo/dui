@@ -19,11 +19,13 @@
 
 use super::aliases;
 use super::hidden;
-use super::matching::{Wanted, matched};
 use super::palettes;
 use super::registry::{self, FaceFile, PageFace};
 use crate::font_files::{FaceChanges, Palette, Shape};
-use dui_layout::TextFont;
+use dui_layout::{
+    TextFont,
+    font_matching::{Wanted, matched},
+};
 use gpui::TextSystem;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
@@ -51,14 +53,7 @@ impl Request {
                 .filter_map(|axis| Some((axis.tag.as_bytes().try_into().ok()?, axis.value as f32)))
         };
         use dui_core::source_model::FontVariationAxisOrigin as Origin;
-        let stretch = axis(Origin::FontMatching)
-            .find(|(tag, _)| tag == b"wdth")
-            .map_or(100.0, |(_, value)| f64::from(value));
-        let wanted = Wanted {
-            weight: font.weight,
-            stretch,
-            italic: font.italic,
-        };
+        let wanted = Wanted::of(font);
         let optical_size = axis(Origin::OpticalSizing)
             .find(|(tag, _)| tag == b"opsz")
             .map(|(_, value)| value);

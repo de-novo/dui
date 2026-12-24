@@ -23,7 +23,7 @@ use crate::{
         inline_align, orthogonal,
         output::LayoutFacts,
         reasons::push_unresolved_once,
-        ruby, scroll,
+        relative_offset, ruby, scroll,
         style_values::{keyword, physical_float_side},
         text_rules,
         text_style::text_style,
@@ -315,6 +315,7 @@ impl InlineElement<'_> {
             content_area(self, &text, &mut unresolved, measurer)
         };
         let contains = self.positioned_container(&mut unresolved);
+        let relative = relative_offset::of_inline(style, env, font_size, &mut unresolved);
         InlineItem {
             ruby: style.ruby == Some(ruby::Role::Ruby),
             id: element.id.clone(),
@@ -341,6 +342,7 @@ impl InlineElement<'_> {
             position: self
                 .style_keyword(sm::StyleProperty::Position)
                 .map(str::to_owned),
+            relative,
             horizontal_start,
             horizontal_end,
             vertical_start,
