@@ -1,0 +1,77 @@
+// Facts of an element whose meaning depends on what stands around it: the safe area of the
+// screen, the keyboard, the direction of the text, or another fact of the same element.
+// rules/input/native-surroundings.v1.json says which rule reads which inputs. The caller gives
+// the surroundings as facts of the platform too, such as `widgets.MediaQueryData.padding`.
+// A rule puts facts that the registry converts in their place. What is not given is an error
+// with its name, never a guess.
+import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
+import { barRules } from "./bar-places.mjs";
+import { callbackRules } from "./callback-results.mjs";
+import { carouselRules } from "./carousel-items.mjs";
+import { withChosen } from "./chosen-values.mjs";
+import { directionRules } from "./own-direction.mjs";
+import { limitRules } from "./parent-limits.mjs";
+import { insetRules } from "./screen-insets.mjs";
+import { pairRules } from "./paired-facts.mjs";
+import { scrollRules } from "./scroll-facts.mjs";
+import { toolbarRules } from "./toolbar-places.mjs";
+import { Missing } from "./missing-fact.mjs";
+
+const OPERATIONS = { ...barRules, ...callbackRules, ...carouselRules, ...directionRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const byInput = new Map();
+for (const [platform, { rules: list }] of Object.entries(rules.platforms))
+  for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);
+
+/** The rule that reads an input together with its surroundings, or `undefined`. */
+export const surroundingRule = (platform, path) => byInput.get(`${platform}/${path}`);
+
+const bare = (value) => (value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 1 && "value" in value ? value.value : value);
+
+/** A fact of the screen in physical pixels, from which the platform makes the wanted one. */
+function fromScreen(platform, around, wanted) {
+  const { ratio, facts = {} } = rules.platforms[platform]?.screen ?? {};
+  const own = around.findLast(({ path }) => wanted.some((name) => facts[name] === path));
+  const scale = around.findLast(({ path }) => path === ratio)?.value;
+  if (!own || !scale) return;
+  const inPoints = (value) => (typeof value === "number" ? value / scale : Object.fromEntries(Object.entries(value).map(([name, item]) => [name, inPoints(item)])));
+  return { value: inPoints(own.value) };
+}
+
+/** What reads the surroundings: the value of the first of some names that the caller gives. */
+const reader = (platform, given) => (names, what) => {
+  const wanted = [names].flat();
+  const nameOf = ({ path, on }) => (on ? `${path}@${on}` : path);
+  const around = given.filter((fact) => fact.platform === platform);
+  const found = around.findLast((fact) => wanted.includes(nameOf(fact))) ?? fromScreen(platform, around, wanted);
+  if (!found) throw new Missing(`It depends on ${what}, and the facts around the element do not include ${wanted[0]}`);
+  return bare(found.value);
+};
+
+/** The facts with those of every rule in the place of the facts it reads. */
+export function withSurroundings(facts, around = []) {
+  const ruleOf = (fact) => surroundingRule(fact.platform, fact.path);
+  let found = withChosen(facts, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
+  for (const rule of new Set(found.map(ruleOf))) {
+    // An earlier rule may have changed or dropped a fact of this one.
+    const read = found.filter((fact) => !fact.dropped && ruleOf(fact) === rule);
+    if (!rule || !read.length) continue;
+    const [{ platform }] = read;
+    const given = (name) => bare(read.findLast(({ path }) => path.endsWith(`.${name}`))?.value);
+    const others = found.filter((fact) => !read.includes(fact));
+    const named = (name) => others.findLast(({ path }) => path.endsWith(`.${name}`));
+    const near = (name) => bare(named(name)?.value);
+    const used = new Set(read);
+    const take = (name) => used.add(named(name));
+    const like = (path, value, more) => ({ ...read[0], unit: undefined, ...more, path, value });
+    try {
+      const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, around: reader(platform, around), like });
+      const at = found.indexOf(read[0]);
+      const rest = (list) => list.filter((fact) => !used.has(fact)).map((fact) => change.change?.(fact) ?? fact);
+      found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at))];
+    } catch (error) {
+      if (!(error instanceof Missing)) throw error;
+      found = found.map((fact) => (read.includes(fact) ? { ...fact, value: undefined, problem: error.message } : fact));
+    }
+  }
+  return found.filter((fact) => !fact.dropped);
+}

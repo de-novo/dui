@@ -10922,6 +10922,24 @@
       "kind": "dp"
     },
     {
+      "input": "Flutter/material.DrawerController.alignment",
+      "writes": [
+        {
+          "property": "justifyContent",
+          "kind": "keyword",
+          "values": {
+            "start": "start",
+            "end": "end"
+          }
+        },
+        {
+          "property": "alignItems",
+          "kind": "constant",
+          "constant": "stretch"
+        }
+      ]
+    },
+    {
       "input": "Flutter/material.DropdownButton.isExpanded",
       "writes": [
         {
@@ -10938,6 +10956,25 @@
       "input": "Flutter/material.DropdownMenu.menuHeight",
       "property": "maxHeight",
       "kind": "dp"
+    },
+    {
+      "input": "Flutter/material.FlexibleSpaceBar.centerTitle",
+      "on": "title",
+      "writes": [
+        {
+          "property": "justifyContent",
+          "kind": "keyword",
+          "values": {
+            "true": "center",
+            "false": "start"
+          }
+        },
+        {
+          "property": "alignItems",
+          "kind": "constant",
+          "constant": "end"
+        }
+      ]
     },
     {
       "input": "Flutter/material.InkResponse.containedInkWell",
@@ -11723,6 +11760,40 @@
           "property": "maxHeight",
           "kind": "reservedMargin",
           "axis": "y"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/material.MenuItemButton.overflowAxis",
+      "on": "label",
+      "writes": [
+        {
+          "property": "grow",
+          "kind": "keyword",
+          "values": {
+            "vertical": 1,
+            "horizontal": 0
+          }
+        },
+        {
+          "property": "shrink",
+          "kind": "keyword",
+          "values": {
+            "vertical": 1,
+            "horizontal": 0
+          }
+        },
+        {
+          "property": "minWidth",
+          "kind": "keyword",
+          "values": {
+            "vertical": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            },
+            "horizontal": "auto"
+          }
         }
       ]
     },
@@ -12630,6 +12701,38 @@
       ]
     },
     {
+      "input": "Flutter/painting.PlaceholderDimensions.alignment",
+      "writes": [
+        {
+          "property": "verticalAlign",
+          "kind": "signedDp",
+          "values": {
+            "baseline": "baseline",
+            "aboveBaseline": "baseline",
+            "top": "text-top",
+            "bottom": "text-bottom",
+            "middle": "text-middle"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/painting.PlaceholderSpan.alignment",
+      "writes": [
+        {
+          "property": "verticalAlign",
+          "kind": "signedDp",
+          "values": {
+            "baseline": "baseline",
+            "aboveBaseline": "baseline",
+            "top": "text-top",
+            "bottom": "text-bottom",
+            "middle": "text-middle"
+          }
+        }
+      ]
+    },
+    {
       "input": "Flutter/painting.ShapeDecoration.shadows",
       "property": "boxShadow",
       "kind": "boxShadows",
@@ -12714,7 +12817,12 @@
     },
     {
       "input": "Flutter/painting.TextStyle.decorationThickness",
-      "writes": [],
+      "writes": [
+        {
+          "property": "textDecorationThickness",
+          "kind": "dp"
+        }
+      ],
       "noEffect": [
         1,
         null
@@ -13148,6 +13256,11 @@
       "kind": "dp"
     },
     {
+      "input": "Flutter/rendering.RenderViewportBase.paintOrder",
+      "property": "zIndex",
+      "kind": "signedInteger"
+    },
+    {
       "input": "Flutter/rendering.SliverGridDelegateWithFixedCrossAxisCount.childAspectRatio",
       "on": "item",
       "writes": [
@@ -13381,6 +13494,65 @@
       "input": "Flutter/widgets.Baseline.baseline",
       "property": "firstBaselineOffset",
       "kind": "dp"
+    },
+    {
+      "input": "Flutter/widgets.ClipOval.clipBehavior",
+      "writes": [
+        {
+          "property": "clipShape",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "hardEdge": {
+              "kind": "clipShape",
+              "clips": [
+                {
+                  "shape": {
+                    "ellipse": {
+                      "radiusX": "closestSide",
+                      "radiusY": "closestSide"
+                    }
+                  }
+                }
+              ]
+            },
+            "antiAlias": {
+              "kind": "clipShape",
+              "clips": [
+                {
+                  "shape": {
+                    "ellipse": {
+                      "radiusX": "closestSide",
+                      "radiusY": "closestSide"
+                    }
+                  }
+                }
+              ]
+            },
+            "antiAliasWithSaveLayer": {
+              "kind": "clipShape",
+              "clips": [
+                {
+                  "shape": {
+                    "ellipse": {
+                      "radiusX": "closestSide",
+                      "radiusY": "closestSide"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "noEffect": [
+        "none"
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ClipPath.clipper",
+      "property": "clipShape",
+      "kind": "givenOutline"
     },
     {
       "input": "Flutter/widgets.ClipRRect.borderRadius",
@@ -13983,7 +14155,8 @@
       "kind": "keyword",
       "values": {
         "horizontal": "row",
-        "vertical": "column"
+        "vertical": "column",
+        "reversed": "row-reverse"
       }
     },
     {
@@ -14202,6 +14375,16 @@
             "x": "x",
             "y": "y"
           }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.Image.centerSlice",
+      "writes": [
+        {
+          "property": "imageSlice",
+          "kind": "unitRect",
+          "aspect": "slice"
         }
       ]
     },
@@ -14708,6 +14891,11 @@
       ]
     },
     {
+      "input": "Flutter/widgets.PhysicalShape.clipper",
+      "property": "boxShape",
+      "kind": "givenOutline"
+    },
+    {
       "input": "Flutter/widgets.Placeholder.color",
       "property": "strokePaint",
       "kind": "rgba"
@@ -14997,6 +15185,11 @@
       ]
     },
     {
+      "input": "Flutter/widgets.ScrollView.paintOrder",
+      "property": "zIndex",
+      "kind": "signedInteger"
+    },
+    {
       "input": "Flutter/widgets.ScrollView.reverse",
       "writes": [
         {
@@ -15151,6 +15344,11 @@
         "top": "top",
         "bottom": "bottom"
       }
+    },
+    {
+      "input": "Flutter/widgets.ShrinkWrappingViewport.paintOrder",
+      "property": "zIndex",
+      "kind": "signedInteger"
     },
     {
       "input": "Flutter/widgets.SizedBox.height",
@@ -15814,6 +16012,35 @@
       ]
     },
     {
+      "input": "Flutter/widgets.UnconstrainedBox.constrainedAxis",
+      "on": "child",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "vertical": "none",
+            "null": "none"
+          }
+        },
+        {
+          "property": "maxHeight",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "horizontal": "none",
+            "null": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.Viewport.paintOrder",
+      "property": "zIndex",
+      "kind": "signedInteger"
+    },
+    {
       "input": "Flutter/widgets.Visibility.visible",
       "writes": [
         {
@@ -15891,7 +16118,8 @@
           "kind": "keyword",
           "values": {
             "horizontal": "row",
-            "vertical": "column"
+            "vertical": "column",
+            "reversed": "row-reverse"
           }
         },
         {
@@ -33519,7 +33747,8 @@
     "layout-result": "it reports a size or position that layout computed, and sets neither",
     "not-a-style": "its name matches a style concept, but it is a key, a direction, a count or a member of a calculation",
     "measure-code": "the app's own measuring or drawing code computes the result, which the caller must run first",
-    "device": "the window or the device decides the value, so the caller must supply the resolved value"
+    "device": "the window or the device decides the value, so the caller must supply the resolved value",
+    "surroundings": "its meaning comes from facts around the element, with which rules/input/native-surroundings.v1.json gives it"
   },
   "unconverted": [
     {
