@@ -76,3 +76,48 @@ test("each look writes the English word of the label that its slot has", () => {
   }
   assert.deepEqual(wrong, []);
 });
+
+const only = (slots, start) => Object.fromEntries(Object.entries(slots).filter(([slot]) => slot.startsWith(start)));
+
+test("the days of a calendar have the digits of the language", () => {
+  const daysIn = (locale) => only(shown(widget("widgets.Localizations", { locale, child: picker })).slots, "day-");
+  const persian = daysIn("fa");
+  assert.equal(Object.keys(persian).length, 31);
+  assert.deepEqual([persian["day-1"], persian["day-20"], persian["day-31"]], [["۱"], ["۲۰"], ["۳۱"]]);
+  assert.deepEqual(daysIn("ne_NP")["day-12"], ["१२"]);
+  assert.deepEqual(daysIn("de"), {});
+});
+
+test("the numbers of Arabic are Latin outside Egypt, and those of its dates are not", () => {
+  const slotsIn = (locale) => shown(widget("widgets.Localizations", { locale, child: picker })).slots;
+  assert.deepEqual(only(slotsIn("ar"), "day-"), {});
+  assert.deepEqual(slotsIn("ar_EG")["day-10"], ["١٠"]);
+  assert.match(slotsIn("ar").month[0], /٢٠٢٥/);
+});
+
+test("a clock has the digits of the language in its time and around its dial", () => {
+  const time = widget("material.TimePickerDialog", { initialTime: { type: "material.TimeOfDay", arguments: { hour: 19, minute: 5 } } });
+  const slotsIn = (locale) => shown(widget("widgets.Localizations", { locale, child: time })).slots;
+  const long = slotsIn("fa");
+  assert.deepEqual([long.hour, long.minute, long["dial-00"], long["dial-23"]], [["۱۹"], ["۰۵"], ["۰۰"], ["۲۳"]]);
+  const short = slotsIn("mr");
+  assert.deepEqual([short.hour, short.minute, short["dial-12"], short["dial-13"]], [["७"], ["०५"], ["१२"], undefined]);
+  assert.deepEqual(only(slotsIn("de"), "dial-"), {});
+});
+
+test("a list of years writes each year as the language does", () => {
+  const years = widget("material.YearPicker", { firstDate: "2020-01-01", lastDate: "2034-12-31", selectedDate: "2025-01-10" });
+  const firstIn = (locale) => shown(widget("widgets.Localizations", { locale, child: years })).slots.years?.[1];
+  assert.deepEqual(["en", "ko", "hr", "ar"].map(firstIn), ["2020", "2020년", "2020.", "٢٠٢٠"]);
+});
+
+test("the look has a place for each number that a language writes", () => {
+  const { controls } = JSON.parse(readFileSync(new URL("../../rules/controls/flutter.v1.json", import.meta.url), "utf8"));
+  const every = (part) => [part, ...(part.parts ?? []).flatMap(every)];
+  const inside = every(controls["date-picker"].root).find(({ use }) => use?.kind === "calendar").use.slots;
+  assert.deepEqual(Object.keys(inside).filter((slot) => slot.startsWith("day-")), Array.from({ length: 31 }, (_, at) => `day-${at + 1}`));
+  assert(Object.entries(inside).every(([slot, outer]) => slot === outer));
+  const dial = every(controls["time-picker"].root).filter(({ slot }) => slot?.startsWith("dial-"));
+  assert(dial.every(({ slot, text }) => slot === `dial-${text}`));
+  assert.deepEqual(new Set(dial.map(({ text }) => text)).size, 24);
+});

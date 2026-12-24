@@ -19,7 +19,7 @@ function textIn({ format, join }, locale) {
 /** How the parts of a date are written: by the format of the column, or as a language that has
  * forms of its own for them says (`forms`): the months in a date and by themselves, and what
  * stands around the number of a day (`{}`, or `{2}` with two digits) and a year. */
-function writerFor({ text, digits = 1, forms, isAlone }, locale) {
+export function writerFor({ text, digits = 1, forms, isAlone }, locale) {
   const number = (value, size) => (forms ? new Intl.NumberFormat(locale, { minimumIntegerDigits: size, useGrouping: false }).format(value) : written(value, size));
   const around = (pattern = "{}", value) => pattern.replace(/\{(\d?)\}/, (_, size) => number(value, Number(size || 1)));
   const months = isAlone ? (forms?.monthsAlone ?? forms?.months) : forms?.months;
