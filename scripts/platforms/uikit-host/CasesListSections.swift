@@ -189,6 +189,34 @@ private let formed: [Spec] = {
   ]
 }()
 
+/// Labels whose picture takes the color that the application says for the row.
+private let tinted: [Spec] = {
+  let icon = blockImage(20, 20).withRenderingMode(.alwaysTemplate)
+  let label = { (text: String) in Label { Text(text) } icon: { Image(uiImage: icon) } }
+  let red = Color(red: 1, green: 0, blue: 0)
+  let row = { (text: String, numbers: Facts) in
+    inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(20, 20)]])]]).merging(["numbers": numbers.merging(["labelled": 1]) { $1 }]) { $1 }
+  }
+  return [
+    list("inset-grouped", "tinted", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", ["monochrome": 1])]])]) {
+      NavigationStack {
+        List {
+          label("Alpha")
+          label("Beta").listItemTint(.monochrome)
+        }.toolbar(.hidden)
+      }
+    },
+    list("inset-grouped", "tinted-colors", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", [:])]])]) {
+      NavigationStack {
+        List {
+          label("Alpha").listItemTint(.fixed(red))
+          label("Beta").listItemTint(.preferred(red))
+        }.toolbar(.hidden)
+      }
+    },
+  ]
+}()
+
 /// A title of a section that is said to stand out.
 private func prominent(_ variant: String) -> Spec {
   list(variant, "prominent", [section(variant, ["title": ["Head"], "content": [inner("list-row", ["content": ["Alpha"]]), inner("list-row", ["content": ["Beta"]])]])]) {
@@ -196,7 +224,7 @@ private func prominent(_ variant: String) -> Spec {
   }
 }
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed + tinted
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {

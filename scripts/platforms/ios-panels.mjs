@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const HOST = path("scripts/platforms/ios-panels-host/");
 /// Every Swift file of the application; `caseIds` reads the cases from the same list.
-const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Knobs.swift", "LaunchScenes.swift", "ScreenEdges.swift", "Files.swift", "main.swift"].map((file) => `${HOST}${file}`);
+const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Knobs.swift", "LaunchScenes.swift", "ScreenEdges.swift", "Files.swift", "Popovers.swift", "SystemParts.swift", "main.swift"].map((file) => `${HOST}${file}`);
 const TARGET = path("target/ios-panels/");
 const APP = "dui.reference.ios-panels";
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...options });

@@ -86,6 +86,17 @@ let valueSpecs: [Spec] = [
   Spec(kind: "slider", variant: nil, example: "labels", source: "SwiftUI.Slider.init(value:in:label:minimumValueLabel:maximumValueLabel:onEditingChanged:)",
        slots: ["minimum-label": ["0"], "maximum-label": ["9"]], numbers: ["value": 0.3, "minimum": 0, "maximum": 1],
        make: { hosted(Slider(value: .constant(0.3)) { Text("Label") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") }.frame(width: 240)) }),
+  // SwiftUI marks the steps of a slider by itself, or as the application says for each value.
+  Spec(kind: "slider", variant: nil, example: "steps", source: "SwiftUI.Slider.init(value:in:step:onEditingChanged:)",
+       numbers: ["value": 3, "minimum": 0, "maximum": 10, "tickMarks": 6],
+       make: { hosted(Slider(value: .constant(3), in: 0...10, step: 2).frame(width: 240)) }),
+  Spec(kind: "slider", variant: nil, example: "step-ticks", source: "SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)",
+       slots: ["minimum-label": ["0"], "maximum-label": ["9"]], numbers: ["value": 3, "minimum": 0, "maximum": 10, "tickMarks": 3],
+       make: {
+         hosted(Slider(value: .constant(3), in: 0...10, step: 1) { Text("Label") } currentValueLabel: { Text("3") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") } tick: { value in
+           value.truncatingRemainder(dividingBy: 5) == 0 ? SliderTick(value) : nil
+         }.frame(width: 240))
+       }),
   sliderSpec("neutral", "UISlider.TrackConfiguration.neutralValue", numbers: ["neutral": 0.6]) {
     $0.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: 0.6, ticks: [])
   },

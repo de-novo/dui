@@ -34,12 +34,14 @@ private struct Facts: Encodable {
 private final class Page: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + knobCases + edgeCases + fileCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
+    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + knobCases + edgeCases + fileCases + popoverCases + partCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
     let panel = one.make()
     if one.isFull { panel.modalPresentationStyle = .fullScreen }
     present(panel, animated: false)
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-      let facts = Facts(source: one.source, frame: .init(panel.view.convert(panel.view.bounds, to: nil)), labels: labels(in: panel.view))
+      // What a page opens itself, such as a popover, stands in its place.
+      let shown: UIView = panel.presentedViewController?.view ?? panel.view
+      let facts = Facts(source: one.source, frame: .init(shown.convert(shown.bounds, to: nil)), labels: labels(in: shown))
       let place = URL(fileURLWithPath: NSHomeDirectory() + "/Documents/\(one.id).json")
       try? JSONEncoder().encode(facts).write(to: place)
     }
