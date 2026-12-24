@@ -21,7 +21,8 @@
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
     "flutterTimePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TimePickerDialog-class.html: the dial and the entry mode with two fields, in portrait",
     "flutterStepper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Stepper-class.html: circles of 24dp joined by lines, the open step with its two buttons, and a row of headers in a list that lies",
-    "flutterTable": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DataTable-class.html: a line above each data row, and an arrow after the label of the sorted column",
+    "flutterTable": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DataTable-class.html: a line above each data row, and an arrow after the label of the sorted column; https://api.flutter.dev/flutter/material/PaginatedDataTable-class.html puts it on a card, under a title of 64dp and over a footer of 56dp with the range of the page and its arrows",
+    "flutterSearchView": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/SearchAnchor-class.html, https://api.flutter.dev/flutter/material/SearchDelegate-class.html: the view covers the screen under a bar of 72dp, or hangs on its anchor with a bar of 56dp, two thirds of the screen tall; the page of showSearch has a white bar, dark grey in a dark theme, with grey icons",
     "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, a leading widget in 56dp and the title 16dp after it, what the app puts behind the bar covers it; the tall bars of https://api.flutter.dev/flutter/material/SliverAppBar-class.html are 112 and 152dp with 64dp for the buttons and the title below them",
     "flutterIndicator": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationIndicator-class.html: the pill behind a chosen destination, in the secondary color unless the app gives one",
     "flutterToolbar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/DesktopTextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbar-class.html",
@@ -103,6 +104,7 @@
       "dark": "#424242",
       "source": "flutterToolbar"
     },
+    "searchIcon": {"light": "#9e9e9e", "dark": "#9e9e9e", "source": "flutterSearchView"},
     "logoInk": {
       "light": "#757575",
       "dark": "#757575",
@@ -154,6 +156,8 @@
       "stroke": 2,
       "source": "flutterIcons"
     },
+    "firstPage": {"viewBox": "0 0 24 24", "d": "M6 6H8V18H6ZM18 6V18L9.5 12Z", "source": "flutterIcons"},
+    "lastPage": {"viewBox": "0 0 24 24", "d": "M16 6H18V18H16ZM6 6V18L14.5 12Z", "source": "flutterIcons"},
     "sortUp": {
       "viewBox": "0 0 24 24",
       "d": "M12 5.4V20M4.7 12.7L12 5.4L19.3 12.7",
@@ -2383,8 +2387,7 @@
                 "index",
                 "today",
                 "first-enabled",
-                "last-enabled",
-                "week-start"
+                "last-enabled"
               ],
               "slots": {
                 "month": "month",
@@ -4302,9 +4305,148 @@
       "hands": ["number:lines-below"],
       "root": {
         "name": "table",
-        "style": {"direction": "column", "width": "fill", "background": "$surface", "color": "$onSurface"},
+        "style": {"direction": "column", "width": "fill", "color": "$onSurface"},
+        "when": [
+          {"if": ["!variant:paged"], "style": {"background": "$surface"}},
+          {"if": ["variant:paged"], "style": {"padding": 4}}
+        ],
         "parts": [
-          {"name": "rows", "type": "bodyMedium", "style": {"direction": "column"}, "slot": "content", "stretch": true}
+          {"name": "rows", "only": ["!variant:paged"], "type": "bodyMedium", "style": {"direction": "column"}, "slot": "content", "stretch": true},
+          {
+            "name": "card",
+            "only": ["variant:paged"],
+            "style": {"direction": "column", "borderRadius": 12, "background": "$surfaceContainerLow", "elevation": 1, "overflow": "hidden"},
+            "parts": [
+              {
+                "name": "header",
+                "only": ["slot:title|actions"],
+                "style": {"alignItems": "center", "height": 64, "paddingStart": 24, "paddingEnd": 14},
+                "parts": [
+                  {"name": "title", "type": "titleLarge", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "title"},
+                  {"name": "actions", "style": {"alignItems": "center", "color": "$fadedInk"}, "slot": "actions"}
+                ]
+              },
+              {"name": "rows", "type": "bodyMedium", "style": {"direction": "column"}, "slot": "content", "stretch": true},
+              {
+                "name": "footer",
+                "type": "bodySmall",
+                "style": {"alignItems": "center", "justifyContent": "end", "height": 56, "paddingEnd": 14, "whiteSpace": "nowrap"},
+                "parts": [
+                  {"name": "page-size-label", "only": ["slot:page-size-label"], "style": {"shrink": 0}, "slot": "page-size-label"},
+                  {"name": "page-size-label", "only": ["slot:page-size", "!slot:page-size-label"], "style": {"shrink": 0}, "text": "Rows per page:"},
+                  {
+                    "name": "page-size",
+                    "only": ["slot:page-size"],
+                    "style": {"alignItems": "center", "justifyContent": "end", "minWidth": 64, "shrink": 0},
+                    "parts": [
+                      {"name": "number", "slot": "page-size"},
+                      {
+                        "name": "arrow",
+                        "style": {"square": 24, "color": "#616161"},
+                        "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffffb3"}}],
+                        "glyph": "dropDown"
+                      }
+                    ]
+                  },
+                  {"name": "page-range", "style": {"marginX": 32, "shrink": 0}, "slot": "page-range"},
+                  {
+                    "name": "first-page", "only": ["has:end-buttons"],
+                    "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
+                    "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
+                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "firstPage"}]
+                  },
+                  {
+                    "name": "previous-page",
+                    "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
+                    "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
+                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronLeft"}]
+                  },
+                    {"name": "gap", "style": {"width": 24, "shrink": 0}},
+                  {
+                    "name": "next-page",
+                    "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
+                    "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
+                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronRight"}]
+                  },
+                  {
+                    "name": "last-page", "only": ["has:end-buttons"],
+                    "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
+                    "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
+                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "lastPage"}]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "search-view": {
+      "source": "flutterSearchView",
+      "root": {
+        "name": "view",
+        "type": "bodyMedium",
+        "style": {"direction": "column", "width": "fill", "height": "fill", "background": "$surfaceContainerHigh", "color": "$onSurface", "overflow": "hidden"},
+        "when": [
+          {"if": ["variant:docked"], "style": {"borderRadius": 28, "elevation": 6}},
+          {"if": ["variant:page"], "style": {"background": "$surface"}}
+        ],
+        "parts": [
+          {
+            "name": "bar",
+            "style": {"alignItems": "center", "minHeight": 72, "shrink": 0, "paddingX": 8, "gap": 8},
+            "when": [
+              {"if": ["variant:docked"], "style": {"minHeight": 56}},
+              {"if": ["variant:page"], "style": {"minHeight": 56, "paddingX": 0, "gap": 16, "background": "#ffffff"}},
+              {"if": ["variant:page", "scheme:dark"], "style": {"background": "#212121"}}
+            ],
+            "parts": [
+              {
+                "name": "leading",
+                "style": {"alignItems": "center", "justifyContent": "center", "shrink": 0},
+                "when": [{"if": ["variant:page"], "style": {"width": 56, "color": "$searchIcon"}}],
+                "slot": "leading-icon"
+              },
+              {
+                "name": "back",
+                "only": ["!slot:leading-icon"],
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "shrink": 0},
+                "when": [{"if": ["variant:page"], "style": {"width": 56, "color": "$searchIcon"}}],
+                "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "back"}]
+              },
+              {
+                "name": "typed",
+                "type": "bodyLarge",
+                "style": {"alignItems": "center", "grow": 1, "shrink": 1, "minWidth": 0},
+                "when": [{"if": ["variant:page"], "type": "titleLarge"}],
+                "parts": [
+                  {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
+                  {
+                    "name": "caret-place",
+                    "style": {"width": 0, "height": 24},
+                    "when": [{"if": ["variant:page"], "style": {"height": 28}}],
+                    "parts": [{"name": "caret", "style": {"position": "absolute", "left": 0, "top": 0, "bottom": 0, "width": 2, "background": "$primary"}}]
+                  },
+                  {"name": "hint", "only": ["!slot:text"], "style": {"color": "$onSurfaceVariant", "whiteSpace": "nowrap"}, "slot": "placeholder"},
+                  {"name": "hint", "only": ["variant:page", "!slot:text|placeholder"], "style": {"color": "$onSurfaceVariant", "whiteSpace": "nowrap"}, "text": "Search"}
+                ]
+              },
+              {
+                "name": "trailing",
+                "style": {"alignItems": "center", "shrink": 0, "color": "$onSurfaceVariant"},
+                "when": [{"if": ["variant:page"], "style": {"color": "$searchIcon"}}],
+                "slot": "trailing-icon"
+              },
+              {
+                "name": "clear",
+                "only": ["!variant:page", "slot:text", "!slot:trailing-icon"],
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant"},
+                "parts": [{"name": "cross", "style": {"square": 24}, "glyph": "close"}]
+              }
+            ]
+          },
+          {"name": "divider", "only": ["!variant:page"], "style": {"height": 1, "shrink": 0, "background": "$outline"}},
+          {"name": "results", "style": {"direction": "column", "grow": 1, "shrink": 1, "minHeight": 0}, "slot": "content"}
         ]
       }
     },

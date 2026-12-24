@@ -8,6 +8,9 @@ private struct RulerCase {
   var variant: String? = nil
   var hasMarkers = false
   var hasAccessory = false
+  /// What the app says of the ruler, and the same as the model's numbers.
+  var says: (NSRulerView) -> Void = { _ in }
+  var counts: Facts = [:]
 }
 
 private let area = NSRect(x: 0, y: 0, width: 300, height: 120)
@@ -28,6 +31,7 @@ private func scroll(_ one: RulerCase) -> NSScrollView {
     ruler.markers = locations.map { NSRulerMarker(rulerView: ruler, markerLocation: $0, image: blockImage(side), imageOrigin: NSPoint(x: origin, y: 0)) }
   }
   if one.hasAccessory { ruler.accessoryView = blockView(80, 20) }
+  one.says(ruler)
   view.tile()
   return view
 }
@@ -62,7 +66,12 @@ private func given(_ one: RulerCase) -> Facts {
 let rulerSpecs: [Spec] = [
   RulerCase(), RulerCase(unit: .points, variant: "points"), RulerCase(unit: .centimeters, variant: "centimeters"), RulerCase(unit: .picas, variant: "picas"),
   RulerCase(name: "markers", hasMarkers: true), RulerCase(name: "accessory", hasAccessory: true),
+  RulerCase(name: "thick", says: { $0.ruleThickness = 24 }, counts: ["rule-thickness": 24]), RulerCase(name: "thin", says: { $0.ruleThickness = 12 }, counts: ["rule-thickness": 12]),
+  RulerCase(name: "marker-room", hasMarkers: true, says: { $0.reservedThicknessForMarkers = 24 }, counts: ["marker-room": 24]),
+  RulerCase(name: "accessory-room", hasAccessory: true, says: { $0.reservedThicknessForAccessoryView = 30 }, counts: ["accessory-room": 30]),
+  RulerCase(name: "origin", hasMarkers: true, says: { $0.originOffset = 20 }, counts: ["origin-offset": 20]),
+  RulerCase(name: "origin-before", unit: .points, variant: "points", says: { $0.originOffset = -30 }, counts: ["origin-offset": -30]),
 ].map { one in
   Spec(
-    kind: "ruler", variant: one.variant, source: "NSRulerView", part: one.name, probes: probes, given: given(one), stage: { staged(one, in: $0) }, make: { NSView() })
+    kind: "ruler", variant: one.variant, source: "NSRulerView", part: one.name, probes: probes, given: given(one), counts: one.counts, stage: { staged(one, in: $0) }, make: { NSView() })
 }

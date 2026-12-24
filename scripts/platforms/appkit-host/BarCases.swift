@@ -14,13 +14,13 @@ func item(_ name: String, _ change: (NSToolbarItem) -> Void) -> NSToolbarItem {
   change(item)
   return item
 }
-private func icon(_ name: String, _ change: (NSToolbarItem) -> Void = { _ in }) -> NSToolbarItem {
+func icon(_ name: String, _ change: (NSToolbarItem) -> Void = { _ in }) -> NSToolbarItem {
   item(name) {
     $0.image = glyphImage
     change($0)
   }
 }
-private func words(_ title: String, _ change: (NSToolbarItem) -> Void = { _ in }) -> NSToolbarItem {
+func words(_ title: String, _ change: (NSToolbarItem) -> Void = { _ in }) -> NSToolbarItem {
   item(title) {
     $0.title = title
     change($0)
@@ -28,14 +28,14 @@ private func words(_ title: String, _ change: (NSToolbarItem) -> Void = { _ in }
 }
 
 /// A square in the color of the text around it, as a symbol of the system is.
-private let glyph: Facts = ["block": ["width": 16, "height": 16, "color": "ink"]]
+let glyph: Facts = ["block": ["width": 16, "height": 16, "color": "ink"]]
 private var glyphImage: NSImage {
   let image = blockImage(16)
   image.isTemplate = true
   return image
 }
 
-private func button(_ slots: Facts, variant: String? = nil, state: [String] = []) -> Facts {
+func button(_ slots: Facts, variant: String? = nil, state: [String] = []) -> Facts {
   var button: Facts = ["kind": "toolbar-button", "slots": slots]
   button["variant"] = variant
   if !state.isEmpty { button["state"] = state }
@@ -85,7 +85,7 @@ private func searchItem(_ text: String) -> NSToolbarItem {
   item.searchField.stringValue = text
   return item
 }
-private let iconButton = button(["icon": [glyph]])
+let iconButton = button(["icon": [glyph]])
 
 private func bar(
   _ name: String, _ given: [Facts], leading: [Facts] = [], subtitle: String? = nil, probes: [String: Probe] = [:], _ items: @escaping () -> [NSToolbarItem]
@@ -101,7 +101,7 @@ private func ink(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat
   .mark(NSRect(x: x, y: y, width: width, height: height), background: (x - 2, 26))
 }
 /// The three buttons of the window, from the center of the first.
-private func lights(_ x: CGFloat, _ y: CGFloat) -> [String: Probe] {
+func lights(_ x: CGFloat, _ y: CGFloat) -> [String: Probe] {
   var probes: [String: Probe] = [:]
   for (at, name) in ["close", "minimize", "zoom"].enumerated() {
     probes[name] = .color(x + 23 * CGFloat(at), y)
@@ -109,7 +109,7 @@ private func lights(_ x: CGFloat, _ y: CGFloat) -> [String: Probe] {
   }
   return probes
 }
-private let iconSlots: Facts = ["icon": [glyph]]
+let iconSlots: Facts = ["icon": [glyph]]
 /// The glass of an icon and of the text "Save" beside it, and what stands on it.
 private let pair: [String: Probe] = [
   "iconFill": .color(386, 26), "iconInk": .color(400, 26), "iconRim": .color(382.25, 26), "fill": .color(431, 26), "ink": ink(434, 18, 31),
@@ -220,6 +220,10 @@ private let shadow: [String: Probe] = Dictionary(uniqueKeysWithValues: [-6, -3, 
 private var note: some View { Text("P").navigationTitle("Notes") }
 private let typed: Facts = ["text": ["milk"], "placeholder": ["Find"]]
 private let pageCases: [BarCase] = [
+  page("swiftui-center", note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": ["Page"]]),
+  page(
+    "swiftui-center-search", width: 700, note.searchable(text: .constant(""), placement: .toolbarPrincipal, prompt: "Find"),
+    given: ["center": [search(["placeholder": ["Find"]])]]),
   page("swiftui-subtitle", note.navigationSubtitle("3 notes"), given: ["subtitle": ["3 notes"]]),
   page(
     "swiftui-search", note.searchable(text: .constant("milk"), prompt: "Find"), given: ["trailing": [search(typed)]],
@@ -244,8 +248,8 @@ private func scope(_ title: String, isChosen: Bool = false) -> Facts {
   button(["label": [title]], variant: "scope", state: isChosen ? ["selected"] : [])
 }
 
-let barSpecs: [Spec] = (barCases + pageCases).map { one in
+let barSpecs: [Spec] = (barCases + barStyleCases + pageCases).map { one in
   Spec(
     kind: one.kind, variant: one.variant, source: one.source, part: one.name,
-    probes: { _ in one.probes }, given: one.given, stage: { stagedBar(barWindow(one, $0)) }, make: { NSView() })
+    probes: { _ in one.probes }, given: one.given, counts: one.counts, stage: { stagedBar(barWindow(one, $0)) }, make: { NSView() })
 }

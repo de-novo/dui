@@ -111,6 +111,7 @@ impl LeafContext {
             replaced_shrink_to_available: false,
             no_wrap: false,
             longest_line: false,
+            fills_last_line: false,
             width_unit: None,
             whole_height: false,
             measure_insets: Size {

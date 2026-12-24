@@ -14,7 +14,9 @@ function accessories(facts) {
   // The tint of an app draws what is black or white without one.
   facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
   const colors = { bare: ".bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
-  return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
+  // A name is always made smaller, to sizes that UIKit sets with wider letters.
+  const name = { letterSpacing: facts.spacing[15] ?? 0 };
+  return accessoryGauges(facts, colors, { open: { fontSize: 24, marginBottom: 2, fontWeight: 500 }, whole: { fontSize: 25.2, fontWeight: 500 }, name });
 }
 
 /// A gauge: in its default style the label is over the bar, its ends beside it, the value under it.

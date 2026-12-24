@@ -9,6 +9,9 @@ final class TextValues: NSObject {
   let paragraph = NSMutableParagraphStyle()
   var attributes: [NSAttributedString.Key: Any] = [:]
   var exclusion: [UIBezierPath] = []
+  /// How a text container ends its last line, and the lines it holds.
+  var lastLine = NSLineBreakMode.byWordWrapping
+  var mostLines = 0
   var spacesShown = false
   var controlsShown = false
   /// Whether a text system keeps the line gap of the font.
@@ -50,6 +53,7 @@ private func list(_ given: Any) throws -> NSTextList {
 }
 
 private func font(_ text: TextValues, _ given: Given) throws {
+  if try given.maybe("design")?.text() == "default" { text.font = UIFont.systemFont(ofSize: text.font.pointSize).fontDescriptor }
   if let size = given.maybe("pointSize") { text.font = text.font.withSize(try size.number()) }
   if let family = given.maybe("familyName") { text.font = UIFontDescriptor(name: try family.text(), size: text.font.pointSize) }
 }
@@ -62,11 +66,14 @@ private func trait(_ trait: UIFontDescriptor.SymbolicTraits) -> Setter {
   }
 }
 
+let alignments: [String: NSTextAlignment] = ["natural": .natural, "left": .left, "right": .right, "center": .center]
+let lineBreaks: [String: NSLineBreakMode] = [
+  "byTruncatingMiddle": .byTruncatingMiddle, "byTruncatingTail": .byTruncatingTail, "byClipping": .byClipping, "byWordWrapping": .byWordWrapping,
+]
+
 private func tab(_ given: Any) throws -> NSTextTab {
   let tab = try Given(given).part("args")
-  let sides: [String: NSTextAlignment] = ["natural": .natural, "left": .left, "right": .right, "center": .center]
-  let side = try tab.part("textAlignment").text()
-  guard let alignment = sides[side] else { throw HostError("no tab \(side)") }
+  let alignment = try named(alignments, try tab.part("textAlignment"))
   let ends = try tab.maybe("options.value.columnTerminators")?.text()
   let options = ends.map { [NSTextTab.OptionKey.columnTerminators: CharacterSet(charactersIn: $0)] } ?? [:]
   return NSTextTab(textAlignment: alignment, location: try tab.part("location").number(), options: options)
@@ -82,6 +89,12 @@ let textSetters: [String: Setter] = [
   "UIKit.NSParagraphStyle.tabStops": on { $0.paragraph.tabStops = try $1.list().map(tab) },
   "UIKit.NSParagraphStyle.lineHeightMultiple": on { $0.paragraph.lineHeightMultiple = try $1.number() },
   "UIKit.NSParagraphStyle.textLists": on { $0.paragraph.textLists = try $1.list().map(list) },
+  "UIKit.NSParagraphStyle.lineBreakMode": on { $0.paragraph.lineBreakMode = try named(lineBreaks, $1) },
+  "UIKit.NSParagraphStyle.allowsDefaultTighteningForTruncation": on { $0.paragraph.allowsDefaultTighteningForTruncation = try $1.number() != 0 },
+  "UIKit.NSParagraphStyle.alignment": on { $0.paragraph.alignment = try named(alignments, $1) },
+  "UIKit.NSParagraphStyle.baseWritingDirection": on {
+    $0.paragraph.baseWritingDirection = try named(["leftToRight": .leftToRight, "rightToLeft": .rightToLeft], $1)
+  },
   "UIKit.NSAttributedString.Key.underlineStyle": attribute(.underlineStyle, line),
   "UIKit.NSAttributedString.Key.strikethroughStyle": attribute(.strikethroughStyle, line),
   "UIKit.NSAttributedString.Key.textEffect": attribute(.textEffect) { _ in NSAttributedString.TextEffectStyle.letterpressStyle },
@@ -91,6 +104,8 @@ let textSetters: [String: Setter] = [
   "UIKit.NSLayoutManager.usesFontLeading": on { $0.gaps = try $1.number() != 0 },
   "UIKit.NSLayoutManager.showsInvisibleCharacters": on { $0.spacesShown = try $1.number() != 0 },
   "UIKit.NSLayoutManager.showsControlCharacters": on { $0.controlsShown = try $1.number() != 0 },
+  "UIKit.NSTextContainer.lineBreakMode": on { $0.lastLine = try named(lineBreaks, $1) },
+  "UIKit.NSTextContainer.maximumNumberOfLines": on { $0.mostLines = Int(try $1.number()) },
   "UIKit.NSTextContainer.exclusionPaths": on { $0.exclusion = try $1.list().map { try Given($0).path() } },
 ]
 
@@ -112,6 +127,8 @@ private func container(_ size: CGSize, _ values: TextValues) -> NSTextContainer 
   let container = NSTextContainer(size: size)
   container.lineFragmentPadding = 0
   container.exclusionPaths = values.exclusion
+  container.lineBreakMode = values.lastLine
+  container.maximumNumberOfLines = values.mostLines
   return container
 }
 

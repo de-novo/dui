@@ -8,7 +8,9 @@ import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
+import { DRESS, dressOf } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
+import { inColumns } from "./form-rows.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
@@ -24,14 +26,19 @@ const isOf = (type, name) => type === name || Boolean(type?.startsWith(`${name}(
 const eachNode = (value, change) => (Array.isArray(value) ? value.map((one) => (isEntry(one) ? change(one) : one)) : isEntry(value) ? change(value) : value);
 
 /** The rules hold for the arguments a widget has: `arguments` go to the classes in `to`, under
- * what those say themselves. */
+ * what those say themselves, also inside the classes in `through`. */
 function passed(node, passes, kindOf) {
   const going = passes.filter((rule) => holds(rule, node.arguments ?? {}));
   if (!going.length) return node;
-  const change = (inner) =>
-    going
+  const reached = (inner, rules) =>
+    rules
       .filter(({ to }) => to.some((name) => name === kindOf(inner) || isOf(inner.type, name)))
       .reduce((one, rule) => ({ ...one, arguments: { ...rule.arguments, ...one.arguments } }), inner);
+  // A group or a section only holds them (`through`): what the container says goes on inside.
+  const change = (inner) => {
+    const further = going.filter(({ through }) => through?.includes(inner.type)).map((rule) => ({ ...rule, when: undefined }));
+    return passed(reached(inner, going), further, kindOf);
+  };
   const output = { ...node };
   for (const key of ["children", "content"]) if (node[key]) output[key] = eachNode(node[key], change);
   if (node.arguments) output.arguments = Object.fromEntries(Object.entries(node.arguments).map(([name, value]) => [name, eachNode(value, change)]));
@@ -121,12 +128,14 @@ const PROMINENCE = "badgeProminence";
 const TINT = "listItemTint";
 
 /** The badge a row shows at its end, which SwiftUI keeps on the view of the row. A list or a
- * section can say for all its rows how strong a badge is; zero is no badge. */
-function badgeOf(one, usual) {
+ * section can say for all its rows how strong a badge is; zero is no badge. `pale` names the number
+ * of a weaker badge, where the platform draws one. */
+function badgeOf(one, usual, marks) {
   const [[badge], bare] = takenOut(one, ["badge"]);
   const [[prominence = usual], rest] = takenOut(bare, [PROMINENCE]);
   if (badge === undefined || badge === null || badge === 0) return { rest };
-  return { rest, badge: typeof badge === "number" ? String(badge) : badge, numbers: lastName(prominence) === "increased" ? { prominentBadge: 1 } : {} };
+  const strength = { increased: "prominentBadge", ...(marks.pale ? { decreased: marks.pale } : {}) }[lastName(prominence)];
+  return { rest, badge: typeof badge === "number" ? String(badge) : badge, numbers: strength ? { [strength]: 1 } : {} };
 }
 
 /** The values that a node gives under some names, by name, and the node without them. */
@@ -145,6 +154,15 @@ function tinted(row, usual) {
   return color ? { one: rest, color } : { one: { ...rest, arguments: { ...rest.arguments, [TINT]: tint } } };
 }
 
+/** A row with the view behind it and its lines, as the app says them. */
+function dressed(row, said) {
+  if (!row.control || !Object.keys(said ?? {}).length) return row;
+  const { slots, numbers, unread } = dressOf(said);
+  const all = { ...row.control.numbers, ...numbers };
+  const control = { ...row.control, ...(Object.keys(all).length ? { numbers: all } : {}) };
+  return { ...row, control, slots: { ...row.slots, ...slots }, ...(Object.keys(unread).length ? { unread: [...(row.unread ?? []), ...Object.keys(unread)] } : {}) };
+}
+
 /** A list with a row around each child that is none. Only inside a list a section is a control: its
  * children are rows under its title. A group that says nothing else stands for its children. */
 function rowed(list, rule, kindOf) {
@@ -160,21 +178,23 @@ function rowed(list, rule, kindOf) {
     return { ...withRows(rest, around), control, slots };
   };
   // What a list or a section says for all its rows, unless a row says it itself.
-  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : [])];
+  const said = [...(rule.badges ? [PROMINENCE] : []), ...(rule.labels ? [TINT] : []), ...(rule.dressed ? DRESS : [])];
   const saidIn = (node, around) => {
     const [values, rest] = saidBy(node, said);
-    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint } = values;
-    return [{ ...around, usual, tint }, rest];
+    const { [PROMINENCE]: usual = around.usual, [TINT]: tint = around.tint, ...dress } = values;
+    return [{ ...around, usual, tint, dress: { ...around.dress, ...dress } }, rest];
   };
-  const rowOf = (one, around) => {
-    if (!isNode(one)) return plainRow(one, around);
+  const rowOf = (given, around) => {
+    if (!isNode(given)) return dressed(plainRow(given, around), around.dress);
+    const [own, one] = rule.dressed ? saidBy(given, DRESS) : [{}, given];
     const [, shown] = takenOut(one, edit.row);
-    return editedRow(plainRow(shown, around), around.edits, one.arguments, rule, chosen.includes(one.arguments?.tag));
+    return dressed(edited(shown, one, around), { ...around.dress, ...own });
   };
+  const edited = (shown, one, around) => editedRow(plainRow(shown, around), around.edits, one.arguments, rule, chosen.includes(one.arguments?.tag));
   const plainRow = (written, { usual, tint: outerTint }) => {
     const { one, color, numbers: tint } = rule.labels && isNode(written) ? tinted(written, outerTint) : { one: written };
     const states = chosen.includes(one.arguments?.tag) ? ["selected"] : [];
-    const { rest, badge, numbers } = rule.badges && isNode(one) ? badgeOf(one, usual) : { rest: one };
+    const { rest, badge, numbers } = rule.badges && isNode(one) ? badgeOf(one, usual, rule.badges) : { rest: one };
     const isRow = isEntry(one) && kindOf(one) === "list-row";
     const gives = { ...one.gives, states, ...(numbers ? { numbers } : {}) };
     if (isRow) return { ...rest, ...(badge ? { arguments: { ...rest.arguments, badge } } : {}), gives };
@@ -217,12 +237,13 @@ function gathered(node, { from, argument, into }) {
 
 /** A widget whose inner ones know what it says about them, and that knows what they say. */
 export function withParts(widget, kindOf) {
-  const { $passes: passes, $gathers: gathers, $rows: rows, $scroll: scroll, $list: list } = contentRules(widget.platform, widget.type).exact ?? {};
+  const { $passes: passes, $gathers: gathers, $rows: rows, $scroll: scroll, $list: list, $titles: titles } = contentRules(widget.platform, widget.type).exact ?? {};
   const placed = scroll ? scrolled(widget, scroll) : widget;
   const node = gathers ? gathered(placed, gathers) : placed;
   const told = passes ? passed(node, passes, kindOf) : node;
   const filled = rows && holds(rows, told.arguments ?? {}) ? rowed(withBranches(filledBy(told, rows.made), rows), rows, kindOf) : told;
-  const table = asTable(filled, list);
+  const beside = titles ? inColumns(filled, titles, { read: (one) => childrenOf(one)[1], write: (one, cells) => withChildren(one, () => cells) }) : filled;
+  const table = asTable(beside, list);
   const sections = contentRules(table.platform, table.type).exact?.$sections;
   return sections ? sectioned(table, sections, kindOf) : table;
 }

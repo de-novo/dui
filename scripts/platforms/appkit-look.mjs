@@ -37,6 +37,8 @@ export const SOURCES = {
   progress: `${DOCS}nsprogressindicator`,
   level: `${DOCS}nslevelindicator`,
   field: `${DOCS}nstextfield`,
+  form: "https://developer.apple.com/documentation/swiftui/form",
+  iconLabel: "https://developer.apple.com/documentation/swiftui/label",
   popup: `${DOCS}nspopupbutton`,
   segmented: `${DOCS}nssegmentedcontrol`,
   "combo-button": `${DOCS}nscombobutton`,

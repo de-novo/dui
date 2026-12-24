@@ -4,6 +4,7 @@ use super::{
     exclusion::{Exclusion, Piece},
     items::{InlineLineEntry, InlineToken},
     line_box::{InlineLine, InlineStrut},
+    text_units,
     tokens::{
         advance_from, anywhere_min_width, fit_replaced_tokens, prepare_inline_tokens, unit_end,
     },
@@ -652,9 +653,10 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
             strut,
         },
     );
+    let shown = text_fit::scaled(&tokens, &lines);
     let width = lines
         .iter()
-        .map(|line| line.width + line.indent)
+        .map(|line| text_units::width_of(&shown, line) + line.indent)
         .fold(0.0f64, f64::max);
     (width, clamped_lines_height(&lines, max_lines))
 }

@@ -275,3 +275,46 @@ export function timeScroll(_, facts, tokens, base) {
     },
   };
 }
+
+/// A column of numbers of its own (`ScrollField`), as high as the application makes it: the rows
+/// run from its middle to both sides, and it cuts those at its ends.
+export function wheel(_, facts, tokens, base) {
+  const id = "picker-wheel-compose";
+  const read = reader(facts, tokens, base, id);
+  const paint = (name) => read.paint(name);
+  const [above, chosen, below] = ["08", "09", "10"].map((words) => read.frame(words));
+  const row = described(facts, id, of("08")).style.lineHeight;
+  if (below.y - above.y - above.height !== row) throw new Error("the rows of a scroll field are not a line high");
+  const { type, style } = read.text("08");
+  const big = read.text("09");
+  return {
+    source: "measured",
+    defaults: { index: 0 },
+    open: [{ if: ["!has:index"], what: "The chosen number is not known" }],
+    root: {
+      name: "wheel",
+      style: { minWidth: chosen.width, height: "100%", borderRadius: CORNER.column, background: paint("container"), color: paint("content"), overflow: "hidden" },
+      when: [{ if: ["disabled"], style: { background: paint("disabledContainer"), color: paint("disabledContent") } }],
+      parts: [
+        {
+          name: "rows",
+          style: { direction: "column", position: "absolute", left: 0, right: 0, top: "50%" },
+          parts: [
+            {
+              name: "row",
+              type,
+              style: { ...CENTRED, height: row, ...style },
+              when: [
+                { if: ["first"], style: { marginTop: { times: "index", by: -row, plus: -row / 2 } } },
+                { if: ["current"], style: { ...base.text[big.type].style, ...big.style, color: paint("selectedContent") } },
+                { if: ["current", "disabled"], style: { color: paint("disabledSelectedContent") } },
+              ],
+              repeat: "slot:content",
+              parts: [{ name: "item", style: { shrink: 0 }, slot: "item" }],
+            },
+          ],
+        },
+      ],
+    },
+  };
+}

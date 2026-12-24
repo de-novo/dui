@@ -513,7 +513,7 @@
    "unresolved": 0
   },
   {
-   "name": "a later word wrapping mode removes the ellipsis",
+   "name": "a later word wrapping mode removes the ellipsis, and the one line of a label does not wrap",
    "facts": [
     {
      "input": "iOS/UIKit.UILabel.lineBreakMode",
@@ -537,6 +537,20 @@
      "value": {
       "kind": "keyword",
       "value": "no-ellipsis"
+     }
+    },
+    {
+     "property": "whiteSpace",
+     "value": {
+      "kind": "keyword",
+      "value": "pre"
+     }
+    },
+    {
+     "property": "overlongLineAlign",
+     "value": {
+      "kind": "keyword",
+      "value": "left"
      }
     }
    ],

@@ -26,7 +26,7 @@ pub(super) enum Position {
     #[default]
     End,
     /// At the end of a last line that holds as much of the text after it as fits, also a part
-    /// of a word.
+    /// of a word. Without an ellipsis the line runs on past the edge.
     EndFilled,
     Start,
     Middle,
@@ -135,7 +135,13 @@ pub(super) fn truncate(
             Position::EndFilled | Position::End => room,
             Position::Start => 0.0,
         };
-        let (head, _) = kept(cut.iter(), head_room, false, measurer);
+        let (mut head, _) = kept(cut.iter(), head_room, false, measurer);
+        // The labels of Apple show no space before the ellipsis.
+        if position == Position::EndFilled {
+            while head.last().is_some_and(|token| token.space) {
+                head.pop();
+            }
+        }
         tail.reverse();
         let paragraph = cut
             .iter()
@@ -153,6 +159,28 @@ pub(super) fn truncate(
     }
     out.extend_from_slice(&tokens[done..]);
     Some(out)
+}
+
+/// Let the last of the first `limit` lines hold the rest of its paragraph. Returns whether that
+/// changed the line.
+pub(super) fn run_on(tokens: &mut [InlineToken], lines: &[InlineLine], limit: usize) -> bool {
+    let Some(line) = limit.checked_sub(1).and_then(|last| lines.get(last)) else {
+        return false;
+    };
+    let shown = || line.entries.iter().filter_map(|entry| entry.token);
+    let (Some(first), Some(last)) = (shown().min(), shown().max()) else {
+        return false;
+    };
+    let rest = tokens[first..].iter();
+    let end = first + rest.take_while(|token| !token.hard_break).count();
+    if end <= last + 1 {
+        return false;
+    }
+    for token in &mut tokens[first + 1..end] {
+        token.joined = true;
+        token.joined_in_parts = true;
+    }
+    true
 }
 
 /// The tokens a line shows, or would show if it did not end, and the width it has for them.

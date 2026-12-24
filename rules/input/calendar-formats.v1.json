@@ -42,7 +42,8 @@
       },
       "time-picker": {"clock": {"digits": 2, "period": "variant", "dial": ["hour", "minute"]}},
       "time-input": {"clock": {"digits": 2, "period": "variant", "dial": []}},
-      "time-scroll": {"clock": {"digits": 2, "period": "variant", "columns": true, "dial": []}}
+      "time-scroll": {"clock": {"digits": 2, "period": "variant", "columns": true, "dial": []}},
+      "picker-wheel": {"numbers": {"side": 3, "digits": 2}}
     },
     "flutter/flutter": {
       "date-picker": {

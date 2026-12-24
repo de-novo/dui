@@ -28877,6 +28877,65 @@
       }
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.lineBreakMode",
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "clip",
+            "byWordWrapping": "clip"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "no-ellipsis",
+            "byWordWrapping": "no-ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "start",
+            "byTruncatingMiddle": "middle",
+            "byTruncatingTail": "end-filled"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "pre",
+            "byTruncatingMiddle": "pre",
+            "byTruncatingTail": "pre",
+            "byClipping": "pre"
+          }
+        },
+        {
+          "property": "overlongLineAlign",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byClipping": "left"
+          }
+        }
+      ],
+      "assigns": true
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.lineBreakStrategy",
       "writes": [
         {
@@ -29020,6 +29079,55 @@
       "input": "iOS/UIKit.NSTextContainer.exclusionPaths",
       "property": "textExclusion",
       "kind": "mergedOutline"
+    },
+    {
+      "input": "iOS/UIKit.NSTextContainer.lineBreakMode",
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "clip",
+            "byWordWrapping": "clip"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "no-ellipsis",
+            "byWordWrapping": "no-ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "start",
+            "byTruncatingMiddle": "middle",
+            "byTruncatingTail": "end-filled",
+            "byClipping": "end-filled"
+          }
+        },
+        {
+          "property": "overlongLineAlign",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byClipping": "left"
+          }
+        }
+      ],
+      "assigns": true
     },
     {
       "input": "iOS/UIKit.NSTextContainer.lineFragmentPadding",
@@ -30328,7 +30436,48 @@
           "values": {
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
-            "byTruncatingTail": "end-filled"
+            "byTruncatingTail": "end-filled",
+            "byClipping": "end-filled"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "partial": true,
+          "by": {
+            "input": "iOS/UIKit.UILabel.numberOfLines",
+            "cases": {
+              "1": {
+                "values": {
+                  "byClipping": "pre",
+                  "byWordWrapping": "pre"
+                }
+              },
+              "other": null
+            },
+            "missing": "1"
+          }
+        },
+        {
+          "property": "overlongLineAlign",
+          "kind": "keyword",
+          "partial": true,
+          "by": {
+            "input": "iOS/UIKit.UILabel.numberOfLines",
+            "cases": {
+              "1": {
+                "values": {
+                  "byClipping": "left",
+                  "byWordWrapping": "left"
+                }
+              },
+              "other": {
+                "values": {
+                  "byClipping": "aligned"
+                }
+              }
+            },
+            "missing": "1"
           }
         }
       ],
@@ -30441,6 +30590,87 @@
           }
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.lineBreakMode",
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "clip",
+            "byWordWrapping": "clip"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "ellipsis",
+            "byTruncatingMiddle": "ellipsis",
+            "byTruncatingTail": "ellipsis",
+            "byClipping": "no-ellipsis",
+            "byWordWrapping": "no-ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "start",
+            "byTruncatingMiddle": "middle",
+            "byTruncatingTail": "end-filled",
+            "byClipping": "end-filled"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "partial": true,
+          "by": {
+            "input": "iOS/UIKit.UILabel.numberOfLines",
+            "cases": {
+              "1": {
+                "values": {
+                  "byClipping": "pre",
+                  "byWordWrapping": "pre"
+                }
+              },
+              "other": null
+            },
+            "missing": "other"
+          }
+        },
+        {
+          "property": "overlongLineAlign",
+          "kind": "keyword",
+          "partial": true,
+          "by": {
+            "input": "iOS/UIKit.UILabel.numberOfLines",
+            "cases": {
+              "1": {
+                "values": {
+                  "byClipping": "left",
+                  "byWordWrapping": "left"
+                }
+              },
+              "other": {
+                "values": {
+                  "byClipping": "aligned"
+                }
+              }
+            },
+            "missing": "other"
+          }
+        }
+      ],
+      "assigns": true
     },
     {
       "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
@@ -32471,6 +32701,25 @@
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
             "byTruncatingTail": "end-filled"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byTruncatingHead": "pre",
+            "byTruncatingMiddle": "pre",
+            "byTruncatingTail": "pre",
+            "byClipping": "pre"
+          }
+        },
+        {
+          "property": "overlongLineAlign",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "byClipping": "left"
           }
         }
       ],

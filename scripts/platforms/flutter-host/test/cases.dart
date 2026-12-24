@@ -9,7 +9,9 @@ import 'classics.dart';
 import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
+import 'paged.dart';
 import 'ranges.dart';
+import 'search.dart';
 import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
@@ -132,6 +134,8 @@ Widget wide(Widget child) => SizedBox(width: 160, child: child);
 final List<Spec> specs = [
   ...entrySpecs,
   ...decoratedSpecs,
+  ...pagedSpecs,
+  ...searchSpecs,
   ...wheelSpecs,
   ...wordSpecs,
   ...tooltipSpecs,
