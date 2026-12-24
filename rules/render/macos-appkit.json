@@ -109,6 +109,75 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.alignContent=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:center; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=center'"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:end; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=end'"
+    },
+    {
+      "cell": "style.alignContent=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:spaceAround; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceAround.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=spaceAround'"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:spaceBetween; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceBetween.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=spaceBetween'"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:spaceEvenly; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceEvenly.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=spaceEvenly'"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:start; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=start'"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:stretch; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignContent=stretch'"
+    },
+    {
+      "cell": "style.alignContent=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
       "cell": "style.alignItems=baseline",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -145,6 +214,61 @@
     },
     {
       "cell": "style.alignItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:auto; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__auto.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignSelf=auto'"
+    },
+    {
+      "cell": "style.alignSelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:center; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignSelf=center'"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:end; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignSelf=end'"
+    },
+    {
+      "cell": "style.alignSelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:start; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignSelf=start'"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "status": "supported",
+      "mapping": "AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:stretch; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignSelf=stretch'"
+    },
+    {
+      "cell": "style.alignSelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only"
     },
@@ -3823,6 +3947,109 @@
     },
     {
       "cell": "style.justifyContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.justifyItems=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifyItems:center; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifyItems=center'"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifyItems:end; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifyItems=end'"
+    },
+    {
+      "cell": "style.justifyItems=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifyItems:start; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifyItems=start'"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifyItems:stretch; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifyItems=stretch'"
+    },
+    {
+      "cell": "style.justifyItems=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifySelf:auto; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__auto.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifySelf=auto'"
+    },
+    {
+      "cell": "style.justifySelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifySelf:center; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifySelf=center'"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifySelf:end; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifySelf=end'"
+    },
+    {
+      "cell": "style.justifySelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifySelf:start; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifySelf=start'"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "status": "supported",
+      "mapping": "AppKit NSGridView cell xPlacement and Auto Layout constraints map justifySelf:stretch; SharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifySelf=stretch'"
+    },
+    {
+      "cell": "style.justifySelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only"
     },
