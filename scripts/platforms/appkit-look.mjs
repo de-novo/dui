@@ -71,6 +71,7 @@ export const SOURCES = {
   sheet: "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
   splitView: `${DOCS}nssplitview`,
   tabView: `${DOCS}nstabview`,
+  image: `${DOCS}nsimageview/framestyle`,
   window: `${DOCS}nswindow`,
   bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
   toolbar: `${DOCS}nstoolbaritem`,

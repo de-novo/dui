@@ -2239,7 +2239,7 @@
           "absent": {"isTitled": {"number": "titled"}},
           "arguments": {
             "isTitled": {"numberWhen": ["titled", true]},
-            "separatesColumns": {"numberWhen": ["joined-columns", false]}
+            "separatesColumns": {"numberWhen": ["separated-columns", true]}
           }
         },
         "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
@@ -2515,8 +2515,7 @@
           "arguments": {
             "titleVisibility": {"hides": {"visible": null, "hidden": ["title", "subtitle"]}},
             "titlebarAppearsTransparent": {"numberWhen": ["clear-titlebar", true]},
-            "titlebarSeparatorStyle": {"numberWhen": {"automatic": null, "none": null, "line": "separator", "shadow": "separator-shadow"}},
-            "toolbarStyle": {"variant": {"automatic": null, "expanded": "expanded", "preference": "preference", "unified": "unified", "unifiedCompact": "unified-compact"}}
+            "toolbarStyle": {"numberWhen": {"automatic": null, "expanded": "expanded", "preference": "preference", "unified": null, "unifiedCompact": "compact"}}
           }
         },
         "SwiftUI.ActionSheet": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},

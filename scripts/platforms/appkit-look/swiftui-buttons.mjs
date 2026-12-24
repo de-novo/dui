@@ -69,6 +69,21 @@ export function paleGlass(facts) {
   ];
 }
 
+/// Clear glass is brighter in the dark, with what stands on it, and casts no shadow.
+export function clearGlass(facts) {
+  const clear = ["variant:glass", "has:clear"];
+  const paint = (name, id) => ({
+    background: facts.color(`${name}Fill`, id, "fill"),
+    color: facts.color(`${name}Ink`, id, "ink"),
+    ...glassEdge(facts, name, id, "fill", "rim"),
+  });
+  const id = "button.glass-clear-swiftui-regular";
+  return [
+    { if: clear, style: { boxShadow: "none", ...paint("glassClear", id) } },
+    { if: [...clear, "disabled"], style: paint("glassClearDisabled", `${id}-disabled`) },
+  ];
+}
+
 export const swiftUIButtons = (facts) => [...prominent(facts), ...inAccessoryBar(facts), ...bare(facts, "undecorated", "$controlText"), ...bare(facts, "link", "$link")];
 
 /// Glass in the accent color. In an inactive window, and disabled, it is the plain one.

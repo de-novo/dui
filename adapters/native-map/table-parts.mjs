@@ -8,6 +8,7 @@ import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
+import { framed } from "./framed-pictures.mjs";
 import { DRESS, dressOf } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
@@ -237,6 +238,8 @@ function gathered(node, { from, argument, into }) {
 
 /** A widget whose inner ones know what it says about them, and that knows what they say. */
 export function withParts(widget, kindOf) {
+  const { $frame: frame } = contentRules(widget.platform, widget.type).exact ?? {};
+  if (frame) return framed(widget, frame);
   const { $passes: passes, $gathers: gathers, $rows: rows, $scroll: scroll, $list: list, $titles: titles } = contentRules(widget.platform, widget.type).exact ?? {};
   const placed = scroll ? scrolled(widget, scroll) : widget;
   const node = gathers ? gathered(placed, gathers) : placed;

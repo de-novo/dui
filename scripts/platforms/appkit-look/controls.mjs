@@ -1,6 +1,6 @@
 // One builder per control kind. Each reads the measured cases of the AppKit host and
 // returns the control's entry of rules/controls/appkit.v1.json.
-import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbarSearch } from "./bars.mjs";
+import { buttonGroup, toolbarButton, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
@@ -13,6 +13,7 @@ import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
+import { imageView } from "./image-frames.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
@@ -38,6 +39,7 @@ import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { textArea } from "./text-area.mjs";
 import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
+import { navigationBar, toolbar, window } from "./window-bar.mjs";
 import { circularSlider } from "./circular-slider.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -65,6 +67,7 @@ export const CONTROLS = {
   gauge,
   "group-box": groupBox,
   "icon-label": iconLabel,
+  "image-view": imageView,
   list,
   "list-row": listRow,
   "list-section": listSection,

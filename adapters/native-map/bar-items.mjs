@@ -57,29 +57,37 @@ function toolOf(view, labelStyle) {
   return { ...view, type: ITEM, arguments: { ...rest, ...shown } };
 }
 
+/** The end of the bar that a placement names; the others are at the trailing one. */
+const PLACES = { navigation: "leading", principal: "center" };
+
 /** The bar SwiftUI makes for a page: its tools at the end, after them the search field, and
  * under the bar the scopes of the search. */
-function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowToolbarStyle }) {
-  const ends = { leading: [...leading], trailing: [] };
+function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowStyle, windowToolbarStyle }) {
+  const ends = { leading: [...leading], center: [...center], trailing: [] };
   for (const tool of listOf(tools).filter(isInBar)) {
     const isHolder = ["ToolbarItem", "ToolbarItemGroup"].includes(nameOf(tool));
-    const end = isHolder && lastName(given(tool).placement) === "navigation" ? ends.leading : ends.trailing;
-    end.push(...(isHolder ? listOf(given(tool).content) : [tool]).map((view) => toolOf(view, lastName(toolbarLabelStyle))));
+    const place = isHolder ? PLACES[lastName(given(tool).placement)] : undefined;
+    ends[place ?? "trailing"].push(...(isHolder ? listOf(given(tool).content) : [tool]).map((view) => toolOf(view, lastName(toolbarLabelStyle))));
   }
   const places = scopes.map((scope, index) => ({ type: ITEM, arguments: { title: scope, toolbarRole: "scope", isSelected: (scope.tag ?? given(scope).tag ?? index) === (searchScope ?? 0) } }));
   const search = searchApart(trailing, ["toolbar"]);
-  const filled = { ...slots, leading: joined(ends.leading), center: [...center, ...search.center], trailing: [...joined(ends.trailing), ...search.others], scopes: places };
-  if (isNode(windowToolbarStyle) && given(windowToolbarStyle).showsTitle === false) filled.title = [];
+  const filled = { ...slots, leading: joined(ends.leading), center: [...ends.center, ...search.center], trailing: [...joined(ends.trailing), ...search.others], scopes: places };
+  const isUntitled = isNode(windowToolbarStyle) && given(windowToolbarStyle).showsTitle === false;
+  if (isUntitled || lastName(windowStyle) === "hiddenTitleBar") [filled.title, filled.subtitle] = [[], []];
   return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items?.length)) };
 }
 
+const IN_BAR = new Set(["title", "subtitle", "toolbar", "below"]);
+
 /** Views in the title bar of a window: at its end, or under it, which is the default. The view that
  * a toolbar keeps for a window that fills the screen stands there too, as the SDK says of the title
- * bar accessory that took its place. */
+ * bar accessory that took its place. A window whose style does not name a title has no bar. */
 function window({ accessory = [], ...slots }, { styleMask }) {
+  const styles = styleMask === undefined ? undefined : listOf(styleMask).map(lastName);
+  if (styles && !styles.includes("titled")) return { slots: Object.fromEntries(Object.entries(slots).filter(([name]) => !IN_BAR.has(name))) };
   const isBeside = (item) => ["trailing", "right"].includes(lastName(given(item).layoutAttribute));
   const [beside, below] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
-  if (listOf(styleMask).some((one) => lastName(one) === "fullScreen")) below.unshift(...listOf(slots.toolbar).flatMap((bar) => listOf(given(bar).fullScreenAccessoryView)));
+  if (styles?.includes("fullScreen")) below.unshift(...listOf(slots.toolbar).flatMap((bar) => listOf(given(bar).fullScreenAccessoryView)));
   return { slots: { ...slots, ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
 }
 
