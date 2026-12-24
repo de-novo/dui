@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { controlTree } from "./controls.mjs";
+
+const location = { file: "main.dart", line: 1, column: 1, start: 0, end: 1 };
+const from = { syntax: "inline", text: "chip", location };
+const facts = (...list) => list.map(([path, value, more]) => ({ platform: "Flutter", path, value, from, ...more }));
+const shown = (type, given, ...list) => {
+  const { style = [], unresolvedStyle = [] } = controlTree({ platform: "flutter", type, arguments: given, facts: facts(...list), location }, convertElement);
+  return [style.map(({ property }) => property), unresolvedStyle.map(({ reason }) => reason)];
+};
+const RED = [255, 0, 0, 255];
+
+test("the style of a state counts while the control is in it", () => {
+  const color = ["painting.TextStyle.color", RED, { state: "disabled" }];
+  assert.deepEqual(shown("material.TextButton", { onPressed: null }, color), [["color"], []]);
+  assert.deepEqual(shown("material.TextButton", { onPressed: true }, color), [[], []]);
+  assert.deepEqual(shown("material.Switch", { value: true, onChanged: true }, ["painting.TextStyle.color", RED, { state: "selected" }])[0], ["color"]);
+});
+
+test("the style of a part of a control is reported while the part shows it", () => {
+  assert.deepEqual(shown("material.Chip", { onDeleted: true }, ["material.Chip.deleteIconColor", RED]), [[], ["The color of deleteIcon of material.Chip has no place in the model"]]);
+  const label = (state) => shown("material.TextButton", { onPressed: true }, ["painting.TextStyle.color", RED, { on: "label", state }])[1];
+  assert.deepEqual(label("pressed"), []);
+  assert.deepEqual(label("dragged"), ["The color of label in the state dragged of material.TextButton has no place in the model"]);
+});
+
+test("a container gives its children the size that it declares for them", () => {
+  const box = (...children) =>
+    controlTree({ platform: "flutter", type: "widgets.FractionallySizedBox", facts: facts(["widgets.FractionallySizedBox.widthFactor", 0.5]), children, location }, convertElement);
+  const { children, unresolvedStyle } = box({ type: "widgets.SizedBox" });
+  assert.deepEqual([children[0].style.map(({ property, value }) => [property, value.value]), unresolvedStyle], [[["width", 50]], undefined]);
+  assert.match(box("A").unresolvedStyle[0].reason, /^The width of child of widgets.FractionallySizedBox has no place/);
+});

@@ -36,6 +36,7 @@ import { withImpliedParts, withRoute } from "./route-bars.mjs";
 import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
+import { shownParts, withChildParts } from "./declared-parts.mjs";
 import { factsInside, namedArguments } from "./named-arguments.mjs";
 import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
@@ -361,7 +362,7 @@ export function controlScreen(root, convert) {
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const facts = [...(node.facts ?? []), ...factsInside({ ...node, kind })];
-    const { style: declared = [], unresolvedStyle = [] } = facts.length ? convert(facts) : {};
+    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = facts.length ? convert(facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
     const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
@@ -413,6 +414,9 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
+    const shown = shownParts(read ? dressed : withChildParts(dressed, children), element.tag, element.control);
+    style.push(...shown.style);
+    unresolvedStyle.push(...shown.unresolvedStyle);
     if (style.length) element.style = style;
     withModelNames(children, names);
     withoutLimit(children, style, from);
