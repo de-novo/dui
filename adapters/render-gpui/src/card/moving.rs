@@ -3,6 +3,8 @@
 //! map rests, the cards are painted from their boxes again, as much of them in each frame as it
 //! has time for.
 
+mod whole;
+
 use super::Card;
 use crate::pen::{Place, Recording};
 use crate::raster::Failure;
@@ -24,6 +26,7 @@ pub struct Pace {
     until: Instant,
     painted: bool,
     inexact: usize,
+    unprepared: usize,
 }
 
 impl Default for Pace {
@@ -32,15 +35,20 @@ impl Default for Pace {
             until: Instant::now() + TIME,
             painted: false,
             inexact: 0,
+            unprepared: 0,
         }
     }
 }
 
 impl Pace {
-    /// How many cards showed something else than they will when the map rests. Draw another
-    /// frame while there are any.
+    /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact
+    }
+
+    /// Whether something is left to paint. Draw another frame then.
+    pub fn needs_frame(&self) -> bool {
+        self.inexact > 0 || self.unprepared > 0
     }
 
     /// Whether this frame has time to paint from boxes. The first card that asks always gets
@@ -82,6 +90,10 @@ pub(super) struct Kept {
     /// where `picture` has gaps.
     whole: Option<Picture>,
     next: Option<Box<Next>>,
+    /// The next `whole`, for a card without one.
+    next_whole: Option<Box<Next>>,
+    /// Whether the memory is needed elsewhere, so that no other `whole` is made.
+    sparing: bool,
     /// Where the card was in the frame before.
     last: Option<Place>,
 }
@@ -160,7 +172,7 @@ impl Kept {
                 .filter(|before| !before.recording.cut)
                 .or(self.whole.take());
         } else {
-            self.whole = None;
+            (self.whole, self.sparing) = (None, false);
         }
     }
 
@@ -207,12 +219,7 @@ impl Card {
         window: &mut Window,
         cx: &mut App,
     ) -> Vec<Failure> {
-        let look = Look {
-            place: Place { origin, zoom },
-            device: window.scale_factor(),
-            shown: window.content_mask().bounds,
-            scrolled: self.context.scroll_x.borrow().clone(),
-        };
+        let look = self.look(Place { origin, zoom }, window);
         let mut kept = self.kept.borrow_mut();
         let moves = kept.last.replace(look.place) != Some(look.place);
         let way = |picture: &Option<Picture>| {
@@ -236,6 +243,15 @@ impl Card {
         }
         let picture = kept.picture.as_ref();
         picture.map_or_else(Vec::new, |picture| picture.refused.clone())
+    }
+
+    fn look(&self, place: Place, window: &Window) -> Look {
+        Look {
+            place,
+            device: window.scale_factor(),
+            shown: window.content_mask().bounds,
+            scrolled: self.context.scroll_x.borrow().clone(),
+        }
     }
 
     /// Gets a picture further: a large card takes a frame to place, another to order, and
@@ -281,7 +297,7 @@ impl Card {
         let Place { origin, zoom } = picture.recording.place;
         let recording = &mut picture.recording;
         let (ready, refused) = crate::raster::collect(|| {
-            recording.go_on(window, |window| {
+            recording.go_on(picture.shown, window, |window| {
                 turns::run(progress, until, || {
                     turns::step(|| self.paint_canvas(origin, zoom, window));
                     card.paint(self.screen(), window, cx);
@@ -304,18 +320,20 @@ impl Card {
     /// The bytes that what the card drew last takes, about.
     pub fn kept_bytes(&self) -> usize {
         let kept = self.kept.borrow();
-        let next = kept.next.as_ref().map(|next| &next.picture);
+        let next = kept.next.iter().chain(&kept.next_whole);
         (kept.picture.iter())
             .chain(&kept.whole)
-            .chain(next)
+            .chain(next.map(|next| &next.picture))
             .map(|picture| picture.recording.bytes())
             .sum()
     }
 
     /// Lets go of the older one of two pictures and gives whether there was one. The card shows
-    /// the same, but may have gaps when it moves.
+    /// the same, but may have gaps when it moves. It gets no other one until it is whole in view.
     pub fn let_go_of_older(&self) -> bool {
-        self.kept.borrow_mut().whole.take().is_some()
+        let mut kept = self.kept.borrow_mut();
+        (kept.next_whole, kept.sparing) = (None, true);
+        kept.whole.take().is_some()
     }
 
     /// Lets go of all that the card drew; it is painted from its boxes when it shows again.

@@ -249,8 +249,15 @@ impl Viewer {
                     self.paint_screen(i, rect, &mut painted, window, cx);
                 }
             }
+            for (card, rect) in self.archive.cards.iter().zip(&rects) {
+                if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
+                    && self.in_view(rect, window)
+                {
+                    frame.prepare_to_move(&mut painted.pace, window, cx);
+                }
+            }
         });
-        if painted.pace.inexact() > 0 {
+        if painted.pace.needs_frame() {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);

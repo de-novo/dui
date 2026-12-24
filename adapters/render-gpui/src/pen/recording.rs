@@ -14,6 +14,16 @@ pub(crate) struct Place {
     pub(crate) zoom: f32,
 }
 
+impl Place {
+    pub(crate) const HOME: Self = Self {
+        origin: Point {
+            x: Pixels::ZERO,
+            y: Pixels::ZERO,
+        },
+        zoom: 1.0,
+    };
+}
+
 /// The way from the place a card was drawn at to another one.
 pub(super) struct Shift {
     from: Point<Pixels>,
@@ -159,14 +169,15 @@ impl Recording {
         }
     }
 
-    /// Runs `paint` and keeps what it draws after what is kept already. None of it is to be
-    /// seen, but the window has the pictures of the glyphs ready then.
+    /// Runs `paint` and keeps what it draws after what is kept already; what draws only the
+    /// part in view draws what is in `shown`. None of it is to be seen, but the window has the
+    /// pictures of the glyphs ready then.
     pub(crate) fn go_on<R>(
         &mut self,
+        shown: Area,
         window: &mut Window,
         paint: impl FnOnce(&mut Window) -> R,
     ) -> R {
-        let shown = window.content_mask().bounds;
         let nothing = ContentMask {
             bounds: Bounds::default(),
         };

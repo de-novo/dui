@@ -43,11 +43,11 @@ mod native {
         shown: Rc<Cell<Shown>>,
     }
 
-    /// What the last frame showed: the cards, and those of them that are not exact yet.
+    /// What the last frame showed, and whether it left something to paint.
     #[derive(Clone, Copy, Default)]
     struct Shown {
         cards: usize,
-        inexact: usize,
+        unready: bool,
     }
 
     impl Render for Map {
@@ -61,6 +61,7 @@ mod native {
                     dui_render_gpui::begin_frame(window);
                     let mut cards_shown = 0;
                     let mut pace = Pace::default();
+                    let mut in_view = Vec::new();
                     window.with_content_mask(Some(ContentMask { bounds: view }), |window| {
                         for (at, card) in cards.iter().enumerate() {
                             let (width, height) = (WINDOW.0 * camera.zoom, WINDOW.1 * camera.zoom);
@@ -80,6 +81,7 @@ mod native {
                                 if exact {
                                     card.paint(bounds.origin, camera.zoom, window, cx);
                                 } else {
+                                    in_view.push(card);
                                     card.paint_on_map(
                                         bounds.origin,
                                         camera.zoom,
@@ -90,10 +92,13 @@ mod native {
                                 }
                             });
                         }
+                        for card in in_view {
+                            card.prepare_to_move(&mut pace, window, cx);
+                        }
                     });
                     shown.set(Shown {
                         cards: cards_shown,
-                        inexact: pace.inexact(),
+                        unready: pace.needs_frame(),
                     });
                 },
             )
@@ -138,7 +143,7 @@ mod native {
             window.draw(cx).clear(cx);
             times.push(start.elapsed().as_secs_f64() * 1e3);
             most = most.max(shown.get().cards);
-            if frames == 0 && shown.get().inexact == 0 {
+            if frames == 0 && !shown.get().unready {
                 break;
             }
         }

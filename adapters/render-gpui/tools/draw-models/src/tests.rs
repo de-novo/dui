@@ -175,6 +175,16 @@ fn lost(exact: &[u8], moving: &[u8]) -> (usize, usize) {
 /// the picture from close by, but the card was whole before.
 #[test]
 fn a_card_that_was_whole_once_never_shows_less() {
+    zoom_out(true);
+}
+
+/// As after a change of its file while the map is zoomed in.
+#[test]
+fn a_card_first_painted_from_close_by_has_no_gaps_either() {
+    zoom_out(false);
+}
+
+fn zoom_out(whole_before: bool) {
     let mut screen = Screen::new();
     let model = list();
     let at = |away: f32, zoom: f32| Camera { away, zoom };
@@ -186,7 +196,11 @@ fn a_card_that_was_whole_once_never_shows_less() {
     let exact: Vec<_> = (out.clone())
         .map(|place| screen.picture_at(&model, None, (place, false)))
         .collect();
-    screen.picture_at(&model, None, (HOME, true));
+    // A new card, which has not been on a map yet.
+    screen.picture_at(&model, None, (near, false));
+    if whole_before {
+        settle(&mut screen.cx, screen.window, HOME).expect("the whole card");
+    }
     settle(&mut screen.cx, screen.window, near).expect("the card from close by");
     let mut soft = 0;
     for (step, (place, exact)) in out.zip(&exact).enumerate() {

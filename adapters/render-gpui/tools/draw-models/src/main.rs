@@ -53,14 +53,14 @@ const HOME: Camera = Camera {
     zoom: 1.0,
 };
 
-/// How many cards of a map were not exact yet in the last frame.
-type Inexact = Rc<Cell<usize>>;
+/// Whether the last frame of a map left something to paint.
+type Unready = Rc<Cell<bool>>;
 
 struct Sheet {
     card: Option<Rc<Card>>,
     camera: Camera,
     /// Whether the card is one on a map, which paints in many frames.
-    map: Option<Inexact>,
+    map: Option<Unready>,
     refused: Refused,
 }
 
@@ -86,12 +86,13 @@ impl Render for Sheet {
                     let mask = Some(ContentMask { bounds });
                     *refused.borrow_mut() = window.with_content_mask(mask, |window| {
                         let origin = bounds.origin + point(px(camera.away), px(camera.away));
-                        let Some(inexact) = map else {
+                        let Some(unready) = map else {
                             return card.paint(origin, camera.zoom, window, cx);
                         };
                         let mut pace = Pace::default();
                         let refused = card.paint_on_map(origin, camera.zoom, &mut pace, window, cx);
-                        inexact.set(pace.inexact());
+                        card.prepare_to_move(&mut pace, window, cx);
+                        unready.set(pace.needs_frame());
                         refused
                     });
                 },
@@ -115,15 +116,15 @@ fn valid_model(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|error| error.to_string())
 }
 
-/// Draws one frame of a map with the card at the place of `camera`. Gives how many cards were
-/// not exact yet.
+/// Draws one frame of a map with the card at the place of `camera`. Gives whether something is
+/// left to paint.
 fn frame_on_map(
     cx: &mut HeadlessAppContext,
     window: WindowHandle<Sheet>,
     camera: Camera,
-) -> Result<usize, String> {
-    let inexact = Inexact::default();
-    let map = inexact.clone();
+) -> Result<bool, String> {
+    let unready = Unready::default();
+    let map = unready.clone();
     cx.update_window(window.into(), |view, window, cx| {
         let view = view.downcast::<Sheet>().map_err(|_| "another view")?;
         view.update(cx, |sheet, _| {
@@ -131,7 +132,7 @@ fn frame_on_map(
         });
         window.refresh();
         window.draw(cx).clear(cx);
-        Ok(inexact.get())
+        Ok(unready.get())
     })
     .map_err(|error| error.to_string())?
     .map_err(str::to_owned)
@@ -144,7 +145,7 @@ fn settle(
     place: Camera,
 ) -> Result<(), String> {
     for _ in 0..FRAMES {
-        if frame_on_map(cx, window, place)? == 0 {
+        if !frame_on_map(cx, window, place)? {
             return Ok(());
         }
     }
@@ -233,7 +234,7 @@ fn show(
                 sheet.card = Some(Rc::new(card));
                 sheet.refused = refused.clone();
                 sheet.camera = camera;
-                sheet.map = on_map.then(Inexact::default);
+                sheet.map = on_map.then(Unready::default);
                 cx.notify();
             });
             window.refresh();
