@@ -167,6 +167,7 @@ mod tests {
             unprepared: Default::default(),
             limited: Default::default(),
             palettes: Vec::new(),
+            provided: 0,
         }
     }
 

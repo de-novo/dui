@@ -4,6 +4,7 @@
 //
 //   node scripts/platforms/apple-values.mjs            measure and compare with the file
 //   node scripts/platforms/apple-values.mjs --write    measure and record
+//   ... --mac                                          only macOS, and keep what iOS has
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -84,7 +85,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const result = {
       ...recorded,
       platforms: {
-        iOS: record(measurePhone(directory, names("iOS", "UIKit.UIColor"))),
+        iOS: process.argv.includes("--mac") ? recorded.platforms.iOS : record(measurePhone(directory, names("iOS", "UIKit.UIColor"))),
         macOS: record(measureMac(directory, names("macOS", "AppKit.NSColor"))),
       },
     };

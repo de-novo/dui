@@ -1,0 +1,31 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","styleMask":["titled","fullScreen"],"contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Page"}},"titlebarAccessoryViewControllers":[{"type":"AppKit.NSTitlebarAccessoryViewController","arguments":{"view":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Filter"}},"fullScreenMinHeight":10}}]}},
+      "proves": {"arguments/titlebarAccessoryViewControllers/0/arguments/fullScreenMinHeight":["AppKit.NSTitlebarAccessoryViewController.fullScreenMinHeight"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit","numbers":{"titled":1}},"slots":{"below":[{"tag":"bar","style":{"maxHeight":10,"overflowY":"hidden"},"content":[{"tag":"AppKit.NSTitlebarAccessoryViewController","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Filter"]}]}]}],"title":["Notes"]},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","styleMask":["titled","fullScreen"],"contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Page"}},"toolbar":{"type":"AppKit.NSToolbar","arguments":{"items":[{"type":"AppKit.NSToolbarItem","arguments":{"title":"Add"}}],"fullScreenAccessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Filter"}},"fullScreenAccessoryViewMinHeight":10}}}},
+      "proves": {"arguments/toolbar/arguments/fullScreenAccessoryViewMinHeight":["AppKit.NSToolbar.fullScreenAccessoryViewMinHeight"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit","numbers":{"titled":1}},"slots":{"below":[{"tag":"bar","style":{"maxHeight":10,"overflowY":"hidden"},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Filter"]}]}],"title":["Notes"],"toolbar":[{"tag":"AppKit.NSToolbar","control":{"kind":"toolbar","look":"appkit"},"content":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Add"]}}]}]},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","styleMask":["titled","fullScreen"],"contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Page"}},"isMenuBarVisible":true,"toolbar":{"type":"AppKit.NSToolbar","arguments":{"items":[{"type":"AppKit.NSToolbarItem","arguments":{"title":"Add"}}],"fullScreenAccessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Filter"}},"fullScreenAccessoryViewMaxHeight":12}}}},
+      "proves": {"arguments/toolbar/arguments/fullScreenAccessoryViewMaxHeight":["AppKit.NSToolbar.fullScreenAccessoryViewMaxHeight"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit","numbers":{"titled":1}},"slots":{"below":[{"tag":"bar","style":{"maxHeight":12,"overflowY":"hidden"},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Filter"]}]}],"title":["Notes"],"toolbar":[{"tag":"AppKit.NSToolbar","control":{"kind":"toolbar","look":"appkit"},"content":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Add"]}}]}]},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationStack","arguments":{"isFullScreen":true,"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"windowToolbarFullScreenVisibility","arguments":{"_":".onHover"}}]}}},
+      "proves": {"arguments/root/modifiers/1":["SwiftUI.SwiftUICore.View.windowToolbarFullScreenVisibility(_:)"]},
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit","numbers":{"frameless":1}},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationStack","arguments":{"isFullScreen":true,"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"windowToolbarFullScreenVisibility","arguments":{"_":".visible"}}]}}},
+      "proves": {"arguments/root/modifiers/1/arguments/_":["SwiftUI.WindowToolbarFullScreenVisibility.visible"]},
+      "instead": {"arguments/root/modifiers/1/arguments/_":".onHover"},
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit"},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    }
+  ]
+}

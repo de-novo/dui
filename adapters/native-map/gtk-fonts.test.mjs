@@ -5,7 +5,8 @@ import { fontOf, gtkFontsActions } from "./gtk-fonts.mjs";
 const shown = (text, fonts) => {
   const found = { slots: {}, numbers: {}, children: [] };
   const answer = gtkFontsActions.pickedFont(found, text, { rule: { pickedFont: "fonts" }, given: { fonts } });
-  return answer === false ? false : found;
+  const rows = found.children.map(({ children: [name] }) => name);
+  return answer === false ? false : { ...found, children: rows };
 };
 
 test("a font is its families, the words for its style and its size", () => {
@@ -24,4 +25,13 @@ test("the list begins at the chosen font", () => {
 test("without the fonts of the machine only the size is known", () => {
   assert.deepEqual(shown("Adwaita Sans 11"), { slots: { size: ["11"] }, numbers: { size: 11 }, children: [] });
   assert.equal(shown("Cantarell 11", ["Adwaita Sans Regular"]), false);
+});
+
+test("each name of the list stands in its own font", () => {
+  const found = { slots: {}, numbers: {}, children: [] };
+  const fonts = ["Adwaita Sans Regular", "Adwaita Sans SemiBold", "Adwaita Sans Thin Italic", "Adwaita Sans Extra-Black"];
+  gtkFontsActions.pickedFont(found, "Adwaita Sans", { rule: { pickedFont: "fonts" }, given: { fonts } });
+  const styles = found.children.map(({ declares }) => declares.slice(1).map(([, value]) => value));
+  assert.deepEqual(styles, [[400], [600], [100, "italic"], [1000]]);
+  assert.ok(found.children.every(({ declares }) => declares[0][1] === "Adwaita Sans"));
 });

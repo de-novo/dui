@@ -4,7 +4,7 @@ export declare const state: {
   environment?: { requests?: "waiting" | "failed" };
   [name: string]: unknown;
 };
-/** Whether `file` lies in the folder of the page. */
-export declare function insideRoot(file: string, base?: string): boolean;
 export declare function readArtifact(file: string): Uint8Array;
 export declare function servedContentType(file: string): string | null | undefined;
+/** Whether `file` lies in the folder of the page. */
+export declare function insideRoot(file: string, base?: string): boolean;

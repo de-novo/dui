@@ -160,13 +160,18 @@ def draw_scene(camera, stage, spec, states, scene, out, case):
         apply_input(spec.target(widget), states)
         settle(window, 60 if spec.limit else 3)
         active(window, inactive)
-        subject = spec.subject(widget)
+        shown = widget
+        if spec.opens:
+            shown = pictured = spec.opens(widget)
+            settle(window, 30)
+            active(shown, inactive)
+        subject = spec.subject(shown)
         name = f"{out}/pictures/{case['id']}-{scene}"
         shoot(camera, stage, pictured, subject, f"{name}@{camera.scale}x.png")
         if camera.scale == 2 and not inactive:
             grounds(camera, stage, pictured, subject, name)
         x, y, width, height = frame_of(subject, subject)
-        case["geometry"] = {"frame": {"width": width, "height": height}}
+        case["geometry"] = {"frame": {"width": width, "height": height}, **({"opened": facts.opened_place(subject, shown, shown.get_ancestor(Gtk.ComboBox) or widget)} if spec.opens and isinstance(shown, Gtk.Native) else {})}
         case["parts"] = {"labels": facts.labels(subject), "nodes": facts.nodes(subject)}
         case["scenes"][scene] = {"colors": facts.colors(subject)}
     finally:

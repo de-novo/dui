@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "description": "What a field or a combo box of GTK opens over the page, and a window that fills the screen. The producer says when a list is open: `popup-shown` of a combo box, and `isPopupShowing` of an entry with a completion and of a cell that is a combo box.",
+  "sources": [
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/class.EntryCompletion.html",
+      "facts": "the text of the entry is compared case-insensitively with the text column of the model; `match-func` decides instead when the app sets one"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.EntryCompletion.popup-set-width.html",
+      "facts": "the list is as wide as the entry; true by default"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.EntryCompletion.popup-single-match.html",
+      "facts": "whether the list shows for one match"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.EntryCompletion.minimum-key-length.html",
+      "facts": "how long the text is before the list shows"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.ComboBox.popup-shown.html",
+      "facts": "read only: whether the list of the combo box shows"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.CellRendererCombo.text-column.html",
+      "facts": "the column of the model with the texts of the list"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.Window.maximized.html",
+      "facts": "the window fills the screen and keeps its title bar"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.Window.fullscreened.html",
+      "facts": "the window fills the screen; the reference host shows no title bar"
+    }
+  ],
+  "platforms": {
+    "gtk": {
+      "types": {
+        "GtkWindow": {
+          "maximized": {
+            "marks": {
+              "true": "number maximized=1",
+              "false": null
+            }
+          },
+          "fullscreened": {
+            "marks": {
+              "true": "number fullscreen=1",
+              "false": null
+            }
+          }
+        },
+        "GtkApplicationWindow": {
+          "maximized": {
+            "marks": {
+              "true": "number maximized=1",
+              "false": null
+            }
+          },
+          "fullscreened": {
+            "marks": {
+              "true": "number fullscreen=1",
+              "false": null
+            }
+          }
+        },
+        "GtkWindowControls": {
+          "maximized": {
+            "marks": {
+              "true": "number maximized=1",
+              "false": null
+            }
+          }
+        },
+        "GtkEntry": {
+          "$opens": {
+            "state": "completion",
+            "shares": [
+              "text"
+            ],
+            "while": "isPopupShowing",
+            "forms": [
+              {
+                "when": {
+                  "popup-set-width": false
+                },
+                "over": "below",
+                "type": "GtkEntryCompletion.popup",
+                "takes": {
+                  "model": "model",
+                  "text-column": "text-column",
+                  "text": "text",
+                  "match-func": "match-func"
+                }
+              },
+              {
+                "over": "below",
+                "box": {
+                  "right": 0
+                },
+                "type": "GtkEntryCompletion.popup",
+                "takes": {
+                  "model": "model",
+                  "text-column": "text-column",
+                  "text": "text",
+                  "match-func": "match-func",
+                  "popup-set-width": "popup-set-width",
+                  "popup-single-match": "popup-single-match",
+                  "minimum-key-length": "minimum-key-length"
+                }
+              }
+            ]
+          }
+        },
+        "GtkEntryCompletion.popup": {
+          "$control": {
+            "kind": "menu",
+            "variant": "completion"
+          },
+          "popup-set-width": null,
+          "popup-single-match": null,
+          "minimum-key-length": null
+        },
+        "GtkComboBox": {
+          "$opens": {
+            "while": "popup-shown",
+            "shares": [
+              "model",
+              "cells",
+              "active",
+              "active-id",
+              "id-column"
+            ],
+            "forms": [
+              {
+                "over": "below",
+                "box": {
+                  "right": 0
+                },
+                "type": "GtkComboBox.popup",
+                "takes": {
+                  "model": "model",
+                  "cells": "cells",
+                  "active": "active",
+                  "active-id": "active-id",
+                  "id-column": "id-column"
+                }
+              }
+            ]
+          }
+        },
+        "GtkCellRendererCombo": {
+          "$opens": {
+            "while": "isPopupShowing",
+            "forms": [
+              {
+                "over": "below",
+                "box": {
+                  "right": 0
+                },
+                "type": "GtkComboBox.popup",
+                "takes": {
+                  "model": "model",
+                  "text-column": "text-column",
+                  "active": "active"
+                }
+              }
+            ]
+          }
+        },
+        "GtkComboBox.popup": {
+          "$control": {
+            "kind": "menu",
+            "variant": "combo"
+          }
+        }
+      },
+      "environment": {
+        "passes": {
+          "GtkWindow": {
+            "maximized": true
+          },
+          "GtkApplicationWindow": {
+            "maximized": true
+          }
+        },
+        "values": {
+          "maximized": {
+            "argument": [
+              "GtkWindow",
+              "GtkApplicationWindow",
+              "GtkWindowControls"
+            ]
+          }
+        }
+      },
+      "modelLists": {
+        "lists": {
+          "GtkEntryCompletion.popup": {
+            "does": "completed",
+            "row": "tree-item"
+          },
+          "GtkComboBox.popup": {
+            "does": "choices",
+            "row": "menu-item"
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,10 @@
 
 use super::{Condition, Frame, Inner, Outcome, ScreenSource, ended, screens::Restylable};
 use crate::{
-    browserless_expand::{self, ExecuteOptions, KeptDocument, PrepareModelRequest, ServedStep},
+    browserless_expand::{
+        self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
+        PreparedExpansion, ServedStep,
+    },
     restyle::{Restyle, SheetSwaps},
     served_inputs::{ServedInput, ServedInputs, ask},
     served_page::ServedPage,
@@ -222,6 +225,7 @@ impl Page {
             Some(reason) => Err(reason),
             None => {
                 let started = Instant::now();
+                leave_rules_out(&mut prepared);
                 executed_card(
                     *prepared,
                     &self.model_path,
@@ -247,10 +251,17 @@ impl Page {
     }
 }
 
+/// The rules of all sheets are what the styles were made of; a picture needs only the styles.
+fn leave_rules_out(prepared: &mut ExecutionPreparation<'_>) {
+    if let Some(PreparedExpansion::Expanded(expanded)) = &mut prepared.expanded {
+        expanded.model.built_css_cascade = None;
+    }
+}
+
 /// The model as the viewers get it and as it is kept here for each screen.
 fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
-    // The rules of all sheets are what the styles were made of; a picture needs only the styles.
     if let Some(fields) = model.as_object_mut() {
+        // A model from the cache still has them.
         fields.remove("builtCssCascade");
     }
     serde_json::to_vec(&share_styles(model)).map_err(|error| error.to_string())

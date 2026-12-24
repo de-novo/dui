@@ -11,9 +11,16 @@ function layered(base, own) {
   return { ...base, ...Object.fromEntries(changed) };
 }
 
+/** The classes of a platform. One with `$like` has the rules of another class beside its own. */
+function classesOf(types) {
+  const alike = ([name, { $like, ...rules }]) => [name, $like ? { ...types[$like], ...rules } : rules];
+  return Object.fromEntries(Object.entries(types).map(alike));
+}
+
 /** The rules of a platform, with those of the platform it builds on. */
 function tableOf(platform) {
-  const table = own(platforms, platform);
+  const written = own(platforms, platform);
+  const table = written && { ...written, types: classesOf(written.types ?? {}) };
   if (!table?.extends) return table;
   const base = tableOf(table.extends);
   return {

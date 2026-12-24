@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "description": "The rows of AppKit's table and outline views. The producer gives the view of each row on show (`rowViews`) with what the outline answers for it: how deep it stands (`level`), whether it holds others (`isExpandable`) and shows them (`isItemExpanded`), and the tint that the delegate names for its icon (`tintConfiguration`).",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSOutlineView": {"$like": "AppKit.NSTableView", "outlineTableColumn": null, "autoresizesOutlineColumn": null, "indentationMarkerFollowsCell": {"marks": {"true": null, "false": "number arrows-at-start"}}},
+        "AppKit.NSTableCellView": {
+          "$style": {"display": "flex", "alignItems": "center"},
+          "subviews": {"children": true},
+          "imageView": {"children": true, "unless": "subviews"},
+          "textField": {"children": true, "unless": "subviews"},
+          "rowSizeStyle": null,
+          "backgroundStyle": {"styles": {"normal": {}, "emphasized": {"color": {"kind": "color", "value": "#ffffff"}}}}
+        },
+        "AppKit.NSTableRowView": {
+          "level": {"amount": "depth"},
+          "isExpandable": {"marks": {"true": "number children", "false": null}},
+          "isItemExpanded": {"marks": {"true": "state expanded", "false": null}},
+          "isFloating": {"marks": {"true": "number floating", "false": null}},
+          "tintConfiguration": null,
+          "selectionHighlightStyle": null,
+          "isEmphasized": null
+        }
+      }
+    }
+  }
+}

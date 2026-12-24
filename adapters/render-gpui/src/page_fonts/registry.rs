@@ -152,7 +152,7 @@ pub(crate) struct Page {
     /// The page's `@font-palette-values` rules.
     pub palettes: Vec<super::palettes::PaletteRule>,
     /// How many files the viewer had provided when the faces were loaded.
-    provided: usize,
+    pub provided: usize,
 }
 
 impl Page {

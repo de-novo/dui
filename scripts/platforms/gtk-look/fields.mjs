@@ -1,5 +1,5 @@
 // Fields that take text: one filled box, with a ring while it has the focus.
-import { DISABLED, FAINT, look, mark, ringInside } from "./shared.mjs";
+import { DISABLED, FAINT, look, mark, ringInside, selectedText } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
 
 const DIMMED = 0.7;
@@ -68,6 +68,12 @@ export const searchField = (facts) =>
 /// A button of a spin button that has nowhere to go is dimmer than a disabled control.
 const AT_END = 0.3;
 
+/// The field in place of a cell that the user edits is lower and has square corners. `edge` is that of the field.
+export function numberCell(facts, edge = 0) {
+  const text = facts.case("tree-edited-spin-0").parts.nodes.find(({ name }) => name === "text");
+  return { if: ["has:cell"], style: { minHeight: text.frame.height, height: text.frame.height, width: "fill", borderRadius: 0, paddingStart: text.content.x - edge, paddingY: 0 } };
+}
+
 export function numberField(facts) {
   const base = box(facts, []);
   const [field, less, more] = [facts.node("number-field", "text"), facts.node("number-field", "button"), facts.node("number-field", "button", 1)];
@@ -75,18 +81,21 @@ export function numberField(facts) {
   const step = (name, glyph, ends) => ({
     name,
     style: { alignItems: "center", justifyContent: "center", width: less.width, height: less.height, borderLeftWidth: 1, borderLeftStyle: "solid", borderLeftColor: "$text/0.1" },
-    when: ends.map((end) => ({ if: end, style: { opacity: AT_END } })),
+    when: [...ends.map((end) => ({ if: end, style: { opacity: AT_END } })), { if: ["has:cell"], style: { height: facts.node("tree-edited-spin-0", "spinbutton").height } }],
     parts: [mark("mark", glyph)],
   });
   const shown = { ...line, minWidth: inner.width };
   base.root.style = { ...base.root.style, paddingX: undefined, paddingStart: inner.x, gap: field.width - inner.x - inner.width };
   base.root.parts = [
-    { name: "text", style: shown, slot: "text" },
+    { name: "text", only: ["!has:cell"], style: shown, slot: "text" },
+    selectedText(["has:cell"]),
+    { name: "rest", only: ["has:cell"], style: { grow: 1 } },
     { name: "content", style: shown, slot: "content" },
     { name: "zero", only: ["!slot:text|content"], style: shown, text: "0" },
     { name: "buttons", parts: [step("less", "minus", [["disabled"], ["has:value", "!above:0"]]), step("more", "plus", [["disabled"], ["is:value=1"]])] },
   ];
   if (more.x - less.x !== less.width) throw new Error("the buttons of a spin button do not touch");
+  base.root.when.push(numberCell(facts));
   return base;
 }
 

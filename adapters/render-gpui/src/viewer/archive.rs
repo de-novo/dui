@@ -31,7 +31,6 @@ use executed_models::ViewportCard;
 use frames::Frames;
 pub use frames::Surface;
 pub(super) use frames::{NO_ROOM, WAITING};
-use gpui::Window;
 pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};

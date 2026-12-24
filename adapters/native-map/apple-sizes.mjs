@@ -90,6 +90,16 @@ export const appleSizeRules = {
     return { gives: wordOf(sizing) === "flexible" ? [like(rule.gives, { minWidth: dp(0), maxWidth: { value: "infinity" } })] : [] };
   },
 
+  /** The size that a view controller asks for. A popover takes it, and a window keeps its own
+   * (measured with NSPopover and NSWindow, macOS 26.5). */
+  askedSize({ rule, read: [fact], around, like }) {
+    const isPopover = around(rule.popover, "whether a popover shows the view controller");
+    if (typeof isPopover !== "boolean") throw new Missing(`${rule.popover} says whether a popover shows the view controller`);
+    const { width, height } = isObject(fact.value) ? argumentsOf(fact) : {};
+    if (![width, height].every(Number.isFinite)) throw new Missing(`${fact.path} names no width and height`);
+    return { gives: isPopover ? [framed(like, rule.gives, [["width", width], ["height", height]])] : [] };
+  },
+
   /** What the app's code made of the geometry of a view, as the effects it returned. */
   returnedEffects({ rule, read: [fact], like }) {
     const { result } = argumentsOf(fact);

@@ -5,6 +5,8 @@
   "extends": "cupertino",
   "base": {
     "fontFamily": "system-ui",
+    "fontOpticalSize": "auto",
+    "fontTracking": "auto",
     "fontSize": 17,
     "fontWeight": 400,
     "pixelSnapping": "none",
@@ -14,6 +16,7 @@
       "value": 1.196076
     },
     "textWidthRounding": "device-pixel",
+    "glyphSmoothing": "grayscale",
     "fontMetricsRounding": "none",
     "glyphPlacement": "row-under"
   },
@@ -30,6 +33,12 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
+    "secretField": "https://developer.apple.com/documentation/uikit/uitextinputtraits/issecuretextentry",
+    "swiftLink": "https://developer.apple.com/documentation/swiftui/link",
+    "divider": "https://developer.apple.com/documentation/swiftui/divider",
+    "textCursor": "https://developer.apple.com/documentation/uikit/uistandardtextcursorview",
+    "scrollView": "https://developer.apple.com/documentation/uikit/uiscrollview",
+    "refresh": "https://developer.apple.com/documentation/uikit/uirefreshcontrol",
     "textView": "https://developer.apple.com/documentation/uikit/uitextview",
     "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
@@ -44,6 +53,9 @@
     "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "alert": "https://developer.apple.com/documentation/uikit/uialertcontroller",
     "label": "https://developer.apple.com/documentation/uikit/uilabel",
+    "editMenu": "https://developer.apple.com/documentation/uikit/uieditmenuinteraction",
+    "menu": "https://developer.apple.com/documentation/uikit/uimenu",
+    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol",
     "popover": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller",
     "sheet": "https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller",
     "colorWell": "https://developer.apple.com/documentation/uikit/uicolorwell",
@@ -554,6 +566,12 @@
       "dark": "#0000007a",
       "source": "measured"
     },
+    "cursor": {
+      "light": "#426bf2",
+      "dark": "#426bf2",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "destructiveFill": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -593,6 +611,41 @@
     "dictionarySheet": {
       "light": "#ffffff",
       "dark": "#1c1c1e",
+      "source": "measured"
+    },
+    "dividerLine": {
+      "light": "#3b3b414a",
+      "dark": "#53535899",
+      "source": "measured"
+    },
+    "editMenuInk": {
+      "light": "#191919",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "editMenuLine": {
+      "light": "#e5e5e6",
+      "dark": "#39393b",
+      "source": "measured"
+    },
+    "editMenuRim0": {
+      "light": "#ffffff",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
+    "editMenuRim1": {
+      "light": "#ffffff",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "editMenuRim2": {
+      "light": "#fdfdfd",
+      "dark": "#2c2c2c",
+      "source": "measured"
+    },
+    "editMenuSurface": {
+      "light": "#fcfcfc",
+      "dark": "#1e1e1e",
       "source": "measured"
     },
     "editSign": {
@@ -1207,9 +1260,80 @@
       "dark": "#3a3a3c",
       "source": "measured"
     },
+    "loadingBar": {
+      "dark": "#ebebf5",
+      "light": "#000000",
+      "source": "measured"
+    },
+    "loadingTint": {
+      "dark": "#ebebf5",
+      "light": "#000000",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "magnifier": {
       "light": "#000000",
       "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "menuChosen": {
+      "light": "#e8e8e8",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "menuDestructive": {
+      "light": "#fd3539",
+      "dark": "#ff4a4d",
+      "source": "measured"
+    },
+    "menuHeader": {
+      "light": "#88888c",
+      "dark": "#939399",
+      "source": "measured"
+    },
+    "menuInk": {
+      "light": "#0a0a0a",
+      "dark": "#f6f6f6",
+      "source": "measured"
+    },
+    "menuLine": {
+      "light": "#e6e6e6",
+      "dark": "#222222",
+      "source": "measured"
+    },
+    "menuName": {
+      "light": "#0a0a0a",
+      "dark": "#f6f6f6",
+      "source": "measured"
+    },
+    "menuOff": {
+      "light": "#717171",
+      "dark": "#9f9f9f",
+      "source": "measured"
+    },
+    "menuRim0": {
+      "light": "#ffffff",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "menuRim1": {
+      "light": "#fefefe",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "menuRim2": {
+      "light": "#fbfbfb",
+      "dark": "#1f1f1f",
+      "source": "measured"
+    },
+    "menuSecond": {
+      "light": "#7d7d7d",
+      "dark": "#7d7d7d",
+      "source": "measured"
+    },
+    "menuSurface": {
+      "light": "#fafafa",
+      "dark": "#121212",
       "source": "measured"
     },
     "outlineTitle": {
@@ -1235,6 +1359,11 @@
     "pageDotOnCapsule": {
       "light": "#01010140",
       "dark": "#ffffff3f",
+      "source": "measured"
+    },
+    "pasteInk": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
       "source": "measured"
     },
     "pickedAdd": {
@@ -1459,6 +1588,21 @@
     "rowCheckMark": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "scrollIndicator": {
+      "light": "#00000059",
+      "dark": "#ffffff80",
+      "source": "measured"
+    },
+    "scrollIndicatorBlack": {
+      "light": "#00000080",
+      "dark": "#00000080",
+      "source": "measured"
+    },
+    "scrollIndicatorWhite": {
+      "light": "#ffffff80",
+      "dark": "#ffffff80",
       "source": "measured"
     },
     "searchBarBlack": {
@@ -2370,6 +2514,29 @@
       "source": "drawn",
       "stroke": 1.5
     },
+    "menu-arrow": {
+      "viewBox": "0 0 6.33 10.67",
+      "d": "M0.81 0.81L5.52 5.42L0.81 9.86",
+      "source": "drawn",
+      "stroke": 1.62
+    },
+    "menu-check": {
+      "viewBox": "0 0 10.67 10.33",
+      "d": "M0.85 5.55L4.11 9.48L9.82 1.04",
+      "source": "drawn",
+      "stroke": 1.7
+    },
+    "menu-mixed": {
+      "viewBox": "0 0 10 1.67",
+      "d": "M0.79 0.84L9.21 0.84",
+      "source": "drawn",
+      "stroke": 1.58
+    },
+    "paste": {
+      "viewBox": "0 0 40.1 49.45",
+      "d": "M9.4 9.75V5A5 5 0 0 1 14.4 0H35.1A5 5 0 0 1 40.1 5V34.5A5 5 0 0 1 35.1 39.5H30.9V28L14.75 9.75ZM20.849999999999998 4.1A1.45 1.45 0 0 0 20.849999999999998 7H28.55A1.45 1.45 0 0 0 28.55 4.1ZM5 10H14.5L30.65 28V44.45A5 5 0 0 1 25.65 49.45H5A5 5 0 0 1 0 44.45V15A5 5 0 0 1 5 10ZM5 13.55A1.4500000000000002 1.4500000000000002 0 0 0 3.55 15V44.45A1.4500000000000002 1.4500000000000002 0 0 0 5 45.900000000000006H25.65A1.4500000000000002 1.4500000000000002 0 0 0 27.099999999999998 44.45V28.35H15.45A3 3 0 0 1 12.45 25.35V13.55ZM15.75 14V25.1H26.4Z",
+      "source": "drawn"
+    },
     "bubbleArrow-top": {
       "viewBox": "0 0 27 13",
       "d": "M0 13C2.6 13 3.9 11.1 5 9.7L11.7 1.1C12.7 -0.2 14.3 -0.2 15.3 1.1L22 9.7C23.1 11.1 24.4 13 27 13Z",
@@ -2765,7 +2932,8 @@
               {
                 "if": [
                   "!styled:color",
-                  "!disabled"
+                  "!disabled",
+                  "!inactive"
                 ],
                 "style": {
                   "contentVibrancy": "glass-label",
@@ -2802,7 +2970,8 @@
               {
                 "if": [
                   "!styled:color",
-                  "!disabled"
+                  "!disabled",
+                  "!inactive"
                 ],
                 "style": {
                   "contentVibrancy": "glass-label",
@@ -6133,6 +6302,38 @@
         ]
       }
     },
+    "divider": {
+      "source": "divider",
+      "root": {
+        "name": "line",
+        "source": "measured",
+        "style": {
+          "alignItems": "stretch",
+          "height": 0.3333,
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:vertical"
+            ],
+            "style": {
+              "width": 0.3333,
+              "height": "fill"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "ink",
+            "style": {
+              "grow": 1,
+              "background": "$dividerLine"
+            }
+          }
+        ]
+      }
+    },
     "drop-down-list": {
       "source": "picker",
       "open": [
@@ -8014,6 +8215,41 @@
               "color": "$secondaryLabel"
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "link": {
+      "source": "swiftLink",
+      "root": {
+        "name": "text",
+        "style": {
+          "color": "$tint"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "color": "$tintInactive"
+            }
           }
         ]
       }
@@ -11856,6 +12092,288 @@
         ]
       }
     },
+    "password-field": {
+      "source": "secretField",
+      "open": [
+        {
+          "if": [
+            "focused"
+          ],
+          "what": "The focus ring, the text cursor and the handles at the ends of a selection"
+        },
+        {
+          "if": [
+            "variant:borderless",
+            "slot:leading-icon"
+          ],
+          "what": "The space between a picture and the words without a border, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "styled:fontSize"
+          ],
+          "what": "How large the discs are in a font size that the application sets, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "field",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.196076
+          },
+          "position": "relative",
+          "alignItems": "center",
+          "width": "fill",
+          "height": 34,
+          "fontSize": 17,
+          "paddingStart": 7,
+          "paddingEnd": 7,
+          "borderRadius": 6.45,
+          "boxShadow": "inset 0px 0px 0px 0.33px $fieldBorder",
+          "background": "$systemBackground",
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$fieldFillDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "height": 23,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "borderRadius": 0,
+              "boxShadow": "none",
+              "background": "#00000000"
+            }
+          },
+          {
+            "if": [
+              "variant:line"
+            ],
+            "style": {
+              "height": 31,
+              "paddingStart": 2,
+              "paddingEnd": 2,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $label"
+            }
+          },
+          {
+            "if": [
+              "variant:line",
+              "disabled"
+            ],
+            "style": {
+              "boxShadow": "inset 0px 0px 0px 1px $fieldLineOff"
+            }
+          },
+          {
+            "if": [
+              "variant:bezel"
+            ],
+            "style": {
+              "height": 33,
+              "paddingStart": 7,
+              "paddingEnd": 7,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $fieldBezel, inset 1px 1px 0px 1px $label/0.33",
+              "paddingTop": 3
+            }
+          },
+          {
+            "if": [
+              "slot:background",
+              "!variant:borderless|line|bezel"
+            ],
+            "style": {
+              "borderRadius": 0,
+              "boxShadow": "inset 0px 0px 0px 0.3333px $fieldBorder"
+            }
+          },
+          {
+            "if": [
+              "has:grows"
+            ],
+            "style": {
+              "height": "auto",
+              "alignItems": "start",
+              "paddingTop": 4.33,
+              "paddingBottom": 4.33,
+              "lineHeight": 22,
+              "paddingStart": 6,
+              "paddingEnd": 6
+            }
+          },
+          {
+            "if": [
+              "has:grows",
+              "variant:borderless"
+            ],
+            "style": {
+              "height": "auto",
+              "alignItems": "start",
+              "paddingTop": 0.33,
+              "paddingBottom": 0.33,
+              "lineHeight": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0
+            }
+          },
+          {
+            "if": [
+              "slot:leading-icon"
+            ],
+            "style": {
+              "paddingStart": 0
+            }
+          },
+          {
+            "if": [
+              "slot:trailing-icon"
+            ],
+            "style": {
+              "paddingEnd": 0
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "height": 21
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "background",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "!disabled or !slot:background-disabled"
+            ],
+            "slot": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "background-disabled",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "slot:background-disabled",
+              "disabled"
+            ],
+            "slot": "background-disabled",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "leading-icon",
+            "style": {
+              "marginEnd": 7,
+              "color": "$fieldIcon"
+            },
+            "slot": "leading-icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "text",
+                "style": {
+                  "letterSpacing": -6.25,
+                  "lineHeight": 34,
+                  "whiteSpace": "nowrap",
+                  "position": "relative",
+                  "fontSize": 37.62,
+                  "marginStart": -2.74,
+                  "top": -2.62,
+                  "textMask": "disc"
+                },
+                "slot": "text",
+                "when": [
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "selection": {
+                      "background": "$selectedText"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:grows"
+                    ],
+                    "style": {
+                      "whiteSpace": "pre-wrap",
+                      "grow": 1,
+                      "shrink": 1,
+                      "minWidth": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "placeholder",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$placeholderText"
+                },
+                "slot": "placeholder"
+              },
+              {
+                "name": "content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "trailing-icon",
+            "style": {
+              "color": "$fieldIcon"
+            },
+            "slot": "trailing-icon"
+          }
+        ]
+      }
+    },
     "picker-wheel": {
       "source": "picker",
       "defaults": {
@@ -13489,6 +14007,266 @@
         ]
       }
     },
+    "refresh-indicator": {
+      "source": "refresh",
+      "open": [
+        {
+          "if": [
+            "indeterminate"
+          ],
+          "what": "The turning of the bars is motion; the ring is drawn as it begins"
+        }
+      ],
+      "root": {
+        "name": "room",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": [
+              "indeterminate"
+            ],
+            "style": {
+              "height": 60,
+              "paddingTop": 15
+            }
+          },
+          {
+            "if": [
+              "indeterminate",
+              "slot:content"
+            ],
+            "style": {
+              "height": 82,
+              "paddingTop": 26
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "ring",
+            "only": [
+              "indeterminate"
+            ],
+            "style": {
+              "position": "relative",
+              "shrink": 0,
+              "square": 30
+            },
+            "parts": [
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.08",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 45
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.08"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.16",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 90
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.16"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.24",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 135
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.24"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.32",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 180
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.32"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.4",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 225
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.4"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.48",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 270
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.48"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.56",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 315
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.56"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "indeterminate"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 15,
+              "whiteSpace": "nowrap",
+              "color": "$label",
+              "fontSize": 12,
+              "marginTop": 3.5
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "row-check": {
       "source": "listCell",
       "root": {
@@ -13611,6 +14389,79 @@
               "borderRadius": 0.665,
               "background": "$tertiaryLabel"
             }
+          }
+        ]
+      }
+    },
+    "scrollbar": {
+      "source": "scrollView",
+      "open": [
+        {
+          "if": [
+            "has:extent"
+          ],
+          "what": "Where the indicator stands follows the scroll position; it fades away when nothing scrolls"
+        },
+        {
+          "if": [
+            "has:extent"
+          ],
+          "what": "The indicator along the bottom of a page that is wider than its view"
+        }
+      ],
+      "root": {
+        "name": "view",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "indicator",
+            "source": "measured",
+            "only": [
+              "has:extent"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 3,
+              "top": 3,
+              "width": 3,
+              "minHeight": 36,
+              "height": {
+                "times": "extent",
+                "percent": 100,
+                "dp": -6
+              },
+              "borderRadius": 1.5,
+              "background": "$scrollIndicator"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:black"
+                ],
+                "style": {
+                  "background": "$scrollIndicatorBlack"
+                }
+              },
+              {
+                "if": [
+                  "variant:white"
+                ],
+                "style": {
+                  "background": "$scrollIndicatorWhite"
+                }
+              }
+            ]
           }
         ]
       }
@@ -17381,6 +18232,37 @@
         ]
       }
     },
+    "text-cursor": {
+      "source": "textCursor",
+      "open": [
+        {
+          "what": "The height follows the text beside the cursor; that of a line in the font of the body is drawn"
+        },
+        {
+          "what": "The blinking is motion"
+        }
+      ],
+      "root": {
+        "name": "cursor",
+        "source": "measured",
+        "style": {
+          "justifyContent": "center",
+          "alignItems": "stretch",
+          "height": 23,
+          "width": 2
+        },
+        "parts": [
+          {
+            "name": "bar",
+            "style": {
+              "width": 2,
+              "borderRadius": 1,
+              "background": "$cursor"
+            }
+          }
+        ]
+      }
+    },
     "text-field": {
       "source": "field",
       "open": [
@@ -18010,6 +18892,7 @@
                 "if": [
                   "!styled:color",
                   "!disabled",
+                  "!inactive",
                   "!variant:prominent|bare"
                 ],
                 "style": {
@@ -18032,6 +18915,7 @@
                 "if": [
                   "!styled:color",
                   "!disabled",
+                  "!inactive",
                   "!variant:prominent|bare"
                 ],
                 "style": {
@@ -22140,6 +23024,765 @@
                 "style": {
                   "color": "$tintInactive"
                 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "menu": {
+      "source": "menu",
+      "open": [
+        {
+          "what": "What shines through the glass; it is drawn as over a plain page"
+        }
+      ],
+      "root": {
+        "name": "menu",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": 250,
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "borderTopLeftRadius": 34,
+          "borderTopRightRadius": 34,
+          "borderBottomLeftRadius": 34,
+          "borderBottomRightRadius": 34,
+          "cornerTopLeftShape": "continuous",
+          "cornerTopRightShape": "continuous",
+          "cornerBottomRightShape": "continuous",
+          "cornerBottomLeftShape": "continuous",
+          "overflow": "hidden",
+          "background": "$menuSurface",
+          "color": "$menuInk",
+          "boxShadow": "inset 0px 0px 0px 0.33px $menuRim0, inset 0px 0px 0px 0.67px $menuRim1, inset 0px 0px 0px 1px $menuRim2, 0px 8px 32px 0px #00000018"
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "menu",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "A row while it is touched: nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "minHeight": 42,
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "paddingStart": 28,
+          "paddingEnd": 28
+        },
+        "when": [
+          {
+            "if": [
+              "has:state-column"
+            ],
+            "style": {
+              "paddingStart": 43
+            }
+          },
+          {
+            "if": [
+              "has:icon-column"
+            ],
+            "style": {
+              "paddingStart": 64
+            }
+          },
+          {
+            "if": [
+              "has:state-column",
+              "has:icon-column"
+            ],
+            "style": {
+              "paddingStart": 79
+            }
+          },
+          {
+            "if": [
+              "variant:section-header|title"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.230769
+              },
+              "minHeight": 0,
+              "fontSize": 13,
+              "color": "$menuHeader"
+            }
+          },
+          {
+            "if": [
+              "variant:title"
+            ],
+            "style": {
+              "paddingTop": 8.49,
+              "paddingBottom": 13.84
+            }
+          },
+          {
+            "if": [
+              "variant:section-header"
+            ],
+            "style": {
+              "paddingTop": 0.5,
+              "paddingBottom": 9.83,
+              "fontWeight": 600,
+              "paddingStart": 27.33
+            }
+          },
+          {
+            "if": [
+              "variant:destructive"
+            ],
+            "style": {
+              "color": "$menuDestructive"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$menuOff"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "menu-check",
+            "glyph": "menu-check",
+            "style": {
+              "position": "absolute",
+              "left": 22.33,
+              "top": "50%",
+              "width": 10.67,
+              "height": 10.33,
+              "marginTop": -5.16
+            },
+            "only": [
+              "checked"
+            ]
+          },
+          {
+            "name": "menu-mixed",
+            "glyph": "menu-mixed",
+            "style": {
+              "position": "absolute",
+              "left": 22.67,
+              "top": "50%",
+              "width": 10,
+              "height": 1.67,
+              "marginTop": -0.83
+            },
+            "only": [
+              "mixed"
+            ]
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 40,
+              "top": "50%",
+              "width": 0,
+              "height": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:state-column"
+                ],
+                "style": {
+                  "left": 55
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "label",
+                "only": [
+                  "slot:label"
+                ],
+                "slot": "label",
+                "style": {
+                  "lineHeight": 20,
+                  "paddingTop": 1,
+                  "paddingBottom": 1
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:section-header|title"
+                    ],
+                    "style": {
+                      "lineHeight": 18,
+                      "paddingTop": 0,
+                      "paddingBottom": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "subtitle",
+                "only": [
+                  "slot:subtitle"
+                ],
+                "slot": "subtitle",
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 18,
+                  "fontSize": 13,
+                  "color": "$menuSecond"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "glyph": "menu-arrow",
+            "only": [
+              "has:submenu"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": "50%",
+              "width": 6.33,
+              "height": 10.67,
+              "marginTop": -5.33,
+              "right": 27
+            }
+          },
+          {
+            "name": "line",
+            "only": [
+              "variant:title",
+              "has:line"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "right": 24,
+              "top": 29.33,
+              "height": 1,
+              "background": "$menuLine"
+            }
+          }
+        ]
+      }
+    },
+    "menu-palette": {
+      "source": "menu",
+      "hands": [
+        "number:small",
+        "number:medium"
+      ],
+      "open": [
+        {
+          "if": [
+            "!has:small|medium"
+          ],
+          "what": "A palette with more pictures than its row has room for, which a finger moves along"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "width": 214,
+          "height": 54,
+          "marginStart": 18,
+          "marginEnd": 18,
+          "alignItems": "start"
+        },
+        "when": [
+          {
+            "if": [
+              "has:small"
+            ],
+            "style": {
+              "width": 234,
+              "height": 31.67,
+              "marginStart": 8,
+              "marginEnd": 8
+            }
+          },
+          {
+            "if": [
+              "has:medium"
+            ],
+            "style": {
+              "width": 234,
+              "height": 57,
+              "marginStart": 8,
+              "marginEnd": 8
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "place",
+            "style": {
+              "grow": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "justifyContent": "center"
+            },
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "menu",
+      "root": {
+        "name": "room",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "paddingStart": 24,
+          "paddingEnd": 24
+        },
+        "parts": [
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "height": 1,
+              "background": "$menuLine"
+            }
+          }
+        ]
+      }
+    },
+    "menu-swatch": {
+      "source": "menu",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "A picture while it is touched: nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "swatch",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "alignItems": "center",
+          "width": "100%"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:destructive"
+            ],
+            "style": {
+              "color": "$menuDestructive"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$menuOff"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "chosen",
+            "only": [
+              "checked",
+              "!has:small|medium"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": "50%",
+              "top": -2,
+              "marginStart": -19,
+              "square": 38,
+              "borderRadius": 8.3,
+              "background": "$menuChosen"
+            }
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "position": "relative",
+              "top": 17,
+              "width": 0,
+              "height": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:small"
+                ],
+                "style": {
+                  "top": 16
+                }
+              },
+              {
+                "if": [
+                  "has:medium"
+                ],
+                "style": {
+                  "top": 18
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "only": [
+              "has:medium"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 16,
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 34,
+              "justifyContent": "center",
+              "fontSize": 12,
+              "fontWeight": 500,
+              "whiteSpace": "nowrap",
+              "color": "$menuName"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "paste-button": {
+      "source": "paste",
+      "plain": [
+        "leading"
+      ],
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "The button while it is touched: another process draws it, and nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "source": "measured",
+        "style": {
+          "direction": "row",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "gap": 4,
+          "paddingTop": 7,
+          "paddingBottom": 7,
+          "paddingStart": 12,
+          "paddingEnd": 12,
+          "borderRadius": 6.01,
+          "background": {
+            "author": "accentColor",
+            "else": "$tint"
+          },
+          "color": "$pasteInk"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": {
+                "author": "accentColor",
+                "else": "$tintInactive"
+              }
+            }
+          },
+          {
+            "if": [
+              "has:small-corners"
+            ],
+            "style": {
+              "borderRadius": 4.29
+            }
+          },
+          {
+            "if": [
+              "has:large-corners"
+            ],
+            "style": {
+              "borderRadius": 8.58
+            }
+          },
+          {
+            "if": [
+              "has:capsule"
+            ],
+            "style": {
+              "borderRadius": 17.17
+            }
+          },
+          {
+            "if": [
+              "variant:trailing"
+            ],
+            "style": {
+              "direction": "row-reverse"
+            }
+          },
+          {
+            "if": [
+              "variant:top"
+            ],
+            "style": {
+              "direction": "column"
+            }
+          },
+          {
+            "if": [
+              "variant:bottom"
+            ],
+            "style": {
+              "direction": "column-reverse"
+            }
+          },
+          {
+            "if": [
+              "variant:top|bottom"
+            ],
+            "style": {
+              "borderRadius": 10.27
+            }
+          },
+          {
+            "if": [
+              "variant:top|bottom",
+              "has:small-corners"
+            ],
+            "style": {
+              "borderRadius": 7.33
+            }
+          },
+          {
+            "if": [
+              "variant:top|bottom",
+              "has:large-corners"
+            ],
+            "style": {
+              "borderRadius": 14.67
+            }
+          },
+          {
+            "if": [
+              "variant:top|bottom",
+              "has:capsule"
+            ],
+            "style": {
+              "borderRadius": 29.33
+            }
+          },
+          {
+            "if": [
+              "has:square"
+            ],
+            "style": {
+              "borderRadius": 0
+            }
+          },
+          {
+            "if": [
+              "has:square",
+              "has:radius"
+            ],
+            "style": {
+              "borderRadius": {
+                "times": "radius"
+              }
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "opacity": 0.25
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "sign",
+            "only": [
+              "!has:label-only"
+            ],
+            "style": {
+              "height": 20.33,
+              "alignItems": "center",
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "icon",
+                "glyph": "paste",
+                "style": {
+                  "shrink": 0,
+                  "width": 13.67,
+                  "height": 16.67,
+                  "marginStart": 1.67,
+                  "marginEnd": 1.66
+                },
+                "when": [
+                  {
+                    "if": [
+                      "!variant:trailing|top|bottom",
+                      "!has:label-only|icon-only"
+                    ],
+                    "style": {
+                      "marginStart": 1.33,
+                      "marginEnd": 2
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "label",
+            "only": [
+              "!has:icon-only"
+            ],
+            "text": "Paste",
+            "style": {
+              "whiteSpace": "nowrap",
+              "marginStart": -0.47,
+              "marginEnd": 0.47
+            },
+            "when": [
+              {
+                "if": [
+                  "!variant:trailing|top|bottom",
+                  "!has:label-only|icon-only"
+                ],
+                "style": {
+                  "marginStart": -0.13,
+                  "marginEnd": 0.13
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "text-selection-toolbar": {
+      "source": "editMenu",
+      "open": [
+        {
+          "what": "What shines through the glass; it is drawn as over a plain page"
+        },
+        {
+          "what": "A menu with more words than the screen is wide, which shows them page by page behind an arrow"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "height": 44,
+          "borderRadius": 22,
+          "paddingStart": 5,
+          "paddingEnd": 4,
+          "background": "$editMenuSurface",
+          "color": "$editMenuInk",
+          "boxShadow": "inset 0px 0px 0px 0.33px $editMenuRim0, inset 0px 0px 0px 0.67px $editMenuRim1, inset 0px 0px 0px 1px $editMenuRim2, 0px 8px 32px 0px #00000018"
+        },
+        "parts": [
+          {
+            "name": "item",
+            "style": {
+              "alignItems": "center",
+              "height": 44
+            },
+            "repeat": "slot:content",
+            "parts": [
+              {
+                "name": "line",
+                "only": [
+                  "!first"
+                ],
+                "style": {
+                  "width": 1,
+                  "height": 18,
+                  "background": "$editMenuLine"
+                }
+              },
+              {
+                "name": "word",
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.2
+                  },
+                  "alignItems": "center",
+                  "paddingStart": 15,
+                  "paddingEnd": 16,
+                  "paddingBottom": 1.33,
+                  "fontSize": 15,
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "item"
               }
             ]
           }

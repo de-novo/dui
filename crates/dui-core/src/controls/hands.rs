@@ -21,16 +21,20 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
             None => handed.add(name, control)?,
         }
     }
-    let controls: Vec<_> = element
-        .children
-        .iter_mut()
-        .filter_map(|child| {
-            let Node::Element(child) = child else {
-                return None;
-            };
-            child.control.is_some().then_some(child)
-        })
-        .collect();
+    let (mut controls, mut plain) = (Vec::new(), Vec::new());
+    for child in &mut element.children {
+        let Node::Element(child) = child else {
+            continue;
+        };
+        if child.control.is_some() {
+            controls.push(child);
+        } else {
+            plain.push(child);
+        }
+    }
+    for child in plain {
+        handed.count_in(child);
+    }
     let last = controls.len().saturating_sub(1);
     let chosen: Vec<_> = controls
         .iter()
@@ -126,6 +130,23 @@ impl Handed {
             }
         }
         Ok(())
+    }
+
+    /// Gives the numbers to the controls that stand in an element which is none, such as the view
+    /// around the label in a cell. Such an element has no size, state or variant to hand on.
+    fn count_in(&self, element: &mut Element) {
+        for child in &mut element.children {
+            let Node::Element(child) = child else {
+                continue;
+            };
+            let Some(inner) = child.control.as_mut() else {
+                self.count_in(child);
+                continue;
+            };
+            for (name, value) in self.numbers.iter().cloned() {
+                inner.numbers.entry(name).or_insert(value);
+            }
+        }
     }
 
     fn give(&self, inner: &mut Control, place: &Place) {

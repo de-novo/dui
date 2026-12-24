@@ -100,10 +100,11 @@ fn quick(plan: &Plan, live: &mut Live) -> Found {
         let mut times = Vec::new();
         let mut steps: BTreeMap<String, Vec<f64>> = BTreeMap::new();
         for save in 0..SAVES {
-            let value = save % change.values.len();
             let started = Instant::now();
-            file.save(&change.values[value])?;
-            times.push(shows(live, &plan.shown, change.shown(value))? - started);
+            file.save(&change.value(save))?;
+            let heard = shows(live, &plan.shown, &change.shown(save))?;
+            let time = heard.checked_duration_since(started);
+            times.push(time.ok_or("a picture from before the save has the value already")?);
             for (step, time) in &live.screens[&plan.shown].steps {
                 steps.entry(step.clone()).or_default().push(*time);
             }
@@ -135,9 +136,9 @@ fn everywhere(plan: &Plan, live: &mut Live) -> Found {
     let change = &plan.shared;
     let file = Saved::open(&plan.app, change)?;
     let started = Instant::now();
-    file.save(&change.values[0])?;
+    file.save(&change.value(0))?;
     for screen in &change.screens {
-        shows(live, screen, change.shown(0))?;
+        shows(live, screen, &change.shown(0))?;
     }
     let time = started.elapsed();
     live.until("the end of loading", |live| Ok(live.quiet()))?;
@@ -202,8 +203,8 @@ fn break_shown<'p>(plan: &'p Plan, live: &mut Live) -> Result<(Saved<'p>, String
 fn repaired(plan: &Plan, live: &mut Live) -> Found {
     let (file, _) = break_shown(plan, live)?;
     let started = Instant::now();
-    file.save(&plan.text.values[0])?;
-    shows(live, &plan.shown, plan.text.shown(0))?;
+    file.save(&plan.text.value(0))?;
+    shows(live, &plan.shown, &plan.text.shown(0))?;
     let time = started.elapsed();
     drop(file);
     settled(live)?;
@@ -226,7 +227,7 @@ fn reloaded(plan: &Plan, live: &mut Live) -> Found {
     let change: &Change = &plan.reload;
     let file = Saved::open(&plan.app, change)?;
     let started = Instant::now();
-    file.save(&change.values[0])?;
+    file.save(&change.value(0))?;
     let mut looked_new = Duration::ZERO;
     live.until("the new picture", |live| {
         let old = number(live, &plan.shown) == before;
@@ -235,7 +236,7 @@ fn reloaded(plan: &Plan, live: &mut Live) -> Found {
         }
         Ok(!old && condition(live, &plan.shown) == "current")
     })?;
-    if !live.holds(&plan.shown, change.shown(0))? {
+    if !live.holds(&plan.shown, &change.shown(0))? {
         return Err("the new picture does not have the change".into());
     }
     let time = started.elapsed();
@@ -254,19 +255,19 @@ fn many(plan: &Plan, live: &mut Live) -> Found {
     let change = &plan.text;
     let file = Saved::open(&plan.app, change)?;
     for save in 0..SAVES {
-        file.save(&change.values[save % change.values.len()])?;
+        file.save(&change.value(save))?;
         thread::sleep(PACE);
     }
-    let last = change.shown((SAVES - 1) % change.values.len());
+    let last = change.shown(SAVES - 1);
     let saved = Instant::now();
-    let time = shows(live, &plan.shown, last)? - saved;
+    let time = shows(live, &plan.shown, &last)? - saved;
     live.until("the end of loading", |live| Ok(live.quiet()))?;
     let drawn = live.pictures.len() - heard;
     live.for_a_while(REST)?;
     if live.pictures.len() - heard != drawn {
         return Err("pictures still came after the last one".into());
     }
-    if !live.holds(&plan.shown, last)? {
+    if !live.holds(&plan.shown, &last)? {
         return Err("the last picture is not of the last save".into());
     }
     Ok(format!(

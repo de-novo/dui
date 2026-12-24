@@ -378,7 +378,7 @@ impl Card {
     pub(super) fn put_model_away(&mut self) {
         if self.kept.is_some() {
             self.component = Rc::new(json!({"id": self.component["id"]}));
-            self.metadata = Rc::default();
+            self.metadata = Rc::new(super::mocked::only_origins(&self.metadata));
         }
     }
 
