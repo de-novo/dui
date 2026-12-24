@@ -4,7 +4,7 @@ use crate::expanded::{expanded_root, expanded_text, find_element_by_tag};
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
-fn write_next_shell_fixture(root: &Path) {
+pub(crate) fn write_next_shell_fixture(root: &Path) {
     let project = root.join("next-project");
     fs::create_dir_all(&project).expect("next project");
     fs::write(
@@ -109,7 +109,7 @@ main.appendChild(span);
     .expect("next inputs");
 }
 
-fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
+pub(crate) fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_dui"))
         .arg("expand")
         .arg(root.join("next-model/source-model.json"))

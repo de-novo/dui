@@ -144,6 +144,7 @@ impl Document {
                 .iter()
                 .map(|s| (s.id.clone(), s.name.clone()))
                 .collect(),
+            ends_at: screen.ends_at.clone(),
             ..Card::undrawn(
                 screen.id.clone(),
                 screen.name.clone(),
@@ -158,6 +159,34 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_screen_that_ends_elsewhere_points_to_the_screen_there() {
+        let mut model: Value =
+            serde_json::from_str(include_str!("../../../fixtures/basic.json")).expect("model");
+        let screen = model["screens"][0].clone();
+        let named = |id: &str, route: &str| {
+            let mut screen = screen.clone();
+            screen["id"] = json!(id);
+            screen["route"] = json!(route);
+            screen
+        };
+        let mut start = named("route:/a", "/a");
+        start["endsAt"] = json!("/b");
+        let mut lost = named("route:/c", "/c");
+        lost["endsAt"] = json!("/errors/404");
+        model["screens"] = json!([start, named("route:/b", "/b"), lost]);
+        model["edges"] = json!([]);
+        let mut archive = Archive::read(&model.to_string()).expect("archive");
+        assert_eq!(archive.ends(), [(0, 1)]);
+        assert_eq!(archive.cards[2].ends_at(), Some("/errors/404"));
+        // The next picture of the screen decides.
+        let stays = Archive::read(&model.to_string().replace("\"endsAt\":\"/b\",", ""));
+        archive
+            .replace_picture("route:/a", stays.expect("archive"))
+            .expect("picture");
+        assert!(archive.ends().is_empty());
+    }
 
     #[test]
     fn bad_version_is_rejected() {
