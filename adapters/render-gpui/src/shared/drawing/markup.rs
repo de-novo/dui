@@ -423,7 +423,11 @@ impl<'f> Markup<'f> {
         else {
             return;
         };
-        let sm::DrawImageSource::Drawing { drawing } = image else {
+        let sm::DrawImageSource::Drawing {
+            drawing,
+            pixels_per_unit: None,
+        } = image
+        else {
             self.issue("image", "the picture's pixels are not SVG shapes");
             return;
         };

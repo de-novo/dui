@@ -2,7 +2,11 @@
   "schemaVersion": 1,
   "look": "gtk",
   "system": "GTK 4.24.1",
-  "base": {"fontFamily": "\"Adwaita Sans\", \"Cantarell\""},
+  "base": {
+    "fontFamily": "\"Adwaita Sans\", \"Cantarell\"",
+    "pixelSnapping": "text-point",
+    "textWidthRounding": "whole"
+  },
   "sources": {
     "measured": "rules/controls/measured/gtk-default.v1.json (scripts/platforms/gtk-host with DUI_GTK_THEME=gtk)",
     "drawn": "scripts/platforms/gtk-default-look/controls.mjs: plain geometry at the ends and strokes the host measured; no icon is copied",
@@ -182,6 +186,7 @@
               {
                 "name": "title",
                 "type": "heading",
+                "style": {"minHeight": 27},
                 "slot": "title"
               },
               {
@@ -9313,7 +9318,8 @@
               "display": "table-cell",
               "verticalAlign": "middle",
               "paddingX": 6,
-              "grow": 1
+              "grow": 1,
+              "pixelSnapping": "auto"
             },
             "when": [
               {"if": ["current:kept"], "style": {"grow": 0}},

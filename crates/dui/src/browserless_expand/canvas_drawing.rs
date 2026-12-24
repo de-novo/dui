@@ -41,6 +41,7 @@ pub(super) fn drawing(frame: &Value) -> Result<sm::Drawing, String> {
         height,
         commands: context.commands,
         color_space: sm::DrawColorSpace::Srgb,
+        replaces_element: None,
     })
 }
 
@@ -407,6 +408,7 @@ impl Context {
         let image = sm::DrawCommand::Image {
             image: sm::DrawImageSource::Drawing {
                 drawing: Box::new(source),
+                pixels_per_unit: None,
             },
             x,
             y,

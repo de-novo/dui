@@ -4,6 +4,7 @@
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
 import { text } from "./shared.mjs";
+import { bareLine, edge, headerLine, noLastLine, outlineArrows, outlineCell, outlineTitle, sharedEnd, sharedRoom, sharedWidth, titleEnd } from "./table-columns.mjs";
 import { chevron } from "../shapes.mjs";
 
 /// AppKit's own styles; a table that names none is inset.
@@ -79,24 +80,27 @@ function header(facts) {
     only: ["slot:header"],
     style: { position: "relative", height },
     parts: [
-      { name: "under", source: "measured", style: across({ bottom: 0, height: under.height, background: lineColor }), when: ofSidebar },
+      { name: "under", source: "measured", style: across({ bottom: 0, height: under.height, background: lineColor }), when: [...ofSidebar, headerLine(facts)] },
       {
         name: "columns",
         style: { height },
-        when: [{ if: EDGE, style: { paddingStart: measures(facts, id).side } }],
+        when: [
+          { if: EDGE, style: { paddingStart: measures(facts, id).side } },
+          ...sharedEnd(measures(facts, id).side),
+        ],
         parts: [
           {
             name: "column",
             repeat: "slot:header",
             style: { position: "relative", alignItems: "center", ...room.style },
-            when: room.when,
+            when: [...room.when, ...sharedWidth(facts)],
             parts: [
-              { name: "title", slot: "item" },
+              { name: "title", when: [outlineTitle(facts), ...titleEnd(facts, measures(facts, id))], slot: "item" },
               {
                 name: "line",
                 source: "measured",
                 style: { ...divider, right: 0 },
-                when: ofSidebar,
+                when: [...ofSidebar, noLastLine],
               },
               // Beside a highlighted first column AppKit draws the line before it too.
               { name: "line-before", source: "measured", only: [...EDGE, "first", "item:selected"], style: { ...divider, left: -1 }, when: ofSidebar },
@@ -208,12 +212,12 @@ export function table(facts) {
   return {
     source: "table",
     defaults: { "row-height": parts(facts, STYLES.inset).rowHeight },
-    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height"],
+    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height", "number:fills", "number:bordered", "number:outline"],
     plain: ["inset", "small", "medium", "large"],
     root: {
       name: "table",
       style: { direction: "column", width: "fill", background: "$textBackground", color: "$label", overflow: "hidden" },
-      when: [{ if: SIDEBAR, style: { background: facts.color("sidebar", STYLES["source-list"], "view") } }],
+      when: [{ if: SIDEBAR, style: { background: facts.color("sidebar", STYLES["source-list"], "view") } }, edge(facts)],
       parts: [
         header(facts),
         {
@@ -229,7 +233,7 @@ export function table(facts) {
               name: "row",
               repeat: "slot:content",
               style: { position: "relative", direction: "column" },
-              parts: [...behind(facts), rowLine(facts, ["!last"]), rowLine(facts, ["last", "variant:plain|full-width"]), { name: "cells", style: { position: "relative", direction: "column" }, slot: "item" }],
+              parts: [...behind(facts), bareLine(facts), rowLine(facts, ["!last"]), rowLine(facts, ["last", "variant:plain|full-width"]), { name: "cells", style: { position: "relative", direction: "column" }, slot: "item" }],
             },
           ],
         },
@@ -257,7 +261,7 @@ export function tableRow(facts) {
   const list = "table.source-list-chosen";
   return {
     source: "row",
-    defaults: { "row-height": rowHeight },
+    defaults: { "row-height": rowHeight, depth: 0 },
     plain: ["inset", "medium"],
     root: {
       name: "row",
@@ -265,6 +269,7 @@ export function tableRow(facts) {
       style: { position: "relative", alignItems: "center", width: "fill", minHeight: rowHeight, color: "$label", fontSize: font.pointSize },
       when: [
         { if: EDGE, style: { paddingStart: side } },
+        ...sharedEnd(side),
         { if: ["has:row-height"], style: { minHeight: { times: "row-height" } } },
         size("small"),
         size("large"),
@@ -284,9 +289,10 @@ export function tableRow(facts) {
           name: "cell",
           repeat: "slot:content",
           style: { position: "relative", alignItems: "center", alignSelf: "stretch", whiteSpace: "nowrap", ...room.style },
-          when: room.when,
+          when: [...room.when, ...sharedRoom(facts), ...sharedWidth(facts)],
           parts: [
-            { name: "content", style: { alignItems: "center" }, slot: "item" },
+            ...outlineArrows(facts),
+            { name: "content", style: { alignItems: "center" }, when: [outlineCell(facts)], slot: "item" },
             {
               name: "line",
               source: "measured",

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "description": "The state a control is drawn in. SwiftUI says with `focused` which field has the keyboard, by a truth value or by the value of the field; a cell of UIKit has its states in one object, and a control of UIKit also as a set of names.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UITableViewCell": {"configurationState":{"spread":{"isDisabled":"disabled"}},"cellDropState":{"marks":{"none":null,"notTargeted":null,"targeted":"state selected"}},"cellDragState":null,"isPinned":null},
+        "UIKit.UICollectionViewListCell": {"configurationState":{"spread":{"isDisabled":"disabled"}},"cellDropState":{"marks":{"none":null,"notTargeted":null,"targeted":"state selected"}},"cellDragState":null,"isPinned":null,"isDisabled":{"as":"disabled"}},
+        "UIKit.UIButton": {"state":{"marks":{"normal":null,"disabled":"state disabled","highlighted":"state pressed","selected":"state selected","focused":"state focused"}}},
+        "UIKit.UIAction": {"for":null}
+      },
+      "kinds": {
+        "text-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null},
+        "password-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null},
+        "search-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null}
+      },
+      "modifiers": {
+        "focused": {"gives":{"_":"focusState"}},
+        "focused(_:equals:)": {"gives":{"_":"focusedValue","equals":"ownFocusValue"}}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSScrubberTextItemView": {"isHighlighted":null}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"measured with Mac Catalyst 26.5: the default search, loading and empty views keep their texts with it (`updated(for:)`); what the application's own handler shows for it is in the tree","inputs":["UIKit.UIContentUnavailableConfigurationState.searchText"]},
+      {"verdict":"not-visual","note":"measured with Mac Catalyst 26.5: no default background and no default content of a cell changes with it (`updated(for:)`); what the application's own handler draws for it is in the tree","inputs":["UIKit.UICellConfigurationState.isPinned","UIKit.UIViewConfigurationState.isPinned","UIKit.UICellConfigurationState.isExpanded","UIKit.UICellConfigurationState.cellDragState"]},
+      {"verdict":"converted","where":"state selected","note":"measured: the cell that a drop would go into looks as a selected one","inputs":["UIKit.UICellConfigurationState.cellDropState"]},
+      {"verdict":"needs-context","where":"the look of a list row","note":"measured: the ground becomes the tint with 0.4 of alpha","inputs":["UIKit.UICellConfigurationState.isFocused","UIKit.UIViewConfigurationState.isFocused"]},
+      {"verdict":"needs-context","where":"the look of a list row","note":"measured: the ground gets another colour and corners of 26 points","inputs":["UIKit.UICellConfigurationState.isSwiped"]},
+      {"verdict":"needs-context","where":"the look of a list row","note":"measured: the ground has 0.8 of its alpha over a blur, with a shadow","inputs":["UIKit.UICellConfigurationState.isReordering"]},
+      {"verdict":"needs-context","where":"the look of a list row","note":"measured: only the texts of a sidebar cell become paler (0.3 of their alpha); no default ground changes","inputs":["UIKit.UICellConfigurationState.isHighlighted","UIKit.UIViewConfigurationState.isHighlighted"]},
+      {"verdict":"not-visual","note":"it runs code when the control is used","inputs":["UIKit.UIControl.addAction(*"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"AppKit draws nothing for it; the view of the item shows it by its own content","inputs":["AppKit.NSCollectionViewItem.selected","AppKit.NSCollectionViewItem.highlightState","AppKit.NSCollectionView.selectionIndex*"]}
+    ]
+  }
+}

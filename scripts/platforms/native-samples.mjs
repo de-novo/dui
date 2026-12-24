@@ -124,6 +124,9 @@ function scalar(write) {
       return { value: 1 };
     case "clipRect":
       return { value: { x: 1, y: 2, width: 30, height: 40 } };
+    // What the app's own clipper returns, which the caller runs.
+    case "givenOutline":
+      return { value: { result: { segments: [["moveTo", 0, 0], ["lineTo", 9, 0], ["lineTo", 9, 9]].map(([op, x, y]) => ({ op, x, y })) } } };
     case "castDepth":
       return { value: "ThemeShadow" };
     case "fill":

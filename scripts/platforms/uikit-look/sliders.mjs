@@ -75,6 +75,9 @@ function rail(facts, height) {
   };
 }
 
+/// The most that a slider takes of the height of a row, which is as high as one with a text.
+const IN_ROW = 20;
+
 export function slider(facts) {
   const { height } = facts.frame("slider");
   const space = spaces(facts);
@@ -92,7 +95,11 @@ export function slider(facts) {
       name: "root",
       source: "measured",
       style: { alignItems: "center", width: "fill", height },
-      when: [{ if: ["disabled"], style: { opacity: opacity(filled, dimmed, facts.system.window.light) } }],
+      when: [
+        { if: ["disabled"], style: { opacity: opacity(filled, dimmed, facts.system.window.light) } },
+        // In a row of a list the thumb reaches into the space around the content of the row.
+        { if: ["has:inRow"], style: { height: IN_ROW } },
+      ],
       parts: [
         { name: "minimum-image", style: { marginEnd: space.picture, color: icon }, slot: "minimum-image" },
         text("minimum-label", "minimum-label", { marginEnd: space.word, color: "$label" }),

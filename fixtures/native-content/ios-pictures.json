@@ -1,0 +1,55 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"ciImage":{"type":"UIKit.CIImage","arguments":{"output":"made.png"}}}}}},
+      "proves": {"arguments/image":["UIKit.UIImage.init(ciImage:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"made.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"CIImage":{"type":"UIKit.CIImage","arguments":{"output":"made.png"}}}}}},
+      "proves": {"arguments/image":["UIKit.UIImage.init(CIImage:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"made.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"ciImage":{"type":"UIKit.CIImage","arguments":{"image":"a.png"}}}}}},
+      "proves": {"arguments/image/arguments/ciImage":["UIKit.CIImage.init(image:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"ciImage":{"type":"UIKit.CIImage","arguments":{"image":"a.png","options":{}}}}}}},
+      "proves": {"arguments/image/arguments/ciImage":["UIKit.CIImage.init(image:options:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"data":{"type":"UIKit.NSDataAsset","arguments":{"name":"Map","data":"map.png"}}}}}},
+      "proves": {"arguments/image/arguments/data":["UIKit.NSDataAsset.init(name:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"data":{"type":"UIKit.NSDataAsset","arguments":{"name":"Map","bundle":"main","data":"map.png"}}}}}},
+      "proves": {"arguments/image/arguments/data":["UIKit.NSDataAsset.init(name:bundle:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"named":"map","inBundle":"main","compatibleWithTraitCollection":null}}}},
+      "proves": {"arguments/image":["UIKit.UIImage.init(named:inBundle:compatibleWithTraitCollection:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImageAsset","arguments":{},"calls":[{"name":"image(with:)","arguments":{"with":{"type":"UIKit.UITraitCollection","arguments":{"userInterfaceStyle":"dark"}},"output":"map-dark.png"}}]}}},
+      "proves": {"arguments/image/calls/0":["UIKit.UIImageAsset.image(with:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map-dark.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImageReader","arguments":{},"calls":[{"name":"image(contentsOf:)","arguments":{"contentsOf":"map.heic"}}]}}},
+      "proves": {"arguments/image/calls/0":["UIKit.UIImageReader.image(contentsOf:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map.heic"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImageReader","arguments":{},"calls":[{"name":"image(data:)","arguments":{"data":"map.heic"}}]}}},
+      "proves": {"arguments/image/calls/0":["UIKit.UIImageReader.image(data:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"map.heic"}
+    }
+  ]
+}

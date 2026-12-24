@@ -33,11 +33,13 @@ func wellProbes(_ view: UIView) -> [String: Probe] {
   ]
 }
 
-/// Each dot of a page control, on the color behind them.
+/// Each dot of a page control, on the color behind them: that of its capsule, if it has one.
 func dotProbes(_ view: UIView) -> [String: Probe] {
-  Dictionary(uniqueKeysWithValues: views(named: "_UIPageIndicatorView", in: view).enumerated().map { place, frame in
-    ("dot.\(place)", .fill(frame.insetBy(dx: -2, dy: -2), background: CGPoint(x: 2, y: 2)))
-  })
+  let behind = CGPoint(x: view.bounds.midX, y: 3)
+  let dots = views(named: "_UIPageIndicatorView", in: view).enumerated().map { place, frame in
+    ("dot.\(place)", Probe.fill(frame.insetBy(dx: -2, dy: -2), background: behind))
+  }
+  return Dictionary(uniqueKeysWithValues: dots + [("behind", .color(behind))])
 }
 
 /// The frames of UIKit's own views of a class, from left to right.

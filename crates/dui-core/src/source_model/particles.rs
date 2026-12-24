@@ -249,7 +249,9 @@ fn picture_problem(picture: &ParticlePicture) -> Option<&'static str> {
         Some(_) | None => {}
     }
     match &picture.image {
-        DrawImageSource::Drawing { drawing } => drawing.first_invalid().map(|(_, message)| message),
+        DrawImageSource::Drawing { drawing, .. } => {
+            drawing.first_invalid().map(|(_, message)| message)
+        }
         DrawImageSource::Asset { .. } => None,
         DrawImageSource::Element { .. } => Some("a particle shows an asset or a drawing"),
     }

@@ -1,0 +1,30 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"}}]},"modifiers":[{"name":"tableStyle","arguments":{"_":".bordered"}}]},
+      "proves": {"modifiers/0/arguments/_":["SwiftUI.TableStyle.bordered"]},
+      "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"appkit","variant":"full-width","numbers":{"bordered":1,"striped":1,"fills":1}},"slots":{"header":[{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Name"]}},{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Size"]}}]},"content":[{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Alpha","1 KB"]},{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Beta","2 KB"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"}}]},"modifiers":[{"name":"tableStyle","arguments":{"_":{"type":"SwiftUI.BorderedTableStyle","arguments":{"alternatesRowBackgrounds":false}}}}]},
+      "proves": {"modifiers/0/arguments/_/arguments/alternatesRowBackgrounds":["SwiftUI.TableStyle.bordered(alternatesRowBackgrounds:)"]},
+      "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"appkit","variant":"full-width","numbers":{"bordered":1,"fills":1}},"slots":{"header":[{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Name"]}},{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Size"]}}]},"content":[{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Alpha","1 KB"]},{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Beta","2 KB"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"}}]},"modifiers":[{"name":"tableStyle","arguments":{"_":{"type":"SwiftUI.InsetTableStyle","arguments":{"alternatesRowBackgrounds":false}}}}]},
+      "proves": {"modifiers/0/arguments/_/arguments/alternatesRowBackgrounds":["SwiftUI.TableStyle.inset(alternatesRowBackgrounds:)"]},
+      "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"appkit","numbers":{"fills":1}},"slots":{"header":[{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Name"]}},{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Size"]}}]},"content":[{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Alpha","1 KB"]},{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Beta","2 KB"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"},"modifiers":[{"name":"alignment","arguments":{"_":".numeric"}}]}]}},
+      "proves": {"arguments/columns/1/modifiers/0/arguments/_":["SwiftUI.TableColumnAlignment.numeric(_:)"]},
+      "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"appkit","numbers":{"striped":1,"fills":1,"at-end":1}},"slots":{"header":[{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Name"]}},{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Size"]}}]},"content":[{"tag":"table-row","control":{"look":"appkit","kind":"table-row","numbers":{"at-end":1}},"content":["Alpha","1 KB"]},{"tag":"table-row","control":{"look":"appkit","kind":"table-row","numbers":{"at-end":1}},"content":["Beta","2 KB"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"},"modifiers":[{"name":"defaultVisibility","arguments":{"_":".hidden"}}]}]}},
+      "proves": {"arguments/columns/1/modifiers/0/arguments/_":["SwiftUI.TableColumnContent.defaultVisibility(_:)"]},
+      "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"appkit","numbers":{"striped":1,"fills":1}},"slots":{"header":[{"tag":"table-column","control":{"look":"appkit","kind":"table-column"},"slots":{"label":["Name"]}}]},"content":[{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Alpha"]},{"tag":"table-row","control":{"look":"appkit","kind":"table-row"},"content":["Beta"]}]}
+    }
+  ]
+}

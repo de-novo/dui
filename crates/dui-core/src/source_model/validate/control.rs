@@ -1,6 +1,6 @@
 //! Checks the names, numbers and slots of a control.
 
-use crate::source_model::control::{Control, is_name};
+use crate::source_model::control::{Control, ThemeColor, is_color, is_color_name, is_name};
 use crate::source_model::tree::Node;
 use std::collections::BTreeSet;
 
@@ -21,6 +21,20 @@ pub(super) fn problems(control: &Control, children: &[Node]) -> Vec<(String, Str
     for (name, value) in &control.numbers {
         if !value.is_finite() {
             found.push((format!("numbers/{name}"), "must be finite".to_owned()));
+        }
+    }
+    for (name, color) in &control.colors {
+        let mut wrong = |message: &str| found.push((format!("colors/{name}"), message.to_owned()));
+        if !is_color_name(name) {
+            wrong("must be the name of a color, such as onSurface");
+        }
+        let ThemeColor { light, dark } = color;
+        let mut given = light.iter().chain(dark).peekable();
+        if given.peek().is_none() {
+            wrong("must give a light or a dark color");
+        }
+        if !given.all(|value| is_color(value)) {
+            wrong("must be #rrggbb or #rrggbbaa");
         }
     }
     // Once the control is drawn, the slotted nodes sit inside its parts.

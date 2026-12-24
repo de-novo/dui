@@ -214,7 +214,7 @@ pub(crate) fn paint_card(
     if !zoomed {
         pixel_snapping::settle_edges(&mut root, &context.styles, device);
     }
-    pixel_snapping::apply(&mut root, device, zoomed);
+    pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);

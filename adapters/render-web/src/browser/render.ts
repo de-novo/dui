@@ -66,6 +66,7 @@ import { PSEUDO_BOXES } from "./shapes.js";
 import { applyReplacedContentFit, neutralizeUnprovenReplacedSize } from "./replaced.js";
 import { layoutMulticolContainers } from "./multicol.js";
 import { applyResolvedStyle, clearSolidPaint } from "./apply-style.js";
+import { turnImages } from "./image-turn.js";
 import {
   applyInlineStyleProp,
   childNamespaceContext,
@@ -733,6 +734,10 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     symbolFontsSettled,
     ...resourceLoads,
   ]).then(async () => {
+    reapply();
+    await turnImages(rendered, (node, entryScope) =>
+      Number(evaluateExpr(node.props?.intrinsicOrientation as Json, entryScope) ?? 1),
+    );
     reapply();
     for (const { element, drawing } of hostedDrawings)
       await hostDrawing(element, drawing, targets, input.assetBaseUrl);

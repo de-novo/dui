@@ -4,7 +4,11 @@
 // `backwards`, and one `motion`:
 // - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
 //   `spec` when the application changes them; the box may take a `path`;
-// - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
+// - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`; one
+//   that takes over from an animation under way has what is `shown` then (motion-takeover.mjs), and
+//   one of a layer may be `removedAfter` some seconds;
+// - `phases`: `input` goes through `phases` with one of `animations` on the way to each, without end or
+//   `once` (motion-phases.mjs);
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away; a piece of `glass` has
 //   the other pieces around it (motion-glass.mjs), and a text whose `glyphs` change has those of
@@ -14,25 +18,32 @@
 //   nearest shared element around it with a cut of its own;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
+// - `scrollTo`: the content of a scroll view moves to a `target` in it, or gets another size
+//   (motion-scroll-places.mjs);
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
+// `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./layer-cuts.mjs";
+import { removedAfter, withGiven } from "./motion-given.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { extendTracks } from "./motion-extend.mjs";
 import { bent, boxChange, changedBox, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { bounceMotion } from "./motion-bounce.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
+import { phaseMotion } from "./motion-phases.mjs";
 import { scrolled } from "./motion-scrolls.mjs";
+import { scrollToMotion } from "./motion-scroll-places.mjs";
 import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
@@ -41,6 +52,7 @@ import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
+import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
 
@@ -96,7 +108,8 @@ function follow(fact, options) {
 function animate(fact, options) {
   if (fact.pathData !== undefined) return follow(fact, options);
   const { timing, tracks } = animated(fact, options);
-  return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
+  const animation = { trigger: fact.trigger, timing: held(fact.platform, timing), tracks };
+  return fact.removedAfter === undefined ? [animation] : removedAfter(animation, fact.removedAfter);
 }
 
 /** The layer goes along the path of its spec. */
@@ -110,13 +123,14 @@ function followed(fact, { timing, along: { path, ...how }, additive }, options) 
 
 function animated(fact, options, group) {
   const spec = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
-  const { smooth, path, distance: by, additive, cumulative } = spec;
+  const taken = takenOver(fact);
+  const { smooth, path, distance: by, additive = taken.additive, cumulative } = spec;
   if (path) gap("curvedPath");
   if (spec.along) {
     if (group && (spec.timing.delayMs || spec.timing.iterations || spec.timing.durationMs !== group.durationMs)) gap("A path has no part of the clock of its group in the model");
     return followed(fact, group ? { ...spec, timing: group } : spec, options);
   }
-  const values = ends(by === undefined ? fact.values : { by, ...fact.values });
+  const values = ends(by === undefined ? taken.values : { by, ...taken.values });
   if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
   const all = endpoints(values, spec.frames);
   const once = { timing: spec.timing, frames: smooth ? smoothFrames(all, isRecord(smooth) ? smooth : undefined) : all };
@@ -226,6 +240,7 @@ function widget(fact, options) {
   if (rule.level) return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
+  if (rule.bounce) return bounceMotion(platform, argumentsOf(rule, given), fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);
   if (rule.raises) return raisedMotion(platform, rule, given, fact);
   if (rule.holds) return heldMotion(platform, rule, given, fact);
   if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
@@ -304,13 +319,21 @@ const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platfo
  * Only an effect that stays holds its end: a round hands over to the next one. */
 const symbol = (fact, options) => symbolMotion(fact, options).map((animation) => ({ trigger: fact.phase ? presence(fact.phase) : fact.trigger, ...animation }));
 
+/** The value of a view that goes through phases. */
+function throughPhases(fact, options) {
+  return phaseMotion(fact, timingOf).map(({ timing, frames }) => ({ trigger: fact.trigger, timing: held(fact.platform, timing), tracks: tracksOf(fact, frames, options) }));
+}
+
 /** An effect that follows the scroll position. */
 function scroll(fact, options) {
   const { frames, ...run } = scrolled(fact);
   return [{ ...run, tracks: tracksOf(fact, frames, options) }];
 }
 
-const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, symbol, pictures: pictureMotion };
+/** Content that the application scrolls or that grows, by the timing of the transaction. */
+const scrollTo = (fact) => scrollToMotion(fact, fact.spec && held(fact.platform, timingOf(fact.platform, fact.spec).timing));
+
+const KINDS = { change, animate, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
@@ -323,19 +346,20 @@ export function nativeMotion(facts, options) {
   const parts = new Map();
   const unresolved = [];
   const settings = { transformOrigin: [0.5, 0.5], ...options };
-  for (const fact of facts) {
+  for (const { from, ...written } of facts) {
     try {
+      const fact = { from, ...withGiven(written) };
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
       for (const animation of withFadeCuts(fact.platform, kind(fact, settings))) {
         const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
         const target = part ? `${options.target}/${part.id}` : (node ?? options.target);
         if (part) parts.set(target, { ...part, id: target });
-        animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
+        animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: from.location });
       }
     } catch (error) {
       if (!(error instanceof MotionGap)) throw error;
-      unresolved.push({ ...fact.from, reason: error.message });
+      unresolved.push({ ...from, reason: error.message });
     }
   }
   return { animations, parts: [...parts.values()], unresolved };

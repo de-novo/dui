@@ -1,0 +1,25 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"AppKit.NSPopover","arguments":{"contentViewController":{"type":"AppKit.NSViewController","arguments":{"view":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Hi"}}}},"isShown":false}},
+      "proves": {"arguments/isShown":["AppKit.NSPopover.shown"]},
+      "gives": {"tag":"AppKit.NSPopover","control":{"kind":"popover","look":"appkit","variant":"below"},"style":{"display":"none"},"content":[{"tag":"AppKit.NSViewController","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Hi"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSCandidateListTouchBarItem","arguments":{"candidates":["the","then"],"isCandidateListVisible":false}},
+      "proves": {"arguments/isCandidateListVisible":["AppKit.NSCandidateListTouchBarItem.candidateListVisible"]},
+      "gives": {"tag":"AppKit.NSCandidateListTouchBarItem","control":{"kind":"touch-bar-item","look":"appkit","variant":"suggestions"},"style":{"display":"none"},"content":["the","then"]}
+    },
+    {
+      "widget": {"type":"SwiftUI.AsyncImage","arguments":{"url":"https://example.com/a.png","content":{"type":"SwiftUICore.Image","arguments":{"_":"a.png"}}}},
+      "proves": {"arguments/content":["SwiftUI.AsyncImagePhase.image"]},
+      "gives": {"tag":"SwiftUI.AsyncImage","image":"https://example.com/a.png","content":[{"tag":"SwiftUICore.Image","image":"a.png"}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.AsyncImage","arguments":{"url":"https://example.com/a.png","content":{"type":"SwiftUICore.Text","arguments":{"_":"No picture"}}}},
+      "proves": {"arguments/content":["SwiftUI.AsyncImagePhase.error"]},
+      "gives": {"tag":"SwiftUI.AsyncImage","image":"https://example.com/a.png","content":[{"tag":"SwiftUICore.Text","content":["No picture"]}]}
+    }
+  ]
+}

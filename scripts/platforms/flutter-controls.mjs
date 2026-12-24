@@ -9,7 +9,7 @@
 // DUI_FLUTTER_KINDS=slider,avatar draws the cases of these kinds alone and keeps the others as they
 // are, for work on one look. A complete run follows before the record is committed.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compact, record } from "./appkit-controls.mjs";
@@ -18,7 +18,11 @@ const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
 const OUTPUT = path("rules/controls/measured/flutter.v1.json");
 const HOST = path("scripts/platforms/flutter-host/");
-const TARGET = path("target/flutter-host/");
+/// `--seed #2e7d32` draws the cases in an app whose color scheme Flutter makes from that color.
+/// The pictures and the facts stay in a folder of their own, for compare-platform-pictures.mjs
+/// with the same option, and nothing is recorded.
+const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf("--seed") + 1] : undefined;
+const TARGET = path(SEED ? "target/flutter-host-seeded/" : "target/flutter-host/");
 const KINDS = process.env.DUI_FLUTTER_KINDS?.split(",");
 
 export function flutter() {
@@ -50,7 +54,7 @@ function measure(command) {
   execFileSync(command, ["test", "--no-pub", "test/host_test.dart"], {
     cwd: pkg,
     stdio: ["ignore", "inherit", "inherit"],
-    env: { ...process.env, DUI_FLUTTER_OUT: TARGET, DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
+    env: { ...process.env, ...(SEED ? { DUI_FLUTTER_SEED: SEED } : {}), DUI_FLUTTER_OUT: TARGET, DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
   });
   const facts = JSON.parse(readFileSync(join(TARGET, "facts.json"), "utf8"));
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
@@ -80,7 +84,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // The windows the cases stand on, and the colors of its Material theme and of
     // iOS by name.
     colors: { ...facts.cupertinoColors, ...facts.materialColors, ...facts.colors },
-    cases: merged(compact(facts)),
+    cases: SEED ? compact(facts) : merged(compact(facts)),
   };
-  record("flutter", OUTPUT, document);
+  if (SEED) writeFileSync(join(TARGET, "measured.v1.json"), JSON.stringify(document));
+  else record("flutter", OUTPUT, document);
 }

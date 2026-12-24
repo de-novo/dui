@@ -21760,6 +21760,27 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.DrawerController.alignment",
+  "value": "start",
+  "style": [
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ],
+   [
+    "alignItems",
+    {
+     "kind": "keyword",
+     "value": "stretch"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.DropdownButton.isExpanded",
   "value": true,
   "style": [
@@ -21784,6 +21805,28 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.FlexibleSpaceBar.centerTitle",
+  "on": "title",
+  "value": true,
+  "style": [
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "center"
+    }
+   ],
+   [
+    "alignItems",
+    {
+     "kind": "keyword",
+     "value": "end"
     }
    ]
   ],
@@ -23200,6 +23243,36 @@
        }
       ]
      }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuItemButton.overflowAxis",
+  "on": "label",
+  "value": "vertical",
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "shrink",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
     }
    ]
   ],
@@ -24972,6 +25045,34 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/painting.PlaceholderDimensions.alignment",
+  "value": "baseline",
+  "style": [
+   [
+    "verticalAlign",
+    {
+     "kind": "keyword",
+     "value": "baseline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.PlaceholderSpan.alignment",
+  "value": "baseline",
+  "style": [
+   [
+    "verticalAlign",
+    {
+     "kind": "keyword",
+     "value": "baseline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/painting.ShapeDecoration.shadows",
   "value": [
    {
@@ -25124,8 +25225,18 @@
  },
  {
   "input": "Flutter/painting.TextStyle.decorationThickness",
-  "value": 1,
-  "style": [],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textDecorationThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
   "unresolved": 0
  },
  {
@@ -26259,6 +26370,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.RenderViewportBase.paintOrder",
+  "value": 3,
+  "style": [
+   [
+    "zIndex",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.SliverGridDelegateWithFixedCrossAxisCount.childAspectRatio",
   "on": "item",
   "with": [
@@ -26900,6 +27025,105 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ClipOval.clipBehavior",
+  "value": "hardEdge",
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "ellipse": {
+         "radiusX": "closestSide",
+         "radiusY": "closestSide"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ClipPath.clipper",
+  "value": {
+   "result": {
+    "segments": [
+     {
+      "op": "moveTo",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "op": "lineTo",
+      "x": 9,
+      "y": 0
+     },
+     {
+      "op": "lineTo",
+      "x": 9,
+      "y": 9
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "boxPath": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": {
+            "value": 0,
+            "unit": "px"
+           },
+           "y": {
+            "value": 0,
+            "unit": "px"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 9,
+            "unit": "px"
+           },
+           "y": {
+            "value": 0,
+            "unit": "px"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 9,
+            "unit": "px"
+           },
+           "y": {
+            "value": 9,
+            "unit": "px"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -28411,6 +28635,46 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.Image.centerSlice",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageSlice",
+    {
+     "kind": "imageSlice",
+     "slice": {
+      "top": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "right": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "bottom": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "left": {
+       "value": 25,
+       "unit": "percent"
+      }
+     },
+     "repeat": {
+      "x": "stretch",
+      "y": "stretch"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.Image.color",
   "value": [
    0,
@@ -29256,6 +29520,82 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.PhysicalShape.clipper",
+  "value": {
+   "result": {
+    "segments": [
+     {
+      "op": "moveTo",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "op": "lineTo",
+      "x": 9,
+      "y": 0
+     },
+     {
+      "op": "lineTo",
+      "x": 9,
+      "y": 9
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "boxShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "boxPath": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": {
+            "value": 0,
+            "unit": "px"
+           },
+           "y": {
+            "value": 0,
+            "unit": "px"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 9,
+            "unit": "px"
+           },
+           "y": {
+            "value": 0,
+            "unit": "px"
+           }
+          },
+          {
+           "kind": "line",
+           "x": {
+            "value": 9,
+            "unit": "px"
+           },
+           "y": {
+            "value": 9,
+            "unit": "px"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.Placeholder.color",
   "value": [
    0,
@@ -29942,6 +30282,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.ScrollView.paintOrder",
+  "value": 3,
+  "style": [
+   [
+    "zIndex",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.ScrollView.reverse",
   "with": [
    [
@@ -30349,6 +30703,20 @@
     {
      "kind": "keyword",
      "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ShrinkWrappingViewport.paintOrder",
+  "value": 3,
+  "style": [
+   [
+    "zIndex",
+    {
+     "kind": "number",
+     "value": 3
     }
    ]
   ],
@@ -31922,6 +32290,50 @@
        ]
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.UnconstrainedBox.constrainedAxis",
+  "on": "child",
+  "value": "vertical",
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.UnconstrainedBox.constrainedAxis",
+  "on": "child",
+  "value": "horizontal",
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Viewport.paintOrder",
+  "value": 3,
+  "style": [
+   [
+    "zIndex",
+    {
+     "kind": "number",
+     "value": 3
     }
    ]
   ],
@@ -60785,6 +61197,104 @@
         0.211766,
         0.712395,
         0.071917,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.background",
+  "value": {
+   "matrix": {
+    "value": {
+     "r1": 0.5
+    }
+   },
+   "marked": {
+    "value": false
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.foreground",
+  "value": {
+   "matrix": {
+    "value": {
+     "r1": 0.5
+    }
+   },
+   "marked": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
         0,
         0,
         0,

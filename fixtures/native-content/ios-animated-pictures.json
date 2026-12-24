@@ -1,0 +1,55 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":"still.png","animationImages":["a.png","b.png"],"isAnimating":true}},
+      "proves": {"arguments/animationImages":["UIKit.UIImageView.animationImages"],"arguments/isAnimating":["UIKit.UIImageView.isAnimating"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":"still.png","animationImages":["a.png","b.png"],"highlightedAnimationImages":["c.png","d.png"],"isHighlighted":true,"isAnimating":true}},
+      "proves": {"arguments/highlightedAnimationImages":["UIKit.UIImageView.highlightedAnimationImages"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"c.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":"still.png","animationImages":["a.png","b.png"]},"calls":[{"name":"startAnimating","arguments":{}}]},
+      "proves": {"calls/0":["UIKit.UIImageView.startAnimating()"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":"still.png","animationImages":["a.png","b.png"],"isAnimating":true},"calls":[{"name":"stopAnimating","arguments":{}}]},
+      "proves": {"calls/0":["UIKit.UIImageView.stopAnimating()"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"still.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"images":["a.png","b.png"],"duration":1}}}},
+      "proves": {"arguments/image/arguments/images":["UIKit.UIImage.images"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"with":["a.png","b.png"],"duration":1}}}},
+      "proves": {"arguments/image":["UIKit.UIImage.animatedImage(with:duration:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"_":"walk","images":["a.png","b.png"],"duration":1}}}},
+      "proves": {"arguments/image":["UIKit.UIImage.animatedImageNamed(_:duration:)"]},
+      "gives": {"tag":"UIKit.UIImageView","image":"a.png"}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"isAnimating":false}},
+      "proves": {"arguments/isAnimating":["UIKit.UIActivityIndicatorView.isAnimating"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit"},"style":{"display":"none"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{},"calls":[{"name":"stopAnimating","arguments":{}}]},
+      "proves": {"calls/0":["UIKit.UIActivityIndicatorView.stopAnimating()"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit"},"style":{"display":"none"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"isAnimating":false},"calls":[{"name":"startAnimating","arguments":{}}]},
+      "proves": {"calls/0":["UIKit.UIActivityIndicatorView.startAnimating()"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit"}}
+    }
+  ]
+}

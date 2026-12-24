@@ -1,10 +1,11 @@
 // SwiftUI containers of a few parts: the labeled value, the icon label, the menu picker, the
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
+import { round } from "../look-facts.mjs";
+import { chevron } from "../shapes.mjs";
 import { IN_BAR, sharedGlass } from "./bars.mjs";
-import { text, unmeasured } from "./shared.mjs";
+import { placed, text, unmeasured } from "./shared.mjs";
 
-const ink = (facts, id) => facts.case(id).scenes.light.ink;
 const segments = (facts, id) => facts.probe(id, "segments");
 
 /// The space between the first two runs of ink.
@@ -16,15 +17,17 @@ const gapOf = (facts, id) => {
 export function labeledValue(facts) {
   return {
     source: "labeled",
-    open: [unmeasured("How the parts spread in a row wider than they are")],
     root: {
       name: "row",
       source: "measured",
-      style: { alignItems: "center", gap: gapOf(facts, "labeled-value"), color: "$label" },
-      parts: [text("label", "label"), text("content", "content", { color: "$secondaryLabel" })],
+      style: { alignItems: "center", gap: gapOf(facts, "labeled-value"), width: "fill", color: "$label" },
+      parts: [text("label", "label", { grow: 1 }), text("content", "content", { color: "$secondaryLabel" })],
     },
   };
 }
+
+/// The column of the icons in the rows of a list, and the space after it.
+export const LABEL_COLUMN = { width: 24, gap: 16 };
 
 export function iconLabel(facts) {
   return {
@@ -34,51 +37,40 @@ export function iconLabel(facts) {
       name: "row",
       source: "measured",
       style: { alignItems: "center", gap: gapOf(facts, "icon-label"), color: "$label" },
-      parts: [{ name: "icon", slot: "icon" }, text("label", "label"), text("content", "content")],
+      when: [{ if: ["has:inRow", "slot:icon"], style: { gap: LABEL_COLUMN.gap } }],
+      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
     },
   };
 }
 
-/// A menu picker: its title, then the up and down chevrons, placed from the ink of the
-/// picker against the ink of its title and its arrows drawn alone.
+/// A menu picker: its text, then two arrows. In a row of a list it has no space around it, its
+/// label stands at the start of the row, and its text is as gray as the value of a row.
 export function menuPicker(facts) {
-  const picker = facts.frame("drop-down-list");
-  const whole = ink(facts, "drop-down-list");
-  const title = { frame: facts.frame("drop-down-list.title"), ink: ink(facts, "drop-down-list.title") };
-  const arrows = { frame: facts.frame("drop-down-list.arrows"), ink: ink(facts, "drop-down-list.arrows") };
-  const start = whole.x - title.ink.x;
-  const arrowsStart = whole.x + whole.width - (arrows.ink.x + arrows.ink.width);
-  const chevron = { width: arrows.ink.width, height: arrows.ink.height / 2 };
+  const id = "drop-down-list";
+  const { labels: [title], pictures: [box] } = facts.case("list.inset-grouped.form").parts;
+  const { width, height } = facts.frame(id);
+  const marks = ["up", "down"].map((way) => [way, facts.probe(id, way)]);
+  const words = facts.probe(id, "words.text");
+  const space = Math.round(words.x - words.bearing);
+  const from = { x: width - space - box.width, y: (height - box.height) / 2 };
+  const arrows = marks.map(([way, mark]) => placed(facts, `picker-${way}`, mark, chevron(mark, way, "drawn"), from));
   return {
     source: "picker",
-    open: [
-      { what: "The outline of chevron.up.chevron.down; an equivalent simple shape is drawn in its measured ink box" },
-      unmeasured("The height at other text sizes"),
-    ],
+    open: [{ what: "The arrows are our own drawing from plain geometry at the measured box and stroke" }, unmeasured("The height at other text sizes")],
     root: {
       name: "button",
       source: "measured",
-      style: {
-        alignItems: "center",
-        height: picker.height,
-        paddingStart: start,
-        paddingEnd: picker.width - arrowsStart - arrows.frame.width,
-        gap: arrowsStart - start - title.frame.width,
-        color: "$tint",
-      },
-      when: [{ if: ["disabled"], style: { color: "$tertiaryLabel" } }],
+      style: { alignItems: "center", height, paddingX: space, gap: round(box.x - title.frame.x - title.frame.width), color: "$tint" },
+      when: [
+        { if: ["has:inRow"], style: { width: "fill", paddingX: 0, color: "$secondaryLabel" } },
+        { if: ["disabled"], style: { color: "$tertiaryLabel" } },
+      ],
       parts: [
+        { ...text("label", "label", { grow: 1, color: "$label" }), only: ["has:inRow"] },
+        { ...text("no-label", "label", { display: "none" }), only: ["!has:inRow"] },
         text("text", "text"),
         text("content", "content"),
-        text("label", "label"),
-        {
-          name: "arrows",
-          style: { direction: "column", alignItems: "center", justifyContent: "center", ...arrows.frame },
-          parts: [
-            { name: "up", style: chevron, glyph: "chevronUp" },
-            { name: "down", style: chevron, glyph: "chevronDown" },
-          ],
-        },
+        { name: "arrows", style: { position: "relative", width: box.width, height: box.height }, parts: arrows },
       ],
     },
   };
@@ -104,34 +96,6 @@ export function controlGroup(facts) {
           ],
           slot: "content",
         },
-      ],
-    },
-  };
-}
-
-/// A split view. Under Mac Catalyst it takes a Mac-like appearance (Human Interface
-/// Guidelines, Mac Catalyst), so its column is Catalyst's: the detail starts where the
-/// host measured it in every window width.
-export function splitView(facts) {
-  const widths = ["split-view.1024", "split-view.1366"].map((id) => facts.probe(id, "detail").x);
-  if (new Set(widths).size !== 1) throw new Error(`the sidebar column differs: ${widths}`);
-  const glass = facts.probe("split-view.1024", "sidebar");
-  const inspectors = ["split-view.inspector", "split-view.inspector.wide"].map((id) => facts.probe(id, "inspector").width);
-  if (new Set(inspectors).size !== 1) throw new Error(`the inspector differs: ${inspectors}`);
-  return {
-    source: "split",
-    open: [
-      { what: `The sidebar's glass, which floats ${glass.x} inside its column` },
-      unmeasured("The sidebar's width in windows narrower than 1024"),
-      unmeasured("The inspector in windows narrower than 1024, where UIKit shows it as a sheet", "slot:trailing-pane"),
-    ],
-    root: {
-      name: "view",
-      style: { width: "fill", height: "fill", background: "$systemBackground" },
-      parts: [
-        { name: "sidebar", source: "catalyst", only: ["slot:pane"], style: { direction: "column", width: widths[0] }, slot: "pane" },
-        { name: "content", style: { direction: "column", grow: 1, shrink: 1 }, slot: "content" },
-        { name: "inspector", source: "measured", only: ["slot:trailing-pane"], style: { direction: "column", shrink: 0, width: inspectors[0] }, slot: "trailing-pane" },
       ],
     },
   };

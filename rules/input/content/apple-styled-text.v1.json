@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "description": "Texts of several styles. `runs` of an attributed string are its parts in order, each an attributed string with its own style facts, a text, a picture or a view. A string that is read from a document (`url`, `data`) gives the runs that were read.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "Foundation.NSAttributedString": {"runs":{"runs":true},"attachment":{"children":true},"adaptiveImageGlyph":{"children":true},"url":{"through":"runs"},"URL":{"through":"runs"},"fileURL":{"through":"runs"},"data":{"through":"runs"},"options":null,"documentAttributes":null},
+        "Foundation.AttributedString": {"string":{"children":true,"unless":["attachment","adaptiveImageGlyph"]},"runs":{"runs":true},"attachment":{"children":true},"adaptiveImageGlyph":{"children":true},"url":{"through":"runs"},"URL":{"through":"runs"},"fileURL":{"through":"runs"},"data":{"through":"runs"},"options":null,"documentAttributes":null},
+        "UIKit.NSTextAttachment": {"image":{"image":true},"contents":{"image":true,"unless":["image","view"]},"data":{"image":true},"ofType":null,"fileType":null,"view":{"children":true},"viewProvider":{"spread":true},"attachmentCell":{"spread":{"attachment":"attachment"}},"attachment":{"spread":true}},
+        "UIKit.NSAdaptiveImageGlyph": {"imageContent":{"image":true}},
+        "UIKit.NSTextParagraph": {"attributedString":{"children":true}},
+        "UIKit.NSTextContentStorage": {"attributedString":{"children":true},"textElements":{"children":true}},
+        "UIKit.NSTextListElement": {"attributedString":{"children":true},"contents":{"children":true,"unless":"attributedString"}},
+        "UIKit.NSLayoutManager": {"textStorage":{"children":true}},
+        "UIKit.UITextView": {"textStorage":{"as":"attributedText"},"layoutManager":{"spread":{"textStorage":"attributedText"}},"textContentStorage":{"slot":"text"}}
+      },
+      "calls": {
+        "image(forBounds:textContainer:characterIndex:)": {"gives":{"output":"image"},"silent":["forBounds","textContainer","characterIndex"]},
+        "image(for:attributes:location:textContainer:)": {"gives":{"output":"image"},"silent":["for","attributes","location","textContainer"]}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSTextAttachment": {"image":{"image":true},"contents":{"image":true,"unless":["image","view"]},"data":{"image":true},"ofType":null,"fileType":null,"view":{"children":true},"viewProvider":{"spread":true},"attachmentCell":{"spread":{"attachment":"attachment"}},"attachment":{"spread":true}},
+        "AppKit.NSAdaptiveImageGlyph": {"imageContent":{"image":true}},
+        "AppKit.NSTextParagraph": {"attributedString":{"children":true}},
+        "AppKit.NSTextContentStorage": {"attributedString":{"children":true},"textElements":{"children":true}},
+        "AppKit.NSTextListElement": {"attributedString":{"children":true},"contents":{"children":true,"unless":"attributedString"}},
+        "AppKit.NSLayoutManager": {"textStorage":{"children":true}},
+        "AppKit.NSTextView": {"textStorage":{"slot":"text"},"layoutManager":{"spread":true},"textContentStorage":{"slot":"text"}},
+        "AppKit.NSTextField": {"placeholderAttributedString":{"slot":"placeholder"},"placeholderAttributedStrings":{"places":["placeholder"]}},
+        "AppKit.NSTextFieldCell": {"placeholderAttributedString":{"slot":"placeholder"}},
+        "AppKit.NSFormCell": {"placeholderAttributedString":{"slot":"placeholder"}},
+        "AppKit.NSPathControl": {"placeholderAttributedString":{"slot":"placeholder"}},
+        "AppKit.NSPathCell": {"placeholderAttributedString":{"slot":"placeholder"}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"the application asks for a part of the text; what shows is the text itself","inputs":["UIKit.UITextInput.attributedText(in:)","UIKit.UITextInput.text(in:)","*.NSTextContentStorage.attributedString(for:)","*.NSTextLineFragment.attributedString","*AdaptiveImageGlyphAttribute.value(for:)","*AppKitAttributes.value(for:)"]},
+      {"verdict":"not-visual","note":"how far the layout of a paragraph is; every settled one is laid out","inputs":["*.NSTextLayoutFragment.state"]},
+      {"verdict":"not-visual","note":"the application is told that the text is edited; what shows is the text after it","inputs":["UIKit.NSTextStorageDelegate.textStorage(*"]},
+      {"verdict":"not-visual","note":"the character that stands for every attachment; it is the same in every text","inputs":["*.NSTextAttachment.character"]},
+      {"verdict":"not-visual","note":"the words that the text has at that place already","inputs":["*.NSTextAlternatives.primaryString"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"the application asks for a part of the text; what shows is the text itself","inputs":["UIKit.UITextInput.attributedText(in:)","UIKit.UITextInput.text(in:)","*.NSTextContentStorage.attributedString(for:)","*.NSTextLineFragment.attributedString","*AdaptiveImageGlyphAttribute.value(for:)","*AppKitAttributes.value(for:)"]},
+      {"verdict":"not-visual","note":"how far the layout of a paragraph is; every settled one is laid out","inputs":["*.NSTextLayoutFragment.state"]},
+      {"verdict":"not-visual","note":"the application is told that the text is edited; what shows is the text after it","inputs":["UIKit.NSTextStorageDelegate.textStorage(*"]},
+      {"verdict":"not-visual","note":"the character that stands for every attachment; it is the same in every text","inputs":["*.NSTextAttachment.character"]},
+      {"verdict":"not-visual","note":"the words that the text has at that place already","inputs":["*.NSTextAlternatives.primaryString"]}
+    ]
+  }
+}

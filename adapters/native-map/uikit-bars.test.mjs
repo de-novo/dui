@@ -59,9 +59,10 @@ test("the button back stands before the page, unless its own items take its plac
 });
 
 test("a large title follows the item before it and has its own texts", () => {
-  const large = (...modes) => topItem(modes.map((largeTitleDisplayMode) => page({ largeTitleDisplayMode })), { prefersLargeTitles: true }).arguments.isLarge === true;
-  assert.deepEqual([large(".automatic"), large(".never", ".automatic"), large(".never", ".always"), large(".always", ".never")], [true, false, true, false]);
-  const texts = navigationItem({ title: ["T"], subtitle: ["s"] }, { isLarge: true, largeSubtitle: "S" });
+  const large = (...modes) => topItem(modes.map((largeTitleDisplayMode) => page({ largeTitleDisplayMode })), { prefersLargeTitles: true }).arguments.largeVariant;
+  assert.deepEqual([large(".automatic"), large(".never", ".automatic"), large(".never", ".always"), large(".always", ".never")], ["large", undefined, "large", undefined]);
+  assert.equal(large(".always", ".inline"), "inline-large");
+  const texts = navigationItem({ title: ["T"], subtitle: ["s"] }, { largeVariant: "large", largeSubtitle: "S" });
   assert.deepEqual([texts.variant, texts.slots.title, texts.slots.subtitle], ["large", ["T"], ["S"]]);
   const { slots } = navigationBar({ content: [page({ title: "One" }), page({ title: "Two" })] }, {});
   assert.deepEqual(slots.content.map(({ arguments: given }) => given.title), ["Two"]);

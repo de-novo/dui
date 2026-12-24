@@ -4,7 +4,9 @@
 //
 // A fact with `motion: "bodies"` has the `items` with `center`, `size` and maybe `id`, the
 // `behaviors` as calls, each with the places of its `items` in that list, the `item` that the
-// element is, and for a movement that never rests the `seconds` to show.
+// element is, and for a movement that never rests the `seconds` to show. Its `changes` are what
+// the application does while the animator runs, each `at` so many seconds: `removes` names places
+// in the list of behaviors or is `all`, and `item` puts that item at its `center` and `angle`.
 import { groupShape, shapeOf } from "./body-shapes.mjs";
 import { step, STEP } from "./body-step.mjs";
 import { attachment, contactsOf } from "./motion-contacts.mjs";
@@ -80,6 +82,11 @@ function matter(items, given) {
     for (const name of Object.keys(MATTER)) if (given[name] !== undefined) body[name] = numberOf("iOS", given[name], name);
     if (given.isAnchored) body.anchored = true;
     if (given.allowsRotation === false) body.turns = false;
+  }
+}
+
+function thrown(items, given) {
+  for (const body of items) {
     const [x, y] = given.linearVelocity ? pairOf(given.linearVelocity, "linearVelocity") : [0, 0];
     body.speed.x += x;
     body.speed.y += y;
@@ -200,23 +207,61 @@ function worldOf({ platform, items, behaviors = [], bounds }) {
     for (const name of Object.keys(given)) if (!rule.reads.includes(name)) gap("An argument of the behavior is not converted", name);
     return { rule, given, items: (places ?? free).map((place) => (world[place]?.group ? gap("A behavior moves an item of a group") : world[place] ?? gap("The item of the behavior is not known"))) };
   });
-  for (const { rule, given, items: moved } of calls) if (rule.law === "matter") matter(moved, given);
+  for (const { rule, given, items: moved } of calls) if (rule.law === "matter") thrown(moved, given);
+  setMatter(world, calls);
+  const parts = calls.map((call) => LAWS[call.rule.law]({ ...call, world, bounds }));
+  const state = { world, calls, parts, ...joined(parts) };
+  parts.forEach(({ before }) => before?.());
+  return state;
+}
+
+/** What the items are made of, from the behaviors that say so. */
+function setMatter(world, calls) {
+  for (const { rule, given, items } of calls) if (rule.law === "matter") matter(items, given);
   for (const body of world) {
     body.mass = body.anchored ? Infinity : (body.density * body.shape.area) / UNIT ** 2;
     body.inertia = body.anchored || !body.turns ? Infinity : body.mass * body.shape.spread;
     if (body.anchored) Object.assign(body, { speed: { x: 0, y: 0 }, spin: 0 });
   }
-  const parts = calls.map((call) => LAWS[call.rule.law]({ ...call, world, bounds }));
+}
+
+function joined(parts) {
   const all = (name) => parts.flatMap((part) => part[name] ?? []);
-  all("before").forEach((start) => start());
-  return { world, forces: all("forces"), joints: all("joints"), contacts: contactsOf(all("touching")) };
+  return { forces: all("forces"), joints: all("joints"), contacts: contactsOf(all("touching")) };
+}
+
+/** The animator goes on without some of its behaviors. An item keeps its speed, and is again made of
+ * what the others say. */
+function without(state, removes) {
+  const stays = (_, index) => removes !== "all" && !removes.includes(index);
+  const [calls, parts] = [state.calls.map((call, index) => (stays(call, index) ? call : undefined)), state.parts.map((part, index) => (stays(part, index) ? part : {}))];
+  const left = calls.filter(Boolean);
+  state.world.forEach((body) => (body.falls = left.some(({ rule, items }) => rule.law === "gravity" && items.includes(body))));
+  const holds = (body) => left.some(({ items }) => items.includes(body));
+  state.world.filter((body) => !holds(body)).forEach((body) => Object.assign(body, { speed: { x: 0, y: 0 }, spin: 0 }));
+  state.world.forEach((body) => Object.assign(body, { ...MATTER, turns: true, anchored: false }));
+  setMatter(state.world, left);
+  Object.assign(state, { calls, parts }, joined(parts));
+}
+
+/** The application has put an item somewhere else and told the animator. */
+function putAt(state, { item, center, angle }) {
+  const body = state.world[item] ?? gap("The item of the element is not known");
+  if (body.group || body.members) gap("A behavior moves an item of a group");
+  if (angle !== undefined) body.angle = (angle * Math.PI) / 180;
+  if (center) [body.x, body.y] = [center.x, center.y].map((at, axis) => at - turned(body.shape.middle, body.angle)[axis]);
 }
 
 /** The places of every item after each step of 1/120 second: `[x, y, angle]`. */
 export function bodyPlaces(fact, steps) {
   const state = worldOf(fact);
   const places = [placesOf(state)];
+  const changes = (fact.changes ?? []).map(({ at, ...change }) => ({ ...change, step: Math.max(Math.round(at / STEP) - 1, 0) }));
   for (let count = 0; count < steps; count++) {
+    for (const change of changes.filter((one) => one.step === count)) {
+      if (change.removes) without(state, change.removes);
+      else putAt(state, change);
+    }
     step(state);
     places.push(placesOf(state));
   }

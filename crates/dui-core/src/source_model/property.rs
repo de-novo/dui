@@ -562,12 +562,18 @@ pub enum StyleProperty {
     /// kept, because only those change what a frame shows (CSS Will Change 1 §2.1).
     WillChange,
     /// CSS Scroll Snap 2 scroll-initial-target: `nearest` makes the box decide where its
-    /// nearest scroll container starts. The first such box in tree order wins.
+    /// nearest scroll container starts. The first such box in tree order wins. `into-view`,
+    /// which CSS does not have, scrolls no further than the box needs to be in sight.
     InitialScrollTarget,
     /// Where a scroll container starts without an initial target: the horizontal, then the
     /// vertical alignment of the scrolled content in the scrollport (SwiftUI
     /// `defaultScrollAnchor`, Android `stackFromBottom`). CSS starts at `start start`.
     InitialScrollPosition,
+    /// How far the content of a scroll container is scrolled from its left edge when it is
+    /// first shown (UIKit `contentOffset`, SwiftUI `ScrollPosition(x:)`). Not in CSS.
+    InitialScrollOffsetX,
+    /// The same from the top edge.
+    InitialScrollOffsetY,
     /// CSS Scroll Snap 1 scroll-snap-type: the axes a scroll container snaps on and how
     /// strictly.
     ScrollSnapType,

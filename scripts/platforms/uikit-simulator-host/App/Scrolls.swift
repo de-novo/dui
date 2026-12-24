@@ -77,6 +77,8 @@ private let drags: [(height: CGFloat, offset: CGFloat)] = [400, 400, 400, 400, 4
     (steps, released, owner.thrown) = ([], [], [])
     let given = drags[min(all.count, drags.count - 1)]
     view.frame.size.height = given.height
+    // The pinches come after the drags, and pass limits that are not 1.
+    if all.count > 12 { (view.minimumZoomScale, view.maximumZoomScale) = (0.8, 1.5) }
     view.setZoomScale(1, animated: false)
     view.setContentOffset(CGPoint(x: 0, y: given.offset), animated: false)
   }, for: .touchUpInside)
@@ -89,4 +91,33 @@ private let drags: [(height: CGFloat, offset: CGFloat)] = [400, 400, 400, 400, 4
     if let last = steps.last, last.dropFirst().elementsEqual(row.dropFirst()) { return }
     steps.append(row)
   }
+}
+
+private final class Cells: NSObject, UICollectionViewDataSource {
+  func collectionView(_ view: UICollectionView, numberOfItemsInSection section: Int) -> Int { 3 }
+  func collectionView(_ view: UICollectionView, cellForItemAt path: IndexPath) -> UICollectionViewCell { view.dequeueReusableCell(withReuseIdentifier: "cell", for: path) }
+}
+
+/// What the `bounce` of a section that scrolls across gives the scroll view inside the collection
+/// view.
+@MainActor func sections(_ root: UIViewController) async {
+  let kinds: [(String, UICollectionLayoutSectionOrthogonalScrollingProperties.Bounce)] = [("automatic", .automatic), ("always", .always), ("never", .never)]
+  var found: [Facts] = []
+  for (name, bounce) in kinds {
+    let whole = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1))
+    let size = NSCollectionLayoutSize(widthDimension: .absolute(50), heightDimension: .absolute(80))
+    let section = NSCollectionLayoutSection(group: .horizontal(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: whole)]))
+    section.orthogonalScrollingBehavior = .continuous
+    section.orthogonalScrollingProperties.bounce = bounce
+    let (view, cells) = (UICollectionView(frame: CGRect(x: 20, y: 150, width: 300, height: 200), collectionViewLayout: UICollectionViewCompositionalLayout(section: section)), Cells())
+    view.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "cell")
+    view.dataSource = cells
+    root.view.addSubview(view)
+    await pause(0.2)
+    for case let inner as UIScrollView in view.subviews {
+      found.append(["bounce": name, "bounces": inner.bounces, "bouncesHorizontally": inner.bouncesHorizontally, "alwaysBounceHorizontal": inner.alwaysBounceHorizontal])
+    }
+    view.removeFromSuperview()
+  }
+  Record.shared.write("sections", found)
 }

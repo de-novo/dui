@@ -91,6 +91,7 @@ mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
 mod repeated_copy;
+pub(crate) mod replaced_element;
 mod rounded_rows;
 mod surface_light;
 pub(crate) use repeated_copy::copy_opacity;

@@ -176,6 +176,28 @@ fn a_fitted_box_scales_its_content_into_its_own_size() {
     assert_eq!(shown("fit-width", square()).1, [0.0, 37.5, 100.0, 25.0]);
     assert_eq!(shown("fit-height", square()).1, [-150.0, 0.0, 400.0, 100.0]);
     assert_eq!(shown("none", square()).1, [-50.0, 25.0, 200.0, 50.0]);
+    // `Alignment.bottomLeft`, then `Alignment.topRight` where the content is larger.
+    let placed = |x: f64, y: f64| {
+        let axis = |alignment| sm::FillAxisPosition {
+            alignment,
+            offset: None,
+        };
+        let position = sm::StyleValue::Position {
+            x: axis(x),
+            y: axis(y),
+        };
+        let mut style = square();
+        style.push((P::ReplacedContentPosition, position));
+        style
+    };
+    assert_eq!(
+        shown("contain", placed(0.0, 1.0)).1,
+        [0.0, 75.0, 100.0, 25.0]
+    );
+    assert_eq!(
+        shown("cover", placed(1.0, 0.0)).1,
+        [-300.0, 0.0, 400.0, 100.0]
+    );
     // Flutter lays the child out without constraints, so a box without a size of its own
     // is reported, not fitted.
     let (_, drawn) = shown("contain", Vec::new());

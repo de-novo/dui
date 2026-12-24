@@ -171,6 +171,15 @@ test("SwiftUI transitions move by the node's own size", () => {
   assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
 });
 
+test("a transition of the application starts and ends as its body drew it", () => {
+  const combined = (...transitions) => call("combined", { transitions });
+  const ends = { willAppear: combined(call("offset", { offset: [-20, 0] }), call("opacity", { opacity: 0.25 })), didDisappear: combined(call("scale", { scale: 0.5 })) };
+  const found = animations({ platform: "iOS", motion: "transition", transition: call("Transition", ends), spec: "default" });
+  assert.deepEqual(found.map(({ trigger, tracks }) => [trigger.phase, tracks[0].property]), [["enter", "transform"], ["enter", "opacity"], ["exit", "transform"]]);
+  assert.equal(found[1].tracks[0].keyframes[0].value.value, 0.25);
+  assert.match(reason({ platform: "iOS", motion: "transition", transition: call("Transition", { willAppear: "opacity" }), spec: "default" }), /not known/);
+});
+
 test("UIKit fits a spring to a duration, or keeps the length of its own", () => {
   const timing = (type, given) => timingOf("iOS", call(type, given)).timing;
   const animator = (given) => timing("UIViewPropertyAnimator", { duration: 1, ...given });
