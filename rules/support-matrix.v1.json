@@ -42999,8 +42999,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 15,
-    "modelProperties": 546,
-    "modelPropertiesWithoutRendererSupport": 58,
+    "modelProperties": 547,
+    "modelPropertiesWithoutRendererSupport": 59,
     "renderers": {
       "android": {
         "supported": 211,
@@ -43008,7 +43008,7 @@
       },
       "gpui": {
         "supported": 6964,
-        "total": 8858
+        "total": 8862
       },
       "gtk": {
         "supported": 448,
@@ -43028,7 +43028,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8858
+        "total": 8862
       }
     },
     "unmappedChromeProperties": 134
