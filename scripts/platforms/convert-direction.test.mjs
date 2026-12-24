@@ -24,5 +24,5 @@ test("natural words of a field from right to left stay at the left edge", () => 
 test("they follow the direction where the field says so, and an alignment of the app wins", () => {
   assert.deepEqual(side({ [DIRECTION]: "rightToLeft", [RESOLVES]: true }), ["rtl", "start"]);
   assert.deepEqual(side({ [DIRECTION]: "rightToLeft", "AppKit.NSControl.alignment": "center" }), ["rtl", "center"]);
-  assert.equal(side({ [RESOLVES]: true }), "unresolved");
+  assert.equal(side({ [RESOLVES]: true }), "unresolved", "the first letter of the words says it, and there are none");
 });

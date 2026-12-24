@@ -32606,20 +32606,7 @@
             "leftToRight": "start",
             "rightToLeft": "end"
           },
-          "default": true,
-          "by": {
-            "input": "macOS/AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
-            "cases": {
-              "true": {
-                "values": {
-                  "leftToRight": "start",
-                  "rightToLeft": "start"
-                }
-              },
-              "false": {}
-            },
-            "missing": "false"
-          }
+          "default": true
         }
       ]
     },
@@ -33547,33 +33534,6 @@
       "values": {
         "0": "none"
       }
-    },
-    {
-      "input": "macOS/AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
-      "writes": [
-        {
-          "property": "textAlign",
-          "kind": "keyword",
-          "values": {
-            "true": "start"
-          },
-          "partial": true,
-          "default": true
-        }
-      ],
-      "noEffect": [
-        false
-      ],
-      "context": [
-        {
-          "input": "macOS/AppKit.NSControl.baseWritingDirection",
-          "when": "missing",
-          "values": [
-            true
-          ],
-          "reason": "The first strong letter of the words then decides the side"
-        }
-      ]
     },
     {
       "input": "macOS/AppKit.NSTextField.textColor",

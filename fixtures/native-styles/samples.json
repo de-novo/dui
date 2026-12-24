@@ -60459,39 +60459,6 @@
  },
  {
   "input": "macOS/AppKit.NSControl.baseWritingDirection",
-  "with": [
-   [
-    "macOS/AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
-    true
-   ]
-  ],
-  "value": "leftToRight",
-  "style": [
-   [
-    "textAlign",
-    {
-     "kind": "keyword",
-     "value": "start"
-    }
-   ],
-   [
-    "writingDirection",
-    {
-     "kind": "keyword",
-     "value": "ltr"
-    }
-   ]
-  ],
-  "unresolved": 1
- },
- {
-  "input": "macOS/AppKit.NSControl.baseWritingDirection",
-  "with": [
-   [
-    "macOS/AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
-    false
-   ]
-  ],
   "value": "leftToRight",
   "style": [
    [
@@ -61759,35 +61726,6 @@
    ]
   ],
   "unresolved": 0
- },
- {
-  "input": "macOS/AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
-  "value": true,
-  "style": [
-   [
-    "textAlign",
-    {
-     "kind": "keyword",
-     "value": "start"
-    }
-   ],
-   [
-    "writingDirection",
-    {
-     "kind": "keyword",
-     "value": "ltr"
-    }
-   ],
-   [
-    "textAlign",
-    {
-     "kind": "unresolved",
-     "text": "sample",
-     "reason": "It depends on the text of the field, and the facts around the element do not include AppKit.NSControl.stringValue"
-    }
-   ]
-  ],
-  "unresolved": 1
  },
  {
   "input": "macOS/AppKit.NSTextField.textColor",

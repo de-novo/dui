@@ -525,7 +525,7 @@
         {"by": "guidePadding", "edges": {"leading": "leading", "top": "top"}, "guides": "SwiftUICore.ViewDimensions", "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUICore.View.alignmentGuide(_:computeValue:)"]},
         {"by": "buttonWidth", "gives": "SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)", "inputs": ["SwiftUICore.View.buttonSizing(_:)", "SwiftUICore.EnvironmentValues.buttonSizing"]},
         {"by": "returnedEffects", "type": "SwiftUICore.View", "inputs": ["SwiftUICore.View.visualEffect(_:)"]},
-        {"by": "naturalSide", "text": "AppKit.NSControl.stringValue", "alignment": "alignment", "gives": "AppKit.NSControl.alignment", "inputs": ["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection"]},
+        {"by": "naturalSide", "text": "AppKit.NSControl.stringValue", "alignment": "alignment", "direction": "baseWritingDirection", "gives": "AppKit.NSControl.alignment", "inputs": ["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection"]},
         {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:)"]},
         {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:edges:)"]},
         {"by": "unclipped", "gives": "AppKit.NSView.clipsToBounds", "inputs": ["SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)"]},
