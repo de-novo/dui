@@ -36,6 +36,8 @@ struct Spec {
   var fontSize: CGFloat? = nil
   /// Where the texts stand in a control whose cell answers one title rect for all of itself.
   var words: ((NSView) -> [NSRect])? = nil
+  /// What those texts say, in the same order; empty for a place that holds several texts.
+  var reads: [String] = []
   /// How many of the texts it is given the control does not show, such as the steps of a path
   /// before the last one in a pop-up.
   var unshown = 0

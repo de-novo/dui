@@ -30,6 +30,8 @@ private struct BrowserCase {
   var pictured = false
   /// Room for titles over the columns, in which this macOS writes none.
   var titled = false
+  /// No room between the columns.
+  var joined = false
 }
 
 private var delegates: [NSBrowserDelegate] = []
@@ -40,6 +42,7 @@ private func browser(_ one: BrowserCase) -> NSBrowser {
   delegates.append(delegate)
   browser.delegate = delegate
   browser.isTitled = one.titled
+  browser.separatesColumns = !one.joined
   browser.maxVisibleColumns = 3
   browser.loadColumnZero()
   for (column, row) in one.path.enumerated() { browser.selectRow(row, inColumn: column) }
@@ -105,10 +108,10 @@ private let cellWords = (0..<4).map { NSRect(x: 12, y: CGFloat($0) * 16, width: 
 
 let browserSpecs: [Spec] = [
   BrowserCase(), BrowserCase(name: "chosen", path: [1]), BrowserCase(name: "path", path: [1, 1]), BrowserCase(name: "path-focused", path: [1, 1], focused: true),
-  BrowserCase(name: "icons", path: [1], pictured: true), BrowserCase(name: "titled", path: [1], titled: true),
+  BrowserCase(name: "icons", path: [1], pictured: true), BrowserCase(name: "titled", path: [1], titled: true), BrowserCase(name: "joined", path: [1], joined: true),
 ].map { one in
   Spec(
     kind: "column-browser", variant: one.pictured ? "cells" : nil, source: "NSBrowser", part: one.pictured ? nil : one.name, probes: { _ in probes(one) }, given: given(one),
-    counts: one.titled ? ["titled": 1] : [:],
+    counts: one.titled ? ["titled": 1] : one.joined ? ["joined-columns": 1] : [:],
     words: { _ in one.pictured ? cellWords : words.map { $0.offsetBy(dx: 0, dy: one.titled ? 22 : 0) } }, stage: { staged(one, $0) }, make: { NSView() })
 }

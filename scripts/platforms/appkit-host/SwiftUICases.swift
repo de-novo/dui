@@ -79,14 +79,14 @@ func hostedSpecs(_ one: HostedCase) -> [Spec] {
     var spec = Spec(
       kind: one.kind, variant: one.variant, source: one.source, sizes: one.sizes, states: one.states,
       part: [one.part, said.rawValue].compactMap { $0 }.joined(separator: "-"), probes: { shapeProbes($0).merging(isGlass ? glassEdge($0.frame.size) : one.probes($0)) { $1 } }, given: one.given, counts: one.counts,
-      words: one.rects ?? { wordRect(one.words, at: one.place, in: $0) }, make: { hosted(one.view, said) })
+      words: one.rects ?? { wordRect(one.words, at: one.place, in: $0) }, reads: one.rects == nil ? [one.words] : [], make: { hosted(one.view, said) })
     if said != .nothing { spec.said = [said == .tint ? "tint" : "accentColor": tint] }
     return spec
   }
 }
 
-private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], counts: Facts = [:], _ styled: (Button<Text>) -> some View) -> HostedCase {
-  HostedCase(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], counts: counts, said: said, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
+private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], counts: Facts = [:], part: String? = nil, _ styled: (Button<Text>) -> some View) -> HostedCase {
+  HostedCase(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], counts: counts, said: said, part: part, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
 }
 
 private func toggle(_ kind: String, _ style: String, variant: String? = "swiftui", states: [String], said: [Said] = [.nothing, .tint], _ place: Place, _ view: some View) -> HostedCase {
@@ -109,6 +109,8 @@ private let shown: [HostedCase] = [
   button("accessory-bar-plain", "accessoryBar") { $0.buttonStyle(.accessoryBar) },
   button("accessory-bar-action", "accessoryBarAction") { $0.buttonStyle(.accessoryBarAction) },
   button("glass", "glass", sizes: sizesShown, counts: ["pale-text": 1]) { $0.buttonStyle(.glass) },
+  button("glass", "glass(_:)", sizes: [.regular], counts: ["pale-text": 1, "clear": 1], part: "clear") { $0.buttonStyle(.glass(.clear)) },
+  button("glass", "glass(_:)", sizes: [.regular], counts: ["pale-text": 1, "no-glass": 1], part: "none") { $0.buttonStyle(.glass(.identity)) },
   button("prominent-glass", "glassProminent", sizes: sizesShown) { $0.buttonStyle(.glassProminent) },
   toggle("checkbox", "checkbox", states: ["checked"], said: [.nothing, .tint, .accentColor], .end, Toggle("On", isOn: on).toggleStyle(.checkbox)),
   toggle("switch", "switch", variant: nil, states: ["checked"], .start, Toggle("On", isOn: on).toggleStyle(.switch)),
