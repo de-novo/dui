@@ -7,7 +7,7 @@ import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
-import { editSign, rowEdges, rowGrounds, rowLine } from "./tables.mjs";
+import { editSign, rowEdges, rowGrounds, rowInsetLine, rowLine } from "./tables.mjs";
 
 const PLAIN = "list-row";
 const end = ({ x, width }) => x + width;
@@ -75,7 +75,8 @@ export function listRow(facts) {
       ],
       parts: [
         { name: "background", only: ["slot:background"], style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, slot: "background" },
-        ...rowEdges(facts),
+        ...rowEdges(facts, title.frame.x, side),
+        rowInsetLine(facts, title.frame.x),
         editSign(facts, title.frame.x),
         indentation(facts),
         { name: "leading", style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading], slot: "leading" },

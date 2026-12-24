@@ -10,6 +10,8 @@ import { cornerAt, label, pair, text, tinted, type, unmeasured, WEIGHTS } from "
 
 const GROUPED = "variant:grouped|inset-grouped";
 const STYLES = "variant:plain|grouped|inset-grouped";
+/// The application says how far the lines stand off the sides.
+const INSET = "styled:rowDividerInsetCapStart|rowDividerInsetCapEnd";
 const INDEXED = "list.plain.index";
 const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
 const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
@@ -48,15 +50,35 @@ export function rowGrounds(facts) {
   ];
 }
 
-/// The lines over the whole width at both ends of a section.
-export function rowEdges(facts) {
+/// The color that the application gives the lines, or that of the platform.
+const ofApp = (color) => ({ author: "rowDividerColor", else: color });
+
+/// The lines over the whole width at both ends of a section, and the one over every row that a
+/// list layout can show (`line-above`): in a section with a ground, those of the first and the last
+/// row are as wide as the section. A layout that shows every line has one under the last row too
+/// (`line-last`).
+export function rowEdges(facts, start, end) {
   const { height } = facts.probe(TABLE.grouped, "top", "dark");
-  const edge = (name, at) => ({ name: `${name}-line`, only: ["variant:grouped", `has:${name}`, "!has:bare"], style: { ...cover, ...at, height, background: lineColor(facts, TABLE.grouped) } });
-  return [edge("first", { bottom: "auto" }), edge("last", { top: "auto" })];
+  const line = { ...cover, height, background: ofApp(lineColor(facts, TABLE.grouped)) };
+  const edge = (name, only, at) => ({ name: `${name}-line`, only: [`has:${name}`, "!has:bare", ...only], style: { ...line, ...at } });
+  return [
+    edge("first", ["variant:grouped"], { bottom: "auto" }),
+    edge("last", ["variant:grouped or has:line-last", GROUPED, "!has:no-line-below"], { top: "auto" }),
+    {
+      name: "above-line",
+      only: ["has:line-above", "!variant:grouped or !has:first"],
+      style: { ...line, bottom: "auto", left: start, right: end, background: ofApp(lineColor(facts, TABLE.plain)) },
+      when: [
+        { if: [GROUPED], style: { background: line.background } },
+        { if: [GROUPED, "has:first|last"], style: { left: 0, right: 0 } },
+      ],
+    },
+  ];
 }
 
 /// The line under a row, from where its words begin. `side` and `below` are the room the row
-/// leaves after and under them.
+/// leaves after and under them. Insets of the application count from the sides of the row, which
+/// is the box of `rowInsetLine`.
 export function rowLine(facts, side, below) {
   const { height } = facts.probe(TABLE.plain, "line");
   const right = (id, inset = 0) => {
@@ -65,13 +87,30 @@ export function rowLine(facts, side, below) {
   };
   return {
     name: "line",
-    only: ["has:line"],
-    style: { position: "absolute", left: 0, right: right(TABLE.plain), bottom: -below, height, background: lineColor(facts, TABLE.plain) },
+    only: ["has:line", `!${INSET}`],
+    style: { position: "absolute", left: 0, right: right(TABLE.plain), bottom: -below, height, background: ofApp(lineColor(facts, TABLE.plain)) },
     when: [
-      { if: [GROUPED], style: { background: lineColor(facts, TABLE.grouped) } },
+      { if: [GROUPED], style: { background: ofApp(lineColor(facts, TABLE.grouped)) } },
       { if: ["variant:inset-grouped"], style: { right: right(TABLE.inset, insetSide(facts)) } },
       { if: ["variant:plain", "has:indexed"], style: { right: right(INDEXED) } },
       { if: ["has:labelled"], style: { left: LABEL_COLUMN.width + LABEL_COLUMN.gap } },
+    ],
+  };
+}
+
+/// The same with the insets of the application. A cell of a list layout (`has:cell`) begins its line
+/// at its words whatever they say.
+export function rowInsetLine(facts, start) {
+  const { height } = facts.probe(TABLE.plain, "line");
+  return {
+    name: "inset-line",
+    only: ["has:line", INSET],
+    style: {
+      position: "absolute", left: { author: "rowDividerInsetCapStart", else: 0 }, right: { author: "rowDividerInsetCapEnd", else: 0 }, bottom: 0, height, background: ofApp(lineColor(facts, TABLE.plain)),
+    },
+    when: [
+      { if: [GROUPED], style: { background: ofApp(lineColor(facts, TABLE.grouped)) } },
+      { if: ["has:cell"], style: { left: start } },
     ],
   };
 }
@@ -160,7 +199,7 @@ export function list(facts) {
   const under = round(height - rowTop(facts, TABLE.grouped) - 2 * rowHeight(facts));
   return {
     source: "tableView",
-    hands: ["first", "last"],
+    hands: ["first", "last", ...["Color", "InsetCapStart", "InsetCapEnd"].map((name) => `style:rowDivider${name}`)],
     open: [
       unmeasured("A list that names no style of a UITableView or of a List", `!${STYLES}|inset`),
       { if: ["slot:index"], what: "An index longer than the table, which UIKit shortens with dots" },

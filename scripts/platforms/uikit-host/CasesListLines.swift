@@ -154,21 +154,35 @@ private final class LinedList: UICollectionView, UICollectionViewDataSource {
   }
 }
 
+/// The rows of such a list, each with the lines that the layout leaves it.
+private func cells(_ variant: String, _ extra: Facts, lined: Bool, given: Facts) -> [Facts] {
+  ["Title", "Second", "Last"].enumerated().map { at, title in
+    var numbers: Facts = extra.merging(["cell": 1]) { $1 }
+    if lined && (variant == "plain" || at < 2) { numbers["line"] = 1 }
+    if variant != "plain" && at == 0 { numbers.merge(["first": 1, "untitled": 1]) { $1 } }
+    if variant != "plain" && at == 2 { numbers["last"] = 1 }
+    return inner("list-row", variant: variant, ["title": [title]]).merging(["numbers": numbers, "given": given]) { $1 }
+  }
+}
+
 private func layoutCases(_ variant: String, _ appearance: UICollectionLayoutListConfiguration.Appearance) -> [Spec] {
   let source = "UIListSeparatorConfiguration"
-  let made = { (example: String, name: String, change: @escaping (inout UIListSeparatorConfiguration) -> Void) in
+  let made = { (example: String, name: String, extra: Facts, given: Facts, change: @escaping (inout UIListSeparatorConfiguration) -> Void) in
     Spec(
       kind: "list", variant: variant, example: example, source: "\(source).\(name)", ownProbes: { ($0 as? LinedList).map { lineProbes($0.rows) } ?? [:] },
-      make: { LinedList(appearance, change) })
+      slots: ["content": cells(variant, extra, lined: extra["no-line-below"] == nil, given: given)], make: { LinedList(appearance, change) })
   }
+  let above: Facts = ["line-above": 1]
   return [
-    made("cells", "init(listAppearance:)") { _ in },
-    made("cells-lineless-below", "bottomSeparatorVisibility") { $0.bottomSeparatorVisibility = .hidden },
-    made("cells-lined-above", "topSeparatorVisibility") { $0.topSeparatorVisibility = .visible },
-    made("cells-lined-both", "topSeparatorVisibility") { ($0.topSeparatorVisibility, $0.bottomSeparatorVisibility) = (.visible, .visible) },
-    made("cells-lines-moved", "bottomSeparatorInsets") { $0.bottomSeparatorInsets = NSDirectionalEdgeInsets(top: 0, leading: 40, bottom: 0, trailing: 30) },
-    made("cells-lines-automatic", "automaticInsets") { $0.bottomSeparatorInsets = UIListSeparatorConfiguration.automaticInsets },
-    made("cells-lines-colored", "color") { $0.color = UIColor(red: 1, green: 0, blue: 0, alpha: 1) },
+    made("cells", "init(listAppearance:)", [:], [:]) { _ in },
+    made("cells-lineless-below", "bottomSeparatorVisibility", ["no-line-below": 1], [:]) { $0.bottomSeparatorVisibility = .hidden },
+    made("cells-lined-above", "topSeparatorVisibility", above, [:]) { $0.topSeparatorVisibility = .visible },
+    made("cells-lined-both", "topSeparatorVisibility", above.merging(["line-last": 1]) { $1 }, [:]) { ($0.topSeparatorVisibility, $0.bottomSeparatorVisibility) = (.visible, .visible) },
+    made("cells-lines-moved", "bottomSeparatorInsets", [:], ["rowDividerInsetCapStart": 40, "rowDividerInsetCapEnd": 30]) {
+      $0.bottomSeparatorInsets = NSDirectionalEdgeInsets(top: 0, leading: 40, bottom: 0, trailing: 30)
+    },
+    made("cells-lines-automatic", "automaticInsets", [:], [:]) { $0.bottomSeparatorInsets = UIListSeparatorConfiguration.automaticInsets },
+    made("cells-lines-colored", "color", [:], ["rowDividerColor": "#ff0000"]) { $0.color = UIColor(red: 1, green: 0, blue: 0, alpha: 1) },
   ]
 }
 

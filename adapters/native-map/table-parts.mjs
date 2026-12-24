@@ -11,6 +11,7 @@ import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
+import { withCellLines } from "./list-separators.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
@@ -59,15 +60,17 @@ export function sectionNumbers(kinds, style, hasLines = true) {
   });
 }
 
-/** The rows and the titles of a table with what its style and their place give them. */
-function sectioned(node, { styles, usual, among }, kindOf) {
+/** The rows and the titles of a table with what its style and their place give them, and what the
+ * layout of a collection view says of their lines (`cells`). */
+function sectioned({ cells, ...node }, { styles, usual, among }, kindOf) {
   const given = node.arguments ?? {};
   const style = styles[lastName(given.style)] ?? usual;
   const name = among.find((one) => Array.isArray(given[one]));
   const entries = name ? given[name] : (node.children ?? node.content);
   if (!Array.isArray(entries)) return { ...node, gives: { variant: style } };
   const numbers = sectionNumbers(entries.map((one) => (isEntry(one) ? kindOf(one) : undefined)), style, lastName(given.separatorStyle) !== "none");
-  const told = entries.map((one, at) => (["list-row", "list-section-header"].includes(kindOf(one)) ? { ...one, gives: { variant: style, numbers: numbers[at] } } : one));
+  const numbersOf = (at, kind) => (cells && kind === "list-row" ? withCellLines(numbers[at], cells) : numbers[at]);
+  const told = entries.map((one, at) => (["list-row", "list-section-header"].includes(kindOf(one)) ? { ...one, gives: { variant: style, numbers: numbersOf(at, kindOf(one)) } } : one));
   const output = { ...node, gives: { variant: style } };
   if (name) output.arguments = { ...given, [name]: told };
   else output[node.children ? "children" : "content"] = told;
