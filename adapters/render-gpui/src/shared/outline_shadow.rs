@@ -143,8 +143,9 @@ pub(super) fn paint_outer(
             let _ = write!(key, " {x:.3},{y:.3}");
         }
         let offset = point(px(x0 as f32), px(y0 as f32));
-        let draw = || raster(&local, &shape, shadow, scale);
-        crate::color_filter::once(|| crate::raster::paint_cached(key, offset, window, draw));
+        crate::raster::paint_cached(key, offset, window, || {
+            raster(&local, &shape, shadow, scale)
+        });
     }
 }
 
