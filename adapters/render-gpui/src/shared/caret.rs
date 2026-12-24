@@ -25,6 +25,8 @@ pub(super) struct CaretLine {
     pub height: f64,
     /// The advance of the character after the cursor.
     pub character: f64,
+    /// The middle of the line, where a cursor of its own height stands.
+    pub middle: f64,
 }
 
 struct Caret {
@@ -58,6 +60,13 @@ pub(super) fn is_under_text(values: &Values) -> bool {
     }
 }
 
+/// Whether a style moves the cursor away from its place before the text.
+pub(super) fn is_moved(values: &Values) -> bool {
+    ["caretOffsetX", "caretOffsetY"]
+        .iter()
+        .any(|name| length_px_value(values, name).is_some_and(|by| by != 0.0))
+}
+
 /// What a style says about the size of the cursor.
 #[derive(Clone, Copy, Debug, Default)]
 struct OwnSize {
@@ -84,7 +93,8 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
         x: line.start.min(line.limit - width),
         y: match shape {
             Some("underscore") => bottom - height,
-            _ => line.top + (line.height - height) / 2.0,
+            _ if own.height.is_some() => line.middle - height / 2.0,
+            _ => line.top,
         },
         width,
         height,
@@ -147,6 +157,7 @@ mod tests {
             top: 11.0,
             height: 15.0,
             character: 9.63,
+            middle: 19.0,
         };
         let shape = |shape| {
             let caret = caret(line, shape, OwnSize::default(), 1.0);
@@ -169,7 +180,7 @@ mod tests {
             ratio,
         };
         let own = caret(line, None, size(Some(2.0), Some(11.0), None), 1.0);
-        assert_eq!((own.y, own.width, own.height), (13.0, 2.0, 11.0));
+        assert_eq!((own.y, own.width, own.height), (13.5, 2.0, 11.0));
         // GTK `gtk-cursor-aspect-ratio`.
         let width = |ratio| caret(line, None, size(None, None, Some(ratio)), 1.0).width;
         assert_eq!((width(0.2), width(0.04)), (3.0, 1.0));

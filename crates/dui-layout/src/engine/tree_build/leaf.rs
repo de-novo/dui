@@ -290,7 +290,13 @@ impl Builder<'_> {
         reasons.extend(font_padding.err());
         // Line and paragraph spacing belong to the block, not to its first token.
         let rules = text_rules::TextRules::of(style, self.env);
-        strut.spacing = (rules.line_spacing, rules.paragraph_spacing);
+        let between = super::super::line_height_multiple::between(
+            style,
+            strut.trim.padding.0,
+            (self.env.zoom, self.measurer.device_scale()),
+        );
+        strut.spacing = (rules.line_spacing + between.lines, rules.paragraph_spacing);
+        strut.under_first = between.under_first;
         LeafStrut {
             strut,
             normal_line_height,

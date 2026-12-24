@@ -13,14 +13,15 @@
 //! https://api.flutter.dev/flutter/dart-ui/BoxWidthStyle.html):
 //!
 //! - `glyphs` (`tight`): each run from its font's ascent to its descent.
-//! - `tallest-glyph` (`max`): the tallest run of the line, the same for every box on it.
-//! - `line` (`includeLineSpacingMiddle`): that, with half of the space to the line above and
-//!   half of the space to the line below; none above the first line or below the last.
-//! - `line-from-top`, `line-to-bottom` (`includeLineSpacingTop`, `...Bottom`): all of the space
-//!   above, or below, the line.
-//! - `strut` (`strut`): the strut of the paragraph around each baseline. The model has no
-//!   `StrutStyle`; the strut of a block, its first available font with its line height
-//!   (CSS 2 §10.8.1), is the paragraph-wide metric it has.
+//! - `tallest-glyph`: the tallest run of the line, the same for every box on it. Flutter's
+//!   documentation says so of `max`, which draws the line box instead, as `auto` does.
+//! - `line-from-top` (`includeLineSpacingTop`): the line box, from the top of its tallest run
+//!   on the first line.
+//! - `line` and `line-to-bottom` (`includeLineSpacingMiddle`, `...Bottom`): the same, moved
+//!   down by half or by all of the space above the tallest run. The last line ends with its
+//!   line box. Measured in the pictures of the Flutter host.
+//! - `strut` (`strut`): the strut of the paragraph around each baseline, with its
+//!   `lineStrut*` values.
 //! - `widest-line` (`max`): on a line the selection runs past, the highlight reaches the right
 //!   edge of the widest line of the paragraph.
 //!
@@ -30,8 +31,10 @@ use super::{
     document_scope::document_scope,
     element_style::compute_element_style,
     inline_align::{Leading, relative_line_height},
+    line_strut::custom_strut,
     output::{BoxNode, BoxTree, LayoutInput, TextLineFragment},
     style_values::keyword,
+    text_rules::TextRules,
     text_style::{font_environment, text_style},
     zoom::apply_element_zoom,
 };
@@ -67,9 +70,8 @@ struct Node {
     text: String,
     height: String,
     width: String,
-    /// The text style of the paragraph, for its strut.
-    paragraph: TextStyle,
-    relative: bool,
+    /// The ascent and the descent of the strut of its paragraph.
+    strut: (f64, f64),
 }
 
 /// The highlights of the model's selection in `tree`.
@@ -90,6 +92,7 @@ pub fn text_selection_boxes(
     let mut walk = Walk {
         measurer,
         root: scope.root,
+        strut: (0.0, 0.0),
         out: Vec::new(),
     };
     walk.node(&component.root, &scope.inherited, scope.env);
@@ -140,6 +143,8 @@ pub fn text_selection_boxes(
 struct Walk<'a, 'm> {
     measurer: &'m mut dyn TextMeasurer,
     root: Option<(Option<f64>, RootFontUnits)>,
+    /// The strut of the block around the current node.
+    strut: (f64, f64),
     out: Vec<(&'a str, Node)>,
 }
 
@@ -169,6 +174,10 @@ impl<'a> Walk<'a, '_> {
                 .unwrap_or("auto")
                 .to_owned()
         };
+        let outer = self.strut;
+        if keyword(&style.values, sm::StyleProperty::Display) != Some("inline") {
+            self.strut = self.strut_of(&style, env);
+        }
         for child in &element.children {
             let sm::Node::Text(text) = child else {
                 self.node(child, &style, env);
@@ -180,10 +189,21 @@ impl<'a> Walk<'a, '_> {
                     text: sm::literal_text(&text.parts).unwrap_or_default(),
                     height: word(sm::StyleProperty::SelectionHighlightHeight),
                     width: word(sm::StyleProperty::SelectionHighlightWidth),
-                    paragraph: text_style(&style, env),
-                    relative: relative_line_height(&style),
+                    strut: self.strut,
                 },
             ));
+        }
+        self.strut = outer;
+    }
+
+    fn strut_of(&mut self, style: &ComputedStyle, env: LayoutEnvironment) -> (f64, f64) {
+        let text = text_style(style, env);
+        let share = TextRules::of(style, env).leading_share;
+        match custom_strut(style, &text, env, share, self.measurer) {
+            Some(Ok(strut)) => (strut.ascent, strut.descent),
+            Some(Err(_)) | None => {
+                Leading::of(&text, relative_line_height(style), share, self.measurer).strut(1.0)
+            }
         }
     }
 }
@@ -281,6 +301,8 @@ struct Run<'a> {
     left: f64,
     right: f64,
     glyphs: (f64, f64),
+    /// The line ends with a line break, for which only a browser draws a highlight.
+    broken: bool,
 }
 
 impl<'a> Run<'a> {
@@ -380,14 +402,39 @@ fn across<'a>(
             left: glyphs.0,
             right: glyphs.1 + space,
             glyphs,
+            broken: drawn_end.is_some_and(|drawn| node.text[drawn..].starts_with('\n')),
         });
     }
     Ok(runs)
 }
 
-/// The lines of one box: the top and bottom of the glyphs of each line, and the right edge
-/// of the widest line.
-type BoxLines = (BTreeMap<usize, (f64, f64)>, f64);
+/// How far one line reaches.
+#[derive(Clone, Copy)]
+struct Reach {
+    /// The top and the bottom of its glyphs.
+    glyphs: (f64, f64),
+    /// The top and the bottom of its line box.
+    line: (f64, f64),
+}
+
+impl Reach {
+    /// The line box moved down by `part` of the space above its glyphs. A paragraph starts
+    /// with the glyphs of its first line and ends with its last line box.
+    fn moved(self, part: f64, first: bool, last: bool) -> (f64, f64) {
+        let by = (self.glyphs.0 - self.line.0) * part;
+        (
+            if first {
+                self.glyphs.0
+            } else {
+                self.line.0 + by
+            },
+            if last { self.line.1 } else { self.line.1 + by },
+        )
+    }
+}
+
+/// The lines of one box and the right edge of the widest one.
+type BoxLines = (BTreeMap<usize, Reach>, f64);
 
 /// The glyph extents of the lines of each box, as Flutter's line metrics give them.
 #[derive(Default)]
@@ -398,12 +445,19 @@ struct Lines {
 impl Lines {
     fn of(&mut self, owner: &BoxNode, measurer: &mut dyn TextMeasurer) -> &BoxLines {
         self.boxes.entry(owner.id.clone()).or_insert_with(|| {
-            let mut lines = BTreeMap::<usize, (f64, f64)>::new();
+            let mut lines = BTreeMap::<usize, Reach>::new();
             let mut widest = f64::NEG_INFINITY;
             for fragment in &owner.text_lines {
-                let (top, bottom) = glyph_extent(fragment, measurer);
-                let line = lines.entry(fragment.line).or_insert((top, bottom));
-                *line = (line.0.min(top), line.1.max(bottom));
+                let own = Reach {
+                    glyphs: glyph_extent(fragment, measurer),
+                    line: (fragment.y, fragment.y + fragment.height),
+                };
+                let both = |a: (f64, f64), b: (f64, f64)| (a.0.min(b.0), a.1.max(b.1));
+                let line = lines.entry(fragment.line).or_insert(own);
+                *line = Reach {
+                    glyphs: both(line.glyphs, own.glyphs),
+                    line: both(line.line, own.line),
+                };
                 widest = widest.max(fragment.x + fragment.width);
             }
             (lines, widest)
@@ -420,26 +474,17 @@ impl Lines {
         let fragment = run.shown();
         let (lines, widest) = self.of(run.owner, measurer).clone();
         let line = *lines.get(&fragment.line)?;
-        let above = lines
-            .range(..fragment.line)
-            .next_back()
-            .map(|(_, line)| line.1);
-        let below = lines
-            .range(fragment.line + 1..)
-            .next()
-            .map(|(_, line)| line.0);
-        let gap_above = above.map_or(0.0, |bottom| (line.0 - bottom).max(0.0));
-        let gap_below = below.map_or(0.0, |top| (top - line.1).max(0.0));
+        let first = lines.keys().next() == Some(&fragment.line);
+        let last = lines.keys().next_back() == Some(&fragment.line);
         let (top, bottom) = match run.node.height.as_str() {
             "auto" => (fragment.y, fragment.y + fragment.height),
             "glyphs" => glyph_extent(fragment, measurer),
-            "tallest-glyph" => line,
-            "line" => (line.0 - gap_above / 2.0, line.1 + gap_below / 2.0),
-            "line-from-top" => (line.0 - gap_above, line.1),
-            "line-to-bottom" => (line.0, line.1 + gap_below),
+            "tallest-glyph" => line.glyphs,
+            "line-from-top" => line.moved(0.0, first, last),
+            "line" => line.moved(0.5, first, last),
+            "line-to-bottom" => line.moved(1.0, first, last),
             "strut" => {
-                let (ascent, descent) =
-                    Leading::of(&run.node.paragraph, run.node.relative, None, measurer).strut(1.0);
+                let (ascent, descent) = run.node.strut;
                 (fragment.baseline - ascent, fragment.baseline + descent)
             }
             _ => return None,
@@ -452,10 +497,16 @@ impl Lines {
                 .filter(|other| other.line == fragment.line)
                 .map(|other| other.x + other.width)
                 .fold(f64::NEG_INFINITY, f64::max);
+        let own = if run.broken {
+            run.glyphs.1
+        } else {
+            run.right
+        };
         let right = match run.node.width.as_str() {
-            "auto" | "glyphs" => run.right,
-            "widest-line" if past && last_on_line => run.right.max(widest),
-            "widest-line" => run.right,
+            "auto" => run.right,
+            "glyphs" => own,
+            "widest-line" if past && last_on_line => own.max(widest),
+            "widest-line" => own,
             _ => return None,
         };
         Some(SelectionBox {

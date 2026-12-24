@@ -23,6 +23,8 @@
 use super::SharedPaintContext;
 use super::paint_units::ElementUnits;
 use super::painter::SharedPainter;
+use super::pixel_snapping::paint_split;
+use super::radii::EllipticalRadii;
 use super::style_values::{Rect, Values, color_value, with_opacity};
 use super::text_paint::{TextParts, TextPass};
 use crate::RenderEnv;
@@ -318,7 +320,10 @@ impl SharedPainter<'_> {
         if let Some(background) = background {
             let area = bounds(container, found, (found.left, found.right));
             let ink = with_opacity(hsla(background), shown);
-            crate::transform::fill_rect(window, area, Corners::default(), ink);
+            let whole = (area, EllipticalRadii::default());
+            if !paint_split(container, whole, None, ink, window) {
+                crate::transform::fill_rect(window, area, Corners::default(), ink);
+            }
         }
         let selected = Some(style);
         clipped(

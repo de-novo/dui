@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 `leadingDistribution`, `textScale`(숫자), `lineHeightMode`(`between`), `selectionHighlightHeight` 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.

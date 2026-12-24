@@ -82,7 +82,10 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn draws_over(&self, node: &'a BoxNode) -> bool {
-        self.drawing_around(node).is_some() || self.style(node).is_some_and(surface_light::lit)
+        self.drawing_around(node).is_some()
+            || !node.scroll_edge_lines.is_empty()
+            || node.scroll_indicators.is_some()
+            || self.style(node).is_some_and(surface_light::lit)
     }
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
@@ -186,16 +189,6 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
-                    if of.opacity > 0.0 && !of.node.scroll_edge_lines.is_empty() {
-                        self.within(clips, window, &mut |window| {
-                            self.paint_scroll_edge_lines(of.node, of.opacity, window)
-                        });
-                    }
-                    if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
-                        self.within(clips, window, &mut |window| {
-                            self.paint_scroll_indicators(of, window)
-                        });
-                    }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
@@ -219,6 +212,8 @@ impl<'a> SharedPainter<'a> {
                             self.paint_foreground(of, window);
                             self.paint_drawing_side(of, Part::Over, window, cx);
                             self.paint_light(of, window);
+                            self.paint_scroll_edge_lines(of.node, of.opacity, window);
+                            self.paint_scroll_indicators(of, window);
                         });
                     }
                 }

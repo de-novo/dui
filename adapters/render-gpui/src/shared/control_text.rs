@@ -310,6 +310,13 @@ pub(super) struct Line<'t> {
     pub color: Option<u32>,
 }
 
+/// What a field shows, one over the other.
+#[derive(Clone, Copy)]
+enum Part {
+    Text,
+    Caret,
+}
+
 impl SharedPainter<'_> {
     pub(super) fn paint_control_line(
         &self,
@@ -424,7 +431,8 @@ impl SharedPainter<'_> {
                 ((height - line_height) / 2.0).floor()
             };
         let rtl = keyword(values, "writingDirection") == Some("rtl");
-        let mut paint = |window: &mut Window| {
+        let under = caret::is_under_text(values);
+        let mut paint = |window: &mut Window, parts: &[Part]| {
             for (index, text) in lines.iter().enumerate() {
                 let taken = setting.measure(text.trim_end());
                 // Text that does not fit starts at the start of the field.
@@ -451,15 +459,19 @@ impl SharedPainter<'_> {
                         top: line.y + setting.leading,
                         height: setting.ascent + setting.descent,
                         character: setting.measure(first.as_deref().unwrap_or("0")),
+                        middle: line.y + line_height / 2.0,
                     }
                 });
-                let under = caret::is_under_text(values);
-                if let Some(caret) = caret.filter(|_| under) {
-                    self.paint_caret(opacity, values, caret, window);
-                }
-                self.paint_control_line((node, opacity), &setting, &line, window, cx);
-                if let Some(caret) = caret.filter(|_| !under) {
-                    self.paint_caret(opacity, values, caret, window);
+                for part in parts {
+                    match (part, caret) {
+                        (Part::Text, _) => {
+                            self.paint_control_line((node, opacity), &setting, &line, window, cx);
+                        }
+                        (Part::Caret, Some(caret)) => {
+                            self.paint_caret(opacity, values, caret, window);
+                        }
+                        (Part::Caret, None) => {}
+                    }
                 }
             }
         };
@@ -480,7 +492,26 @@ impl SharedPainter<'_> {
                 size: size(content.size.width, whole.size.height),
             }
         };
-        with_clip(window, field, Default::default(), &mut paint);
+        let order = if under {
+            [Part::Caret, Part::Text]
+        } else {
+            [Part::Text, Part::Caret]
+        };
+        if !caret::is_moved(values) {
+            with_clip(window, field, Default::default(), |window| {
+                paint(window, &order);
+            });
+            return;
+        }
+        // A cursor moved from its place may stand past the edge of its field.
+        for part in order {
+            match part {
+                Part::Text => with_clip(window, field, Default::default(), |window| {
+                    paint(window, &[Part::Text]);
+                }),
+                Part::Caret => paint(window, &[Part::Caret]),
+            }
+        }
     }
 
     fn placeholder_color(&self, id: &str) -> u32 {

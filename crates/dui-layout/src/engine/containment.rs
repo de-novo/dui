@@ -102,6 +102,7 @@ impl LeafContext {
                 leading: None,
                 trim: super::text_rules::BoxTrim::default(),
                 spacing: (0.0, 0.0),
+                under_first: 0.0,
                 above: 0.0,
                 exact: false,
             },

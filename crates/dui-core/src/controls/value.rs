@@ -187,6 +187,15 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                         css: None,
                     })
                 }
+                // `"opacity": 0.26`: the app's color as thin as the look paints that part.
+                Some(V::Color { value, .. }) if object.contains_key("opacity") => {
+                    let share = object.get("opacity").and_then(Value::as_f64);
+                    let share = share.ok_or("opacity needs a number")?;
+                    Ok(V::Color {
+                        value: color(&format!("{value}/{share}"), context)?,
+                        css: None,
+                    })
+                }
                 Some(value) if accepts_style_value(property, &value) => Ok(value),
                 Some(_) | None => convert(
                     property,
@@ -252,6 +261,17 @@ fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, Strin
     if matches!(property, P::BoxShadow | P::SurfaceReflection) {
         return Ok(V::Keyword {
             value: words(text, context)?,
+        });
+    }
+    // The thumb, then the track.
+    if property == P::ScrollbarColor
+        && let Some((thumb, track)) = text.split_once(' ')
+    {
+        return Ok(V::ScrollbarColor {
+            thumb: color(thumb, context)?,
+            thumb_css: None,
+            track: color(track, context)?,
+            track_css: None,
         });
     }
     if text.starts_with(['$', '#']) {

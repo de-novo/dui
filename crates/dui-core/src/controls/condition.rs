@@ -2,7 +2,7 @@
 //! the control, the others where the repetition being drawn stands.
 use super::draw::{Scene, Slots};
 use super::repetition::Repetition;
-use super::value::{Context, color, rounded};
+use super::value::{Context, color, property, rounded};
 use crate::source_model::{ColorScheme, ControlState, StyleProperty as P, StyleValue as V};
 use std::str::FromStr;
 
@@ -99,6 +99,14 @@ impl Scene<'_> {
                         .any(|one| one == "any" || one == value || (one == "clear" && is_clear))
                 }
                 Some(_) | None => false,
+            },
+            // `given:trackGap=none`: the app gives a style of the control this keyword.
+            // `given:textShadow`: it gives the style any value.
+            "given" => match test.split_once('=') {
+                None => self.author(property(test)?).is_some(),
+                Some((name, wanted)) => {
+                    matches!(self.author(property(name)?), Some(V::Keyword { value }) if value == wanted)
+                }
             },
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
