@@ -281,7 +281,7 @@ fn is_transparent(color: &StyleValue) -> bool {
 mod tests {
     use super::{draws_nothing, others};
     use dui_core::source_model::SourceModel;
-    use dui_expand::{ExpandOptions, Viewport};
+    use dui_expand::{ExpandOptions, InputValues, Viewport};
     use serde_json::{Value, json};
 
     fn element(id: &str, tag: &str, style: Value, children: Value) -> Value {
@@ -324,7 +324,10 @@ mod tests {
                 color_scheme: None,
                 media: Default::default(),
             }),
-            ..ExpandOptions::default()
+            values: InputValues::default(),
+            root_font_size: None,
+            settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         };
         draws_nothing(&model, &options)
     }
