@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 mod app_values;
 mod drawings;
 mod moves;
+mod selected_text;
 mod theme_colors;
 
 const LOOKS: [&str; 13] = [

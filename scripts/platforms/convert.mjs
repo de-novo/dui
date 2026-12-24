@@ -9,7 +9,7 @@ import {
   ruleFor,
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { definingInput, expandBundles } from "../../adapters/native-map/native-inputs.mjs";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { resolveNamedValues } from "../../adapters/native-map/named-values.mjs";
@@ -335,5 +335,7 @@ function convertTarget(facts, sourceForGroup, { unordered = false }, others) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   // A list is the facts of one element; an object is a tree of widgets.
   const input = JSON.parse(readFileSync(0, "utf8"));
-  console.log(JSON.stringify(Array.isArray(input) ? convertElement(input) : controlTree(input, convertElement)));
+  // With `--state` the tree comes with what its screen's state says, such as the selected text.
+  const { node, ...state } = Array.isArray(input) ? { node: convertElement(input) } : controlScreen(input, convertElement);
+  console.log(JSON.stringify(process.argv.includes("--state") ? { node, ...state } : node));
 }

@@ -12,6 +12,7 @@ import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
+import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
@@ -22,6 +23,7 @@ import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
+import { selects } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -100,6 +102,7 @@ export const ACTIONS = {
   columns,
   panes,
   outline,
+  selects,
   grid,
   windowTabs,
   hosted,
@@ -108,6 +111,8 @@ export const ACTIONS = {
   formatFacts,
   formatWord,
   sharedItems,
+  sharePreview,
+  card,
   evenTicks,
   stepTicks,
   output,

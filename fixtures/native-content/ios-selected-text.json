@@ -1,0 +1,40 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"text":"Hello world","selection":{"type":"SwiftUI.TextSelection","arguments":{"range":[0,5]}}},"modifiers":[{"name":"focused","arguments":{"_":true}}]},
+      "proves": {"arguments/selection":["SwiftUI.TextSelection.init(range:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":5}}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextEditor","arguments":{"text":"Hello world","selection":{"type":"SwiftUI.TextSelection","arguments":{"ranges":[[6,11]]}}},"modifiers":[{"name":"focused","arguments":{"_":true}}]},
+      "proves": {"arguments/selection":["SwiftUI.TextSelection.init(ranges:)"]},
+      "gives": {"tag":"SwiftUI.TextEditor","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":6},"end":{"node":"root.0","offset":11}}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextEditor","arguments":{"text":"Hello world","selection":{"type":"SwiftUI.AttributedTextSelection","arguments":{"range":[0,5]}}},"modifiers":[{"name":"focused","arguments":{"_":true}}]},
+      "proves": {"arguments/selection":["SwiftUI.AttributedTextSelection.init(range:)"]},
+      "gives": {"tag":"SwiftUI.TextEditor","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":5}}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextEditor","arguments":{"text":"Hello world","selection":{"type":"SwiftUI.AttributedTextSelection","arguments":{"ranges":[[0,5]]}}},"modifiers":[{"name":"focused","arguments":{"_":true}}]},
+      "proves": {"arguments/selection":["SwiftUI.AttributedTextSelection.init(ranges:)"]},
+      "gives": {"tag":"SwiftUI.TextEditor","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":5}}}
+    },
+    {
+      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Hello world","isFirstResponder":true,"selectedRange":{"location":0,"length":5}}},
+      "proves": {"arguments/selectedRange":["UIKit.UITextView.selectedRange"]},
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":0},"end":{"node":"root.0","offset":5}}}
+    },
+    {
+      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Hello world","isFirstResponder":true,"selectedRanges":[{"location":6,"length":5}]}},
+      "proves": {"arguments/selectedRanges":["UIKit.UITextView.selectedRanges"]},
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Hello world"]},"textSelection":{"start":{"node":"root.0","offset":6},"end":{"node":"root.0","offset":11}}}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationStack","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"searchable","arguments":{"text":"tea leaves","prompt":"Find"}},{"name":"searchFocused","arguments":{"_":true}},{"name":"searchSelection","arguments":{"_":{"type":"SwiftUI.TextSelection","arguments":{"range":[0,3]}}}}]}}},
+      "proves": {"arguments/content/modifiers/2":["SwiftUI.View.searchSelection(_:)"]},
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"content":[{"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar","state":["focused"]},"slots":{"placeholder":["Find"],"text":["tea leaves"]}},{"tag":"SwiftUICore.Text","content":["Page"]}],"textSelection":{"start":{"node":"root.0.1","offset":0},"end":{"node":"root.0.1","offset":3}}}
+    }
+  ]
+}
