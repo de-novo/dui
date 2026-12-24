@@ -5454,7 +5454,17 @@
           "padding": 6,
           "minWidth": 120
         },
-        "when": [{"if": ["variant:completion"], "style": {"padding": 8, "minWidth": 0}}],
+        "when": [
+          {
+            "if": ["variant:completion"],
+            "style": {
+              "padding": 8,
+              "minWidth": 0,
+              "minHeight": 74,
+              "color": "$text"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "items",

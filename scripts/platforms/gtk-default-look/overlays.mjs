@@ -15,7 +15,7 @@ export const popover = (facts) =>
 
 export function menu(facts) {
   const [frame, item] = [facts.size("menu"), facts.node("menu", "modelbutton")];
-  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x - EDGE, minWidth: frame.width }, when: [completion(facts, EDGE)], parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
+  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x - EDGE, minWidth: frame.width }, when: [completion(facts, "$viewText", EDGE)], parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
 }
 
 export function menuItem(facts) {
