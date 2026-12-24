@@ -133,7 +133,7 @@ mod tests {
         // 0.43px less after each letter at 17px, 0.38px more at 34px, nothing at 12px.
         for (size, spacing) in [(12.0, 0.0), (17.0, -0.4316), (34.0, 0.3818)] {
             let added = (width(size, false) - width(size, true)) / 7.0;
-            assert!((added - spacing).abs() < 0.01, "{size}: {added}");
+            assert!((added - spacing).abs() < 0.001, "{size}: {added}");
         }
         assert!(Request::of_system_font(&font(17.0, &[]), false).is_none());
         let mut plain = font(17.0, &[]);

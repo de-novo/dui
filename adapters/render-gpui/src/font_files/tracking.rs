@@ -25,7 +25,8 @@ pub(super) fn apply(tables: &mut Tables, size: f64) {
 }
 
 /// The font units that the normal track of the horizontal table adds at `size`, between the
-/// sizes the table has; outside of them it stays as at the nearest.
+/// sizes the table has; outside of them it stays as at the nearest. Core Text adds whole units
+/// and drops the rest: so at each of 229 sizes from 6 to 120 on macOS 26.5.
 fn units(trak: &[u8], size: f64) -> Option<f64> {
     let fixed = |at| u32_at(trak, at).map(|value| f64::from(value as i32) / 65536.0);
     let data = usize::from(u16_at(trak, 6)?);
@@ -51,7 +52,7 @@ fn units(trak: &[u8], size: f64) -> Option<f64> {
             } else {
                 1.0
             };
-            return Some(before.1 + (next.1 - before.1) * part.max(0.0));
+            return Some((before.1 + (next.1 - before.1) * part.max(0.0)).trunc());
         }
         before = next;
     }
@@ -81,6 +82,8 @@ mod tests {
             [3.0, 6.0, 17.0, 24.5, 32.0, 90.0].map(at),
             [82.0, 82.0, -52.0, -13.0, 26.0, 26.0]
         );
+        // -36.4 and 5.2: the rest of a unit is dropped on both sides of zero.
+        assert_eq!([20.0, 28.0].map(at), [-36.0, 5.0]);
         assert_eq!(units(&table()[..30], 17.0), None);
     }
 
