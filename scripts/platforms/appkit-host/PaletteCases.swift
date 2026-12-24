@@ -9,26 +9,27 @@ private struct PaletteCase {
   var count = 3
   var chosen: Int? = nil
   var last = "Paste as text"
-  var hasPictures = false
+  /// The size of the pictures that stand in place of the discs.
+  var picture: (width: CGFloat, height: CGFloat)? = nil
   var isEnabled = true
 }
 
 private func swatches(_ one: PaletteCase) -> [Facts] {
   discColors.prefix(one.count).enumerated().map { at, color in
     let states: Facts = ["kind": "menu-swatch", "states": (at == one.chosen ? ["checked"] : []) + (one.isEnabled ? [] : ["disabled"])]
-    let shown: Facts = one.hasPictures ? ["slots": ["icon": [block(16, 16)]]] : ["given": ["accentColor": hex(color.map { Int(($0 * 255).rounded()) } + [255])]]
+    let shown: Facts = one.picture.map { ["slots": ["icon": [block($0.width, $0.height)]]] } ?? ["given": ["accentColor": hex(color.map { Int(($0 * 255).rounded()) } + [255])]]
     return states.merging(shown) { $1 }
   }
 }
 
 private func palette(_ one: PaletteCase) -> NSMenu {
-  guard one.hasPictures else { return .palette(colors: discColors.prefix(one.count).map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }) }
+  guard let picture = one.picture else { return .palette(colors: discColors.prefix(one.count).map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }) }
   let menu = NSMenu(title: "")
   menu.presentationStyle = .palette
   menu.autoenablesItems = false
   for _ in 0..<one.count {
     let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    item.image = blockImage(16)
+    item.image = blockImage(picture.width, picture.height)
     item.isEnabled = one.isEnabled
     menu.addItem(item)
   }
@@ -49,7 +50,8 @@ private func shown(_ one: PaletteCase, in scene: Scene) -> Staged {
 private let middle: CGFloat = 44.5
 private func palettes(_ one: PaletteCase) -> [String: Probe] {
   let mark: [String: Probe] = one.chosen == nil ? [:] : ["mark": .markOnFill(NSRect(x: 52.5, y: middle - 6, width: 12, height: 12))]
-  if one.hasPictures || one.count > 3 { return ["discs": .segments(middle)] }
+  if one.picture != nil { return ["discs": .segments(middle), "ground": .color(55, 48)] }
+  if one.count > 3 { return ["discs": .segments(middle)] }
   return mark.merging([
     "discs": .segments(middle), "disc": .fill(NSRect(x: 14, y: middle - 11, width: 24, height: 22), background: (14, middle)), "inside": .extent(26.5, middle),
   ]) { $1 }
@@ -57,8 +59,9 @@ private func palettes(_ one: PaletteCase) -> [String: Probe] {
 
 let paletteSpecs: [Spec] = [
   PaletteCase(part: "palette"), PaletteCase(part: "palette-chosen", chosen: 1), PaletteCase(part: "palette-wide", last: "Paste without its own style"),
-  PaletteCase(part: "palette-many", count: 8), PaletteCase(part: "palette-two", count: 2), PaletteCase(part: "palette-pictures", chosen: 1, hasPictures: true),
-  PaletteCase(part: "palette-pictures-disabled", chosen: 1, hasPictures: true, isEnabled: false),
+  PaletteCase(part: "palette-many", count: 8), PaletteCase(part: "palette-two", count: 2), PaletteCase(part: "palette-pictures", chosen: 1, picture: (16, 16)),
+  PaletteCase(part: "palette-pictures-disabled", chosen: 1, picture: (16, 16), isEnabled: false),
+  PaletteCase(part: "palette-pictures-wide", chosen: 1, picture: (32, 16)), PaletteCase(part: "palette-pictures-small", chosen: 1, picture: (8, 12)),
 ].map { one in
   let item = { (title: String) in ["kind": "menu-item", "slots": ["label": [title]]] as Facts }
   let group: Facts = ["kind": "menu-palette", "slots": ["content": swatches(one)]]

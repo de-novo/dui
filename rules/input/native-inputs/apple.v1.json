@@ -5469,9 +5469,13 @@
      "as": "UIKit.NSParagraphStyle.baseWritingDirection",
      "from": "iOS",
      "inputs": [
-      "AppKit.NSCell.baseWritingDirection",
-      "AppKit.NSControl.baseWritingDirection",
       "AppKit.NSText.baseWritingDirection"
+     ]
+    },
+    {
+     "as": "AppKit.NSControl.baseWritingDirection",
+     "inputs": [
+      "AppKit.NSCell.baseWritingDirection"
      ]
     },
     {

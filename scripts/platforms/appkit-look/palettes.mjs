@@ -75,7 +75,10 @@ export function menuSwatch(facts) {
       name: "item",
       source: "measured",
       style: { position: "relative", grow: 1, shrink: 1, minWidth: 0, width: item, height: colors.height, alignItems: "center", justifyContent: "center", borderRadius: colors.radius },
-      when: [{ if: PICTURE, style: { width: picture.width + 8, height: pictures.height } }],
+      when: [
+        { if: PICTURE, style: { width: picture.width + 8, height: pictures.height } },
+        { if: [...PICTURE, "checked"], style: { background: facts.color("paletteChosen", "menu-palette-pictures", "ground") } },
+      ],
       parts: [
         {
           name: "disc",

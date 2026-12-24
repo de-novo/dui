@@ -1554,6 +1554,11 @@
       "dark": "#9f9f9f",
       "source": "measured"
     },
+    "paletteChosen": {
+      "light": "#dfdfdf",
+      "dark": "#404040",
+      "source": "measured"
+    },
     "paneDivider": {
       "light": "#e6e6e6",
       "dark": "#000000",
@@ -2172,6 +2177,26 @@
     "sidebarSearchFillInactive": {
       "light": "#e3e3e3",
       "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "sidebarSearchHint": {
+      "light": "#737373",
+      "dark": "#979797",
+      "source": "measured"
+    },
+    "sidebarSearchHintInactive": {
+      "light": "#727272",
+      "dark": "#9c9c9c",
+      "source": "measured"
+    },
+    "sidebarSearchMark": {
+      "light": "#737373",
+      "dark": "#a1a1a1",
+      "source": "measured"
+    },
+    "sidebarSearchMarkInactive": {
+      "light": "#717171",
+      "dark": "#a6a6a6",
       "source": "measured"
     },
     "sideTabTrack": {
@@ -17864,6 +17889,15 @@
               "width": 32,
               "height": 30
             }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "checked"
+            ],
+            "style": {
+              "background": "$paletteChosen"
+            }
           }
         ],
         "parts": [
@@ -28715,6 +28749,23 @@
                 "style": {
                   "color": "$magnifierDisabled"
                 }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMarkInactive"
+                }
               }
             ]
           },
@@ -28741,6 +28792,23 @@
                 ],
                 "style": {
                   "color": "$magnifierDisabled"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMarkInactive"
                 }
               }
             ]
@@ -28769,6 +28837,23 @@
                 "style": {
                   "color": "$magnifierDisabled"
                 }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMarkInactive"
+                }
               }
             ]
           },
@@ -28796,6 +28881,23 @@
                 "style": {
                   "color": "$magnifierDisabled"
                 }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMarkInactive"
+                }
               }
             ]
           },
@@ -28822,6 +28924,23 @@
                 ],
                 "style": {
                   "color": "$magnifierDisabled"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchMarkInactive"
                 }
               }
             ]
@@ -28923,6 +29042,23 @@
                 ],
                 "style": {
                   "display": "none"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarSearchHint"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarSearchHintInactive"
                 }
               },
               {
