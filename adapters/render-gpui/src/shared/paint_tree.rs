@@ -90,10 +90,17 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
         let _span = crate::pen::span::span("effect");
+        if let Some((known, effect)) = self.effects.borrow().get(&node.id)
+            && std::ptr::eq(*known, node)
+        {
+            return *effect;
+        }
         let mut effect = self.base_effect(node);
         // A stacking context with blend modes inside, and a backdrop root with backdrop
         // filters inside, are drawn as CPU groups.
         effect.group |= group::pending_effect(self, node).is_some();
+        let known = (std::ptr::from_ref(node), effect);
+        self.effects.borrow_mut().insert(node.id.clone(), known);
         effect
     }
 }

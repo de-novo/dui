@@ -499,6 +499,9 @@ impl SharedPainter<'_> {
     /// scale of the card.
     pub(super) fn css_pixel(&self, id: &str) -> f32 {
         let _span = crate::pen::span::span("css_pixel");
+        if !self.zooms() {
+            return self.scale;
+        }
         let mut unit = self.scale;
         let mut next = Some(id);
         while let Some(id) = next {

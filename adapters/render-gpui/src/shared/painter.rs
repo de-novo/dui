@@ -11,7 +11,10 @@ use super::{
     surface_light,
     text_runs::GlyphCoverage,
 };
-use crate::{RenderEnv, paint_order::Styles};
+use crate::{
+    RenderEnv,
+    paint_order::{Effect, Styles},
+};
 use dui_layout::BoxNode;
 use serde_json::Value;
 use std::{
@@ -36,6 +39,10 @@ pub(super) struct SharedPainter<'a> {
     pub(super) lamps: surface_light::Anchors,
     /// What the CPU groups found out about the tree so far.
     pub(super) groups: group::Memo,
+    /// Whether any element has a `zoom`, which most pages do without.
+    zooms: std::cell::OnceCell<bool>,
+    /// The effect of each box, by its id, and the box it was worked out for.
+    pub(super) effects: RefCell<BTreeMap<String, (*const BoxNode, Effect)>>,
 }
 
 pub(super) fn paints_own_style(node: &BoxNode) -> bool {
@@ -63,7 +70,16 @@ impl<'a> SharedPainter<'a> {
             lamps: RefCell::default(),
             canvas: None,
             groups: group::Memo::default(),
+            zooms: std::cell::OnceCell::new(),
+            effects: RefCell::default(),
         }
+    }
+
+    pub(super) fn zooms(&self) -> bool {
+        let styles = &self.context.styles;
+        *self
+            .zooms
+            .get_or_init(|| styles.values().any(|own| own.contains_key("zoom")))
     }
 
     /// Records the root painted over the canvas colour `background`.

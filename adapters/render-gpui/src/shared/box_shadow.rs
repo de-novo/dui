@@ -74,7 +74,9 @@ fn shows(shadow: &gpui::BoxShadow) -> bool {
 /// list does not.
 pub(super) fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     if let Some(list) = keyword(values, "boxShadow") {
-        return crate::parse_box_shadow(list, scale, opacity).0;
+        let mut layers = crate::parse_box_shadow(list, scale, opacity).0;
+        layers.retain(shows);
+        return layers;
     }
     if values.contains_key("boxShadow") || !PARTS.iter().any(|part| values.contains_key(*part)) {
         return Vec::new();

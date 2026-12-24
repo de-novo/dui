@@ -192,21 +192,17 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        let mut first = 0;
-        while first < steps.len() {
-            let chain = head(&steps[first]).1;
-            let end = first
-                + steps[first..]
-                    .iter()
-                    .take_while(|step| same(head(step).1, chain))
-                    .count();
-            self.within(out, chain, &None, &mut |out: &mut Raster| {
-                for step in &steps[first..end] {
+        let shown: Vec<&Step<'_>> = steps
+            .iter()
+            .filter(|step| head(step).0.opacity > 0.0 && !self.culled(out, step))
+            .collect();
+        for run in shown.chunk_by(|a, b| same(head(a).1, head(b).1)) {
+            self.within(out, head(run[0]).1, &None, &mut |out: &mut Raster| {
+                for step in run {
                     self.step(out, step, base, glyphs)?;
                 }
                 Some(())
             })?;
-            first = end;
         }
         Some(())
     }
@@ -248,10 +244,12 @@ impl Drawer<'_, '_> {
         })
     }
 
-    fn culled(&self, step: &Step<'_>) -> bool {
-        self.cull.is_some_and(|area| {
-            !clipped(self.painter, head(step).1, step_area(self.painter, step)).intersects(&area)
-        })
+    /// Whether nothing of a step reaches the pixels of `out`, or the area to draw.
+    fn culled(&self, out: &Raster, step: &Step<'_>) -> bool {
+        let area = clipped(self.painter, head(step).1, step_area(self.painter, step));
+        // An edge is rounded to whole device pixels, so it may reach into the next one.
+        let shown = (out.bounds() - self.shift).dilate(px(1.0 / out.scale));
+        !area.intersects(&shown) || self.cull.is_some_and(|cull| !area.intersects(&cull))
     }
 
     fn step(
@@ -262,9 +260,6 @@ impl Drawer<'_, '_> {
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
         let of = head(step).0;
-        if of.opacity <= 0.0 || self.culled(step) {
-            return Some(());
-        }
         let alpha = self.alpha(of.opacity, base);
         match step {
             Step::Decoration(of, _) => {
