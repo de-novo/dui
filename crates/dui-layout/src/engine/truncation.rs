@@ -1,6 +1,9 @@
 //! Truncation at the start or in the middle of a line (Android `ellipsize`, SwiftUI
 //! `truncationMode`): the ellipsis replaces the beginning, or the middle, of a line that
-//! overflows its box. The last line of a line clamp stands for all the text after it.
+//! overflows its box. The last line of a line clamp stands for all the text after it, and so it
+//! does with an ellipsis at the end in the text systems of Apple: a label of two lines ends in
+//! a part of the word that begins the third one (measured with `UILabel`, `NSTextField` and
+//! `Text`).
 
 use super::{
     bidi, glyph_space,
@@ -22,6 +25,9 @@ use unicode_segmentation::UnicodeSegmentation;
 pub(super) enum Position {
     #[default]
     End,
+    /// At the end of a last line that holds as much of the text after it as fits, also a part
+    /// of a word.
+    EndFilled,
     Start,
     Middle,
 }
@@ -29,6 +35,7 @@ pub(super) enum Position {
 impl Position {
     pub(super) fn of(style: &ComputedStyle) -> Self {
         match keyword(&style.values, sm::StyleProperty::TruncationPosition) {
+            Some("end-filled") => Self::EndFilled,
             Some("start") => Self::Start,
             Some("middle") => Self::Middle,
             Some(_) | None => Self::End,
@@ -119,12 +126,14 @@ pub(super) fn truncate(
         // middle, and the head takes what the tail leaves.
         let tail_room = match position {
             Position::Middle => room / 2.0,
-            Position::Start | Position::End => room,
+            Position::Start => room,
+            Position::EndFilled | Position::End => 0.0,
         };
         let (mut tail, used) = kept(cut.iter().rev(), tail_room, true, measurer);
         let head_room = match position {
             Position::Middle => room - used,
-            Position::Start | Position::End => 0.0,
+            Position::EndFilled | Position::End => room,
+            Position::Start => 0.0,
         };
         let (head, _) = kept(cut.iter(), head_room, false, measurer);
         tail.reverse();

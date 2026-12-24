@@ -37,6 +37,16 @@ export function marks(a, b, limit) {
   return mark;
 }
 
+/// One byte for each pixel, set where the same pixel of both pictures differs by more than
+/// `limit`: for pictures that show which pixels an edge covers, which [`marks`] lets go.
+export function exactMarks(a, b, limit) {
+  if (a.width !== b.width || a.height !== b.height) throw new Error("the sizes differ");
+  const mark = new Uint8Array(a.width * a.height);
+  for (let at = 0; at < mark.length; at += 1)
+    for (let c = 0; c < 3; c += 1) if (Math.abs(a.pixels[at * a.channels + c] - b.pixels[at * b.channels + c]) > limit) mark[at] = 1;
+  return mark;
+}
+
 /// The number of pixels that differ and where they are. A pixel differs when its color is more
 /// than `limit` outside the range of the pixels next to it in the other picture, so
 /// antialiasing does not count.

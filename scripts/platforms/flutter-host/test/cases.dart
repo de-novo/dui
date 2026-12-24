@@ -39,6 +39,7 @@ class Spec {
     this.window = const Size(800, 600),
     this.describes = false,
     this.raised = false,
+    this.tree,
     this.margin = 8,
     this.touch,
   });
@@ -82,6 +83,9 @@ class Spec {
   /// it keeps from the edges of the window.
   final bool raised;
 
+  /// The elements of the model that stand for the widget, of a case that sets style values
+  /// instead of drawing one control (styles.dart).
+  final Piece Function()? tree;
   /// Points of window around the widget in the picture, more for one that draws outside itself.
   final double margin;
 

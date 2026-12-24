@@ -166,30 +166,24 @@ fn glyphs_runs_from_the_font_ascent_to_its_descent() {
 }
 
 #[test]
-fn line_spacing_goes_half_above_and_half_below_except_at_the_paragraph_ends() {
-    // `includeLineSpacingMiddle`: "Line spacing is not included above the first line and
-    // below the last line".
-    let (_, tight) = heights("tallest-glyph");
-    let (_, middle) = heights("line");
-    let (_, top) = heights("line-from-top");
-    let (_, bottom) = heights("line-to-bottom");
+fn line_spacing_moves_the_line_boxes_down_except_at_the_paragraph_ends() {
+    // `includeLineSpacing…` in pictures of Flutter: the first line starts with its glyphs,
+    // the last ends with its line box, and the lines between touch.
+    let (shown, tight) = heights("tallest-glyph");
     assert_eq!(tight.len(), 3);
-    let gap = |upper: usize| tight[upper + 1].0 - tight[upper].1;
-    assert!(gap(0) > 0.0);
-    assert_eq!(middle[0], (tight[0].0, tight[0].1 + gap(0) / 2.0));
-    assert_eq!(
-        middle[1],
-        (tight[1].0 - gap(0) / 2.0, tight[1].1 + gap(1) / 2.0)
-    );
-    assert_eq!(middle[2], (tight[2].0 - gap(1) / 2.0, tight[2].1));
-    assert_eq!(
-        top,
-        [tight[0], (tight[0].1, tight[1].1), (tight[1].1, tight[2].1)]
-    );
-    assert_eq!(
-        bottom,
-        [(tight[0].0, tight[1].0), (tight[1].0, tight[2].0), tight[2]]
-    );
+    for (word, part) in [
+        ("line-from-top", 0.0),
+        ("line", 0.5),
+        ("line-to-bottom", 1.0),
+    ] {
+        let (_, found) = heights(word);
+        let by = |line: usize| (tight[line].0 - shown[line].y) * part;
+        assert!(tight[0].0 > shown[0].y);
+        let below = |line: usize| shown[line].y + shown[line].height;
+        assert_eq!(found[0], (tight[0].0, below(0) + by(0)), "{word}");
+        assert_eq!(found[1], (shown[1].y + by(1), below(1) + by(1)), "{word}");
+        assert_eq!(found[2], (shown[2].y + by(2), below(2)), "{word}");
+    }
 }
 
 #[test]

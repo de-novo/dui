@@ -1,0 +1,8 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:opticalInsetLeft="4dp"
+    android:opticalInsetTop="2dp"
+    android:opticalInsetRight="10dp"
+    android:opticalInsetBottom="6dp"
+    android:shape="rectangle">
+    <solid android:color="#204080" />
+</shape>

@@ -35,6 +35,7 @@ import { imagePictures } from "./picture-sets/images.js";
 import { formulaPictures } from "./picture-sets/formulas.js";
 import { symbolPictures } from "./picture-sets/symbols.js";
 import { percentagesInEachOther } from "./picture-sets/percentages-in-each-other.js";
+import { baselineRows } from "./picture-sets/baseline-rows.js";
 
 textLinePictures();
 writingBaselinePictures();
@@ -51,6 +52,7 @@ imagePictures();
 symbolPictures();
 formulaPictures();
 percentagesInEachOther();
+baselineRows();
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
 verticalPictures({

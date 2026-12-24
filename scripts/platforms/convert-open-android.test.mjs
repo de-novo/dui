@@ -52,7 +52,7 @@ test("Android text sizes, line spacing and ink follow R.attr and TextView", () =
   const sizes = drawn([A + "autoSizePresetSizes", [v(24, "sp"), v(12, "sp"), v(12, "sp")]]);
   assert.equal(quoted(sizes.textFitSizes), "12 24");
   open([A + "autoSizePresetSizes", [v(0, "sp")]]);
-  assert.deepEqual(drawn([A + "lineSpacingMultiplier", 1.5]), { lineHeightMultiple: 1.5 });
+  assert.deepEqual(drawn([A + "lineSpacingMultiplier", 1.5]), { lineHeightMultiple: 1.5, lineHeightMode: "between" });
   // "Whether to shift the drawing offset … when useBoundsForWidth is true".
   const shift = [A + "shiftDrawingOffsetForStartOverhang", true];
   assert.deepEqual(drawn([A + "useBoundsForWidth", true], shift), { textWidthMeasure: "ink-shifted" });

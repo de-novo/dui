@@ -3786,7 +3786,6 @@
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
       "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)",
       "UIKit.UIActivityIndicatorView.hidesWhenStopped",
       "UIKit.UIButton.adjustsImageWhenDisabled",
       "UIKit.UIButton.adjustsImageWhenHighlighted",
@@ -7607,8 +7606,7 @@
       "AppKit.NSView.focusRingType",
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
-      "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)"
+      "SwiftUICore.View.disabled(_:)"
      ]
     },
     {

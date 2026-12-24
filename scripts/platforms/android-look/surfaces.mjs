@@ -37,7 +37,7 @@ export function popover(facts) {
       side("right", { right: 0, width: right, top: y, bottom }, row, 90, width - right, right),
       side("top", { left: 1, right: 1, top: 0, height: y }, column, 180, 0, y),
       side("bottom", { left: 1, right: 1, bottom: 0, height: bottom }, column, 180, height - bottom, bottom),
-      { name: "content", style: { direction: "column" }, slot: "content" },
+      { name: "content", style: { direction: "column" }, when: [rule(["variant:horizontal"], { height: "fill" })], slot: "content" },
     ],
   });
 }
@@ -69,7 +69,8 @@ export function menuSeparator(facts) {
   return look({ name: "room", style: { height, width: "fill", paddingTop: line.y }, parts: [{ name: "line", style: { height: line.height, width: "fill", background: facts.paint("menu-separator", "line", "$divider") } }] });
 }
 
-/// The bar of a view that scrolls, at the start of the content.
+/// The bar of a view that scrolls, at the start of the content. Without a stated `extent` the
+/// box scrolls by itself, and shows its bar where the environment has bars that stay.
 export function scrollbar(facts) {
   const [, width] = facts.run("scrollbar", "across", "$scrollThumb").parts[0];
   facts.run("scrollbar.horizontal", "across", "$scrollThumb");
@@ -78,9 +79,10 @@ export function scrollbar(facts) {
   return look(
     {
       name: "box",
-      style: { width: "fill", height: "fill", overflow: "hidden", direction: "column" },
+      style: { width: "fill", height: "fill", overflow: "auto", scrollbarColor: "$scrollThumb #00000000", direction: "column" },
+      when: [rule(["has:extent"], { overflow: "hidden" })],
       parts: [
-        { name: "content", style: { direction: "column" }, slot: "content" },
+        { name: "content", style: { direction: "column" }, when: [rule(["variant:horizontal"], { height: "fill" })], slot: "content" },
         thumb("thumb", "!variant:horizontal", { right: 0, top: 0, width, height: extent }),
         thumb("lying", "variant:horizontal", { left: 0, bottom: 0, height: width, width: extent }),
       ],

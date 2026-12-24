@@ -11,7 +11,8 @@ use super::{
 };
 use crate::measure::TextMeasurer;
 use taffy::{
-    AvailableSpace, LayoutInput as TaffyInput, NodeId, TraversePartialTree, compute_leaf_layout,
+    AvailableSpace, Baselines, LayoutInput as TaffyInput, NodeId, TraversePartialTree,
+    compute_leaf_layout,
     prelude::{Dimension, Position, Size, Style, TaffyTree},
 };
 
@@ -267,6 +268,9 @@ pub(super) fn compute_tree_layout(
         root,
         available,
         |inputs: TaffyInput, _node, context, style| {
+            let own = context.as_ref();
+            let first_line = own.and_then(|own| own.first_baseline);
+            let control = own.and_then(|own| own.control_baseline);
             let output = compute_leaf_layout(
                 inputs,
                 style,
@@ -277,7 +281,17 @@ pub(super) fn compute_tree_layout(
                     })
                 },
             );
-            ratio_leaf::limited(output, inputs, style)
+            let mut output = ratio_leaf::limited(output, inputs, style);
+            let height = output.size.height;
+            let in_control = || {
+                let below = control?.below(f64::from(height), 0.0);
+                Some(height - below as f32)
+            };
+            let first = first_line.or_else(in_control);
+            if first.is_some() {
+                output.baselines = Baselines::from_first(first);
+            }
+            output
         },
     )
     .map_err(|error| LayoutError(error.to_string()))

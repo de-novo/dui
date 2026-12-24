@@ -37,13 +37,32 @@ fn a_tab_goes_to_the_next_start_stop_then_follows_the_tab_size() {
 }
 
 #[test]
-fn stops_of_another_alignment_leave_the_interval() {
-    // The source model reports the value as pending; the tab ends at the 20.8px interval
-    // and `b` adds 5.2px.
-    let end = ends(stops_root("a\tb", "end 30px"))
-        .into_iter()
-        .fold(0.0, f64::max);
-    assert!((end - 26.0).abs() < 0.01, "{end}");
+fn a_stop_of_another_alignment_places_the_text_up_to_the_next_tab() {
+    // Glyphs of 5.2px: a column of three is 15.6px wide, and the middle of its point is at 7.8px.
+    let starts = |stop: &str| {
+        let lines = layout_test_tree(stops_root("a\tb.b\tc", stop))
+            .root
+            .text_lines;
+        let text = lines.iter().find(|line| line.text.contains("b.b"));
+        text.expect("the column").x
+    };
+    assert!((starts("end 40px, start 90px") - 24.4).abs() < 0.01);
+    assert!((starts("center 40px, start 90px") - 32.2).abs() < 0.01);
+    assert!((starts("decimal 40px, start 90px") - 32.2).abs() < 0.01);
+    // Without room before the stop the text follows at once.
+    assert!((starts("end 12px, start 90px") - 5.2).abs() < 0.01);
+}
+
+#[test]
+fn a_shown_space_is_as_wide_as_its_mark() {
+    let width = |marks: &str| {
+        let mut root = tab_root("a b", "pre", sm::StyleValue::Number { value: 4.0 });
+        let marks = declaration(sm::StyleProperty::InvisibleCharacterMarks, keyword(marks));
+        root.style.push(marks);
+        layout_test_tree(root).root.text_lines[0].text.clone()
+    };
+    assert_eq!(width("none"), "a b");
+    assert_eq!(width("spaces"), "a␣b");
 }
 
 #[test]

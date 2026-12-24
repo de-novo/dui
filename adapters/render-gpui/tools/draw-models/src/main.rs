@@ -4,6 +4,7 @@
 //! whole number of picture pixels of one logical pixel (1), and `<TAB>SCREEN`, the device
 //! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
 //! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`.
+//! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{
@@ -70,11 +71,43 @@ fn draw(
             Ok::<_, String>(report)
         })
         .map_err(|error| error.to_string())??;
+    if let Some(frames) = env::var("DUI_DRAW_FRAMES")
+        .ok()
+        .and_then(|n| n.parse().ok())
+    {
+        time_frames(cx, window, frames)?;
+    }
     let picture = cx
         .capture_screenshot(window.into())
         .map_err(|error| error.to_string())?;
     picture.save(out).map_err(|error| error.to_string())?;
     serde_json::to_value(&report).map_err(|error| error.to_string())
+}
+
+/// Prints how long the CPU works on a frame of a card that was already painted once: the
+/// fastest frame, which other work on the machine slows down least, and the middle one.
+fn time_frames(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    frames: usize,
+) -> Result<(), String> {
+    let mut times = Vec::with_capacity(frames);
+    for _ in 0..frames {
+        let time = cx
+            .update_window(window.into(), |_, window, cx| {
+                window.refresh();
+                let start = std::time::Instant::now();
+                window.draw(cx).clear(cx);
+                start.elapsed().as_secs_f64() * 1e3
+            })
+            .map_err(|error| error.to_string())?;
+        times.push(time);
+    }
+    times.sort_by(f64::total_cmp);
+    if let (Some(fastest), Some(middle)) = (times.first(), times.get(times.len() / 2)) {
+        eprintln!("draw-models: a frame takes {fastest:.2} ms, {middle:.2} ms in the middle");
+    }
+    Ok(())
 }
 
 /// Gives the text system the font files of `dir`, such as the faces a toolkit's own test

@@ -170,6 +170,9 @@ pub(in crate::engine) fn break_lines(
         // Lines around an area are apart from the start.
         if tokens[0].exclusion.is_none() {
             text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
+            for line in lines.iter_mut().skip(1) {
+                line.y += strut.under_first;
+            }
         }
         strut.trim.apply(&mut lines);
     }

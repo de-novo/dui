@@ -17,6 +17,9 @@
 //                   android-material.v1.json; the pictures go to `material/drawn/pictures`
 //   … --material --older    the same library in its design before Material 3, into
 //                   android-material2.v1.json; the pictures go to `material/older/pictures`
+//   … --layouts     the layouts of scripts/platforms/android-host/app instead, a small application
+//                   that sets one style value each, into android-layouts.v1.json; the pictures go
+//                   to `layouts/pictures`
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +35,10 @@ const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.met
 const MATERIAL = process.argv.includes("--material");
 /// The design of Material Components before Material 3, in the library's older themes.
 const OLDER = process.argv.includes("--older");
-const LOOK = MATERIAL ? (OLDER ? "android-material2" : "android-material") : "android";
+const LAYOUTS = process.argv.includes("--layouts");
+/// The resources of the application whose layouts are cases.
+export const APP = path("scripts/platforms/android-host/app/res");
+const LOOK = LAYOUTS ? "android-layouts" : MATERIAL ? (OLDER ? "android-material2" : "android-material") : "android";
 const OUTPUT = path(`rules/controls/measured/${LOOK}.v1.json`);
 const SOURCES = path("scripts/platforms/android-host/src/dui/host");
 const LIBRARY_SOURCES = ["dui/host", "android/os", "com/google/android/material/resources"].map(
@@ -41,7 +47,7 @@ const LIBRARY_SOURCES = ["dui/host", "android/os", "com/google/android/material/
 export const ROOT = process.env.DUI_ANDROID_HOST ?? path("target/android-host");
 const LIBRARY = join(ROOT, "material");
 /// The folder of the pictures and of what the host says about its views.
-const DRAWN = MATERIAL ? join(LIBRARY, OLDER ? "older" : "drawn") : ROOT;
+const DRAWN = LAYOUTS ? join(ROOT, "layouts") : MATERIAL ? join(LIBRARY, OLDER ? "older" : "drawn") : ROOT;
 /// The processes that draw cases at the same time.
 const SHARES = 2;
 const run = promisify(execFile);
@@ -95,6 +101,7 @@ async function draw(kinds) {
     ...(MATERIAL
       ? [`-Ddui.library=${LIBRARY}`, `-Ddui.design=${OLDER ? "OLDER" : "MATERIAL"}`]
       : []),
+    ...(LAYOUTS ? [`-Ddui.app=${APP}`] : []),
     "-cp",
     classpath,
     "dui.host.Host",
@@ -135,7 +142,7 @@ function facts() {
     schemaVersion: 1,
     source: `Measured by scripts/platforms/android-host with layoutlib${MATERIAL ? ", Material Components for Android 1.14.0" : ""}, Android ${system.release} (SDK ${system.sdk}, build ${system.build})`,
     system,
-    colors: colorsOf(join(DRAWN, "pictures"), MATERIAL ? "divider" : "text-label"),
+    colors: colorsOf(join(DRAWN, "pictures"), LAYOUTS ? "layout.dashed_stroke" : MATERIAL ? "divider" : "text-label"),
     theme: shares[0].theme,
     cases: Object.fromEntries(
       Object.keys(cases)

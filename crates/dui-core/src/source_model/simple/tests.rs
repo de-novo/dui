@@ -116,7 +116,7 @@ fn values_stay_inside_their_declared_space() {
 }
 
 #[test]
-fn tab_stops_other_than_start_stops_are_pending() {
+fn every_tab_stop_is_laid_out() {
     let pending = |value: &str| {
         let text = r#"{"property":"tabStops","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
         let declaration: StyleDeclaration =
@@ -125,7 +125,7 @@ fn tab_stops_other_than_start_stops_are_pending() {
     };
     assert!(!pending("none"));
     assert!(!pending("start 28px, start 56px"));
-    assert!(pending("start 28px, end 120px"));
+    assert!(!pending("center 28px, end 120px, decimal 150px"));
 }
 
 #[test]

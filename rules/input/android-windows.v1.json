@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+  "sources": {
+    "styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml",
+    "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/"
+  },
+  "styles": {
+    "Animation.Activity": {
+      "activityOpenEnterAnimation": "@android:anim/activity_open_enter",
+      "activityOpenExitAnimation": "@android:anim/activity_open_exit",
+      "activityCloseEnterAnimation": "@android:anim/activity_close_enter",
+      "activityCloseExitAnimation": "@android:anim/activity_close_exit",
+      "dreamActivityCloseExitAnimation": "@android:anim/dream_activity_close_exit",
+      "dreamActivityOpenEnterAnimation": "@android:anim/dream_activity_open_enter",
+      "dreamActivityOpenExitAnimation": "@android:anim/dream_activity_open_exit",
+      "taskOpenEnterAnimation": "@android:anim/task_open_enter",
+      "taskOpenExitAnimation": "@android:anim/task_open_exit",
+      "launchTaskBehindTargetAnimation": "@android:anim/launch_task_behind_target",
+      "launchTaskBehindSourceAnimation": "@android:anim/launch_task_behind_source",
+      "taskCloseEnterAnimation": "@android:anim/task_close_enter",
+      "taskCloseExitAnimation": "@android:anim/task_close_exit",
+      "taskToFrontEnterAnimation": "@android:anim/task_open_enter",
+      "taskToFrontExitAnimation": "@android:anim/task_open_exit",
+      "taskToBackEnterAnimation": "@android:anim/task_close_enter",
+      "taskToBackExitAnimation": "@android:anim/task_close_exit",
+      "wallpaperOpenEnterAnimation": "@android:anim/wallpaper_open_enter",
+      "wallpaperOpenExitAnimation": "@android:anim/wallpaper_open_exit",
+      "wallpaperCloseEnterAnimation": "@android:anim/wallpaper_close_enter",
+      "wallpaperCloseExitAnimation": "@android:anim/wallpaper_close_exit",
+      "wallpaperIntraOpenEnterAnimation": "@android:anim/wallpaper_intra_open_enter",
+      "wallpaperIntraOpenExitAnimation": "@android:anim/wallpaper_intra_open_exit",
+      "wallpaperIntraCloseEnterAnimation": "@android:anim/wallpaper_intra_close_enter",
+      "wallpaperIntraCloseExitAnimation": "@android:anim/wallpaper_intra_close_exit",
+      "fragmentOpenEnterAnimation": "@android:animator/fragment_open_enter",
+      "fragmentOpenExitAnimation": "@android:animator/fragment_open_exit",
+      "fragmentCloseEnterAnimation": "@android:animator/fragment_close_enter",
+      "fragmentCloseExitAnimation": "@android:animator/fragment_close_exit",
+      "fragmentFadeEnterAnimation": "@android:animator/fragment_fade_enter",
+      "fragmentFadeExitAnimation": "@android:animator/fragment_fade_exit"
+    },
+    "Animation.Dialog": {
+      "windowEnterAnimation": "@android:anim/dialog_enter",
+      "windowExitAnimation": "@android:anim/dialog_exit"
+    },
+    "Animation.Translucent": {
+      "windowEnterAnimation": "@android:anim/translucent_enter",
+      "windowExitAnimation": "@android:anim/translucent_exit"
+    },
+    "Animation.Toast": {
+      "windowEnterAnimation": "@android:anim/toast_enter",
+      "windowExitAnimation": "@android:anim/toast_exit"
+    },
+    "Animation.InputMethod": {
+      "windowEnterAnimation": "@android:anim/input_method_enter",
+      "windowExitAnimation": "@android:anim/input_method_exit"
+    }
+  },
+  "resources": {
+    "@android:anim/activity_open_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear", "startOffset": 50, "duration": 83}}, {"type": "translate", "arguments": {"fromXDelta": "96dp", "toXDelta": 0, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "duration": 450}}, {"type": "extend", "arguments": {"fromExtendLeft": "96dp", "fromExtendTop": 0, "fromExtendRight": 0, "fromExtendBottom": 0, "toExtendLeft": "96dp", "toExtendTop": 0, "toExtendRight": 0, "toExtendBottom": 0, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}]},
+    "@android:anim/activity_open_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 1, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/standard_accelerate", "startOffset": 0, "duration": 450}}, {"type": "translate", "arguments": {"fromXDelta": 0, "toXDelta": "-96dp", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}, {"type": "extend", "arguments": {"fromExtendLeft": 0, "fromExtendTop": 0, "fromExtendRight": "96dp", "fromExtendBottom": 0, "toExtendLeft": 0, "toExtendTop": 0, "toExtendRight": "96dp", "toExtendBottom": 0, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}]},
+    "@android:anim/activity_close_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 1, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear", "startOffset": 0, "duration": 450}}, {"type": "translate", "arguments": {"fromXDelta": "-96dp", "toXDelta": 0, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}, {"type": "extend", "arguments": {"fromExtendLeft": 0, "fromExtendTop": 0, "fromExtendRight": "96dp", "fromExtendBottom": 0, "toExtendLeft": 0, "toExtendTop": 0, "toExtendRight": "96dp", "toExtendBottom": 0, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}]},
+    "@android:anim/activity_close_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear", "startOffset": 35, "duration": 83}}, {"type": "translate", "arguments": {"fromXDelta": 0, "toXDelta": "96dp", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}, {"type": "extend", "arguments": {"fromExtendLeft": "96dp", "fromExtendTop": 0, "fromExtendRight": 0, "fromExtendBottom": 0, "toExtendLeft": "96dp", "toExtendTop": 0, "toExtendRight": 0, "toExtendBottom": 0, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 450}}]},
+    "@android:anim/dream_activity_close_exit": {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "duration": 300}},
+    "@android:anim/dream_activity_open_enter": {"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "duration": 250}},
+    "@android:anim/dream_activity_open_exit": {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 1, "duration": 250}},
+    "@android:anim/task_open_enter": {"type": "set", "arguments": {"shareInterpolator": false, "zAdjustment": "top", "hasRoundedCorners": true}, "children": [{"type": "translate", "arguments": {"fromXDelta": "105%", "toXDelta": 0, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 500}}]},
+    "@android:anim/task_open_exit": {"type": "set", "arguments": {"shareInterpolator": false, "hasRoundedCorners": true}, "children": [{"type": "translate", "arguments": {"fromXDelta": 0, "toXDelta": "-105%", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 500}}]},
+    "@android:anim/launch_task_behind_target": {"type": "set", "arguments": {"background": "#ff000000", "shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "translate", "arguments": {"fromYDelta": "110%", "toYDelta": "70%", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/launch_task_behind_target_ydelta", "startOffset": 50, "duration": 333}}, {"type": "translate", "arguments": {"fromYDelta": "0%", "toYDelta": "50%", "fillEnabled": true, "fillBefore": false, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_linear_in", "startOffset": 467, "duration": 317}}]},
+    "@android:anim/launch_task_behind_source": {"type": "set", "arguments": {"background": "#ff000000", "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0.6, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear_out_slow_in", "duration": 417}}, {"type": "scale", "arguments": {"fromXScale": 1, "toXScale": 0.918, "fromYScale": 1, "toYScale": 0.918, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "pivotX": "50%p", "pivotY": "50%p", "interpolator": "@android:interpolator/launch_task_behind_source_scale_1", "duration": 417}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 1.6666666666, "fillEnabled": true, "fillBefore": false, "fillAfter": true, "interpolator": "@android:interpolator/linear", "startOffset": 500, "duration": 167}}, {"type": "scale", "arguments": {"fromXScale": 1, "toXScale": 1.08932461873638, "fromYScale": 1, "toYScale": 1.08932461873638, "fillEnabled": true, "fillBefore": false, "fillAfter": true, "pivotX": "50%p", "pivotY": "50%p", "interpolator": "@android:interpolator/launch_task_behind_source_scale_2", "startOffset": 500, "duration": 317}}]},
+    "@android:anim/task_close_enter": {"type": "set", "arguments": {"shareInterpolator": false, "zAdjustment": "top", "hasRoundedCorners": true}, "children": [{"type": "translate", "arguments": {"fromXDelta": "-105%", "toXDelta": 0, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 500}}]},
+    "@android:anim/task_close_exit": {"type": "set", "arguments": {"shareInterpolator": false, "hasRoundedCorners": true}, "children": [{"type": "translate", "arguments": {"fromXDelta": 0, "toXDelta": "105%", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_extra_slow_in", "startOffset": 0, "duration": 500}}]},
+    "@android:anim/wallpaper_open_enter": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 1, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 225}}]},
+    "@android:anim/wallpaper_open_exit": {"type": "set", "arguments": {"shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "110%", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 225}}]},
+    "@android:anim/wallpaper_close_enter": {"type": "set", "arguments": {"shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear", "duration": 133}}, {"type": "scale", "arguments": {"fromXScale": "70%", "toXScale": "100%", "fromYScale": "70%", "toYScale": "100%", "pivotX": "50%", "pivotY": "50%", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "interpolator": "@android:interpolator/linear_out_slow_in", "duration": 275}}]},
+    "@android:anim/wallpaper_close_exit": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "duration": 275}}]},
+    "@android:anim/wallpaper_intra_open_enter": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
+    "@android:anim/wallpaper_intra_open_exit": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/decelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
+    "@android:anim/wallpaper_intra_close_enter": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "normal"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "interpolator": "@android:interpolator/accelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
+    "@android:anim/wallpaper_intra_close_exit": {"type": "set", "arguments": {"detachWallpaper": true, "shareInterpolator": false, "zAdjustment": "top"}, "children": [{"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/accelerate_cubic", "fillEnabled": true, "fillBefore": true, "fillAfter": true, "duration": 280}}]},
+    "@android:animator/fragment_open_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_open_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_close_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_close_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 300}}]},
+    "@android:animator/fragment_fade_enter": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 0, "valueTo": 1, "valueType": "floatType", "propertyName": "alpha", "duration": 220}}]},
+    "@android:animator/fragment_fade_exit": {"type": "set", "arguments": {}, "children": [{"type": "objectAnimator", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "valueFrom": 1, "valueTo": 0, "valueType": "floatType", "propertyName": "alpha", "duration": 150}}]},
+    "@android:anim/dialog_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"fromXScale": 0.9, "toXScale": 1, "fromYScale": 0.9, "toYScale": 1, "pivotX": "50%", "pivotY": "50%", "interpolator": "@android:interpolator/decelerate_quint", "duration": 220}}, {"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 150}}]},
+    "@android:anim/dialog_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"fromXScale": 1, "toXScale": 0.9, "fromYScale": 1, "toYScale": 0.9, "pivotX": "50%", "pivotY": "50%", "interpolator": "@android:interpolator/decelerate_quint", "duration": 220}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 150}}]},
+    "@android:anim/translucent_enter": {"type": "set", "arguments": {"interpolator": "@android:interpolator/decelerate_quad"}, "children": [{"type": "translate", "arguments": {"fromXDelta": "75%", "toXDelta": 0, "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0, "toAlpha": 1, "duration": 200}}]},
+    "@android:anim/translucent_exit": {"type": "set", "arguments": {"interpolator": "@android:interpolator/accelerate_quad"}, "children": [{"type": "translate", "arguments": {"fromXDelta": "0%", "toXDelta": "75%", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "duration": 200}}]},
+    "@android:anim/toast_enter": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_quad", "fromAlpha": 0, "toAlpha": 1, "duration": 500}},
+    "@android:anim/toast_exit": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/accelerate_quad", "fromAlpha": 1, "toAlpha": 0, "duration": 500}},
+    "@android:anim/input_method_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": "10%", "toYDelta": 0, "interpolator": "@android:interpolator/decelerate_quint", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0.5, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 200}}]},
+    "@android:anim/input_method_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "8%", "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}]}
+  }
+}
