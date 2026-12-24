@@ -124,8 +124,9 @@ const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * 
  * whole control. */
 function namedFrames(one, margin, scale) {
   const parts = one.parts ?? {};
-  // A view of several lines says where each stands, and has no label.
-  const labels = [...(parts.labels ?? []), ...(parts.lines ?? [])];
+  // A view of several lines says where each stands, and has no label. AppKit only says how large
+  // the lines are.
+  const labels = [...(parts.labels ?? []), ...(parts.lines ?? []).filter(({ frame }) => frame)];
   // AppKit has a rect for the title of every control, also of one without a title: there it is
   // the whole control, whose pixels are compared as they are.
   const title = parts.labels || !textsOf(one).some(Boolean) ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;

@@ -58023,6 +58023,90 @@
       "mapping": "adapter implements the motion trigger with Web Animations and fixture-controlled animation time",
       "fixture": "adapters/render-web/fixtures/cells/motion.easing.cubicBezier.json",
       "check": "npm --prefix adapters/render-web run check -- --cell motion.easing.cubicBezier"
+    },
+    {
+      "cell": "style.fontAscentOverride=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontAscentOverride=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontAscentOverride=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontAscentOverride=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontAscentOverride=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontAscentOverride=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontAscentOverride=unresolved"
+    },
+    {
+      "cell": "style.fontDescentOverride=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontDescentOverride=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontDescentOverride=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontDescentOverride=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontDescentOverride=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontDescentOverride=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontDescentOverride=unresolved"
+    },
+    {
+      "cell": "style.fontTracking=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontTracking=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontTracking=unresolved"
     }
   ]
 }

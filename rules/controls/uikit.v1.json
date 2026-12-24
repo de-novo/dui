@@ -15476,7 +15476,7 @@
             ],
             "style": {
               "background": "$segmentSelected",
-              "fontWeight": 600
+              "fontWeight": 500
             }
           },
           {

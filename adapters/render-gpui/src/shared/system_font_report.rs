@@ -1,5 +1,6 @@
-//! Texts whose system font is drawn without an axis they ask for: only the file of the font
-//! has its axes, and the browser viewer and other systems than macOS have no such file.
+//! Texts whose system font is not drawn as they ask for. Its axes, and its letters without the
+//! spacing the font brings, need the file of the font. The browser viewer and other systems than
+//! macOS have no such file; their fonts bring no spacing, so there only the axes are missing.
 
 use super::font_families::names_system_font;
 use crate::{RenderReport, issue, page_fonts};
@@ -15,7 +16,7 @@ pub(super) fn add(report: &mut RenderReport, root: &BoxNode, web: bool) {
         report.push(issue(
             property,
             &value,
-            "the system font cannot be drawn from its file here, so its text has the axes the system gives it",
+            "the system font cannot be drawn from its file here, so its text has the axes and the spacing the system gives it",
             true,
         ));
     }
@@ -30,13 +31,19 @@ fn collect(node: &BoxNode, web: bool, missing: &mut BTreeMap<String, &'static st
     }
 }
 
-/// The axis of `font` that is not drawn, as text, and the property that asks for it.
+/// What `font` asks for that is not drawn, as text, and the property that asks for it.
 fn undrawn(font: &TextFont, web: bool) -> Option<(String, &'static str)> {
-    let axis = page_fonts::varied_system_font(font, web)?;
-    if !names_system_font(&font.family) || page_fonts::Request::of_system_font(font, web).is_some()
+    let axis = page_fonts::varied_system_font(font, web);
+    let untracked = cfg!(target_os = "macos") && page_fonts::untracked_font(font);
+    if axis.is_none() && !untracked
+        || !names_system_font(&font.family)
+        || page_fonts::Request::of_system_font(font, web).is_some()
     {
         return None;
     }
+    let Some(axis) = axis else {
+        return Some(("none".to_owned(), "fontTracking"));
+    };
     let property = match axis.origin {
         Origin::OpticalSizing => "fontOpticalSize",
         Origin::Explicit | Origin::FontMatching => "fontVariationAxes",
