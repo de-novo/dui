@@ -5365,7 +5365,7 @@
     },
     {
      "reason": "not-visual",
-     "needs": "Apple's reference says that layers of iOS do not support it",
+     "needs": "Apple's reference says that layers of iOS do not support it; from the header/reference, not measured on a real iOS (Mac Catalyst draws it)",
      "inputs": [
       "QuartzCore.CALayer.compositingFilter",
       "QuartzCore.CALayer.filters"
