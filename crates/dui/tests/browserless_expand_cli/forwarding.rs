@@ -20,24 +20,23 @@ fn end_of(expanded: &str) -> Value {
 
 #[test]
 fn a_screen_shows_where_the_application_goes_and_names_it() {
-    // The project has a screen at the first address and none at the second.
-    for target in ["/login", "/errors/404"] {
-        let app = App::new(&application(target, "Drawn at"));
-        let (execution, expanded) = app.show(None);
-        assert_eq!(execution["status"], "executed", "{execution}");
-        assert_eq!(execution["evidence"]["endsAt"], target, "{execution}");
-        assert_eq!(end_of(&expanded), target);
-        assert!(expanded.contains(&format!("Drawn at {target}")));
-        assert_eq!(app.kept("screen-openings").len(), 1);
-        // A save that moves the target, and one that draws the screen itself.
-        app.save(&application("/moved", "Drawn at"));
-        assert_eq!(end_of(&app.show(None).1), "/moved");
-        app.save(&application("/admin", "Drawn at"));
-        let (execution, expanded) = app.show(None);
-        assert_eq!(execution["status"], "executed", "{execution}");
-        assert_eq!(end_of(&expanded), Value::Null);
-        assert!(app.kept("screen-openings").is_empty());
-    }
+    // The project has no screen at that address. One that it has is a redirect that every state
+    // proves, see `redirect_edges`.
+    let app = App::new(&application("/errors/404", "Drawn at"));
+    let (execution, expanded) = app.show(None);
+    assert_eq!(execution["status"], "executed", "{execution}");
+    assert_eq!(execution["evidence"]["endsAt"], "/errors/404");
+    assert_eq!(end_of(&expanded), "/errors/404");
+    assert!(expanded.contains("Drawn at /errors/404"), "{expanded}");
+    assert_eq!(app.kept("screen-openings").len(), 1);
+    // A save that moves the target, and one that draws the screen itself.
+    app.save(&application("/moved", "Drawn at"));
+    assert_eq!(end_of(&app.show(None).1), "/moved");
+    app.save(&application("/admin", "Drawn at"));
+    let (execution, expanded) = app.show(None);
+    assert_eq!(execution["status"], "executed", "{execution}");
+    assert_eq!(end_of(&expanded), Value::Null);
+    assert!(app.kept("screen-openings").is_empty());
 }
 
 #[test]
