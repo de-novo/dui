@@ -22,8 +22,6 @@ import 'described.dart';
 import 'facts.dart';
 import 'styles.dart';
 
-/// Points of window around the widget in each picture.
-const margin = 8.0;
 const scales = [1.0, 2.0];
 
 /// San Francisco, where macOS keeps it, under the names `CupertinoTextThemeData` asks for.
@@ -51,7 +49,7 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
       child: ColoredBox(
         color: window,
         child: Padding(
-          padding: const EdgeInsets.all(margin),
+          padding: EdgeInsets.all(spec.margin),
           // A column leaves the widget its own height, as a list of controls would.
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -66,6 +64,8 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
     Look.material3 => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(brightness: brightness),
+        // A label that a widget lays out once keeps the colors of a theme on its way.
+        themeAnimationStyle: AnimationStyle.noAnimation,
         home: Material(type: MaterialType.transparency, child: content),
       ),
     Look.cupertino => CupertinoApp(
@@ -77,7 +77,7 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
 }
 
 /// The picture of a widget with the margin of the window around it.
-Future<ui.Image> pictureOf(RenderRepaintBoundary boundary, RenderBox box, double scale) {
+Future<ui.Image> pictureOf(RenderRepaintBoundary boundary, RenderBox box, double margin, double scale) {
   final frame = box.localToGlobal(Offset.zero, ancestor: boundary) & box.size;
   // ignore: invalid_use_of_protected_member
   return (boundary.layer! as OffsetLayer).toImage(frame.inflate(margin), pixelRatio: scale);
@@ -118,7 +118,8 @@ void main() {
     // The cursor of a style case stands still instead of blinking.
     EditableText.debugDeterministicCursor = styles;
     addTearDown(() => EditableText.debugDeterministicCursor = false);
-    for (final spec in styles ? styleSpecs : specs) {
+    final kinds = Platform.environment['DUI_FLUTTER_KINDS']?.split(',');
+    for (final spec in (styles ? styleSpecs : specs).where((spec) => kinds?.contains(spec.kind) ?? true)) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
         tester.view.physicalSize = spec.window;
@@ -133,6 +134,12 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
           final whole = control.currentContext!.findRenderObject()! as RenderBox;
+          TestGesture? finger;
+          if (spec.touch case final Offset touch when states.contains('pressed')) {
+            finger = await tester.startGesture(whole.localToGlobal(touch));
+            await tester.pump(const Duration(seconds: 1));
+            await tester.pump(const Duration(seconds: 1));
+          }
           final box = spec.raised ? surfaceOf(whole) : whole;
           frame = {'width': number(box.size.width), 'height': number(box.size.height)};
           labels = texts(box).map((rect) => {'frame': rect}).toList();
@@ -140,7 +147,7 @@ void main() {
           final name = '$id-${dark ? 'dark' : 'light'}';
           for (final scale in scales) {
             await tester.runAsync(() async {
-              final image = await pictureOf(boundary, box, scale);
+              final image = await pictureOf(boundary, box, spec.margin, scale);
               final png = await image.toByteData(format: ui.ImageByteFormat.png);
               File('$out/pictures/$name@${scale.toInt()}x.png').writeAsBytesSync(png!.buffer.asUint8List());
               image.dispose();
@@ -158,11 +165,15 @@ void main() {
             });
           }
           scenes[dark ? 'dark' : 'light'] = {'measured': facts};
+          await finger?.up();
+          await tester.pump(const Duration(seconds: 1));
         }
         cases[id] = {
           'kind': spec.kind,
           if (spec.variant != null) 'variant': spec.variant!,
+          if (spec.size != null) 'size': spec.size!,
           'look': spec.look.name,
+          if (spec.margin != 8) 'margin': spec.margin,
           'source': spec.source,
           'states': states,
           'geometry': {'frame': frame!},

@@ -61,6 +61,7 @@ const FIXTURES = {
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  running: { held: true, file: "fixtures/native-motion/uikit-running.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   // UIKit zooms by the time of the machine.
   zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };

@@ -3,7 +3,7 @@
 // and what UIKit answers about each one. It runs as a background-only app: no window is
 // attached to a scene, nothing takes focus, and it asks for no permission.
 //
-//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--kinds a,b]
+//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--only a,b]
 import UIKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -14,9 +14,9 @@ let scales: [CGFloat] = {
   return arguments[index + 1].split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
 }()
 
-/// The kinds to draw; all of them without `--kinds`.
+/// The host draws the cases whose name has one of these, to try a change; all without `--only`.
 let only: [String] = {
-  guard let index = arguments.firstIndex(of: "--kinds"), index + 1 < arguments.count else { return [] }
+  guard let index = arguments.firstIndex(of: "--only"), index + 1 < arguments.count else { return [] }
   return arguments[index + 1].split(separator: ",").map(String.init)
 }()
 
@@ -106,7 +106,7 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
     warmUp()
     var cases: Facts = [:]
-    for spec in specs where only.isEmpty || only.contains(spec.kind) {
+    for spec in specs where only.isEmpty || only.contains(where: spec.name.contains) {
       for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
         for states in spec.states {
           if let found = try record(spec, size: size, states: states, into: pictures) {

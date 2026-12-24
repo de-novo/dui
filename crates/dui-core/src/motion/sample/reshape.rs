@@ -54,7 +54,11 @@ impl<'a> Frame<'a> {
             let Some(transition) = &animation.geometry else {
                 continue;
             };
-            let shaped = match self.shaped(node, transition, running, &value) {
+            let fades = matches!(
+                present(writes, StyleProperty::Opacity, &value),
+                Some(StyleValue::Number { value }) if value < 1.0
+            );
+            let shaped = match self.shaped(node, (transition, fades), running, &value) {
                 Ok(shaped) => shaped,
                 Err(reason) => {
                     self.note(animation, None, reason);
@@ -95,7 +99,7 @@ impl<'a> Frame<'a> {
     fn shaped(
         &self,
         node: &str,
-        transition: &GeometryTransition,
+        (transition, fades): (&GeometryTransition, bool),
         running: &Running,
         own: &impl Fn(StyleProperty) -> Option<StyleValue>,
     ) -> Result<Shaped, &'static str> {
@@ -108,7 +112,7 @@ impl<'a> Frame<'a> {
         let local = geometry::local(transition, &change, laid, &running.progress);
         let window = geometry::window(transition, &change, laid, &running.progress).transpose();
         Ok(Shaped {
-            sized: self.size(node, transition, running, &change, own)?,
+            sized: self.size(node, (transition, fades), running, &change, own)?,
             local,
             origin: geometry::origin(&local, own)?,
             drawn: geometry::placement(transition, &change, laid, progress),
@@ -173,13 +177,13 @@ impl<'a> Frame<'a> {
     fn size(
         &self,
         node: &str,
-        transition: &GeometryTransition,
+        (transition, fades): (&GeometryTransition, bool),
         running: &Running,
         change: &BoxChange,
         own: &impl Fn(StyleProperty) -> Option<StyleValue>,
     ) -> Result<Styles, &'static str> {
         if !transition.holds {
-            return geometry::size(transition, change, &running.progress, own);
+            return geometry::size(transition, change, &running.progress, fades, own);
         }
         match (transition.changes, self.stage) {
             (GeometryChange::Position, _) => Ok(Vec::new()),

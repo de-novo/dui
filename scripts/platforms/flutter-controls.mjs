@@ -6,6 +6,8 @@
 //
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/flutter-controls.mjs          compare
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/flutter-controls.mjs --write  record
+// DUI_FLUTTER_KINDS=slider,avatar draws the cases of these kinds alone and keeps the others as they
+// are, for work on one look. A complete run follows before the record is committed.
 //
 // --styles draws the cases of test/styles.dart instead, each of which sets a style value through
 // Flutter's own API, and records them in rules/controls/measured/flutter-styles.v1.json.
@@ -21,6 +23,7 @@ const OUTPUT = path("rules/controls/measured/flutter.v1.json");
 const STYLE_OUTPUT = path("rules/controls/measured/flutter-styles.v1.json");
 const HOST = path("scripts/platforms/flutter-host/");
 const TARGET = path("target/flutter-host/");
+const KINDS = process.env.DUI_FLUTTER_KINDS?.split(",");
 const STYLES = process.argv.includes("--styles");
 /// The picture that a style case shows, one color in each quarter.
 const PICTURE = path("scripts/platforms/android-host/app/res/drawable-nodpi/quarters.png");
@@ -44,7 +47,7 @@ function measure(command) {
   const pkg = join(TARGET, "package");
   rmSync(join(pkg, "test"), { recursive: true, force: true });
   const out = STYLES ? join(TARGET, "styles") : TARGET;
-  rmSync(join(out, "pictures"), { recursive: true, force: true });
+  if (!KINDS) rmSync(join(out, "pictures"), { recursive: true, force: true });
   mkdirSync(pkg, { recursive: true });
   cpSync(HOST, pkg, { recursive: true });
   cpSync(PICTURE, join(pkg, "quarters.png"));
@@ -60,6 +63,14 @@ function measure(command) {
   });
   const facts = JSON.parse(readFileSync(join(out, "facts.json"), "utf8"));
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
+}
+
+/// The recorded cases with those of the drawn kinds in their place.
+function merged(cases) {
+  if (!KINDS) return cases;
+  const { cases: recorded } = JSON.parse(readFileSync(OUTPUT, "utf8"));
+  const kept = Object.entries(recorded).filter(([id, { kind }]) => id in cases || !KINDS.includes(kind));
+  return { ...Object.fromEntries(kept), ...cases };
 }
 
 export function source(command) {
@@ -78,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // The windows the cases stand on, and the colors of its Material theme and of
     // iOS by name.
     colors: { ...facts.cupertinoColors, ...facts.materialColors, ...facts.colors },
-    cases: compact(facts),
+    cases: merged(compact(facts)),
   };
   if (STYLES) record("flutter styles", STYLE_OUTPUT, { ...document, colors: facts.colors });
   else record("flutter", OUTPUT, document);

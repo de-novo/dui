@@ -6,7 +6,8 @@ const composed = (type, given) => composedArguments({ platform: "flutter", type,
 
 test("a row takes its switch at the end, or at the start when the application says so", () => {
   const given = { title: "Wi-Fi", value: true, onChanged: null, secondary: "icon" };
-  const own = { type: "material.Switch", arguments: { value: true, onChanged: null } };
+  // A list tile gives its switch the small tap target.
+  const own = { type: "material.Switch", arguments: { value: true, onChanged: null, materialTapTargetSize: "MaterialTapTargetSize.shrinkWrap" } };
   assert.deepEqual(composed("material.SwitchListTile", given), { title: "Wi-Fi", onChanged: null, trailing: own, leading: "icon" });
   const turned = composed("material.SwitchListTile", { ...given, controlAffinity: "ListTileControlAffinity.leading" });
   assert.deepEqual(turned, { title: "Wi-Fi", onChanged: null, trailing: "icon", leading: own });

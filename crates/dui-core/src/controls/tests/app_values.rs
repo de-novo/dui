@@ -14,7 +14,8 @@ fn marked(numbers: Value, slots: &[&str]) -> SourceModel {
                 { "name": "none", "only": ["!has:mark-after-1|mark-before-1"] },
                 { "name": "mark", "repeat": "each:mark-after",
                   "style": { "left": { "times": "each", "by": 100, "floor": true },
-                             "top": { "times": "each", "by": 100, "most": 99 } },
+                             "top": { "times": "each", "by": 100, "most": 99 },
+                             "bottom": { "times": "each", "by": 100, "least": 10 } },
                   "parts": [{ "name": "words", "only": ["slot:each"], "slot": "each" }] },
             ],
         } } },
@@ -46,6 +47,7 @@ fn a_slider_draws_each_of_its_marks_with_the_text_of_that_mark() {
     };
     assert_eq!(places(P::Left), [0.0, 36.0, 100.0]);
     assert_eq!(places(P::Top), [0.0, 36.6667, 99.0]);
+    assert_eq!(places(P::Bottom), [10.0, 36.6667, 100.0]);
     let written: Vec<usize> = marks.iter().map(|mark| mark.children.len()).collect();
     assert_eq!(written, [0, 1, 0]);
     let mut found = Vec::new();
@@ -244,4 +246,131 @@ fn a_look_follows_the_styles_that_the_app_gives() {
     assert_eq!(drawn(color), (json!("#ff000080"), 1, 1));
     let gap = given("trackGap", json!({ "kind": "keyword", "value": "none" }));
     assert_eq!(drawn(gap), (json!("#112233"), 0, 0));
+}
+
+#[test]
+fn one_of_several_conditions_is_enough() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            { "name": "small", "only": ["focused or slot:text or is:raised=1", "!disabled"] },
+            { "name": "large", "only": ["!focused or disabled"] },
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let parts = |state: Value, slots: &[&str], numbers: Value| {
+        let control =
+            json!({ "kind": "text-field", "look": "test", "state": state, "numbers": numbers });
+        let mut model = model(control, slots, json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        ["small", "large"].map(|name| all(&model, name).len())
+    };
+    assert_eq!(parts(json!([]), &[], json!({})), [0, 1]);
+    assert_eq!(parts(json!(["focused"]), &[], json!({})), [1, 0]);
+    assert_eq!(parts(json!([]), &["text"], json!({})), [1, 1]);
+    assert_eq!(parts(json!([]), &[], json!({ "raised": 1 })), [1, 1]);
+    assert_eq!(
+        parts(json!(["disabled", "focused"]), &[], json!({})),
+        [0, 1]
+    );
+}
+
+#[test]
+fn content_that_a_look_hides_in_this_state_does_not_show_elsewhere() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            { "name": "hint", "only": ["focused"], "slot": "placeholder" },
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let drawn = |state: Value| {
+        let control = json!({ "kind": "text-field", "look": "test", "state": state });
+        let mut model = model(control, &["placeholder", "unknown"], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        model
+    };
+    let hidden = |model: &SourceModel| -> Vec<bool> {
+        let none = V::Keyword {
+            value: "none".to_owned(),
+        };
+        let shows_nothing =
+            |one: &StyleDeclaration| one.property == P::Display && one.value == none;
+        let of = |node: &Node| matches!(node, Node::Element(element) if element.style.iter().any(shows_nothing));
+        root(model).children.iter().map(of).collect()
+    };
+    // The hint is in the model, but no picture shows it. A slot no part ever draws stays visible.
+    assert_eq!(hidden(&drawn(json!([]))), [true, false]);
+    assert_eq!(hidden(&drawn(json!(["focused"]))), [false, false]);
+}
+
+#[test]
+fn items_that_one_row_leaves_out_stay_for_the_other_row() {
+    let row = |name: &str, only: &str| {
+        json!({
+            "name": name, "repeat": "slot:content", "slot": "item", "only": [only],
+            "style": { "height": if name == "wide" { 40 } else { 20 } },
+        })
+    };
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            row("wide", "focused"), row("small", "!focused"),
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let rows = |state: Value| {
+        let control = json!({ "kind": "text-field", "look": "test", "state": state });
+        let mut model = model(control, &["content"], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        let one =
+            |node: &Node| matches!(node, Node::Element(element) if element.children.len() == 1);
+        let ids = root(&model)
+            .children
+            .iter()
+            .filter(|node| one(node))
+            .map(|node| node.id().to_owned());
+        ids.collect::<Vec<_>>()
+    };
+    assert_eq!(rows(json!(["focused"])).len(), 1);
+    let resting = rows(json!([]));
+    assert_eq!(resting.len(), 1);
+    assert!(resting[0].contains("small"), "{resting:?}");
+}
+
+#[test]
+fn a_gradient_follows_the_numbers_of_the_control() {
+    let end = |name: &str| json!({ "value": { "times": name }, "unit": "dp" });
+    let stop = |name: &str| json!({ "color": "$ink", "start": end(name), "end": end(name) });
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": { "ink": { "light": "#102030", "dark": "#102030", "source": "own" } },
+        "controls": { "grid-paper": { "source": "own", "defaults": { "interval": 100, "divisions": 4 },
+            "root": { "name": "root", "style": { "fillLayers": { "kind": "fillLayers", "layers": [
+                { "paint": { "kind": "linearGradient", "angle": 90, "stops": [
+                    stop("interval/divisions"), stop("interval"),
+                ] } },
+            ] } } } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let ends = |numbers: Value| {
+        let control = json!({ "kind": "grid-paper", "look": "test", "numbers": numbers });
+        let mut model = model(control, &[], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the paper is drawn");
+        let layers = root(&model)
+            .style
+            .iter()
+            .find(|one| one.property == P::FillLayers);
+        let value = serde_json::to_value(&layers.expect("the layers").value).expect("a value");
+        let stop = |at: usize| value["layers"][0]["paint"]["stops"][at]["end"]["value"].as_f64();
+        (stop(0), stop(1))
+    };
+    assert_eq!(ends(json!({})), (Some(25.0), Some(100.0)));
+    assert_eq!(
+        ends(json!({ "interval": 60, "divisions": 3 })),
+        (Some(20.0), Some(60.0))
+    );
 }

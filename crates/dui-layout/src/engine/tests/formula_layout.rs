@@ -168,6 +168,23 @@ fn a_formula_stands_on_the_baseline_of_its_line_and_is_as_high_as_its_ink() {
     assert!(tree.root.unresolved.is_empty());
 }
 
+/// The amounts follow the font size of the line, not that of the formula.
+#[test]
+fn a_formula_is_raised_and_lowered_as_a_script() {
+    let baseline = |align: &str| {
+        let styles = vec![(P::VerticalAlign, keyword(align)), (P::FontSize, px(10.0))];
+        let formula = with(math(vec![token("mi", "x")]), styles);
+        let tree = layout_test_tree_with_measurer(page(formula), &mut Inked);
+        assert!(tree.root.unresolved.is_empty(), "{align}");
+        let (line, formula) = (&tree.root, box_by_id(&tree, "x"));
+        line.y + line.text_lines[0].baseline - formula.y - formula.text_lines[0].baseline
+    };
+    let on_line = baseline("baseline");
+    let unit = |value: f64| (value * 64.0).floor() / 64.0;
+    assert_eq!(baseline("super") - on_line, unit(20.0 / 3.0 + 1.0));
+    assert_eq!(baseline("sub") - on_line, -5.0);
+}
+
 #[test]
 fn a_fraction_has_its_bar_on_the_axis_and_smaller_parts() {
     let tree = layout_test_tree_with_measurer(page(math(vec![fraction()])), &mut Inked);

@@ -3,7 +3,7 @@
 // `cupertino` look, which the table extends.
 import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
-import { button } from "./buttons.mjs";
+import { button, buttonToggle } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
 import { decoration } from "./calendar-marks.mjs";
 import { datePicker } from "./dates.mjs";
@@ -71,5 +71,6 @@ export const CONTROLS = {
   "table-row": tableRow,
   "text-field": field,
   toolbar,
+  "toggle-button": buttonToggle,
   "toolbar-button": toolbarButton,
 };

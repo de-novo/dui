@@ -6930,6 +6930,9 @@
         "clip": {
           "type": "boolean"
         },
+        "clipsFading": {
+          "type": "boolean"
+        },
         "clipRadii": {
           "type": "array",
           "minItems": 4,

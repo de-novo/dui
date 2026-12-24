@@ -131,30 +131,6 @@ const GROUP_REFUSED: &[&str] = &[
     "clipShape",
 ];
 
-/// Whether a transform only moves a box and scales it equally, which the CPU group draws
-/// (CSS Transforms 1 §12, CSS Transforms 2 §12).
-fn moves_and_scales(value: Option<&Value>) -> bool {
-    let zero = |length: Option<&Value>| {
-        length.is_none_or(|length| length.get("value").and_then(Value::as_f64) == Some(0.0))
-    };
-    value
-        .and_then(|value| value.get("operations"))
-        .and_then(Value::as_array)
-        .is_some_and(|operations| {
-            operations.iter().all(|operation| {
-                if let Some(axes) = operation.get("translate") {
-                    return zero(axes.get("z"));
-                }
-                let Some(axes) = operation.get("scale") else {
-                    return false;
-                };
-                let factor = |axis: &str| axes.get(axis).and_then(Value::as_f64);
-                matches!((factor("x"), factor("y")), (Some(x), Some(y)) if x == y && x > 0.0)
-                    && factor("z").is_none_or(|z| z == 1.0)
-            })
-        })
-}
-
 /// Whether a list item has no marker: its `list-style-type` is `none`.
 fn unmarked(node: &Value) -> bool {
     node.get("style")
@@ -193,7 +169,8 @@ fn refused_declaration(declaration: &Value) -> bool {
         .and_then(|value| value.get("value"))
         .and_then(Value::as_str);
     GROUP_REFUSED.contains(&property)
-        || (property == "transform" && !moves_and_scales(declaration.get("value")))
+        // A turned box is drawn; boxes that share a 3D space are not.
+        || (property == "transformStyle" && word == Some("preserve-3d"))
         // Markers and truncated text are not drawn by the CPU group.
         || (property == "display" && word == Some("list-item"))
         || (property == "textOverflow" && word.is_some_and(|mode| mode != "clip"))
@@ -841,14 +818,22 @@ mod tests {
                 "children":[]})
         };
         let values = Values::new();
-        let moved = json!({"kind":"transforms","operations":[
-            {"translate":{"x":{"value":4,"unit":"px"},"y":{"value":0,"unit":"px"}}},
-            {"scale":{"x":2,"y":2}}]});
-        assert!(!group_refusal(&with(style("transform", moved)), &values));
-        let stretched = json!({"kind":"transforms","operations":[{"scale":{"x":2,"y":1}}]});
-        assert!(group_refusal(&with(style("transform", stretched)), &values));
-        let rotated = json!({"kind":"transforms","operations":[{"rotate":{"degrees":30}}]});
-        assert!(group_refusal(&with(style("transform", rotated)), &values));
+        for operation in [
+            json!({"translate":{"x":{"value":4,"unit":"px"},"y":{"value":0,"unit":"px"}}}),
+            json!({"scale":{"x":2,"y":1}}),
+            json!({"rotate":{"degrees":30}}),
+        ] {
+            let transform = json!({"kind":"transforms","operations":[operation]});
+            assert!(!group_refusal(
+                &with(style("transform", transform)),
+                &values
+            ));
+        }
+        let shared = style(
+            "transformStyle",
+            json!({"kind":"keyword","value":"preserve-3d"}),
+        );
+        assert!(group_refusal(&with(shared), &values));
         let item = json!({"kind":"element","tag":"li","children":[]});
         assert!(group_refusal(&with(item), &values));
         let unmarked = style("listStyleType", json!({"kind":"keyword","value":"none"}));

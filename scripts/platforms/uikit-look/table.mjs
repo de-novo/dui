@@ -28,7 +28,7 @@ export function tableRow(facts) {
   // Two columns of the same width with a space between them.
   const gap = round(2 * (start(two) - line.x) - across);
   const selected = at("selected", "table.selected");
-  const child = start(at("next.1", "table.expanded")) - start(at("next.1"));
+  const child = round(start(at("next.1", "table.expanded")) - start(one));
   const color = (token, name, id = "table") => facts.color(token, id, name, "color");
   const mark = (name, id, probe, shape) => {
     const found = at(probe, id);

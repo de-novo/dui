@@ -4,8 +4,9 @@
 // while one element's declarations have a fixed order: margin, background and outline, then
 // padding, with clip, opacity and transform around all of it. This module rewrites the
 // chains that the fixed order can express and leaves the rest unresolved with the reason.
-import { withLayerCuts } from "./layer-cuts.mjs";
+import { layerOf, withLayerCuts } from "./layer-cuts.mjs";
 import { withLayerShadows } from "./layer-shadows.mjs";
+import { clipInside, filterInside } from "./moved-clips.mjs";
 import { ruleFor } from "./style-facts.mjs";
 
 const PAINTS = new Set(["background", "fillLayers", "boxShadow", "elevation", "outlineWidth"]);
@@ -15,7 +16,7 @@ const SIDES = ["Top", "Bottom", "Start", "End"];
 const ALONG = { width: ["Start", "End"], height: ["Top", "Bottom"] };
 
 const INSIDE = "The element paints outside this effect, which needs a wrapper node";
-const MOVED = "The element moves inside this clip, which needs a wrapper node";
+const MOVED = "The element moves inside this effect, which needs a wrapper node";
 const REDUCED = "The outer padding reduces this size by an amount that the facts do not give";
 
 const outer = (result) => ruleFor(result.input ?? "")?.modifier === "outer-first";
@@ -42,6 +43,37 @@ function join(list, value) {
   return new Map(
     list.map((r) => [r, r === list.at(-1) ? { ...r, style: { ...r.style, value } } : undefined]),
   );
+}
+
+const HALF = { value: 50, unit: "percent" };
+
+/** What an effect outside of a transform is inside of it, by its property. The clip of a layer
+ * whose shadow or blur is not cut (`overflow`) has no other rectangle than the box. */
+const INSIDE_OF = {
+  clipShape: clipInside,
+  filter: filterInside,
+  overflowX: () => undefined,
+  overflowY: () => undefined,
+};
+
+/** The results with each effect outside a transform as it is inside of it. One layer clips
+ * first and moves then, in whatever order its values are set. */
+function withSettledEffects(results) {
+  const all = (property) => results.filter(({ style }) => style?.property === property);
+  const about = (axis) => all("transformOrigin" + axis).at(-1)?.style.value ?? HALF;
+  const settled = (effect) => {
+    const layer = layerOf(effect);
+    const inner = all("transform").filter((transform) => {
+      const own = layerOf(transform);
+      const isModifier = outer(transform) || own === "block";
+      return isModifier && transform.index > effect.index && (own === undefined || own !== layer);
+    });
+    if (inner.length === 0) return effect;
+    const operations = inner.toReversed().flatMap(({ style }) => style.value.operations);
+    const value = INSIDE_OF[effect.style.property](effect.style.value, operations, { x: about("X"), y: about("Y") });
+    return value ? { ...effect, style: { ...effect.style, value } } : unresolved(effect, MOVED);
+  };
+  return results.map((result) => (Object.hasOwn(INSIDE_OF, result.style?.property ?? "") && outer(result) ? settled(result) : result));
 }
 
 // `GridTrackSize.Percentage` counts from the space that the gaps leave: `value × (size −
@@ -89,7 +121,7 @@ const PLACED =
 
 // Returns the rewritten results and the facts that `padding` and size order still read.
 export function arrangeModifiers(results, facts) {
-  results = withLayerShadows(withLayerCuts(appended(results)));
+  results = withSettledEffects(withLayerShadows(withLayerCuts(appended(results))));
   const chain = results.filter((r) => r.style && !r.placeholder && outer(r));
   if (!chain.length) return { results, facts };
   const replaced = new Map();
@@ -198,9 +230,7 @@ export function arrangeModifiers(results, facts) {
       kind: "transforms",
       operations: transforms.toReversed().flatMap((r) => r.style.value.operations),
     });
-  // A clip outside a transform stays where it is. The others cut one after the other.
-  const moved = of("transform").at(-1)?.index;
-  for (const clip of of("clipShape")) if (clip.index < moved) swap(clip, unresolved(clip, MOVED));
+  // Clips cut one after the other.
   const clips = of("clipShape").filter((r) => r.style.value.kind === "clipShape");
   if (clips.length > 1) {
     const each = clips.flatMap((r) => r.style.value.clips);

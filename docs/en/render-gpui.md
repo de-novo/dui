@@ -138,7 +138,7 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 <!-- gpui-column:results:start -->
 The inventory is the one of the web column: **8741 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
-| Result | Cells |
+| Unsupported reason | Count |
 |---|---:|
 | Proven: dui paints the model as Chrome does | 5806 |
 | Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 560 |
@@ -158,7 +158,7 @@ No cell's picture differs from Chrome's.
 
 Paint transforms come from `dui-layout`, which composes each box's `transform` list around its origin and the parent's perspective into one matrix and exposes it on the box (`BoxNode.transform`); layout geometry never includes a transform. GPUI 0.3 has no subtree transform, so the painter applies it in one of two ways ([`src/transform.rs`](../../adapters/render-gpui/src/transform.rs)). A translation by whole pixels moves the subtree's coordinates, so every primitive stays a native, sharp GPUI primitive. Any other matrix (a move by part of a pixel, a scale, rotation, skew, 3D and perspective) maps filled shapes (backgrounds, solid borders with radii, markers) point by point as exact GPU paths, clipped exactly by every convex overflow or rounded clip above them. Images, SVG drawings, gradient tiles, glyph runs, text shadows and blurred box shadows are sprites GPUI cannot turn: [`src/warp_raster.rs`](../../adapters/render-gpui/src/warp_raster.rs) resamples each into a bounded device-resolution image (at most 4096 px per edge and 8 M pixels, 4 premultiplied bilinear samples per pixel) and caches the result. Text that a matrix only moves and scales is not resampled: Chrome draws its glyphs at their size on the screen and puts the baseline on the nearest device row, so the painter does the same from the glyph coverage of the text's own font size (macOS draws 14px glyphs otherwise than 20px glyphs under `scale(0.7)`). An effect group under such a matrix with one scale for both axes is drawn on the pixels of the screen. A box whose own transform makes its plane projective (a varying perspective divisor) or turns it around an axis in the plane, and that holds no planes of a shared 3D context, is drawn as one layer, as Chrome composites it ([`src/shared/projected_layer.rs`](../../adapters/render-gpui/src/shared/projected_layer.rs)): its subtree is rasterized flat at a whole number of texels per CSS pixel, the nearest to how much the projection stretches the plane at the centres of its corner pixels (the larger of `|∂X/∂x| + |∂X/∂y|` and `|∂Y/∂x| + |∂Y/∂y|`), and that image is sampled once, bilinearly, at each device pixel's centre, with the exact area coverage along its projected outline ([`src/warp_raster/composite.rs`](../../adapters/render-gpui/src/warp_raster/composite.rs)). Both were measured in Chrome. When the viewport crops the part of such a layer it shows to a smaller rectangle of the layer (for example a card whose near edge passes the viewport's left side), Chrome draws the layer without edge antialiasing, and so does the painter: a device pixel is then inside the outline when its centre is. A box whose back face shows with `backFaceVisibility: hidden` is not painted. Stroked paths (dashed and dotted borders, outlines, broken or wavy decorations) are mapped by GPUI's affine path transform with a uniform stroke width, which is exact for translations, rotations and equal scales; under a perspective projection they use the projection's affine map at their center. The analysis reports `transform` when an element with such strokes has any other operation, and the painter reports the stroke as unsupported when it lies under an ancestor's distorting transform. Every painter (box shadows, border images, non-round corner shapes, border and outline bands, CPU filter, mask and blend images, gradient text and text strokes, skip-ink cuts, emphasis marks, inline box fragments and control chrome) goes through the same transform path or reports its case as unsupported; none paints untransformed inside a transformed subtree. Generated boxes (`::before`, `::after`) are ordinary layout boxes, so their own transforms and their host's apply to them. Painted bounds in the exported layout evidence are the transformed border box, as `getBoundingClientRect` reports it.
 
-CSS Motion Path 1 (`offsetPath`, `offsetDistance`, `offsetRotateMode` with `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`) is placed by `dui-layout` ([`src/motion.rs`](../../crates/dui-layout/src/motion.rs)) as one more matrix in the transform list: T(point − box position) · R(angle) · T(−anchor), composed between the `transform` list and the individual `translate`, `rotate` and `scale` properties, where the cascade puts an `offset` marker operation. `path()`, `ray()`, the basic shapes and a bare coord-box are measured exactly: lines and circular arcs in closed form, cubic, quadratic and elliptical arcs by 8-point Gauss–Legendre quadrature on 32 intervals. Closed paths wrap the distance, open paths clamp it. `url()` and `shape()` paths, rounded polygons and containing-block corners that are not round stay unresolved with a reason. `transformDepthMode: shared` ([`src/depth.rs`](../../crates/dui-layout/src/depth.rs)) gives each 3D rendering context a back-to-front order of its planes (`BoxNode.transform.depthOrder`), and the painter paints one plane per pass in that order. Two planes that cross inside their overlap are cut along the projected line where they meet, as Chrome draws them: layout gives the root `depthClips`, the page polygon of each pass, and the cut plane is painted once on each side of the line ([`depth/crossing.rs`](../../crates/dui-layout/src/depth/crossing.rs)). Planes that overlap in a cycle, are seen edge-on or reach behind the viewer are reported on the context root and keep tree order. Planes use their own border box; transforms of flattened descendants do not enlarge them. `transform_stacking_context` (dui-layout) says whether a box forms a stacking context because of its transform, perspective, preserve-3d or motion path, and `paint_order::stacking_context` (render-gpui) is the one stacking-context decision the paint order, the CPU group's isolation and its backdrop roots all use.
+CSS Motion Path 1 (`offsetPath`, `offsetDistance`, `offsetRotateMode` with `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`) is placed by `dui-layout` ([`src/motion.rs`](../../crates/dui-layout/src/motion.rs)) as one more matrix in the transform list: T(point − box position) · R(angle) · T(−anchor), composed between the `transform` list and the individual `translate`, `rotate` and `scale` properties, where the cascade puts an `offset` marker operation. `path()`, `ray()`, the basic shapes and a bare coord-box are measured exactly: lines and circular arcs in closed form, cubic, quadratic and elliptical arcs by 8-point Gauss–Legendre quadrature on 32 intervals. Closed paths wrap the distance, open paths clamp it. `url()` and `shape()` paths, rounded polygons and containing-block corners that are not round stay unresolved with a reason. `transformDepthMode: shared` ([`src/depth.rs`](../../crates/dui-layout/src/depth.rs)) gives each 3D rendering context a back-to-front order of its planes (`BoxNode.transform.depthOrder`), and the painter paints one plane per pass in that order. Two planes that cross inside their overlap are cut along the projected line where they meet, as Chrome draws them: layout gives the root `depthClips`, the page polygon of each pass, and the cut plane is painted once on each side of the line ([`depth/crossing.rs`](../../crates/dui-layout/src/depth/crossing.rs)). A box that draws nothing has no surface and cuts nothing ([`depth/empty.rs`](../../crates/dui-layout/src/depth/empty.rs)). The pieces of a cut plane have no smoothed edges: a pixel is inside when its middle is, while the plane that cuts keeps its soft edges (measured with Chrome 161, [`transform/cut_edges.rs`](../../adapters/render-gpui/src/transform/cut_edges.rs)). Planes that overlap in a cycle, are seen edge-on or reach behind the viewer are reported on the context root and keep tree order. Planes use their own border box; transforms of flattened descendants do not enlarge them. `transform_stacking_context` (dui-layout) says whether a box forms a stacking context because of its transform, perspective, preserve-3d or motion path, and `paint_order::stacking_context` (render-gpui) is the one stacking-context decision the paint order, the CPU group's isolation and its backdrop roots all use.
 
 Outside of transforms, edges go on whole device pixels as in Chrome: lengths count in whole 1/64 px, rounded down, and an edge halfway between two pixels goes to the farther one, where GPUI alone rounds toward zero. A box at 5.5px begins on pixel 6. Overflow clips are snapped the same way.
 
@@ -263,19 +263,18 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 
 <!-- gpui-column:commands:start -->
 ```sh
-# Build the tool that draws models without a window.
-cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
-  --target-dir adapters/render-gpui/target
+# Regenerate the per-cell fixtures and assertions.
+node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Compare every cell model with Chrome and record the verdicts.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+# Build the standalone fixture crate and validate the models and viewer metadata.
+cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
-# Compare some models again; the verdicts of the others are kept.
-node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+# Run every generated proof. Adjust concurrency down on a busy machine.
+GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
 
-# Record what a platform host's pictures prove of the values Chrome cannot draw
-# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
-node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+# Re-run one cell proof exactly.
+node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column and these documents.
 node adapters/render-gpui/scripts/generate-column.mjs
@@ -286,6 +285,11 @@ node adapters/render-gpui/scripts/update-docs.mjs --check
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
 node adapters/render-gpui/scripts/check-fixtures.mjs
 
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
+node adapters/render-gpui/scripts/check-column.mjs
+
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
   --input adapters/render-gpui/fixtures/basic.json \
@@ -294,7 +298,7 @@ node adapters/render-gpui/scripts/capture.mjs \
 ```
 <!-- gpui-column:commands:end -->
 
-The pictures of a comparison are build artifacts under `adapters/render-gpui/target/` and are not committed. The committed verdicts, check commands and column entries are the repeatable proof inputs.
+Proof output files are build artifacts under `adapters/render-gpui/target/` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
 
 ## Shared layout mode
 
@@ -304,6 +308,7 @@ Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes g
 
 ## Known implementation gaps
 
+- Five comparison pictures differ from Chrome 161 only in how the edge pixels of a shape are smoothed, by 10 to 25 pixels each. `borderTopLeftRadiusY--uneven-border`: along a flat elliptical corner Chrome's coverage falls in even steps, ours follows the ellipse. `textStrokeWidth--1px` and `drawing--text-box-outlined`: the outline of a letter is a few shades lighter or darker. `verticalGlyphOrientation--mixed-forms-hiragino`: one column of a turned bar glyph is heavier. `borderImage--image-space`: Chrome lets the end of the next tile show through in the pixel after a spaced tile. No rule of a style is missing there, so they are left.
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
 - Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
 - `fontSize` and `color` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.

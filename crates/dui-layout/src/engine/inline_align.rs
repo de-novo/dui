@@ -57,6 +57,16 @@ pub(super) fn layout_unit(value: f64) -> f64 {
     (value * 64.0).floor() / 64.0
 }
 
+/// How far `super` raises a box over the baseline of its parent, or `sub` lowers it, at this
+/// font size of the parent. CSS leaves the amount to the user agent; these are Chrome's.
+pub(super) fn script_raise(raised: bool, size: f64) -> f64 {
+    if raised {
+        layout_unit(size / 3.0 + SCRIPT_GAP)
+    } else {
+        -layout_unit(size / 5.0 + SCRIPT_GAP)
+    }
+}
+
 impl Align {
     /// The alignment of a box with `style` inside a box with `parent`; `lineless` for an
     /// atomic box without lines of its own, whose central baseline is its middle. An
@@ -88,9 +98,7 @@ impl Align {
         };
         let size = font.font.size.max(0.0);
         let align = match value {
-            // CSS leaves the amount to the user agent; these are Chrome's.
-            "sub" => Self::Script(-layout_unit(size / 5.0 + SCRIPT_GAP)),
-            "super" => Self::Script(layout_unit(size / 3.0 + SCRIPT_GAP)),
+            "sub" | "super" => Self::Script(script_raise(value == "super", size)),
             "middle" => {
                 // CSS Values 4 §6.1.1: a font without a known x-height uses 0.5em.
                 let x_height = measurer.font_metrics(&font).x_height.unwrap_or(size / 2.0);

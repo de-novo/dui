@@ -91,6 +91,7 @@ mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
 mod repeated_copy;
+mod rounded_rows;
 mod surface_light;
 pub(crate) use repeated_copy::copy_opacity;
 mod projection;
@@ -119,7 +120,6 @@ mod whole_pixels;
 
 pub(crate) use background::background_area;
 pub(crate) use card::paint_card;
-pub(crate) use clip_coverage::rounded_share;
 pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
 pub(crate) use font_families::{generic_family, svg_font_family};
@@ -137,6 +137,7 @@ pub use paint_tree::render_shared_tree;
 pub(crate) use placed::{enter_transform, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
+pub(crate) use rounded_rows::RoundedRows;
 pub(crate) use support::animated_progress;
 pub(crate) use support::{casts_shadow, paints_property, support};
 #[cfg(not(target_family = "wasm"))]
