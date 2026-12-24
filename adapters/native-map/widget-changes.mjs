@@ -2,6 +2,7 @@
 // and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
 // belong to, so that the converter has one form to read. rules/input/content.v1.json has the
 // meaning of each in `calls` and `modifiers`.
+import { childChanged } from "./child-changes.mjs";
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
@@ -60,7 +61,9 @@ function withCalls(node, rules) {
     // A text for another state than the one on screen.
     if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => ![value].flat().includes(nameOf(given[key])))) continue;
     const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
-    if (!rule || (rule.list && !list)) output.unread.push(name);
+    const inner = rule?.child && childChanged(output.arguments, rule, given);
+    if (!rule || (rule.list && !list) || (rule.child && !inner)) output.unread.push(name);
+    else if (inner) Object.assign(output.arguments, inner);
     else if (list) output.arguments[rule.list] = list;
     else Object.assign(output.arguments, rule.sets, flipped(rule, output.arguments), taken(rule.gives, given), placed(rule, given));
   }
