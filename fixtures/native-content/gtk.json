@@ -732,6 +732,26 @@
       "widget": {"type":"GtkCellRendererSpin","arguments":{"text":"3","digits":2,"editing":true}},
       "proves": {"arguments/digits":["CellRendererSpin.digits"]},
       "gives": {"tag":"GtkCellRendererSpin","control":{"kind":"number-field","look":"adwaita","state":["focused"],"numbers":{"cell":1}},"slots":{"text":["3.00"]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"al","completion":{"type":"GtkEntryCompletion","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["Alpha"]},{"values":["Beta"]},{"values":["Alps"]}]}},"text-column":0,"isPopupShowing":true}}}},
+      "proves": {"arguments/completion/arguments/model":["EntryCompletion.model"],"arguments/completion/arguments/text-column":["EntryCompletion.text-column"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"text":["al"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"GtkEntryCompletion.popup","control":{"look":"adwaita","kind":"menu","variant":"completion"},"content":[{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"flat":1}},"slots":{"cells":["Alpha"]}},{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"flat":1}},"slots":{"cells":["Alps"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererCombo","arguments":{"text":"Tea","editing":true,"has-entry":false,"isPopupShowing":true,"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["Tea"]},{"values":["Milk"]}]}},"text-column":0}},
+      "proves": {"arguments/model":["CellRendererCombo.model"],"arguments/text-column":["CellRendererCombo.text-column"]},
+      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"editor":1,"cell":1}},"slots":{"text":["Tea"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"GtkComboBox.popup","control":{"look":"adwaita","kind":"menu","variant":"combo"},"content":[{"tag":"GtkComboBoxItem","control":{"look":"adwaita","kind":"menu-item","numbers":{"cell":1}},"slots":{"label":["Tea"]}},{"tag":"GtkComboBoxItem","control":{"look":"adwaita","kind":"menu-item","numbers":{"cell":1}},"slots":{"label":["Milk"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"GtkWindow","arguments":{"titlebar":{"type":"GtkHeaderBar","arguments":{"title-widget":{"type":"GtkLabel","arguments":{"label":"Inbox"}},"decoration-layout":":minimize,maximize,close"}},"child":{"type":"GtkLabel","arguments":{"label":"Text"}},"maximized":true}},
+      "proves": {"arguments/maximized":["Window.maximized"]},
+      "gives": {"tag":"GtkWindow","control":{"kind":"window","look":"adwaita","numbers":{"maximized":1}},"slots":{"title-bar":[{"tag":"GtkHeaderBar","control":{"kind":"title-bar","look":"adwaita"},"slots":{"title":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Inbox"]}],"trailing":[{"tag":"GtkWindowControls","control":{"kind":"window-controls","look":"adwaita","numbers":{"maximized":1}}}]}}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Text"]}]}
+    },
+    {
+      "widget": {"type":"GtkWindow","arguments":{"titlebar":{"type":"GtkHeaderBar","arguments":{"title-widget":{"type":"GtkLabel","arguments":{"label":"Inbox"}},"decoration-layout":":minimize,maximize,close"}},"child":{"type":"GtkLabel","arguments":{"label":"Text"}},"fullscreened":true}},
+      "proves": {"arguments/fullscreened":["Window.fullscreened"]},
+      "gives": {"tag":"GtkWindow","control":{"kind":"window","look":"adwaita","numbers":{"fullscreen":1}},"slots":{"title-bar":[{"tag":"GtkHeaderBar","control":{"kind":"title-bar","look":"adwaita"},"slots":{"title":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Inbox"]}],"trailing":[{"tag":"GtkWindowControls","control":{"kind":"window-controls","look":"adwaita"}}]}}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Text"]}]}
     }
   ]
 }

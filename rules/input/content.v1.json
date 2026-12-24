@@ -1220,7 +1220,6 @@
       {"verdict":"not-visual","note":"measured: a row that is closed shows the picture for an open one, and without that its own","inputs":["CellRendererPixbuf.pixbuf-expander-closed"]},
       {"verdict":"converted","where":"control app-picker: slot heading","note":"drawn while the dialog is open (`isDialogOpen`)","inputs":["AppChooserButton.heading"]},
       {"verdict":"needs-context","where":"the control tooltip","note":"shown only while a pointer rests on it","inputs":["Entry.*-icon-tooltip-*","Tooltip"]},
-      {"verdict":"needs-context","where":"the state of the window","note":"the window manager decides it","inputs":["Window.fullscreened","Window.maximized"]},
       {"verdict":"needs-context","where":"the moving part","note":"the step of an animation (milestone 6)","inputs":["ProgressBar.pulse-step","Entry.progress-pulse-step"]},
       {"verdict":"not-visual","note":"whether a press does something","inputs":["Entry.*-icon-activatable"]},
       {"verdict":"not-visual","note":"says which other property holds the icon","inputs":["Entry.*-icon-storage-type"]},

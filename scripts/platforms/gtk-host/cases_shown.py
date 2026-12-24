@@ -5,7 +5,9 @@ import ctypes
 from gi.repository import GLib, Graphene, Gtk
 
 from cases_buttons import dress
+from cases_dialogs import combo_cell
 from cases_lists import WIDTH
+from icons import BLOCK
 from spec import Spec, descendants, find, piece, text
 
 # How long a surface may take to appear, in microseconds.
@@ -47,10 +49,11 @@ def tip(words):
     return lambda states: dress(Gtk.Button(label="Text", tooltip_text=words), states)
 
 
-def under_pointer(button):
-    """Rests the pointer on the button until the window shows its tooltip."""
-    window, pointer = button.get_root(), Pointer()
-    _, middle = button.compute_point(window, Graphene.Point().init(button.get_width() / 2, button.get_height() / 2))
+def under_pointer(widget, along=0.5):
+    """Rests the pointer on the widget, this part of its width from the left, until the window
+    shows its tooltip."""
+    window, pointer = widget.get_root(), Pointer()
+    _, middle = widget.compute_point(window, Graphene.Point().init(widget.get_width() * along, widget.get_height() / 2))
     away = window.get_height() - 1
     steps = iter([(1, away), *((middle.x + at, middle.y) for at in range(3))])
 
@@ -64,6 +67,12 @@ def under_pointer(button):
     return part(window, "tooltip")
 
 
+def with_icon(_states):
+    entry = Gtk.Entry(secondary_icon_name=BLOCK)
+    entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, "Tip")
+    return entry
+
+
 def names(*rows):
     store = Gtk.ListStore(str)
     for name in rows:
@@ -73,7 +82,7 @@ def names(*rows):
 
 def field(_states):
     entry = Gtk.Entry()
-    completion = Gtk.EntryCompletion(model=names("Alpha", "Beta", "Alps"), popup_single_match=True)
+    completion = Gtk.EntryCompletion(model=names("Alpha", "Beta", "Alps", "Metal"), popup_single_match=True)
     # The setter adds the cell that shows the text; the property alone does not.
     completion.set_text_column(0)
     entry.set_completion(completion)
@@ -81,7 +90,7 @@ def field(_states):
 
 
 def typed(entry):
-    """Types two letters, which begin two of the names."""
+    """Types two letters, which begin two of the names and stand inside another."""
     entry.grab_focus()
     entry.get_delegate().emit("insert-at-cursor", "Al")
     return part(entry, "popover")
@@ -99,6 +108,11 @@ def box(_states):
 def pulled(combo):
     combo.popup()
     return part(combo, "popover")
+
+
+def pulled_cell(view):
+    """The list of the combo box that edits the first cell."""
+    return pulled(part(view, "combobox"))
 
 
 def window(change=None):
@@ -135,15 +149,19 @@ def bar(change):
 
 
 FOUND = [piece("tree-item", text(name, "cells"), numbers={"flat": 1}) for name in ("Alpha", "Alps")]
+ROWS = [piece("menu-item", text(name, "label"), states=["hovered"] if name == "One" else [], numbers={"cell": 1}) for name in ("One", "Two")]
 KEYS = piece("keyboard-shortcuts-row", *(text(key, "keys") for key in ("Ctrl", "A")), text("Key a", "title"), numbers={"word": 0})
 PAGE = piece("keyboard-shortcuts-section", piece("keyboard-shortcuts-column", piece("keyboard-shortcuts-group", text("Group", "title"), KEYS)))
 
 SHOWN = [
     *[Spec("tooltip", "Gtk.Widget:tooltip-text", tip(words), name=name, content=[text(words)], opens=under_pointer, alone=True) for name, words in ((None, "Tip"), ("long", LONG))],
+    # Whether a tooltip stands at the middle of its widget or at the pointer.
+    Spec("tooltip", "Gtk.Widget:tooltip-text", tip("Tip"), name="wide", content=[text("Tip")], width=WIDTH, opens=lambda button: under_pointer(button, 0.25), alone=True),
+    Spec("tooltip", "Gtk.Entry:secondary-icon-tooltip-text", with_icon, name="icon", content=[text("Tip")], width=WIDTH, opens=lambda entry: under_pointer(find("image")(entry)), alone=True),
     Spec("progress-ring", "Gtk.Spinner:spinning", lambda states: dress(Gtk.Spinner(spinning=False), states), name="off", states=[(), ("disabled",)], numbers={"off": 1}),
     Spec("menu", "Gtk.EntryCompletion", field, variant="completion", content=FOUND, width=WIDTH, opens=typed, subject=find("contents"), alone=True),
-    Spec("menu", "Gtk.ComboBox.popup", box, variant="combo", content=[piece("menu-item", text(name, "label"), states=["hovered"] if name == "One" else [], numbers={"cell": 1}) for name in ("One", "Two")],
-         width=WIDTH, opens=pulled, subject=find("contents"), alone=True),
+    Spec("menu", "Gtk.ComboBox.popup", box, variant="combo", content=ROWS, width=WIDTH, opens=pulled, subject=find("contents"), alone=True),
+    Spec("menu", "Gtk.CellRendererCombo:model, text-column", combo_cell(False), variant="combo", name="cell", content=ROWS, width=WIDTH, height=80, opens=pulled_cell, subject=find("contents"), alone=True),
     *[Spec("window", source, window(change), name=name, stage="window", numbers={"solid": 1, **({name: 1} if change else {})}, content=[*([] if name == "fullscreen" else [bar(change)]), text("Text")], alone=True)
       for name, change, source in (("plain", None, "Gtk.Window"), ("maximized", "maximize", "Gtk.Window:maximized"), ("fullscreen", "fullscreen", "Gtk.Window:fullscreened"))],
     Spec("keyboard-shortcuts-window", "Gtk.ShortcutsSection:title", sections, name="sections", stage="window", numbers={"solid": 1}, content=[text("One", "section"), PAGE], alone=True),

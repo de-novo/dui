@@ -35,6 +35,22 @@ def bounds(widget, inside):
     return box(found.origin.x - left, found.origin.y - top, found.size.width, found.size.height)
 
 
+def surface_place(widget, native):
+    """Where the top left of a widget lies on the surface of its window or popover."""
+    _, found = widget.compute_bounds(native)
+    left, top = native.get_surface_transform()
+    return found.origin.x + left, found.origin.y + top
+
+
+def opened_place(subject, opened, widget):
+    """Where a part of what a widget opened lies, from the top left of that widget. The surface of
+    a popover or a tooltip has its place on that of the window."""
+    popup = opened.get_surface()
+    x, y = surface_place(subject, opened)
+    left, top = surface_place(widget, widget.get_root())
+    return {"x": number(popup.get_position_x() + x - left), "y": number(popup.get_position_y() + y - top)}
+
+
 def content_point(widget, inside):
     _, at = widget.compute_point(inside, Graphene.Point().init(0, 0))
     left, top = origin(inside)

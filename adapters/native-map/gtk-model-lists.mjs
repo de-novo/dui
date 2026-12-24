@@ -145,15 +145,39 @@ const does = {
   /** The row of a table of values that is chosen, through the renderers of the control, or as the
    * text of an entry. */
   chosen(node, _, rules) {
-    const { model, active = -1, "active-id": id, "id-column": ids = -1, "has-entry": hasEntry, "entry-text-column": text = -1, "displayed-row": path, cells = [] } = node.arguments;
+    const { model, "has-entry": hasEntry, "entry-text-column": text = -1, "displayed-row": path, cells = [] } = node.arguments;
     if (model === undefined || model === null) return node;
     const { rows, unknown } = modelRows(rules.models, model);
     const taken = ["model", "active", "active-id", "id-column", "entry-text-column", "displayed-row", "cells"];
     if (unknown) return filled(node, taken, { unknown });
-    const named = id === undefined || id === null || ids < 0 ? -1 : rows.findIndex(({ value }) => value.values[ids] === id);
-    const values = rows[path ?? (named >= 0 ? named : active)]?.value.values;
+    const values = rows[path ?? activeRow(rows, node.arguments)]?.value.values;
     if (!values) return filled(node, taken, {});
     return filled(node, taken, { rows: hasEntry && text >= 0 ? [values[text]] : cells.map((cell) => cellOf(cell, values)) });
+  },
+
+  /** The rows of an open combo box through the renderers of the control or by one column. The
+   * pointer rests on the active one until it moves. */
+  choices(node, { row }, rules) {
+    const { model, "text-column": text = -1, cells = [] } = node.arguments;
+    const taken = ["model", "active", "active-id", "id-column", "text-column", "cells"];
+    const { rows, unknown } = modelRows(rules.models, model);
+    if (unknown) return filled(node, taken, { unknown });
+    const active = activeRow(rows, node.arguments);
+    const items = rows.map(({ value: { values } }, at) => ({ type: "GtkComboBoxItem", control: { kind: row, numbers: { cell: 1 } }, ...inStates(at === active ? ["hovered"] : []), slots: { label: text >= 0 ? [values[text]] : cells.map((cell) => cellOf(cell, values)) } }));
+    return filled(node, taken, { rows: items });
+  },
+
+  /** The rows below an entry that match what is written in it: those that begin with it, in
+   * capitals or not, unless a function of the app decides. */
+  completed(node, { row }, rules) {
+    const { model, "text-column": column = -1, text = "", "match-func": match } = node.arguments;
+    const taken = ["model", "text-column", "text", "match-func"];
+    const { rows, unknown } = modelRows(rules.models, model);
+    const kept = match ? returned(match) : rows?.map(({ value }) => String(value.values[column] ?? "").toLowerCase().startsWith(String(text).toLowerCase()));
+    const reason = unknown ?? (Array.isArray(kept) ? undefined : `What the code in match-func of ${node.type} returns is not known`) ?? (kept.includes(true) ? undefined : "No row of the completion matches the text of the entry");
+    if (reason) return filled(node, taken, { unknown: reason });
+    const items = rows.filter((_, at) => kept[at] === true).map(({ value: { values } }) => ({ type: "GtkTreeViewRow", control: { kind: row, numbers: { flat: 1 } }, slots: { cells: [values[column]] } }));
+    return filled(node, taken, { rows: items });
   },
 
   /** The rows of a model as a plain list, for a control that chooses one by itself. */
@@ -165,6 +189,12 @@ const does = {
     return { ...node, arguments: { ...node.arguments, model: rows.map(({ value }) => value) } };
   },
 };
+
+/** The place of the active row of a combo box: the one with `active-id`, or `active`. */
+function activeRow(rows, { active = -1, "active-id": id, "id-column": ids = -1 }) {
+  const named = id === undefined || id === null || ids < 0 ? -1 : rows.findIndex(({ value }) => value.values[ids] === id);
+  return named >= 0 ? named : active;
+}
 
 /** A renderer with the values that its attributes take from one row. */
 function cellOf({ attributes = {}, ...cell }, values) {

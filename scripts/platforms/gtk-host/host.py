@@ -171,7 +171,7 @@ def draw_scene(camera, stage, spec, states, scene, out, case):
         if camera.scale == 2 and not inactive:
             grounds(camera, stage, pictured, subject, name)
         x, y, width, height = frame_of(subject, subject)
-        case["geometry"] = {"frame": {"width": width, "height": height}}
+        case["geometry"] = {"frame": {"width": width, "height": height}, **({"opened": facts.opened_place(subject, shown, shown.get_ancestor(Gtk.ComboBox) or widget)} if spec.opens and isinstance(shown, Gtk.Native) else {})}
         case["parts"] = {"labels": facts.labels(subject), "nodes": facts.nodes(subject)}
         case["scenes"][scene] = {"colors": facts.colors(subject)}
     finally:
