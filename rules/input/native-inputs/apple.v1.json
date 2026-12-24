@@ -1421,23 +1421,6 @@
      ]
     },
     {
-     "as": "UIKit.UIBarButtonItem.width",
-     "on": "accessory",
-     "inputs": [
-      "UIKit.UICellAccessory.CheckmarkOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.CustomViewConfiguration.reservedLayoutWidth",
-      "UIKit.UICellAccessory.DeleteOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.DetailOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.DisclosureIndicatorOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.InsertOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.LabelOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.MultiselectOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.OutlineDisclosureOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.PopUpMenuOptions.reservedLayoutWidth",
-      "UIKit.UICellAccessory.ReorderOptions.reservedLayoutWidth"
-     ]
-    },
-    {
      "as": "UIKit.UIBarButtonItemStateAppearance.titlePositionAdjustment",
      "part": "title",
      "inputs": [
@@ -3558,7 +3541,6 @@
      "reason": "context",
      "needs": "the number and size of the items in a line",
      "inputs": [
-      "UIKit.UICollectionViewFlowLayout.minimumInteritemSpacing",
       "UIKit.UIWebView.gapBetweenPages",
       "UIKit.UIWebView.pageLength"
      ]
@@ -3719,7 +3701,6 @@
       "UIKit.UICollectionLayoutListConfiguration.contentHuggingElements",
       "UIKit.UICollectionViewFlowLayout.automaticSize",
       "UIKit.UICollectionViewFlowLayout.estimatedItemSize",
-      "UIKit.UILabel.preferredMaxLayoutWidth",
       "UIKit.UIPresentationController.adaptivePresentationStyle",
       "UIKit.UIPresentationController.adaptivePresentationStyle(for:)",
       "UIKit.UIPresentationController.overrideTraitCollection",
@@ -3797,7 +3778,6 @@
       "SwiftUI.TextField.init(_:text:selection:prompt:axis:)",
       "SwiftUI.TextField.init(text:prompt:axis:label:)",
       "SwiftUI.TextField.init(text:selection:prompt:axis:label:)",
-      "UIKit.NSAttributedString.Key.link",
       "UIKit.UIBarButtonItem.possibleTitles",
       "UIKit.UINavigationItem.largeSubtitle",
       "UIKit.UINavigationItem.largeTitle",
@@ -4187,7 +4167,6 @@
       "UIKit.UIContextualAction.style",
       "UIKit.UIDatePicker.datePickerStyle",
       "UIKit.UIDatePicker.preferredDatePickerStyle",
-      "UIKit.UIDocumentBrowserViewController.browserUserInterfaceStyle",
       "UIKit.UIInputView.inputViewStyle",
       "UIKit.UILabel.baselineAdjustment",
       "UIKit.UILabel.preferredVibrancy",
@@ -5008,7 +4987,6 @@
      "reason": "resource",
      "needs": "the filter object",
      "inputs": [
-      "UIKit.UIColorEffect.init(color:)",
       "UIKit.UIVibrancyEffect.init(blurEffect:)",
       "UIKit.UIVibrancyEffect.init(forBlurEffect:)"
      ]
@@ -5121,16 +5099,6 @@
      "needs": "an argument of the app's own shader program, which decides what the color does",
      "inputs": [
       "SwiftUICore.Shader.Argument.color(_:)"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the margins of the superview or the window at runtime",
-     "inputs": [
-      "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
-      "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
-      "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
-      "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
      ]
     },
     {

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "description": "The screens of files of iOS: the launch screen of an application of documents, and the browser of its documents. iOS draws the buttons of the application in its own shape, so a button gives only its label (`labels`). `background` stands behind the page with the title; the accessory views stand behind and in front of that page.",
+  "description": "The screens of files of iOS: the launch screen of an application of documents, and the browser of its documents. iOS draws the buttons of the application in its own shape, so a button gives only its label (`labels`): of more than `most` the first one, and `rest` for the menu with the others; `unnamed` and `usual` are the words of a button without a label and of the button that a screen without any has. `background` stands behind the page with the title; the accessory views stand behind and in front of that page.",
   "platforms": {
     "ios": {
       "types": {
         "SwiftUI.DocumentLaunchView": {
-          "$dialog": {"labels": true},
+          "$dialog": {"labels": true, "most": 2, "rest": "More...", "unnamed": {"SwiftUI.NewDocumentButton": "Create Document"}},
           "_": {"slot": "title"}, "actions": {"slot": "actions"}, "background": {"slot": "background"}, "backgroundStyle": {"color": "background"},
           "backgroundAccessoryView": {"slot": "background-accessory"}, "overlayAccessoryView": {"slot": "foreground-accessory"},
           "for": null, "onDocumentOpen": null
         },
         "SwiftUI.DocumentGroupLaunchScene": {
-          "$dialog": {"labels": true},
+          "$dialog": {"labels": true, "most": 2, "rest": "More...", "unnamed": {"SwiftUI.NewDocumentButton": "Create Document"}, "usual": "Create Document"},
           "_": {"slot": "title"}, "actions": {"slot": "actions"}, "background": {"slot": "background"}, "backgroundStyle": {"color": "background"},
           "backgroundAccessoryView": {"slot": "background-accessory"}, "overlayAccessoryView": {"slot": "foreground-accessory"}
         },

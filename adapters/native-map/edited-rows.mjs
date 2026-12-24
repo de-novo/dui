@@ -5,8 +5,8 @@
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const isGiven = (value) => value !== undefined && value !== null;
-/** An accessory of a cell of UIKit, which SwiftUI makes for its rows. */
-const accessory = (name, given = {}) => ({ type: `UIKit.UICellAccessory.${name}`, arguments: { displayed: "always", ...given } });
+/** A control beside a row. SwiftUI places them as a table of UIKit does. */
+const beside = (name, given = {}) => ({ type: `UIKit.UITableViewCell${name}Control`, arguments: given });
 
 /** The arguments that only say what editing does, for the group and for one row. */
 export const editingNames = ({ editing } = {}) => ({ group: editing ? [editing.deletes, editing.moves] : [], row: editing ? [editing.keeps, editing.stays] : [] });
@@ -31,8 +31,8 @@ export function editedRow(row, edits, said, { editing } = {}, isChosen) {
   const moves = edits.moves && own(said, editing.stays) !== true;
   if (!deletes && !moves && !edits.marks) return row;
   const numbers = { ...(deletes ? { editing: 1, delete: 1 } : {}), ...(edits.marks ? { choosing: 1 } : {}) };
-  const leading = edits.marks ? [accessory("multiselect", isChosen ? { isSelected: true } : {})] : [];
-  const trailing = moves ? [accessory("reorder")] : [];
+  const leading = edits.marks ? [beside("Edit", isChosen ? { isSelected: true } : {})] : [];
+  const trailing = moves ? [beside("Reorder")] : [];
   if (!row.control) {
     const accessories = [row.arguments?.accessories ?? [], leading, trailing].flat();
     return { ...row, arguments: { ...row.arguments, ...(accessories.length ? { accessories } : {}) }, gives: { ...row.gives, numbers: { ...row.gives?.numbers, ...numbers } } };

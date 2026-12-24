@@ -61,16 +61,21 @@ export function sectionNumbers(kinds, style, hasLines = true) {
   });
 }
 
+/** What a table says of the room of its titles and of the ends of its sections: `heights` names the
+ * numbers of a title for these arguments. A height that UIKit works out itself is no number. */
+const heightsOf = (given, heights = {}) => Object.fromEntries(Object.entries(heights).flatMap(([name, number]) => (Number.isFinite(given[name]) && given[name] >= 0 ? [[number, given[name]]] : [])));
+
 /** The rows and the titles of a table with what its style and their place give them, and what the
  * layout of a collection view says of their lines (`cells`). */
-function sectioned({ cells, ...node }, { styles, usual, among }, kindOf) {
+function sectioned({ cells, ...node }, { styles, usual, among, heights }, kindOf) {
   const given = node.arguments ?? {};
   const style = styles[lastName(given.style)] ?? usual;
   const name = among.find((one) => Array.isArray(given[one]));
   const entries = name ? given[name] : (node.children ?? node.content);
   if (!Array.isArray(entries)) return { ...node, gives: { variant: style } };
   const numbers = sectionNumbers(entries.map((one) => (isEntry(one) ? kindOf(one) : undefined)), style, lastName(given.separatorStyle) !== "none");
-  const numbersOf = (at, kind) => (cells && kind === "list-row" ? withCellLines(numbers[at], cells) : numbers[at]);
+  const said = heightsOf(given, heights);
+  const numbersOf = (at, kind) => (kind === "list-section-header" ? { ...numbers[at], ...said } : cells ? withCellLines(numbers[at], cells) : numbers[at]);
   const told = entries.map((one, at) => (["list-row", "list-section-header"].includes(kindOf(one)) ? { ...one, gives: { variant: style, numbers: numbersOf(at, kindOf(one)) } } : one));
   const output = { ...node, gives: { variant: style } };
   if (name) output.arguments = { ...given, [name]: told };

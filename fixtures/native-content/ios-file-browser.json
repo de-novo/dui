@@ -10,6 +10,11 @@
       "widget": {"type":"UIKit.UIDocumentPickerViewController","arguments":{}},
       "proves": {"":["UIKit.UIDocumentPickerViewController"]},
       "gives": {"tag":"UIKit.UIDocumentPickerViewController","control":{"kind":"file-picker","look":"uikit"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIImagePickerController","arguments":{}},
+      "proves": {"":["UIKit.UIImagePickerController"]},
+      "gives": {"tag":"UIKit.UIImagePickerController","control":{"kind":"photo-picker","look":"uikit"}}
     }
   ]
 }

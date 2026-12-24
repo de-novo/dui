@@ -126,4 +126,14 @@ export const applePlaceRules = {
     if (!rule.names.includes(name) || value === undefined) throw new Missing(`${name} is no attribute that only paints the text`);
     return { gives: [like(`${rule.gives}.${name}`, value !== null && typeof value === "object" && "value" in value ? value.value : value)] };
   },
+
+  /** A link in a text view has the attributes that the view gives its links over its own. */
+  linkedText({ rule, read, around, like }) {
+    if ([null, undefined].includes(read.at(-1).value)) return {};
+    const given = around(rule.attributes, "the attributes that the text view gives its links");
+    const names = Object.keys(given).filter((name) => given[name] !== null);
+    const unknown = names.find((name) => !rule.names.includes(name));
+    if (unknown) throw new Missing(`${unknown} is no attribute that only paints the text`);
+    return { gives: names.map((name) => like(`${rule.gives}.${name}`, given[name])) };
+  },
 };

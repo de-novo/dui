@@ -1,6 +1,7 @@
-// The lines in which AppKit's own layout objects place the items of a collection view. The rules
-// were measured on macOS: a grid layout shares the room of the view among its columns and rows,
-// and a flow layout spreads as many items as fit over the width of the view.
+// The lines in which AppKit's and UIKit's own layout objects place the items of a collection view.
+// The rules were measured on macOS and in the runtime of an iPhone: a grid layout shares the room
+// of the view among its columns and rows, and a flow layout spreads as many items as fit over the
+// width of the view, or over its height if it scrolls across.
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const px = (value) => ({ value, unit: "px" });
@@ -39,15 +40,30 @@ function shared(layout, items) {
   ];
 }
 
-/** Items of one size in as many columns as the width of the view holds. The first and the last
- * one stand at the edges, and a column that is alone in the middle. */
-function flowing(layout, items, view) {
-  const size = sizeOf(layout.itemSize);
-  const { left = 0, right = 0 } = layout.sectionInset ?? {};
-  // Down a view that scrolls across, its height decides.
-  if (!size?.width || !view?.width || (lastName(layout.scrollDirection) ?? "vertical") !== "vertical") return;
-  const { minimumInteritemSpacing: gap = 10 } = layout;
-  const columns = Math.max(1, Math.floor((view.width - left - right + gap) / (size.width + gap)));
+/** Items of one size in as many lines as the view holds across the way it scrolls. The first and
+ * the last one stand at the edges, and a line that is alone in the middle. */
+function flowing(layout, items, view, usualSize) {
+  const size = sizeOf(layout.itemSize ?? usualSize);
+  const { top = 0, left = 0, bottom = 0, right = 0 } = layout.sectionInset ?? {};
+  // Items that say their own size share no lines.
+  if (!size?.width || !size.height || layout.estimatedItemSize) return;
+  const { minimumInteritemSpacing: gap = 10, minimumLineSpacing = 10 } = layout;
+  const fit = (room, one) => Math.max(1, Math.floor((room + gap) / (one + gap)));
+  if ((lastName(layout.scrollDirection) ?? "vertical") === "horizontal") {
+    if (!view?.height) return;
+    const rows = fit(view.height - top - bottom, size.height);
+    return [
+      ["display", "grid"],
+      ["gridAutoFlow", "column"],
+      ["gridTemplateRows", lines(rows, px(size.height))],
+      ["gridAutoColumns", lines(1, px(size.width))],
+      ["alignContent", rows > 1 ? "spaceBetween" : "center"],
+      ["justifyContent", "start"],
+      ...spaces({ minimumInteritemSpacing: minimumLineSpacing, minimumLineSpacing: gap }, layout.sectionInset),
+    ];
+  }
+  if (!view?.width) return;
+  const columns = fit(view.width - left - right, size.width);
   return [
     ["display", "grid"],
     ["gridTemplateColumns", lines(columns, px(size.width))],
@@ -57,10 +73,12 @@ function flowing(layout, items, view) {
     ...spaces(layout, layout.sectionInset, 10),
   ];
 }
+/** On an iPhone an item without a size is a square of 50 points. */
+const flowingOfPhone = (layout, items, view) => flowing(layout, items, view, [50, 50]);
 
-const LAYOUTS = { NSCollectionViewGridLayout: shared, NSCollectionViewFlowLayout: flowing };
+const LAYOUTS = { NSCollectionViewGridLayout: shared, NSCollectionViewFlowLayout: flowing, UICollectionViewFlowLayout: flowingOfPhone };
 
-/** The lines of a view whose layout object is one of AppKit's own. Items that say their frame
+/** The lines of a view whose layout object is one of AppKit's or UIKit's own. Items that say their frame
  * themselves need no lines. `columns` is the number that the view itself asks for. */
 function placeItems(found, layout, view) {
   const items = found.children.filter(isNode);

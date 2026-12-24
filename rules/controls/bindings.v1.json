@@ -1925,7 +1925,7 @@
           "kind": "button",
           "absent": {"buttonStyle": {"variant": "borderless"}},
           "arguments": {
-            "buttonStyle": {"variant": {"automatic": "borderless", "borderless": "borderless", "plain": "undecorated", "bordered": "bordered-accent", "borderedProminent": "prominent", "glass": "glass", "glassProminent": "prominent-glass"}, "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}},
+            "buttonStyle": {"variant": {"automatic": "borderless", "borderless": "borderless", "plain": "undecorated", "bordered": "bordered-accent", "borderedProminent": "prominent", "glass": "glass", "glassProminent": "prominent-glass"}, "parts": {"_": {"variant": {"regular": "glass", "clear": "clear-glass", "identity": "glass"}, "numberWhen": {"regular": null, "clear": null, "identity": "no-glass"}}}},
             "buttonBorderShape": {"numberWhen": {"automatic": null, "capsule": null, "roundedRectangle": "rectangle"}},
             "role": {"numberWhen": {"cancel": null, "destructive": "destructive"}}
           }
@@ -1953,7 +1953,7 @@
         "SwiftUI.DisclosureTableRow": {"kind": "table"},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.DocumentGroupLaunchScene": {"kind": "document-launch-screen"},
-        "SwiftUI.DocumentLaunchView": {"kind": "document-launch-screen"},
+        "SwiftUI.DocumentLaunchView": {"kind": "document-launch-screen", "numbers": {"in-safe-area": 1}},
         "SwiftUI.EditButton": {"like": "SwiftUI.Button"},
         "SwiftUI.Form": {"kind": "list", "arguments": {"formStyle": {"kindWhen": {"automatic": null, "grouped": null, "columns": "form"}}}},
         "SwiftUI.Gauge": {
@@ -2125,6 +2125,7 @@
           "arguments": {
             "searchBarStyle": {"numberWhen": {"default": null, "prominent": null, "minimal": "minimal"}},
             "barStyle": {"numberWhen": {"default": null, "black": "dark", "blackOpaque": "dark", "blackTranslucent": "dark"}},
+            "showsCancelButton": {"numberWhen": ["cancel", true]},
             "isTranslucent": {"numberWhen": ["opaque", false]}
           }
         },

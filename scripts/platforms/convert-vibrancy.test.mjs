@@ -22,3 +22,10 @@ test("a vibrancy effect says how content takes color, and leaves the material to
     assert.deepEqual(converted(vibrancy(style)), { contentVibrancy: value, surfaceMaterialSystem: "ios" });
   }
 });
+
+test("a color effect is that color over what lies behind the view, without a blur", () => {
+  const color = { api: "UIKit.UIColor.init(red:green:blue:alpha:)", args: { red: { value: 1 }, green: { value: 0 }, blue: { value: 0 }, alpha: { value: 0.5 } } };
+  const found = converted({ api: "UIKit.UIColorEffect.init(color:)", args: { color: { value: color } } });
+  assert.deepEqual(Object.keys(found), ["background"]);
+  assert.match(JSON.stringify(found.background), /ff000080/i);
+});

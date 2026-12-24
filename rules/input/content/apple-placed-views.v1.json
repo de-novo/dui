@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "description": "Views that a layout or a data source placed, and the parts of a path that the file system named. The layout and the address show nothing of their own; the producer gives the views and the parts.",
+  "description": "Views that a layout or a data source placed, and the parts of a path that the file system named. A flow layout says the lines of the items; any other layout and the address show nothing of their own: the producer gives the views and the parts.",
   "platforms": {
     "ios": {
       "types": {
-        "UIKit.UICollectionView": {"collectionViewLayout":{"through":"subviews"},"dataSource":{"through":"subviews"}}
+        "UIKit.UICollectionView": {"collectionViewLayout":{"laidOut":true},"frame":{"ownSize":true},"dataSource":{"through":"subviews"}}
       }
     },
     "macos": {

@@ -55617,6 +55617,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIDocumentBrowserViewController.browserUserInterfaceStyle",
+  "value": "dark",
+  "style": [
+   [
+    "colorScheme",
+    {
+     "kind": "keyword",
+     "value": "dark"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIFontDescriptor.AttributeName.fixedAdvance",
   "value": 0,
   "style": [
@@ -56757,6 +56771,35 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.preferredMaxLayoutWidth",
+  "with": [
+   [
+    "iOS/UIKit.UILabel.numberOfLines",
+    0
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -60205,6 +60248,29 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIVisualEffectView.effect",
+  "value": {
+   "colorEffect.color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
     }
    ]
   ],

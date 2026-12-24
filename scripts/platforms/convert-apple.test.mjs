@@ -1080,3 +1080,10 @@ test("a line that is too long wraps, runs on or starts at the left edge by its o
     assert.deepEqual(placed(type, "byWordWrapping", undefined, platform), [undefined, undefined, undefined]);
   }
 });
+
+test("a label wraps at its largest width only where it may have more than one line", () => {
+  // Measured in the runtime of an iPhone: with 120 points the words of 457 stay on one line, or wrap
+  // to 117 points on as many lines as they need, or to 120 on two.
+  const widest = (width, lines) => drawn([[`${U}UILabel.preferredMaxLayoutWidth`, width, "dp"], ...(lines === undefined ? [] : [[`${U}UILabel.numberOfLines`, lines]])]).maxWidth;
+  assert.deepEqual([widest(120), widest(120, 1), widest(120, 0), widest(120, 2), widest(0, 0)], [undefined, undefined, "120dp", "120dp", undefined]);
+});

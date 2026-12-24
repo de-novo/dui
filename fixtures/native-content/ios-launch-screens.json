@@ -9,22 +9,22 @@
     {
       "widget": {"type":"SwiftUI.DocumentLaunchView","arguments":{"_":"Notes","actions":[{"type":"SwiftUI.NewDocumentButton","arguments":{"_":"New note"}},{"type":"SwiftUI.Button","arguments":{"_":"Choose a template"}}]}},
       "proves": {"":["SwiftUI.DocumentLaunchView.init(_:for:_:onDocumentOpen:)","SwiftUI.DocumentLaunchView"]},
-      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit"},"slots":{"actions":["New note","Choose a template"],"title":["Notes"]}}
+      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit","numbers":{"in-safe-area":1}},"slots":{"actions":["New note","Choose a template"],"title":["Notes"]}}
     },
     {
       "widget": {"type":"SwiftUI.DocumentLaunchView","arguments":{"_":"Notes","actions":[{"type":"SwiftUI.NewDocumentButton","arguments":{"_":"New note"}},{"type":"SwiftUI.Button","arguments":{"_":"Choose a template"}}],"backgroundAccessoryView":{"type":"SwiftUICore.Image","arguments":{"systemName":"leaf"}}}},
       "proves": {"":["SwiftUI.DocumentLaunchView.init(_:for:_:onDocumentOpen:backgroundAccessoryView:)"]},
-      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit"},"slots":{"actions":["New note","Choose a template"],"background-accessory":[{"tag":"SwiftUICore.Image","symbol":"leaf","style":{"fontSize":17}}],"title":["Notes"]}}
+      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit","numbers":{"in-safe-area":1}},"slots":{"actions":["New note","Choose a template"],"background-accessory":[{"tag":"SwiftUICore.Image","symbol":"leaf","style":{"fontSize":17}}],"title":["Notes"]}}
     },
     {
       "widget": {"type":"SwiftUI.DocumentLaunchView","arguments":{"_":"Notes","actions":[{"type":"SwiftUI.NewDocumentButton","arguments":{"_":"New note"}},{"type":"SwiftUI.Button","arguments":{"_":"Choose a template"}}],"backgroundAccessoryView":{"type":"SwiftUICore.Image","arguments":{"systemName":"leaf"}},"overlayAccessoryView":{"type":"SwiftUICore.Image","arguments":{"systemName":"pencil"}}}},
       "proves": {"":["SwiftUI.DocumentLaunchView.init(_:for:_:onDocumentOpen:backgroundAccessoryView:overlayAccessoryView:)"]},
-      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit"},"slots":{"actions":["New note","Choose a template"],"background-accessory":[{"tag":"SwiftUICore.Image","symbol":"leaf","style":{"fontSize":17}}],"foreground-accessory":[{"tag":"SwiftUICore.Image","symbol":"pencil","style":{"fontSize":17}}],"title":["Notes"]}}
+      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit","numbers":{"in-safe-area":1}},"slots":{"actions":["New note","Choose a template"],"background-accessory":[{"tag":"SwiftUICore.Image","symbol":"leaf","style":{"fontSize":17}}],"foreground-accessory":[{"tag":"SwiftUICore.Image","symbol":"pencil","style":{"fontSize":17}}],"title":["Notes"]}}
     },
     {
       "widget": {"type":"SwiftUI.DocumentLaunchView","arguments":{"_":"Notes","actions":[{"type":"SwiftUI.NewDocumentButton","arguments":{"_":"New note"}},{"type":"SwiftUI.Button","arguments":{"_":"Choose a template"}}],"overlayAccessoryView":{"type":"SwiftUICore.Image","arguments":{"systemName":"pencil"}}}},
       "proves": {"":["SwiftUI.DocumentLaunchView.init(_:for:_:onDocumentOpen:overlayAccessoryView:)"]},
-      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit"},"slots":{"actions":["New note","Choose a template"],"foreground-accessory":[{"tag":"SwiftUICore.Image","symbol":"pencil","style":{"fontSize":17}}],"title":["Notes"]}}
+      "gives": {"tag":"SwiftUI.DocumentLaunchView","control":{"kind":"document-launch-screen","look":"uikit","numbers":{"in-safe-area":1}},"slots":{"actions":["New note","Choose a template"],"foreground-accessory":[{"tag":"SwiftUICore.Image","symbol":"pencil","style":{"fontSize":17}}],"title":["Notes"]}}
     },
     {
       "widget": {"type":"UIKit.UIDocumentViewController","arguments":{"document":null,"launchOptions":{"type":"UIKit.UIDocumentViewController.LaunchOptions","arguments":{"title":"Notes","backgroundAccessoryView":{"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"systemName":"leaf"}}}},"foregroundAccessoryView":{"type":"UIKit.UIImageView","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"systemName":"pencil"}}}}}}}},

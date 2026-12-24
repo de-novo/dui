@@ -41,3 +41,19 @@ test("items that say their frame need no lines, and a view behind them is no ite
   const found = view(three, items(3), { backgroundView: item() });
   assert.equal(found.children[1].children[0].type, "items");
 });
+
+test("a flow layout of an iPhone spreads its items as UIKit does, down and across", () => {
+  const phone = (more, frame = { width: 300, height: 130 }) =>
+    readContent({ platform: "ios", type: "UIKit.UICollectionView", arguments: { subviews: items(7), collectionViewLayout: { type: "UIKit.UICollectionViewFlowLayout", arguments: more }, frame } });
+  // Measured: squares of 50 points without a size, four of 60 points, three with 24 points between.
+  assert.equal(tracks(phone({})).length, 5);
+  assert.equal(tracks(phone({ itemSize: [60, 40] })).length, 4);
+  assert.equal(tracks(phone({ itemSize: [60, 40], minimumInteritemSpacing: 24 })).length, 3);
+  // Measured: two rows at the edges of 130 points, and one row in the middle of 60.
+  const across = (height) => styleOf(phone({ itemSize: [60, 40], scrollDirection: "horizontal" }, { width: 300, height }));
+  assert.equal(across(130).gridTemplateRows.tracks.length, 2);
+  assert.equal(across(130).alignContent, "spaceBetween");
+  assert.equal(across(60).alignContent, "center");
+  // Items that say their own size share no columns.
+  assert.equal(styleOf(phone({ estimatedItemSize: [70, 30] })).gridTemplateColumns, undefined);
+});

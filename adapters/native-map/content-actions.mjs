@@ -4,7 +4,7 @@ import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
-import { accessories } from "./cell-accessories.mjs";
+import { accessories, reserves } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
@@ -134,6 +134,7 @@ function addMark(found, mark) {
 
 export const ACTIONS = {
   accessories,
+  reserves,
   tabs,
   stack,
   column,
@@ -280,6 +281,8 @@ export const ACTIONS = {
     if (value === null && rule.none) return void found.style.push([rule.color, rule.none]);
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
+    // Tells the look that it is there, for a control whose states change the color.
+    if (rule.mark) addMark(found, rule.mark);
   },
   // A number written as text, with as many decimals as another argument says, or `else`. It
   // is the value itself or the argument `of`, and it can give the control a `variant`.

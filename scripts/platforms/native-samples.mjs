@@ -228,8 +228,9 @@ function argumentsFor(entry, write) {
 export function formsOf(entry) {
   const chosen = entry.writes?.find((write) => write.by)?.by;
   if (!chosen) return [{ entry, others: [] }];
+  // `other` stands for every value without a case of its own, and is no value itself.
   return Object.entries(chosen.cases)
-    .filter(([, members]) => members && !(members.values && Object.keys(members.values).length === 0))
+    .filter(([key, members]) => key !== "other" && members && !(members.values && Object.keys(members.values).length === 0))
     .map(([key]) => ({
       entry: {
         ...entry,

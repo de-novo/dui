@@ -10,10 +10,12 @@ const wordOf = (value) => (isNode(value) ? value.type : value)?.split("(")[0].sp
 const CUSTOM = "customView";
 const isCustom = (item) => isNode(item) && wordOf(item) === CUSTOM;
 
-/** The side of an accessory of the system. An outline in the style of a header has it at the end. */
-function sideOf(item, { leading }) {
-  const isHeader = wordOf(argumentsOf(argumentsOf(item).options).style) === "header";
-  return leading.includes(wordOf(item)) && !isHeader ? "leading" : "trailing";
+/** The side of an accessory of the system. The arrow of an outline stands at the start only in the
+ * style of a cell (measured on an iPhone with iOS 26.5; Mac Catalyst has it there without a style too). */
+function sideOf(item, { leading, trailing }) {
+  const name = wordOf(item);
+  if (leading.includes(name) && trailing.includes(name)) return wordOf(argumentsOf(argumentsOf(item).options).style) === "cell" ? "leading" : "trailing";
+  return leading.includes(name) ? "leading" : "trailing";
 }
 
 /** The accessories of the system on one side, in the cell's own order. */
@@ -39,7 +41,7 @@ function placed(item) {
   const { configuration, ...others } = argumentsOf(item);
   const { placement, ...rest } = argumentsOf(configuration);
   const { displayed, at } = argumentsOf(placement);
-  const view = { ...item, arguments: { ...others, configuration: { ...configuration, arguments: rest }, ...(displayed === undefined ? {} : { displayed }) } };
+  const view = { ...item, arguments: { ...others, ...(wordOf(placement) === "leading" ? { isLeading: true } : {}), configuration: { ...configuration, arguments: rest }, ...(displayed === undefined ? {} : { displayed }) } };
   return { view, side: wordOf(placement), at };
 }
 
@@ -55,4 +57,14 @@ export function accessories(found, value, { rule: { accessories: sides, in: slot
   });
   if (!views.every(({ side }) => Object.hasOwn(sides, side)) || !made.every(({ isKnown }) => isKnown)) return false;
   for (const { side, items } of made) if (items.length) (found.slots[slots[side] ?? side] ??= []).push(...items);
+}
+
+/** The room that the application keeps for an accessory: a number of points, the one that lines up
+ * with the others (`standard` in the rule), or no more than the accessory is wide. */
+export function reserves(found, value, { rule }) {
+  const word = Number.isFinite(value) ? "custom" : wordOf(value);
+  const width = word === "custom" ? (argumentsOf(value)._ ?? value) : rule.reserves[word];
+  if (word === "actual") found.numbers["own-width"] = 1;
+  else if (Number.isFinite(width) && width >= 0) found.numbers.reserved = width;
+  else return false;
 }

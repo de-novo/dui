@@ -29936,6 +29936,22 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIDocumentBrowserViewController.browserUserInterfaceStyle",
+      "writes": [
+        {
+          "property": "colorScheme",
+          "kind": "keyword",
+          "values": {
+            "dark": "dark"
+          },
+          "skip": [
+            "light",
+            "white"
+          ]
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIFontDescriptor.AttributeName.fixedAdvance",
       "property": "fixedGlyphAdvance",
       "kind": "positiveDp",
@@ -30619,6 +30635,27 @@
       "values": {
         "0": "none"
       }
+    },
+    {
+      "input": "iOS/UIKit.UILabel.preferredMaxLayoutWidth",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "skip": [
+            0
+          ],
+          "by": {
+            "input": "iOS/UIKit.UILabel.numberOfLines",
+            "cases": {
+              "0": {},
+              "1": null,
+              "other": {}
+            },
+            "missing": "1"
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UILabel.shadowColor",
@@ -32318,6 +32355,11 @@
           "values": {
             "null": "none"
           }
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "colorEffect.color"
         },
         {
           "property": "contentVibrancy",

@@ -58,3 +58,16 @@ test("A page that draws the buttons itself takes only what they say", () => {
   assert.deepEqual(actions, ["Open", picture]);
   assert.deepEqual(dialogSlots({ title: ["Notes"] }, $dialog, isButton), { title: ["Notes"] });
 });
+
+test("The launch screen of documents keeps one button beside a menu, and names those without words", () => {
+  const actions = (type, ...items) => {
+    const { $dialog } = contentRules("ios", `SwiftUI.${type}`).exact;
+    return dialogSlots({ actions: items }, $dialog, isButton).actions;
+  };
+  const create = { type: "SwiftUI.NewDocumentButton", arguments: {} };
+  // Measured on an iPhone with iOS 26.5.
+  assert.deepEqual(actions("DocumentGroupLaunchScene", create, button("Delete"), button("Off")), ["Create Document", "More..."]);
+  assert.deepEqual(actions("DocumentLaunchView", button("Open"), button("Off")), ["Open", "Off"]);
+  assert.deepEqual(actions("DocumentGroupLaunchScene"), ["Create Document"]);
+  assert.equal(actions("DocumentLaunchView"), undefined);
+});

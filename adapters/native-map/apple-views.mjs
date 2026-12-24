@@ -5,6 +5,8 @@ import { Missing } from "./missing-fact.mjs";
 import { isColor } from "./native-shapes.mjs";
 
 const SIDES = ["top", "left", "bottom", "right"];
+const AXIS = { top: "vertical", left: "horizontal", bottom: "vertical", right: "horizontal" };
+const ENDS = { left: "leading", right: "trailing" };
 const dp = (value) => ({ value, unit: "dp" });
 
 // The sRGB transfer function (IEC 61966-2-1).
@@ -49,6 +51,38 @@ export const appleViewRules = {
     const least = own ? sidesOf(own, "The margins of the view") : rule.usual;
     if (own) take(rule.margins);
     return { gives: [like(rule.gives, Object.fromEntries(SIDES.map((side) => [side, dp(Math.max(least[side], outer[side] - away[side]))])))] };
+  },
+
+  /** The content of a row or of an empty page keeps the margins above it along the axes it names. */
+  axisMargins({ rule, read, near, take, around, like }) {
+    const named = [read.at(-1).value].flat().flatMap((axis) => (axis === "both" ? ["horizontal", "vertical"] : [axis]));
+    if (!named.length) return {};
+    const outer = sidesOf(around(rule.above, "the margins of the view above it"), "The margins of the view above it");
+    const own = near(rule.margins);
+    const { leading, trailing, ...rest } = own ?? {};
+    const least = own ? sidesOf({ left: leading, right: trailing, ...rest }, "The margins of the content") : rule.usual;
+    if (own) take(rule.margins);
+    const kept = SIDES.map((side) => [ENDS[side] ?? side, dp(named.includes(AXIS[side]) ? Math.max(least[side], outer[side]) : least[side])]);
+    return { gives: [like(rule.gives, Object.fromEntries(kept))] };
+  },
+
+  /** The view of a page keeps at least the margins that the system asks for at its sides. */
+  leastMargins({ rule, read, near, take, around, like }) {
+    if (read.at(-1).value !== true) return {};
+    const least = around(rule.least, "the least margins of the system");
+    const given = near(rule.margins);
+    const own = sidesOf(given ?? around(rule.gives, "the margins of the view"), "The margins of the view");
+    if (given) take(rule.margins);
+    const sides = { ...own, left: Math.max(own.left, lengthOf(least.leading)), right: Math.max(own.right, lengthOf(least.trailing)) };
+    return { gives: [like(rule.gives, Object.fromEntries(SIDES.map((side) => [side, dp(sides[side])])))] };
+  },
+
+  /** The rows of a wide table begin and end where a line of text is still easy to read. */
+  readableRows({ rule, read, around, like }) {
+    if (read.at(-1).value !== true) return {};
+    const { x, width } = around(rule.readable, "the readable width of the table");
+    const size = around(rule.size, "the size of the table");
+    return { gives: [like(rule.gives, { leading: dp(x), trailing: dp(size.width - x - width) }, { on: "item" })] };
   },
 
   /** Bounds turn about their origin, which is the corner that the y axis starts from. */

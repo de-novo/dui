@@ -56,12 +56,24 @@ function actionOf(item, rule) {
 }
 
 /** What a button says, for a page that draws the buttons of the application itself. */
-const labelOf = (item) => (isText(item) ? undefined : (given(item).title ?? given(item)._ ?? given(item).label)) ?? item;
+const labelOf = (item, { unnamed = {} }) => (isText(item) ? undefined : (given(item).title ?? given(item)._ ?? given(item).label ?? unnamed[item.type])) ?? item;
+
+/** What such a page says on its buttons. One with more than `most` of them keeps the first and
+ * shows the others in the menu of a second one, and one without any has the button `usual`. */
+function labelsOf(actions, rule) {
+  const { most = Infinity, rest, usual } = rule;
+  if (!actions.length) return usual === undefined ? [] : [usual];
+  const labels = actions.flatMap((item) => labelOf(item, rule));
+  return labels.length > most ? [labels[0], rest] : labels;
+}
 
 /** The slots of a dialog as the platform fills them. Among the actions of an application, only
  * the buttons are buttons; a text field stands above them. */
 export function dialogSlots({ actions = [], content = [], ...slots }, rule, isButton) {
-  if (rule.labels) return { ...slots, ...(content.length ? { content } : {}), ...(actions.length ? { actions: actions.flatMap(labelOf) } : {}) };
+  if (rule.labels) {
+    const labels = labelsOf(actions, rule);
+    return { ...slots, ...(content.length ? { content } : {}), ...(labels.length ? { actions: labels } : {}) };
+  }
   const fields = actions.filter((item) => !isText(item) && !isButton(item));
   const above = [...content, ...fields];
   // `hides`: the role that the platform shows no button for.
