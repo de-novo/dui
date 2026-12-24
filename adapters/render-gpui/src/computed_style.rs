@@ -286,7 +286,7 @@ pub(crate) fn resolve_style_value(
                     "unsupported clamp operand".to_owned(),
                 ));
             };
-            Ok(RValue::Length(LengthValue::Px(preferred.clamp(min, max))))
+            Ok(RValue::Length(LengthValue::Px(preferred.min(max).max(min))))
         }
         "number" => value
             .get("value")

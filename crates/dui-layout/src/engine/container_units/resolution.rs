@@ -76,12 +76,11 @@ pub(in crate::engine) fn resolve_container_value(
             min,
             preferred,
             max,
-        } => Some(
-            resolve_container_length(preferred, env, font_size, bases)?.clamp(
-                resolve_container_length(min, env, font_size, bases)?,
-                resolve_container_length(max, env, font_size, bases)?,
-            ),
-        ),
+        } => Some(sm::calculation::between(
+            resolve_container_length(min, env, font_size, bases)?,
+            resolve_container_length(preferred, env, font_size, bases)?,
+            resolve_container_length(max, env, font_size, bases)?,
+        )),
         sm::StyleValue::LengthExpression { expression } => {
             length_expression_px(expression, env, font_size, Some(0.0), Some(bases))
         }

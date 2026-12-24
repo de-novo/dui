@@ -20,6 +20,13 @@ pub(super) enum Token {
     Comma,
 }
 
+/// The only constant that starts with a sign (CSS Values 4 §10.7.2).
+const INFINITY: &[u8] = b"-infinity";
+
+fn ident_byte(byte: &u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')
+}
+
 fn ascii_whitespace(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | 0x0c)
 }
@@ -165,6 +172,14 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
             break;
         }
         let byte = bytes[at];
+        let infinity = bytes[at..]
+            .get(..INFINITY.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(INFINITY));
+        if infinity && !bytes.get(at + INFINITY.len()).is_some_and(ident_byte) {
+            at += INFINITY.len();
+            tokens.push(Token::Ident("-infinity".into()));
+            continue;
+        }
         let signed = matches!(byte, b'+' | b'-') && numeric_start(bytes, at + 1);
         if signed || byte.is_ascii_digit() || byte == b'.' {
             tokens.push(numeric_token(input, &mut at)?);

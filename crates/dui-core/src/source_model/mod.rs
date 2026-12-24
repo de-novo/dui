@@ -16,6 +16,7 @@ mod simple;
 pub mod animation;
 mod box_path;
 mod built_css;
+pub mod calculation;
 mod clip_shape;
 mod component;
 mod condition;

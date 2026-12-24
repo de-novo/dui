@@ -128,3 +128,44 @@ fn permits_type_algebra_that_cancels_to_length() {
     assert!(length_expression("calc(1px * 2px / 1px)").is_ok());
     assert!(length_expression("calc(100% / 2)").is_ok());
 }
+
+#[test]
+fn constants_are_numbers_that_the_model_can_write() {
+    use dui_core::source_model::calculation::LENGTH_LIMIT;
+    let value = |raw: &str| crate::value::length(raw);
+    let px = |value| {
+        Some(dui_core::source_model::StyleValue::Length {
+            value,
+            unit: LengthUnit::Px,
+        })
+    };
+    // What Chrome 161 computes for the same declarations.
+    for (raw, wanted) in [
+        ("calc(infinity * 1px)", LENGTH_LIMIT),
+        ("calc(INFINITY * 1px)", LENGTH_LIMIT),
+        ("calc(-infinity * 1px)", -LENGTH_LIMIT),
+        ("calc(-1 * infinity * 1px)", -LENGTH_LIMIT),
+        ("calc(1px / 0)", LENGTH_LIMIT),
+        ("calc(NaN * 1px)", 0.0),
+        ("calc(infinity * 0px)", 0.0),
+        ("calc(1px / (1 / -infinity))", -LENGTH_LIMIT),
+        ("max(NaN * 1px, 5px)", 0.0),
+        ("min(infinity * 1px, 20px)", 20.0),
+        ("clamp(1px, NaN * 1px, 9px)", 0.0),
+        ("calc(clamp(5px, 1px, 2px))", 5.0),
+        ("calc(pi * 10px)", std::f64::consts::PI * 10.0),
+        ("calc(e * 10px)", std::f64::consts::E * 10.0),
+    ] {
+        assert_eq!(value(raw), px(wanted), "{raw}");
+    }
+    for raw in [
+        "calc(- infinity * 1px)",
+        "calc(infinitely * 1px)",
+        "calc(-pi * 1px)",
+    ] {
+        assert_eq!(value(raw), None, "{raw}");
+    }
+    let mixed = parse("min(infinity * 1px, 50% + 1em)");
+    let text = serde_json::to_string(&mixed).expect("JSON");
+    assert_eq!(serde_json::from_str::<Node>(&text).expect("a node"), mixed);
+}
