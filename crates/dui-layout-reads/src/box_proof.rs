@@ -199,7 +199,7 @@ impl<'a> Context<'a> {
                 pending.extend(node.children());
                 continue;
             };
-            match self.display_value(&child.id).as_deref() {
+            match self.display_value(&child.id) {
                 Some("inline" | "contents") => pending.extend(&child.children),
                 Some("block" | "flex" | "grid" | "table" | "flow-root" | "list-item")
                     if self.in_flow(&child.id) && !self.may_float(&child.id) =>
@@ -344,7 +344,7 @@ impl<'a> Context<'a> {
             return LocalProof::unproven_box(issue);
         }
         let display = self.display_value(id);
-        if let Some(proof) = self.boxless_proof(id, display.as_deref(), node) {
+        if let Some(proof) = self.boxless_proof(id, display, node) {
             return proof;
         }
         let (Some(display), Some(node)) = (display, node) else {
@@ -355,7 +355,7 @@ impl<'a> Context<'a> {
                 self.scrollbar_geometry_applicable(id),
             );
         };
-        if let Some(reason) = self.unproven_feature(id, element, node, &display, &without_effect) {
+        if let Some(reason) = self.unproven_feature(id, element, node, display, &without_effect) {
             return LocalProof::unproven_box(reason);
         }
         self.own_geometry_proof(id, element, node, flow, without_effect)
@@ -399,7 +399,7 @@ impl<'a> Context<'a> {
     fn has_no_layout(&self, parent: &str) -> bool {
         self.fact(parent).is_none()
             && !self.boxes.contains_key(parent)
-            && self.display_value(parent).as_deref() != Some("contents")
+            && self.display_value(parent) != Some("contents")
             && self.split_inline_child(parent).is_none()
     }
 

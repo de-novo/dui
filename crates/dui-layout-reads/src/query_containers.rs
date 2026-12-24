@@ -336,10 +336,7 @@ impl<'a> Context<'a> {
             || !finite(node)
             || !horizontal_axis(&self.elements, id)
             || proven_inline_size_container_type(entry.element).is_none()
-            || matches!(
-                self.display_value(id).as_deref(),
-                None | Some("none" | "contents")
-            )
+            || matches!(self.display_value(id), None | Some("none" | "contents"))
         {
             return false;
         }
