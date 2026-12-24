@@ -82,11 +82,11 @@ export function withSelected(items, select) {
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
-  if (!LENGTHS.has(property)) return { kind: typeof value === "number" ? "number" : "keyword", value };
   const percent = isText(value) && value.endsWith("%");
+  if (!LENGTHS.has(property) || (isText(value) && !percent)) return { kind: typeof value === "number" ? "number" : "keyword", value };
   return { kind: "length", value: percent ? parseFloat(value) : value, unit: percent ? "percent" : "px" };
 }
 /** `[property, value]` pairs as declarations of the widget. */
