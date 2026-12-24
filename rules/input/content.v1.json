@@ -222,7 +222,7 @@
       },
       "kinds": {
         "about-dialog": {"applicationIcon":{"slot":"icon"},"applicationName":{"slot":"title"},"applicationVersion":{"slot":"version"},"applicationLegalese":{"slot":"legal"}},
-        "chip": {"onDeleted":{"amount":"removable","callback":true},"deleteIcon":{"slot":"trailing-icon"},"isEnabled":{"state":"disabled","on":false},"tooltip":null,"deleteButtonTooltipMessage":null},
+        "chip": {"onSelected":null,"onDeleted":{"amount":"removable","callback":true},"deleteIcon":{"slot":"trailing-icon"},"isEnabled":{"state":"disabled","on":false},"tooltip":null,"deleteButtonTooltipMessage":null},
         "icon-button": {"style":{"spread":true,"of":["material.ButtonStyle"]},"tooltip":null,"deleteButtonTooltipMessage":null},
         "button": {"style":{"spread":true,"of":["material.ButtonStyle"]},"tooltip":null,"deleteButtonTooltipMessage":null},
         "floating-action-button": {"tooltip":null,"deleteButtonTooltipMessage":null},

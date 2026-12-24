@@ -280,6 +280,13 @@ test("the color of a progress indicator is that of its line, and not of the trac
   }
 });
 
+test("a chip to choose is off without its callback", () => {
+  const states = (type, onSelected) => built(type, { label: "A", onSelected }).control.state ?? [];
+  assert.deepEqual(states("FilterChip", null), ["disabled"]);
+  assert.deepEqual(states("ChoiceChip", null), ["disabled"]);
+  assert.deepEqual(states("FilterChip", true), []);
+});
+
 test("a name without a part in the model is reported", () => {
   const button = built(
     "PopupMenuButton",

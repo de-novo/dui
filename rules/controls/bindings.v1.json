@@ -1305,7 +1305,7 @@
         "material.CheckboxMenuButton": {"kind": "menu-item"},
         "material.CheckedPopupMenuItem": {"kind": "menu-item"},
         "material.Chip": {"kind": "chip", "variant": "input"},
-        "material.ChoiceChip": {"kind": "chip", "variant": "filter"},
+        "material.ChoiceChip": {"kind": "chip", "variant": "filter", "arguments": {"onSelected": {"present": "disabled", "when": null}}},
         "material.CircleAvatar": {"kind": "avatar"},
         "material.CircularProgressIndicator": {
           "kind": "progress-ring",
@@ -1341,7 +1341,7 @@
         "material.ExpansionPanelList.radio": {"kind": "panel-list"},
         "material.ExpansionTile": {"kind": "expander"},
         "material.FilledButton": {"kind": "button"},
-        "material.FilterChip": {"kind": "chip", "variant": "filter"},
+        "material.FilterChip": {"kind": "chip", "variant": "filter", "arguments": {"onSelected": {"present": "disabled", "when": null}}},
         "material.FlexibleSpaceBar": {"kind": "navigation-bar"},
         "material.FloatingActionButton": {"kind": "floating-action-button", "arguments": {"mini": {"size": {"true": "small", "false": null}}}},
         "material.GridTileBar": {"kind": "grid-cell"},
