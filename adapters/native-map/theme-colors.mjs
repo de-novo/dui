@@ -146,7 +146,7 @@ export const seedColors = (platform, seed) =>
 export function withThemeColors(control, around) {
   const theme = around?.beside?.look === control.look ? around.beside : around;
   if (!theme) return control;
-  const used = colorsOf(control.look, control.kind);
+  const used = colorsOf(control.look, control.kind, control.variant ?? null);
   const colors = Object.entries(theme.colors).filter(([name]) => used.has(name));
   const scheme = control.scheme ?? theme.scheme;
   return {

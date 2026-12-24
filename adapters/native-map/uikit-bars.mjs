@@ -133,9 +133,12 @@ function tools({ content = [], ...slots }) {
 
 // --- SwiftUI ---
 
+const isEdited = ({ editMode = "inactive" }) => lastName(editMode) !== "inactive";
+
 /** What SwiftUI makes of a view in a toolbar: a button or a menu becomes an item of the bar,
  * which shows its icon alone when it has one. */
-function toolOf(view, placement) {
+function toolOf(view, placement, around) {
+  if (nameOf(view) === "EditButton") return { type: ITEM, arguments: { systemItem: isEdited({ ...around, ...view.environment, ...given(view) }) ? "done" : "edit" } };
   if (!["Button", "Menu"].includes(nameOf(view))) return { type: ITEM, arguments: { customView: view } };
   const { _: title, label, systemImage, image, role, buttonStyle, tint, disabled, badge } = given(view);
   const symbol = systemImage === undefined ? image : { type: "SwiftUICore.Image", arguments: { systemName: systemImage } };
@@ -160,7 +163,7 @@ const MORE = { type: ITEM, arguments: { image: { type: "SwiftUICore.Image", argu
 const TEXTS = ["title", "subtitle", "largeTitle", "largeSubtitle"];
 
 /** One entry of a toolbar as items with their place, or a space between two items. */
-function entriesOf(entry) {
+function entriesOf(entry, around) {
   const name = nameOf(entry);
   const isHolder = ["ToolbarItem", "ToolbarItemGroup", "ToolbarSpacer"].includes(name);
   const placement = isHolder ? (lastName(given(entry).placement) ?? "automatic") : "automatic";
@@ -170,7 +173,7 @@ function entriesOf(entry) {
   if (placement === "secondaryAction") return [{ place, turn, item: MORE, isMore: true }];
   const views = isHolder ? listOf(given(entry).content) : [entry];
   const isBare = lastName(given(entry).sharedBackgroundVisibility) === "hidden";
-  return views.map((view) => ({ place, turn, item: TEXTS.includes(place) ? view : withValues(toolOf(view, placement), isBare ? { hidesSharedBackground: true } : {}) }));
+  return views.map((view) => ({ place, turn, item: TEXTS.includes(place) ? view : withValues(toolOf(view, placement, around), isBare ? { hidesSharedBackground: true } : {}) }));
 }
 
 const isShared = (item) => !isProminent(item) && systemName(item) !== "close" && given(item).hidesSharedBackground !== true;
@@ -196,8 +199,8 @@ function bottomBar(entries) {
 }
 
 /** The bar SwiftUI makes for a page from its toolbar. */
-function screen({ leading = [], trailing = [], content = [], ...slots }, { tools: toolbar, displayMode }) {
-  const entries = listOf(toolbar).filter(isNode).flatMap(entriesOf);
+function screen({ leading = [], trailing = [], content = [], ...slots }, { tools: toolbar, displayMode, editMode }) {
+  const entries = listOf(toolbar).filter(isNode).flatMap((entry) => entriesOf(entry, { editMode }));
   const textAt = (place) => entries.filter((one) => one.place === place).slice(0, 1).map(({ item }) => item);
   const isInline = lastName(displayMode) === "inline";
   const texts = { title: textAt(isInline ? "title" : "largeTitle"), subtitle: textAt(isInline ? "subtitle" : "largeSubtitle") };

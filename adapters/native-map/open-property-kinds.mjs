@@ -220,11 +220,20 @@ const COUNTERS = new Set([
   "decimal", "octal", "lower-alpha", "upper-alpha", "lower-latin", "upper-latin", "lower-roman", "upper-roman",
   "lower-hexadecimal", "upper-hexadecimal", "disc", "circle", "square", "box", "check", "diamond", "hyphen",
 ]);
+/** The number the first item of the innermost list has. TextKit takes the start of the list
+ * around it (measured on macOS 26), and counts from 1 when that is not above 0. */
+function firstNumber(lists) {
+  const list = lists.at(-2) ?? lists[0];
+  const start = plain(list?.startingItemNumber ?? list?.args?.startingItemNumber);
+  return Number.isInteger(start) && start > 1 ? start : 1;
+}
+
 /** `NSParagraphStyle.textLists`, outermost first, or one `NSTextList`: the marker of the
  * innermost. Its format writes the number as `{decimal}` and the like (NSTextList.h). */
 export function listMarker(value, unit) {
   if (unit !== undefined || !value) return;
-  const list = Array.isArray(value) ? value.at(-1) : value;
+  const lists = [value].flat();
+  const list = lists.at(-1);
   if (!list) return word("auto");
   const given = plain(list.markerFormat ?? list.args?.markerFormat);
   const options = [plain(list.listOptions ?? list.options ?? list.args?.options) ?? []].flat();
@@ -234,7 +243,9 @@ export function listMarker(value, unit) {
   const format = COUNTERS.has(named) ? `{${named}}` : given;
   const names = [...format.matchAll(/\{([^}]*)\}/g)].map((match) => match[1]);
   if (!names.every((name) => COUNTERS.has(name))) return;
-  return quoted((options.includes("prependEnclosingMarker") ? "{enclosing}" : "") + format);
+  const marker = quoted((options.includes("prependEnclosingMarker") ? "{enclosing}" : "") + format);
+  const first = firstNumber(lists);
+  return first === 1 ? marker : word(`${marker.value} ${first}`);
 }
 
 // --- Lights ---

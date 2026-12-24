@@ -31,7 +31,7 @@ export function typeset(part, of) {
   const add = (style) => (typeof style?.fontSize === "number" ? { ...of(style.fontSize), ...style } : style);
   const out = { ...part };
   if (part.style) out.style = add(part.style);
-  if (part.when) out.when = part.when.map((one) => ({ ...one, style: add(one.style) }));
+  if (part.when) out.when = part.when.map((one) => (one.style ? { ...one, style: add(one.style) } : one));
   if (part.parts) out.parts = part.parts.map((child) => typeset(child, of));
   return out;
 }

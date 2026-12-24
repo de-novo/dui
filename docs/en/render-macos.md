@@ -83,6 +83,12 @@ python3 adapters/render-macos/tools/check_cells.py --renderer swiftui
 python3 adapters/render-macos/tools/check_cells.py --renderer appkit
 ```
 
+Run the end-to-end secondary alignment real-capture proof and negative diagnostic suite (native SwiftUI, native AppKit, shared `dui-layout` SwiftUI, and shared `dui-layout` AppKit):
+
+```sh
+python3 adapters/render-macos/tools/test_secondary_alignment.py
+```
+
 Validate the generated column files against the shared inventory and column contract:
 
 ```sh
@@ -136,3 +142,17 @@ target/debug/dui layout-boxes expanded.json \
 ```
 
 `tree.json` is the renderer input; `boxes.json` is the flattened geometry evidence consumed by `scripts/compare-geometry.mts --boxes`.
+
+## Secondary alignment
+
+Both `DuiSwiftUIRenderer` and `DuiAppKitRenderer` support `justifyItems` (`start`, `center`, `end`, `stretch`), `justifySelf` (`auto`, `start`, `center`, `end`, `stretch`), `alignSelf` (`auto`, `start`, `center`, `end`, `stretch`), and `alignContent` (`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`) across both rendering paths:
+
+- **Shared `dui-layout` path** (`SharedLayoutView` and `SwiftUISharedLayoutView`): paints precomputed `dui-layout` boxes directly without re-laying out, forwards `unresolved` and `unrenderable` secondary alignment records to `DuiDiagnosticStore` / `diagnosticsOutput`, and draws a dashed orange outline (`#d97706`) without altering box geometry.
+- **Native SwiftUI path** (`SwiftUINativeModelView`, `DuiFlexLayout`): applies per-cell `justifyItems` / `justifySelf` inline alignment and `alignItems` / `alignSelf` cross-axis placement in grid containers, per-child `alignSelf` cross-axis placement in flex containers, and wrapped-line `alignContent` cross-axis distribution (`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`).
+- **Native AppKit path** (`AppKitNativeModelView`, `DuiFlexContainerView`): applies `NSGridView` cell `xPlacement` / `yPlacement` and Auto Layout constraints for grid `justifyItems` / `justifySelf` / `alignSelf`, and custom flex cross-axis `alignSelf` and wrapped-line `alignContent` distribution in `DuiFlexContainerView`.
+
+Unsupported values are never guessed or silently approximated:
+
+- `baseline` is recorded as `unsupported` with reason `platform-lacks` in `rules/render/macos-swiftui.json` and `rules/render/macos-appkit.json` and emits an explicit `unrenderable` diagnostic.
+- Unknown keywords and non-applicable native containers (such as `justifyItems`/`justifySelf` on non-grid flex/block/overlay containers or `alignContent` on non-flex containers) emit explicit `unrenderable` diagnostics and dashed orange fallback outlines.
+- `unresolved` declarations remain `placeholder-only` in the rule columns and emit explicit `unresolved` diagnostics without changing layout geometry.

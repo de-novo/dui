@@ -32,7 +32,7 @@ function without(radius, x, y) {
 }
 
 /// A bar with a dot at the value and a space around the dot.
-function linear(facts, color) {
+function linear(facts, mark) {
   const [before, dot, after] = facts.probe(id(`${LINEAR}.bare`), "bar");
   const number = facts.probe(id(LINEAR), "words.minimum");
   const { height } = facts.frame(id(LINEAR));
@@ -46,7 +46,7 @@ function linear(facts, color) {
   const side = (name, style, alignment) => ({
     name,
     source: "measured",
-    style: { position: "absolute", top: 0, bottom: 0, ...style, background: color, maskLayers: without(apart, { alignment }, { alignment: 0.5 }) },
+    style: { position: "absolute", top: 0, bottom: 0, ...style, background: mark, maskLayers: without(apart, { alignment }, { alignment: 0.5 }) },
   });
   const [start, stop] = [{ borderTopLeftRadius: size / 2, borderBottomLeftRadius: size / 2 }, { borderTopRightRadius: size / 2, borderBottomRightRadius: size / 2 }];
   return {
@@ -61,7 +61,7 @@ function linear(facts, color) {
         parts: [
           side("before", { left: 0, width: middle(0), ...start }, 1),
           side("after", { right: 0, left: middle(0), ...stop }, 0),
-          { name: "dot", source: "measured", style: { position: "absolute", left: middle(-size / 2), top: round((height - size) / 2), square: size, borderRadius: size / 2, background: color } },
+          { name: "dot", source: "measured", style: { position: "absolute", left: middle(-size / 2), top: round((height - size) / 2), square: size, borderRadius: size / 2, background: mark } },
         ],
       },
       end("maximum-label"),
@@ -113,7 +113,7 @@ const ENDS = [
 ];
 
 /// A ring that is open at the bottom, with a dot at the value and a space around the dot.
-function openRing(facts, color, digits, { name: ring, end, only }) {
+function openRing(facts, { color, mark = color }, digits, { name: ring, end, only }) {
   const at = id(OPEN_RING);
   const { width } = facts.frame(at);
   const stroke = facts.probe(at, "across")[0][1];
@@ -133,9 +133,9 @@ function openRing(facts, color, digits, { name: ring, end, only }) {
       {
         name: "around-dot",
         style: { ...turned(turn), maskLayers: without(round(0.86 * stroke), { alignment: 0.5 }, { alignment: 0, offset: { value: stroke / 2, unit: "dp" } }) },
-        parts: [{ name: "ring", source: "measured", style: { ...turned(start), color }, arc: { size: width, stroke, from: 0, to: 2 * end, round: true } }],
+        parts: [{ name: "ring", source: "measured", style: { ...turned(start), color: mark }, arc: { size: width, stroke, from: 0, to: 2 * end, round: true } }],
       },
-      { name: "at-dot", style: turned(turn), parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: color } }] },
+      { name: "at-dot", style: turned(turn), parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: mark } }] },
       inside("value-label", [], digits),
       low("minimum-label", { left: edge }, number),
       low("maximum-label", { right: edge }, number),
@@ -145,23 +145,23 @@ function openRing(facts, color, digits, { name: ring, end, only }) {
 }
 
 /// A whole ring, filled from its top. Its ends are drawn over it once more, as SwiftUI does.
-function wholeRing(facts, color, digits) {
+function wholeRing(facts, { color, mark = color }, digits) {
   const at = id(RING);
   const { width } = facts.frame(at);
   const stroke = facts.probe(at, "across")[0][1];
   const name = facts.probe(`${at}.bare`, "words.inside");
-  const arc = (part, to, style) => ({ name: part, source: "measured", style: { ...WHOLE, color, ...style }, arc: { size: width, stroke, from: 0, to } });
+  const arc = (part, to, style) => ({ name: part, source: "measured", style: { ...WHOLE, color: mark, ...style }, arc: { size: width, stroke, from: 0, to } });
   const end = (rotate) => ({
     name: "end",
     style: { ...WHOLE, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate } },
-    parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: color } }],
+    parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: mark } }],
   });
   return {
     name: "whole-ring",
     only: [`variant:${RING}`],
     style: { position: "relative", square: width, color },
     parts: [
-      arc("rest", 1, { color: `${color}/0.35` }),
+      arc("rest", 1, { color: `${mark}/0.35` }),
       arc("filled", { times: "value" }, {}),
       end(0),
       end({ times: "value", by: 360 }),
@@ -172,10 +172,11 @@ function wholeRing(facts, color, digits) {
   };
 }
 
-/// The condition of all these styles, and the part of each. `sizes` are the fonts of the value in
+/// The condition of all these styles, and the part of each. `mark` is the color of the bar and the
+/// rings when it is not that of the text. `sizes` are the fonts of the value in
 /// the two rings, which no size of the system has.
 export const ACCESSORY = `variant:${[LINEAR, CAPACITY, OPEN_RING, RING].join("|")}`;
-export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors.color), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors.color, sizes.open, one)), wholeRing(facts, colors.color, sizes.whole)];
+export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors.mark ?? colors.color), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes.whole)];
 export const ACCESSORY_OPEN = [
   { if: [`variant:${OPEN_RING}|${RING}`], what: "A longer text in a ring, which SwiftUI draws in smaller letters until it fits" },
 ];

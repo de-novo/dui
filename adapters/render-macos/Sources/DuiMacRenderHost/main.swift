@@ -17,6 +17,7 @@ struct Job: Decodable {
     let motionTimeMs: Double?
     let unresolvedLabels: Bool?
     let boundsOutput: String?
+    let diagnosticsOutput: String?
     let layoutTree: String?
 }
 
@@ -112,16 +113,18 @@ for (index, job) in manifest.jobs.enumerated() {
             let useSharedLayout = sharedTree != nil
             let swiftUIFrameStore = renderer == "swiftui" && !useSharedLayout && job.boundsOutput != nil ? DuiSwiftUIRenderer.DuiFrameStore() : nil
             let appKitFrameStore = renderer == "appkit" && !useSharedLayout && job.boundsOutput != nil ? DuiMacModel.DuiMacFrameStore() : nil
+            let diagnosticsStore = job.diagnosticsOutput != nil ? DuiMacModel.DuiDiagnosticStore() : nil
+            let unresolvedLabels = job.unresolvedLabels ?? true
             if let sharedTree {
                 if renderer == "swiftui" {
-                    window.contentView = NSHostingView(rootView: SwiftUISharedLayoutView(model: model, tree: sharedTree, environment: environment))
+                    window.contentView = NSHostingView(rootView: SwiftUISharedLayoutView(model: model, tree: sharedTree, environment: environment, unresolvedLabels: unresolvedLabels, diagnosticsStore: diagnosticsStore))
                 } else {
-                    window.contentView = SharedLayoutView(model: model, tree: sharedTree, environment: environment)
+                    window.contentView = SharedLayoutView(model: model, tree: sharedTree, environment: environment, unresolvedLabels: unresolvedLabels, diagnosticsStore: diagnosticsStore)
                 }
             } else if renderer == "swiftui" {
-                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: swiftUIFrameStore))
+                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: unresolvedLabels, frameStore: swiftUIFrameStore, diagnosticsStore: diagnosticsStore))
             } else {
-                window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: appKitFrameStore)
+                window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment, unresolvedLabels: unresolvedLabels, frameStore: appKitFrameStore, diagnosticsStore: diagnosticsStore)
             }
             window.contentView?.needsDisplay = true
             window.displayIfNeeded()
@@ -146,6 +149,13 @@ for (index, job) in manifest.jobs.enumerated() {
                     try FileManager.default.createDirectory(at: boundsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try data.write(to: boundsURL, options: .atomic)
                 }
+            }
+            if let diagnosticsOutput = job.diagnosticsOutput, let diagnosticsStore {
+                let payload: [String: Any] = ["issues": diagnosticsStore.snapshot()]
+                let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
+                let diagnosticsURL = URL(fileURLWithPath: diagnosticsOutput)
+                try FileManager.default.createDirectory(at: diagnosticsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: diagnosticsURL, options: .atomic)
             }
 
             let outputURL = URL(fileURLWithPath: job.output)

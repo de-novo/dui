@@ -16,7 +16,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
-- Native input converter registry entries: `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/drawing.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
+- Native input converter registry entries: `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/drawing.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
@@ -24,17 +24,17 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
 - Model properties with zero supported renderer cells anywhere: 167
-- Native input converter registry entries: 10
+- Native input converter registry entries: 11
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 5800/8712 |
+| `gpui` | 5809/8791 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
-| `macos-appkit` | 549/1552 |
-| `macos-swiftui` | 549/1552 |
-| `web` | 5791/8791 |
+| `macos-appkit` | 570/1589 |
+| `macos-swiftui` | 570/1589 |
+| `web` | 5790/8791 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -164,10 +164,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontOpticalSize` | — | — | yes | yes | 0/22 | 37/38 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 37/38 |
 | `lineSpacing` | — | — | yes | no | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 5/6 | 0/6 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 7/8 | 4/8 | 4/8 | 0/0 | 0/0 | 7/8 | layout 7/8 |
-| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 9/10 |
-| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 9/10 |
-| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 10/11 | 7/11 | 7/11 | 0/0 | 0/0 | 10/11 | layout 10/11 |
+| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 7/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 7/8 |
+| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
 | `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 2/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 2/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
@@ -310,10 +310,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `boxShape` | `all`, `border-shape` | conservative | no | no | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
 | `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | 0/0 | 22/23 | 0/0 | 0/0 | 0/0 | 0/0 | 22/23 | layout 22/23 |
-| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 4/5 |
+| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `initialScrollPosition` | — | — | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/12 |
-| `initialScrollOffsetX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
-| `initialScrollOffsetY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `initialScrollOffsetX` | — | — | yes | no | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/38 |
+| `initialScrollOffsetY` | — | — | yes | no | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/38 |
 | `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | 0/0 | 8/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/11 | layout 8/11 |
 | `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | 0/0 | 18/19 | 0/0 | 0/0 | 0/0 | 0/0 | 18/19 | layout 18/19 |
 | `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
@@ -334,7 +334,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `topLayer` | `all`, `overlay` | conservative, transition | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 19/34 | 0/0 | 0/0 | 0/0 | 0/0 | 19/34 | 19/34 |
 | `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 5/8 | 0/0 | 0/0 | 0/0 | 0/0 | 5/8 | 5/8 |
-| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 4/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 4/12 |
+| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 11/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 11/12 |
 | `imageResolution` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `dynamicRangeLimit` | `all`, `dynamic-range-limit` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `systemColorOverride` | `all`, `forced-color-adjust` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
@@ -376,7 +376,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `mathDepth` | `all`, `math-depth` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `elevation` | — | — | no | no | 0/0 | 4/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 4/36 |
+| `elevation` | — | — | no | no | 0/0 | 6/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 6/36 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationLight` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | 3/6 |
@@ -455,7 +455,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `opticalInsetBottom` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
 | `opticalInsetStart` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
 | `opticalInsetEnd` | — | — | yes | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/36 |
-| `pixelSnapping` | — | — | yes | yes | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 3/7 |
+| `pixelSnapping` | — | — | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 3/9 |
 | `popoverArrowEdge` | — | — | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 0/11 |
 | `wheelCurvature` | — | — | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 2/5 |
 | `wheelOffAxis` | — | — | no | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |

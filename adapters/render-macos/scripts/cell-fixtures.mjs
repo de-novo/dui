@@ -693,6 +693,172 @@ function simpleColorCases() {
   ];
 }
 
+function tracks(values) {
+  return { kind: "tracks", tracks: values.map((value) => ({ value, unit: "px" })) };
+}
+
+function secondaryAlignmentCases() {
+  const cases = [];
+  const ox = 20;
+  const oy = 20;
+  const addCase = (cell, mapping, caseNode, samples) => {
+    cases.push({
+      cell,
+      mapping,
+      model: () =>
+        modelFor(
+          rootShell(
+            [caseNode],
+            [
+              decl("alignItems", keyword("start")),
+              decl("paddingStart", length(ox, "px")),
+              decl("paddingTop", length(oy, "px")),
+              decl("background", color("#ffffff")),
+            ],
+          ),
+        ),
+      assertions: Object.fromEntries(
+        VIEWPORTS.map((viewport) => [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)]),
+      ),
+    });
+  };
+
+  const gridBox = (justifyItems, childStyle) =>
+    element(
+      "node:case",
+      [
+        decl("display", keyword("grid")),
+        decl("width", length(200, "px")),
+        decl("height", length(100, "px")),
+        decl("gridTemplateColumns", tracks([200])),
+        decl("gridTemplateRows", tracks([100])),
+        decl("alignItems", keyword("start")),
+        decl("justifyItems", keyword(justifyItems)),
+        decl("background", color("#e5e7eb")),
+      ],
+      [element("node:target", childStyle)],
+    );
+
+  const justifySamples = {
+    start: [sample(ox + 30, oy + 20, "#ff0000"), sample(ox + 100, oy + 20, "#e5e7eb"), sample(ox + 170, oy + 20, "#e5e7eb")],
+    center: [sample(ox + 30, oy + 20, "#e5e7eb"), sample(ox + 100, oy + 20, "#ff0000"), sample(ox + 170, oy + 20, "#e5e7eb")],
+    end: [sample(ox + 30, oy + 20, "#e5e7eb"), sample(ox + 100, oy + 20, "#e5e7eb"), sample(ox + 170, oy + 20, "#ff0000")],
+    stretch: [sample(ox + 10, oy + 20, "#ff0000"), sample(ox + 100, oy + 20, "#ff0000"), sample(ox + 190, oy + 20, "#ff0000"), sample(ox + 100, oy + 70, "#e5e7eb")],
+  };
+
+  for (const value of ["start", "center", "end", "stretch"]) {
+    const childStyle = [
+      ...(value === "stretch" ? [] : [decl("width", length(60, "px"))]),
+      decl("height", length(40, "px")),
+      decl("background", color("#ff0000")),
+    ];
+    addCase(
+      `style.justifyItems=${value}`,
+      `native grid-cell inline alignment maps justifyItems:${value} (and shared dui-layout paints precomputed boxes directly)`,
+      gridBox(value, childStyle),
+      justifySamples[value],
+    );
+  }
+
+  for (const [value, containerJustify, expected] of [
+    ["auto", "center", "center"],
+    ["start", "end", "start"],
+    ["center", "start", "center"],
+    ["end", "start", "end"],
+    ["stretch", "start", "stretch"],
+  ]) {
+    const childStyle = [
+      decl("justifySelf", keyword(value)),
+      ...(value === "stretch" ? [] : [decl("width", length(60, "px"))]),
+      decl("height", length(40, "px")),
+      decl("background", color("#ff0000")),
+    ];
+    addCase(
+      `style.justifySelf=${value}`,
+      `native grid-cell per-child inline alignment maps justifySelf:${value} (and shared dui-layout paints precomputed boxes directly)`,
+      gridBox(containerJustify, childStyle),
+      justifySamples[expected],
+    );
+  }
+
+  const alignSelfSamples = {
+    start: [sample(ox + 30, oy + 20, "#ff0000"), sample(ox + 30, oy + 60, "#e5e7eb"), sample(ox + 30, oy + 100, "#e5e7eb")],
+    center: [sample(ox + 30, oy + 20, "#e5e7eb"), sample(ox + 30, oy + 60, "#ff0000"), sample(ox + 30, oy + 100, "#e5e7eb")],
+    end: [sample(ox + 30, oy + 20, "#e5e7eb"), sample(ox + 30, oy + 60, "#e5e7eb"), sample(ox + 30, oy + 100, "#ff0000")],
+    stretch: [sample(ox + 30, oy + 10, "#ff0000"), sample(ox + 30, oy + 60, "#ff0000"), sample(ox + 30, oy + 110, "#ff0000"), sample(ox + 130, oy + 60, "#e5e7eb")],
+  };
+
+  for (const [value, containerAlign, expected] of [
+    ["auto", "center", "center"],
+    ["start", "end", "start"],
+    ["center", "start", "center"],
+    ["end", "start", "end"],
+    ["stretch", "start", "stretch"],
+  ]) {
+    const childStyle = [
+      decl("alignSelf", keyword(value)),
+      decl("width", length(60, "px")),
+      ...(value === "stretch" ? [] : [decl("height", length(40, "px"))]),
+      decl("background", color("#ff0000")),
+    ];
+    addCase(
+      `style.alignSelf=${value}`,
+      `native flex/grid cross-axis per-child alignment maps alignSelf:${value} (and shared dui-layout paints precomputed boxes directly)`,
+      element(
+        "node:case",
+        [
+          decl("display", keyword("flex")),
+          decl("direction", keyword("row")),
+          decl("width", length(200, "px")),
+          decl("height", length(120, "px")),
+          decl("alignItems", keyword(containerAlign)),
+          decl("background", color("#e5e7eb")),
+        ],
+        [element("node:target", childStyle)],
+      ),
+      alignSelfSamples[expected],
+    );
+  }
+
+  const alignContentSpecs = [
+    ["start", false, [sample(ox + 50, oy + 15, "#ff0000"), sample(ox + 50, oy + 45, "#0000ff"), sample(ox + 50, oy + 160, "#e5e7eb")]],
+    ["center", false, [sample(ox + 50, oy + 20, "#e5e7eb"), sample(ox + 50, oy + 75, "#ff0000"), sample(ox + 50, oy + 105, "#0000ff"), sample(ox + 50, oy + 160, "#e5e7eb")]],
+    ["end", false, [sample(ox + 50, oy + 20, "#e5e7eb"), sample(ox + 50, oy + 135, "#ff0000"), sample(ox + 50, oy + 165, "#0000ff")]],
+    ["stretch", true, [sample(ox + 50, oy + 15, "#ff0000"), sample(ox + 50, oy + 75, "#ff0000"), sample(ox + 50, oy + 105, "#0000ff"), sample(ox + 50, oy + 165, "#0000ff")]],
+    ["spaceBetween", false, [sample(ox + 50, oy + 15, "#ff0000"), sample(ox + 50, oy + 90, "#e5e7eb"), sample(ox + 50, oy + 165, "#0000ff")]],
+    ["spaceAround", false, [sample(ox + 50, oy + 15, "#e5e7eb"), sample(ox + 50, oy + 45, "#ff0000"), sample(ox + 50, oy + 90, "#e5e7eb"), sample(ox + 50, oy + 135, "#0000ff"), sample(ox + 50, oy + 165, "#e5e7eb")]],
+    ["spaceEvenly", false, [sample(ox + 50, oy + 15, "#e5e7eb"), sample(ox + 50, oy + 55, "#ff0000"), sample(ox + 50, oy + 90, "#e5e7eb"), sample(ox + 50, oy + 125, "#0000ff"), sample(ox + 50, oy + 165, "#e5e7eb")]],
+  ];
+
+  for (const [value, stretchItems, samples] of alignContentSpecs) {
+    const lineSize = stretchItems ? decl("minHeight", length(30, "px")) : decl("height", length(30, "px"));
+    addCase(
+      `style.alignContent=${value}`,
+      `native wrapped-flex line distribution maps alignContent:${value} (and shared dui-layout paints precomputed boxes directly)`,
+      element(
+        "node:case",
+        [
+          decl("display", keyword("flex")),
+          decl("direction", keyword("row")),
+          decl("wrap", keyword("wrap")),
+          decl("width", length(120, "px")),
+          decl("height", length(180, "px")),
+          decl("alignItems", keyword(stretchItems ? "stretch" : "start")),
+          decl("alignContent", keyword(value)),
+          decl("background", color("#e5e7eb")),
+        ],
+        [
+          element("node:line1", [decl("width", length(100, "px")), lineSize, decl("background", color("#ff0000"))]),
+          element("node:line2", [decl("width", length(100, "px")), lineSize, decl("background", color("#0000ff"))]),
+        ],
+      ),
+      samples,
+    );
+  }
+
+  return cases;
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -707,6 +873,7 @@ export function cellCases() {
     ...["top", "right", "bottom", "left"].flatMap((property) => positionCases(property)),
     ...["borderWidth", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth"].flatMap((property) => borderWidthCases(property)),
     ...["borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].flatMap((property) => borderRadiusCases(property)),
+    ...secondaryAlignmentCases(),
     ...unresolvedCases(),
     ...simpleColorCases(),
   ];

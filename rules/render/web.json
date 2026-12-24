@@ -31402,10 +31402,8 @@
     },
     {
       "cell": "style.initialScrollTarget=into-view",
-      "status": "supported",
-      "mapping": "adapter writes the model value as the CSS scroll-initial-target of the same meaning",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollTarget=into-view",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollTarget=into-view"
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.initialScrollTarget=inherit",

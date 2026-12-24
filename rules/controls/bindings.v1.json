@@ -2102,7 +2102,7 @@
         "UIKit.UITextFormattingViewController.FormattingStyle": {"kind": "text-format-style"},
         "UIKit.UITextLoupeSession": {"kind": "text-magnifier"},
         "UIKit.UITextSelectionDisplayInteraction": {"kind": "text-cursor"},
-        "UIKit.UITextView": {"kind": "text-area", "variant": "borderless"},
+        "UIKit.UITextView": {"kind": "text-area"},
         "UIKit.UIToolTipInteraction": {"kind": "tooltip"},
         "UIKit.UIToolbar": {"kind": "toolbar"},
         "UIKit.UIVideoEditorController": {"kind": "video-editor"}

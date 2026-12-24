@@ -225,6 +225,7 @@ export const ACTIONS = {
   },
   // A color of the widget itself, such as the one a color button holds.
   color(found, value, { rule }) {
+    if (value === null && rule.none) return void found.style.push([rule.color, rule.none]);
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
   },
