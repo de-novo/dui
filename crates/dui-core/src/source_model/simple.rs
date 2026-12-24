@@ -383,9 +383,13 @@ simple_styles! {
     WillChange, "willChange", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Groups { single: &["auto"], groups: WILL_CHANGE };
     InitialScrollTarget, "initialScrollTarget", false, true, SimpleInitial::Keyword("none"),
-        SimpleValue::Keywords(&["none", "nearest"]);
+        SimpleValue::Keywords(&["none", "nearest", "into-view"]);
     InitialScrollPosition, "initialScrollPosition", false, true,
         SimpleInitial::Keyword("start start"), SimpleValue::Keywords(SCROLL_POSITIONS);
+    InitialScrollOffsetX, "initialScrollOffsetX", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    InitialScrollOffsetY, "initialScrollOffsetY", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
     ScrollSnapType, "scrollSnapType", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"], groups: &[&["x", "y", "block", "inline",
         "both"], &["mandatory", "proximity"]] };
@@ -696,7 +700,7 @@ simple_styles! {
     OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "round", "half-down", "none"]);
+        SimpleValue::Keywords(&["auto", "round", "half-down", "text-point", "text-pixel", "none"]);
     PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
     WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),

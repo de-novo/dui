@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "description": "Values that a view hands down to every view in it. A disabled view of SwiftUI draws each control in it as disabled (measured on macOS 26.5: `disabled(true)` and `environment(\\.isEnabled, false)` give the same pictures). The inactive look of UIKit was measured with the trait `activeAppearance`; of the controls of SwiftUI on macOS only the prominent button follows the value of the environment, and the others follow their window. The size classes changed no picture of a split view, of tabs, of a sidebar or of a form there.",
+  "platforms": {
+    "ios": {
+      "environment": {
+        "values": {
+          "isEnabled": {"states":{"true":null,"false":"disabled"},"on":["button","menu-button","toggle-button","paste-button","drop-down-list","segmented-control","radio-group","link","checkbox","switch","slider","stepper","text-field","password-field","text-area","date-picker","calendar","color-button","expander"]},
+          "activeAppearance": {"states":{"active":null,"unspecified":null,"inactive":"inactive"}},
+          "horizontalSizeClass": {"argument":["SwiftUI.TabView","SwiftUI.NavigationSplitView","UIKit.UISplitViewController"]},
+          "verticalSizeClass": {"argument":["UIKit.UIBarButtonItem","UIKit.UINavigationController","UIKit.UITabBarController","SwiftUI.NavigationStack","SwiftUI.NavigationView","SwiftUI.TabView"]},
+          "calendar": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
+          "timeZone": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]},
+          "locale": {"argument":["SwiftUI.DatePicker","SwiftUI.MultiDatePicker"]}
+        },
+        "holders": {"traitCollection":null,"traitOverrides":null,"configurationState":"traitCollection","contentUnavailableConfigurationState":"traitCollection"}
+      },
+      "modifiers": {
+        "disabled": {"environment":{"isEnabled":{"of":"_","values":{"true":false,"false":null}}}},
+        "environment": {"environment":{"key":"_","value":"value"}}
+      },
+      "types": {
+        "SwiftUI.DatePicker": {"mode":{"calendar":"mode"},"calendar":{"spread":true},"timeZone":{"calendar":"zone"},"firstWeekday":{"calendar":"weekStart"}},
+        "SwiftUI.MultiDatePicker": {"calendar":{"spread":true},"timeZone":{"calendar":"zone"},"locale":{"calendar":"locale"},"firstWeekday":{"calendar":"weekStart"}},
+        "UIKit.UIBarButtonItem": {"landscapeImagePhone":{"slot":"icon","over":true,"when":{"verticalSizeClass":"compact"}},"verticalSizeClass":null},
+        "UIKit.UINavigationController": {"hidesBarsWhenVerticallyCompact":null,"verticalSizeClass":{"only":["regular"],"hidden":{"hidesBarsWhenVerticallyCompact":true}}},
+        "UIKit.UITabBarController": {"verticalSizeClass":{"only":["regular"]}},
+        "SwiftUI.NavigationStack": {"verticalSizeClass":{"only":["regular"]}},
+        "SwiftUI.NavigationView": {"verticalSizeClass":{"only":["regular"]}},
+        "SwiftUI.TabView": {"verticalSizeClass":{"only":["regular"]}}
+      }
+    },
+    "macos": {
+      "environment": {
+        "values": {
+          "$also": true,
+          "horizontalSizeClass": null,
+          "verticalSizeClass": null,
+          "isLuminanceReduced": null,
+          "appearsActive": {"states":{"true":null,"false":"inactive"},"on":["button:bordered-prominent"]},
+          "controlActiveState": {"states":{"key":null,"active":null,"inactive":"inactive"},"on":["button:bordered-prominent"]}
+        }
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.EnvironmentValues.isFocused","SwiftUI.EnvironmentValues.isPresented","SwiftUI.EnvironmentValues.isSearching","SwiftUI.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.EditMode.isEditing","SwiftUI.PresentationMode.isPresented","UIKit.UIViewController.interfaceOrientation"]},
+      {"verdict":"needs-context","where":"the bars at compact height","note":"what the bars of SwiftUI do at compact height is not measured; the class reaches them and stays open","inputs":["SwiftUICore.EnvironmentValues.verticalSizeClass"]},
+      {"verdict":"needs-context","where":"the colours of the text","note":"Mac Catalyst keeps every colour with it; an iPhone is not measured","inputs":["SwiftUICore.EnvironmentValues.backgroundProminence"]},
+      {"verdict":"needs-context","where":"the picture that the shader made","note":"the shader has to run; its pictures come from the shader host of the painter","inputs":["SwiftUICore.Shader.Argument.image(_:)"]},
+      {"verdict":"needs-context","where":"the environment of the screen","note":"only an always-on display has it, and no host of ours is one","inputs":["SwiftUICore.EnvironmentValues.isLuminanceReduced"]},
+      {"verdict":"needs-context","where":"the colours of the controls","note":"only a window on a Mac or an iPad is inactive; the look has the inactive colours of UIKit controls (activeAppearance), and which controls of SwiftUI follow this value is measured on macOS only","inputs":["SwiftUICore.EnvironmentValues.appearsActive"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"the SDK only lets it be read: it reports where the view is, and what the application then shows is in the tree","inputs":["SwiftUI.SwiftUICore.EnvironmentValues.isFocused","SwiftUI.SwiftUICore.EnvironmentValues.isPresented","SwiftUI.SwiftUICore.EnvironmentValues.isSearching","SwiftUI.SwiftUICore.EnvironmentValues.isTabBarShowingSections","SwiftUICore.EnvironmentValues.colorSchemeContrast","SwiftUI.PresentationMode.isPresented"]},
+      {"verdict":"needs-context","where":"the picture that the shader made","note":"the shader has to run; its pictures come from the shader host of the painter","inputs":["SwiftUICore.Shader.image(_:)"]},
+      {"verdict":"not-visual","note":"the SDK marks the edit mode as unavailable on macOS","inputs":["SwiftUI.EditMode.isEditing","SwiftUI.SwiftUICore.EnvironmentValues.editMode"]},
+      {"verdict":"not-visual","note":"measured on macOS 26.5: 25 controls and texts look the same with it","inputs":["SwiftUICore.EnvironmentValues.isLuminanceReduced"]},
+      {"verdict":"not-visual","note":"measured on macOS 26.5: controls, split views, tabs, sidebars and forms look the same with compact and regular","inputs":["SwiftUICore.EnvironmentValues.horizontalSizeClass","SwiftUICore.EnvironmentValues.verticalSizeClass"]},
+      {"verdict":"needs-context","where":"the colours of the text","note":"measured: with increased prominence the label colours turn white with 1, 0.702, 0.349 and 0.2 of alpha; the conversion of colours reads no environment yet","inputs":["SwiftUICore.EnvironmentValues.backgroundProminence"]}
+    ]
+  }
+}

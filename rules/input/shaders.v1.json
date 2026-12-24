@@ -1,0 +1,57 @@
+{
+ "schemaVersion": 1,
+ "description": "What each symbol of SwiftUI's shader interface does in the call of an app (added 2026-12-24). `usr` is the compiler's name of the symbol, the same in the macOS and iOS SDK, and the only thing scripts/platforms/shader-calls.mjs looks at. `iOS` and `macOS` are the catalog's names of the same symbol. `role` is `library`, `function`, `shader`, `argument`, `effect` on a view, `filter` or `shading` of a canvas, or a `field` that an app can set. `notVisual` has no effect on the picture and `open` is not converted, each with its reason.",
+ "symbols": [
+  { "usr": "s:7SwiftUI13ShaderLibraryV7defaultACvpZ", "role": "library", "from": "default" },
+  { "usr": "s:7SwiftUI13ShaderLibraryV6bundleyACSo8NSBundleCFZ", "role": "library", "from": "bundle", "iOS": ["SwiftUICore.ShaderLibrary.bundle(_:)"], "macOS": ["SwiftUICore.ShaderLibrary.bundle(_:)"] },
+  { "usr": "s:7SwiftUI13ShaderLibraryV3urlAC10Foundation3URLV_tcfc", "role": "library", "from": "url", "iOS": ["SwiftUICore.ShaderLibrary.init(url:)"] },
+  { "usr": "s:7SwiftUI13ShaderLibraryV4dataAC10Foundation4DataV_tcfc", "role": "library", "from": "data", "iOS": ["SwiftUICore.ShaderLibrary.init(data:)"] },
+  { "usr": "s:7SwiftUI13ShaderLibraryV13dynamicMemberAA0C8FunctionVSS_tcip", "role": "function", "from": "library", "iOS": ["SwiftUICore.ShaderLibrary.subscript(dynamicMember:)"] },
+  { "usr": "s:7SwiftUI13ShaderLibraryV13dynamicMemberAA0C8FunctionVSS_tcipZ", "role": "function", "from": "default", "iOS": ["SwiftUICore.ShaderLibrary.subscript(dynamicMember:)"] },
+  { "usr": "s:7SwiftUI14ShaderFunctionV7library4nameAcA0C7LibraryV_SStcfc", "role": "function", "from": "arguments", "iOS": ["SwiftUICore.ShaderFunction.init(library:name:)"] },
+  { "usr": "s:7SwiftUI14ShaderFunctionV7libraryAA0C7LibraryVvp", "role": "field", "field": "library", "iOS": ["SwiftUICore.ShaderFunction.library"], "macOS": ["SwiftUICore.ShaderFunction.library"] },
+  { "usr": "s:7SwiftUI14ShaderFunctionV4nameSSvp", "role": "field", "field": "name" },
+  { "usr": "s:7SwiftUI14ShaderFunctionV15dynamicallyCall13withArgumentsAA0C0VSayAG8ArgumentVG_tF", "role": "shader", "from": "call", "iOS": ["SwiftUICore.ShaderFunction.dynamicallyCall(withArguments:)"], "macOS": ["SwiftUICore.ShaderFunction.dynamicallyCall(withArguments:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8function9argumentsAcA0C8FunctionV_SayAC8ArgumentVGtcfc", "role": "shader", "from": "arguments", "iOS": ["SwiftUICore.Shader.init(function:arguments:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8functionAA0C8FunctionVvp", "role": "field", "field": "function" },
+  { "usr": "s:7SwiftUI6ShaderV9argumentsSayAC8ArgumentVGvp", "role": "field", "field": "arguments" },
+  { "usr": "s:7SwiftUI6ShaderV12dithersColorSbvp", "role": "field", "field": "dithersColor", "iOS": ["SwiftUICore.Shader.dithersColor"], "macOS": ["SwiftUICore.Shader.dithersColor"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV5floatyAExSBRzlFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float(_:)"], "macOS": ["SwiftUICore.Shader.float(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float2yAEx_xtSBRzlFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float2(_:_:)"], "macOS": ["SwiftUICore.Shader.float2(_:_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float2yAESo7CGPointVFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float2(_:)"], "macOS": ["SwiftUICore.Shader.float2(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float2yAESo6CGSizeVFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float2(_:)"], "macOS": ["SwiftUICore.Shader.float2(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float2yAESo8CGVectorVFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float2(_:)"], "macOS": ["SwiftUICore.Shader.float2(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float3yAEx_xxtSBRzlFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float3(_:_:_:)"], "macOS": ["SwiftUICore.Shader.float3(_:_:_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV6float4yAEx_xxxtSBRzlFZ", "role": "argument", "kind": "float", "iOS": ["SwiftUICore.Shader.Argument.float4(_:_:_:_:)"], "macOS": ["SwiftUICore.Shader.float4(_:_:_:_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV10floatArrayyAESaySfGFZ", "role": "argument", "kind": "floatArray", "iOS": ["SwiftUICore.Shader.Argument.floatArray(_:)"], "macOS": ["SwiftUICore.Shader.floatArray(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV5coloryAeA5ColorVFZ", "role": "argument", "kind": "color" },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV10colorArrayyAESayAA5ColorVGFZ", "role": "argument", "kind": "colorArray", "iOS": ["SwiftUICore.Shader.Argument.colorArray(_:)"], "macOS": ["SwiftUICore.Shader.colorArray(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV12boundingRectAEvpZ", "role": "argument", "kind": "boundingRect" },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV5imageyAeA5ImageVFZ", "role": "argument", "kind": "image", "iOS": ["SwiftUICore.Shader.Argument.image(_:)"], "macOS": ["SwiftUICore.Shader.image(_:)"] },
+  { "usr": "s:7SwiftUI6ShaderV8ArgumentV4datayAE10Foundation4DataVFZ", "role": "argument", "kind": "data" },
+  { "usr": "s:7SwiftUI4ViewPAAE11colorEffect_9isEnabledQrAA6ShaderV_SbtF", "role": "effect", "effect": "color" },
+  { "usr": "s:7SwiftUI4ViewPAAE16distortionEffect_15maxSampleOffset9isEnabledQrAA6ShaderV_So6CGSizeVSbtF", "role": "effect", "effect": "distortion" },
+  { "usr": "s:7SwiftUI4ViewPAAE11layerEffect_15maxSampleOffset9isEnabledQrAA6ShaderV_So6CGSizeVSbtF", "role": "effect", "effect": "layer" },
+  { "usr": "s:7SwiftUI12VisualEffectPAAE05colorD0_9isEnabledQrAA6ShaderV_SbtF", "role": "effect", "effect": "color" },
+  { "usr": "s:7SwiftUI12VisualEffectPAAE010distortionD0_15maxSampleOffset9isEnabledQrAA6ShaderV_So6CGSizeVSbtF", "role": "effect", "effect": "distortion" },
+  { "usr": "s:7SwiftUI12VisualEffectPAAE05layerD0_15maxSampleOffset9isEnabledQrAA6ShaderV_So6CGSizeVSbtF", "role": "effect", "effect": "layer" },
+  { "usr": "s:7SwiftUI15GraphicsContextV6FilterV11colorShaderyAeA0G0VFZ", "role": "filter", "effect": "color", "iOS": ["SwiftUICore.GraphicsContext.Filter.colorShader(_:)"], "macOS": ["SwiftUICore.GraphicsContext.colorShader(_:)"] },
+  { "usr": "s:7SwiftUI15GraphicsContextV6FilterV16distortionShader_15maxSampleOffsetAeA0G0V_So6CGSizeVtFZ", "role": "filter", "effect": "distortion", "iOS": ["SwiftUICore.GraphicsContext.Filter.distortionShader(_:maxSampleOffset:)"], "macOS": ["SwiftUICore.GraphicsContext.distortionShader(_:maxSampleOffset:)"] },
+  { "usr": "s:7SwiftUI15GraphicsContextV6FilterV11layerShader_15maxSampleOffsetAeA0G0V_So6CGSizeVtFZ", "role": "filter", "effect": "layer", "iOS": ["SwiftUICore.GraphicsContext.Filter.layerShader(_:maxSampleOffset:)"], "macOS": ["SwiftUICore.GraphicsContext.layerShader(_:maxSampleOffset:)"] },
+  { "usr": "s:7SwiftUI15GraphicsContextV7ShadingV6shader_6boundsAeA6ShaderV_So6CGRectVtFZ", "role": "shading", "effect": "paint", "iOS": ["SwiftUICore.GraphicsContext.Shading.shader(_:bounds:)"], "macOS": ["SwiftUICore.GraphicsContext.shader(_:bounds:)"] }
+ ],
+ "notVisual": [
+  {
+   "reason": "it compiles a shader ahead of its first use",
+   "iOS": ["SwiftUICore.Shader.compile(as:)", "SwiftUICore.Shader.UsageType.shapeStyle"],
+   "macOS": ["SwiftUICore.Shader.compile(as:)", "SwiftUICore.Shader.shapeStyle"]
+  }
+ ],
+ "open": [
+  {
+   "reason": "the app draws the layer's picture with its own Metal commands, which only the running app gives",
+   "iOS": ["QuartzCore.CAMetalLayer.nextDrawable()", "QuartzCore.CAMetalDrawable.texture", "QuartzCore.CAMetalLayer.allowsNextDrawableTimeout", "QuartzCore.CAMetalLayer.colorspace", "QuartzCore.CAMetalLayer.developerHUDProperties", "QuartzCore.CAMetalLayer.drawableSize", "QuartzCore.CAMetalLayer.edrMetadata", "QuartzCore.CAMetalLayer.framebufferOnly", "QuartzCore.CAMetalLayer.maximumDrawableCount", "QuartzCore.CAMetalLayer.preferredDevice", "QuartzCore.CAMetalLayer.residencySet"],
+   "macOS": ["QuartzCore.CAMetalDrawable.texture", "QuartzCore.CAMetalLayer.colorspace", "QuartzCore.CAMetalLayer.drawableSize", "QuartzCore.CAMetalLayer.framebufferOnly"]
+  }
+ ]
+}

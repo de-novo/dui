@@ -26,6 +26,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { particleCommands } from "./drawn-particles.mjs";
 import {
   clipCommands as shapeClip,
   shapeCommands as paintShape,
@@ -359,6 +360,12 @@ function pictureCommands(op, v, rule, size) {
       if (typeof v.text === "string")
         return textBoxCommands(v, { paintOf, strokeOf, unsupported });
       return imageCommands(v, { nested, blends: BLENDS, unsupported });
+    case "particles":
+      return particleCommands(v, {
+        image: (value) => imageCommands(value, { nested, blends: BLENDS, unsupported }),
+        painted,
+        unsupported,
+      });
     case "pattern":
       return patternCommands(v, { nested, blends: BLENDS, unsupported });
     default:

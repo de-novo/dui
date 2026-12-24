@@ -1,0 +1,10 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.TabView","arguments":{"content":[{"type":"SwiftUI.Tab","arguments":{"_":"Mail","content":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}},"modifiers":[{"name":"customizationID","arguments":{"_":"mail"}}]},{"type":"SwiftUI.Tab","arguments":{"_":"Notes","content":{"type":"SwiftUICore.Text","arguments":{"_":"Notes"}}},"modifiers":[{"name":"customizationID","arguments":{"_":"notes"}}]}]},"modifiers":[{"name":"tabViewStyle","arguments":{"_":"sidebarAdaptable"}},{"name":"tabViewCustomization","arguments":{"_":{"type":"SwiftUI.TabViewCustomization","arguments":{"sidebarVisibility":{"notes":".hidden"}}}}}]},
+      "proves": {"modifiers/1/arguments/_/arguments/sidebarVisibility":["SwiftUI.TabViewCustomization.sidebarVisibility"]},
+      "gives": {"tag":"SwiftUI.TabView","control":{"kind":"page","look":"appkit"},"slots":{"sidebar":[{"tag":"tab-sidebar","control":{"look":"appkit","kind":"tab-sidebar"},"content":[{"tag":"SwiftUI.Tab","control":{"look":"appkit","kind":"tab-sidebar-item","state":["selected"]},"slots":{"label":["Mail"]}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+    }
+  ]
+}

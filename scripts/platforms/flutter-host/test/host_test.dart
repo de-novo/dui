@@ -62,14 +62,14 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
   return switch (spec.look) {
     Look.material3 => MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(brightness: brightness),
+        theme: materialTheme(brightness),
         // A label that a widget lays out once keeps the colors of a theme on its way.
         themeAnimationStyle: AnimationStyle.noAnimation,
         home: Material(type: MaterialType.transparency, child: content),
       ),
     Look.cupertino => CupertinoApp(
         debugShowCheckedModeBanner: false,
-        theme: CupertinoThemeData(brightness: brightness),
+        theme: cupertinoTheme(brightness),
         home: content,
       ),
   };

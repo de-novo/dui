@@ -46,12 +46,18 @@ private func pageProgress(_ window: UIWindow, _ times: [Double]) -> [[Any]] {
 }
 
 private func pictures(_ window: UIWindow, _ times: [Double], _ spec: Facts) throws -> [[Any]] {
+  let given = spec["arguments"] as! Facts
   let view = UIImageView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
   let images = (0..<3).map { _ in UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in } }
-  view.animationImages = images
-  if let duration = spec["animationDuration"] as? Double { view.animationDuration = duration }
   window.addSubview(view)
-  view.startAnimating()
+  if spec["type"] as? String == "UIImage.animatedImage" {
+    // A picture that moves by itself plays as soon as the view has it.
+    view.image = UIImage.animatedImage(with: images, duration: given["duration"] as? Double ?? 0)
+  } else {
+    view.animationImages = images
+    if let duration = given["animationDuration"] as? Double { view.animationDuration = duration }
+    view.startAnimating()
+  }
   wait(0.05)
   return try looked(window, view.layer, times) { layer in
     ["picture": images.firstIndex { layer.contents.map { $0 as AnyObject } === $0.cgImage } ?? -1]
@@ -66,7 +72,7 @@ func widgets(_ given: Facts) throws -> Facts {
     switch fact["type"] as? String {
     case "UITextCursorView": try cursor(window, times)
     case "UIPageControlTimerProgress": pageProgress(window, times)
-    default: try pictures(window, times, (fact["spec"] as! Facts)["arguments"] as! Facts)
+    default: try pictures(window, times, fact["spec"] as! Facts)
     }
   return ["name": given["name"]!, "at": rows]
 }

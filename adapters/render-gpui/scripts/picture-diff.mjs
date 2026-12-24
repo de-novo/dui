@@ -76,3 +76,11 @@ export function windowEnd({ width, height, channels, pixels }, size, scale) {
     return pixels[(y * width + x) * channels + 3] < 255;
   };
 }
+
+/// Names the pictures in which differing pixels past the window's end were left out, so that
+/// the rule never hides one quietly.
+export function reportSkipped(rows) {
+  const touched = rows.filter((row) => row.skipped > 0);
+  const lines = touched.map(({ id, scene, skipped }) => `past the window's end: ${id} (${scene}) ${skipped} px`);
+  return [...lines, `${touched.length} pictures with differing pixels past the window's end, not counted`];
+}

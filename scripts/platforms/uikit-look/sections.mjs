@@ -2,6 +2,8 @@
 // and its footer. The places come from the layout of the collection view that SwiftUI makes, the
 // texts and colors from the pictures. A row places its own content (list.mjs).
 import { round } from "../look-facts.mjs";
+import { LABEL_COLUMN } from "./layout.mjs";
+import { step } from "./outline.mjs";
 import { cornerAt, font, label, pair, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const caseOf = (variant, example = "") => `list.${variant}.swiftui${example}`;
@@ -54,14 +56,18 @@ function footerWords(facts) {
   return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: WEIGHTS[word.weight], color };
 }
 
-/// The line under a row, from where its words begin to as far from the other side.
-function line(facts, name, id, token, only) {
+/// The line under a row, from where its words begin to as far from the other side. A row of the
+/// app (`ofItem`) may lie in another one.
+function line(facts, name, id, token, only, ofItem = true) {
   const { x, width, height } = facts.probe(id, "line");
   const [row] = places(facts, id).rows;
+  const left = (from) => (ofItem ? { times: "item:depth", dp: step(facts), plus: round(from) } : round(from));
   return {
     name,
     only,
-    style: { position: "absolute", left: round(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color") },
+    style: { position: "absolute", left: left(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color") },
+    // It begins under the text of a label, not under its icon.
+    when: !ofItem ? [] : [{ if: ["item:has:labelled"], style: { left: left(x - row.x + LABEL_COLUMN.width + LABEL_COLUMN.gap) } }],
   };
 }
 
@@ -133,7 +139,7 @@ function footerRow(facts) {
     name: "footer",
     only: ["slot:footer", "variant:plain"],
     style: { position: "relative", height: row.height, alignItems: "center", paddingX: frame.x, whiteSpace: "nowrap" },
-    parts: [{ name: "text", style: { ...PLAIN_SPACING, ...font({ font: own }), lineHeight: frame.height, color: "$label" }, slot: "footer" }, line(facts, "line", PLAIN, "tableLine", [])],
+    parts: [{ name: "text", style: { ...PLAIN_SPACING, ...font({ font: own }), lineHeight: frame.height, color: "$label" }, slot: "footer" }, line(facts, "line", PLAIN, "tableLine", [], false)],
   };
 }
 

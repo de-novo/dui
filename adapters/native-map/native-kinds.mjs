@@ -10,6 +10,7 @@ import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
 import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
 import { tabStopSet } from "./tab-stops.mjs";
+import { givenOutline } from "./given-outline.mjs";
 import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
@@ -361,6 +362,7 @@ function maskedRadius(value, unit, { corner, radius, siblings, yAxis }) {
 }
 
 const KINDS = {
+  givenOutline,
   filterAmount,
   filterHue,
   filterBlur,

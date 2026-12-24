@@ -99,6 +99,7 @@ func answers(_ spec: Spec, _ stage: Staged) -> Facts {
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
   given["accentColor"] = spec.accent
+  given["fontSize"] = spec.fontSize.map(number)
   if !given.isEmpty { facts["given"] = given }
   return facts
 }

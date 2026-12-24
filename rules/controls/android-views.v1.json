@@ -7,6 +7,7 @@
     "elevationLight": "window",
     "glyphAdvanceRounding": "device-pixel",
     "textWidthRounding": "device-pixel",
+    "pixelSnapping": "text-pixel",
     "letterSpacingEdges": "trim"
   },
   "sources": {
@@ -3240,8 +3241,16 @@
         "when": [{"if": ["selected"], "style": {"color": "$textPrimary"}}],
         "parts": [
           {"name": "icon", "style": {"square": 24}, "slot": "icon"},
-          {"name": "label", "style": {"maxWidth": 180}, "slot": "label"},
-          {"name": "content", "style": {"maxWidth": 180}, "slot": "content"},
+          {
+            "name": "label",
+            "style": {"maxWidth": 180, "textAlign": "start"},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {"maxWidth": 180, "textAlign": "start"},
+            "slot": "content"
+          },
           {
             "name": "line",
             "only": ["selected"],
@@ -4962,6 +4971,7 @@
       "root": {
         "name": "key",
         "style": {
+          "pixelSnapping": "auto",
           "alignItems": "center",
           "justifyContent": "center",
           "width": "10%",
@@ -4978,6 +4988,7 @@
             "source": "keyPreview",
             "only": ["pressed", "slot:letter|label|icon"],
             "style": {
+              "pixelSnapping": "text-pixel",
               "position": "absolute",
               "left": -18,
               "right": -18,

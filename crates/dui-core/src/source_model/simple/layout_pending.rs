@@ -47,6 +47,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::WillChange
                 | P::InitialScrollTarget
                 | P::InitialScrollPosition
+                | P::InitialScrollOffsetX
+                | P::InitialScrollOffsetY
                 | P::ScrollSnapType
                 | P::ScrollSnapAlign
                 | P::ScrollPaddingTop

@@ -34,6 +34,7 @@ import { columnPictures } from "./picture-sets/columns.js";
 import { imagePictures } from "./picture-sets/images.js";
 import { formulaPictures } from "./picture-sets/formulas.js";
 import { symbolPictures } from "./picture-sets/symbols.js";
+import { percentagesInEachOther } from "./picture-sets/percentages-in-each-other.js";
 
 textLinePictures();
 writingBaselinePictures();
@@ -49,6 +50,7 @@ columnPictures();
 imagePictures();
 symbolPictures();
 formulaPictures();
+percentagesInEachOther();
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
 verticalPictures({

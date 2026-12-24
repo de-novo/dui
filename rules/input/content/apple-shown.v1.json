@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "description": "What a control shows only while something is open, chosen or has the keyboard. The application or the producer says that it is so (`isVisible`, `isFirstResponder`, `isActive`).",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UIActionSheet": {"isVisible":{"keyword":"display","values":{"true":null,"false":"none"}}},
+        "UIKit.UIAlertView": {"isVisible":{"keyword":"display","values":{"true":null,"false":"none"}}},
+        "UIKit.UISearchController": {"searchResultsController":{"overlay":"screen","default":{"automaticallyShowsSearchResultsController":true},"when":[{"showsSearchResultsController":true},{"automaticallyShowsSearchResultsController":true,"isActive":true,"text":"*"}]},"showsSearchResultsController":null,"automaticallyShowsSearchResultsController":null},
+        "UIKit.UITextField": {"inputAccessoryView":{"overlay":"bottom","when":{"isFirstResponder":true}}},
+        "UIKit.UITextView": {"inputAccessoryView":{"overlay":"bottom","when":{"isFirstResponder":true}}},
+        "UIKit.UISearchBar": {"inputAccessoryView":{"overlay":"bottom","when":{"isFirstResponder":true}}},
+        "UIKit.UIView": {"inputAccessoryView":{"overlay":"bottom","when":{"isFirstResponder":true}},"isFirstResponder":null},
+        "UIKit.UIDeferredMenuElement": {"provider":{"children":true},"uncachedProvider":{"children":true}},
+        "SwiftUI.AsyncImage": {"content":{"children":true}},
+        "SwiftUI.OutlineGroup": {"_":{"through":"content"},"id":null,"children":null,"content":{"children":true}}
+      },
+      "kinds": {
+        "text-field": {"isFirstResponder":{"state":"focused"}},
+        "search-field": {"isFirstResponder":{"state":"focused"}},
+        "text-area": {"isFirstResponder":{"state":"focused"}}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSPopover": {"isShown":{"keyword":"display","values":{"true":null,"false":"none"}}},
+        "AppKit.NSCandidateListTouchBarItem": {"isCandidateListVisible":{"keyword":"display","values":{"true":null,"false":"none"}}}
+      }
+    }
+  }
+}

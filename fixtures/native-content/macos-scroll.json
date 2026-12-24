@@ -1,0 +1,30 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.ScrollView","arguments":{"content":[{"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Inbox"},"modifiers":[{"name":"id","arguments":{"_":0}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Drafts"},"modifiers":[{"name":"id","arguments":{"_":1}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Sent"},"modifiers":[{"name":"id","arguments":{"_":2}}]}]}}]},"modifiers":[{"name":"scrollPosition","arguments":{"_":{"type":"SwiftUICore.ScrollPosition","arguments":{"id":2}},"anchor":".center"}}]},
+      "proves": {"modifiers/0":["SwiftUI.SwiftUICore.View.scrollPosition(_:anchor:)"]},
+      "gives": {"tag":"SwiftUI.ScrollView","content":[{"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Inbox"]},{"tag":"SwiftUICore.Text","content":["Drafts"]},{"tag":"SwiftUICore.Text","style":{"initialScrollTarget":"nearest","scrollSnapAlign":"center center"},"content":["Sent"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.ScrollView","arguments":{"content":[{"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Inbox"},"modifiers":[{"name":"id","arguments":{"_":0}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Drafts"},"modifiers":[{"name":"id","arguments":{"_":1}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Sent"},"modifiers":[{"name":"id","arguments":{"_":2}}]}]}}]},"modifiers":[{"name":"scrollPosition","arguments":{"id":1}}]},
+      "proves": {"modifiers/0":["SwiftUI.SwiftUICore.View.scrollPosition(id:)"]},
+      "gives": {"tag":"SwiftUI.ScrollView","content":[{"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Inbox"]},{"tag":"SwiftUICore.Text","style":{"initialScrollTarget":"into-view"},"content":["Drafts"]},{"tag":"SwiftUICore.Text","content":["Sent"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI._ScrollView","arguments":{"contentProvider":{"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}]}},"config":{"type":"SwiftUI._ScrollViewConfig","arguments":{"contentOffset":{"x":60,"y":75}}}}},
+      "proves": {"arguments/config":["SwiftUI._ScrollViewConfig.contentOffset"]},
+      "gives": {"tag":"SwiftUI._ScrollView","style":{"initialScrollOffsetX":60,"initialScrollOffsetY":75},"content":[{"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI._ScrollView","arguments":{"contentProvider":{"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}]}},"contentOffset":{"x":0,"y":75}}},
+      "proves": {"arguments/contentOffset":["SwiftUI._ScrollViewProxy.contentOffset"]},
+      "gives": {"tag":"SwiftUI._ScrollView","style":{"initialScrollOffsetX":0,"initialScrollOffsetY":75},"content":[{"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI._ScrollView","arguments":{"contentProvider":{"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}]}}},"calls":[{"name":"setContentOffset(_:animated:completion:)","arguments":{"_":{"x":0,"y":75},"animated":false,"completion":null}}]},
+      "proves": {"calls/0":["SwiftUI._ScrollViewProxy.setContentOffset(_:animated:completion:)"]},
+      "gives": {"tag":"SwiftUI._ScrollView","style":{"initialScrollOffsetX":0,"initialScrollOffsetY":75},"content":[{"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}]}
+    }
+  ]
+}

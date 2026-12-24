@@ -1,5 +1,5 @@
 // Bars, tabs, menus and what stands over a page.
-import { agrees, extend, part, rule } from "./shared.mjs";
+import { OWN_VIEW, agrees, extend, part, restyle, rule } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
 const COLUMNS = {
@@ -29,6 +29,7 @@ export function tabBarItem({ base, facts }) {
       ...label.style,
       lineHeight: facts.view("tab-bar", "MaterialTextView").height,
       fontExtentPadding: "none",
+      ...OWN_VIEW,
     };
   });
 }
@@ -52,6 +53,7 @@ export function navigationRailItem({ base, facts }) {
       paddingTop: mark.y - item.y,
     };
     chosen(root, facts, "navigation-rail");
+    restyle(root, ["label"], OWN_VIEW);
   });
 }
 
@@ -79,6 +81,7 @@ export function tab({ base, facts }) {
     ];
     root.when.find((one) => one.if.includes("slot:icon")).style.height =
       facts.size("tab-strip-icons").height;
+    restyle(root, ["label", "content"], OWN_VIEW);
     part(root, "stack").style.gap = label.y - icon.y - icon.height;
     const side = facts.run("tab-strip", "row", "$primary").start - facts.label("tab-strip").frame.x;
     for (const edge of ["left", "right"])

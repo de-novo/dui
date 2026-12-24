@@ -12,11 +12,16 @@ import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
-import { panes } from "./split-panes.mjs";
+import { ungrouped } from "./entry-groups.mjs";
+import { outline } from "./snapshot-rows.mjs";
+import { evenTicks, stepTicks } from "./slider-ticks.mjs";
+import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
+import { runs } from "./text-runs.mjs";
+import { output, pieces } from "./written-values.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -88,10 +93,12 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 export const ACTIONS = {
   tabs,
   stack,
+  column,
   buttons,
   table,
   columns,
   panes,
+  outline,
   grid,
   windowTabs,
   hosted,
@@ -100,6 +107,11 @@ export const ACTIONS = {
   formatFacts,
   formatWord,
   sharedItems,
+  evenTicks,
+  stepTicks,
+  output,
+  pieces,
+  runs,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -149,6 +161,10 @@ export const ACTIONS = {
       if (!isText(value) || !value) return false;
       found.image = value;
     }
+  },
+  // The first picture of a sequence, which shows while the sequence has not begun.
+  firstPicture(found, value, context) {
+    return list(value)?.length ? ACTIONS.image(found, list(value)[0], context) : false;
   },
   symbol(found, value, { platform, rule, given, apple, read }) {
     if (isNode(value)) return ACTIONS.image(found, value, { platform, read });
@@ -217,8 +233,10 @@ export const ACTIONS = {
   // The same for a menu of macOS, which writes the modifiers as signs.
   signs(found, value, { rule, given }) {
     const keys = keySigns(value, given[rule.signs]);
-    if (keys === undefined) return false;
-    if (keys) put(found, "shortcut", [keys]);
+    if (!keys) return false;
+    const [key, signs] = keys;
+    if (key) put(found, "shortcut", [key]);
+    if (signs) put(found, "shortcut-modifiers", [signs]);
   },
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
   markup(found, value, { rule, given }) {
@@ -249,6 +267,11 @@ export const ACTIONS = {
   // An argument the model has no place for, which changes nothing at these values.
   only(found, value, { rule }) {
     if (!rule.only.includes(value)) return false;
+  },
+  // An argument that code reads. What the code made of it is in another argument, and without
+  // that the value stays open.
+  through(found, value, { rule, given }) {
+    if (![rule.through].flat().some((name) => own(given, name) !== undefined)) return false;
   },
   // Something the control draws itself while the value is true, such as a busy ring.
   shows(found, value, { rule }) {
@@ -298,15 +321,20 @@ export const ACTIONS = {
     Object.assign(found.calendar, calendar);
     for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);
   },
-  // The entries of a list, each in a place of its own.
-  places(found, value, { rule }) {
+  // The entries of a list, each in a place of its own, or in that which a style has for it. An
+  // entry without a place is not on screen, such as the second page of a stack.
+  places(found, value, { rule, given }) {
     const items = list(value);
     if (!items) return false;
-    items.forEach((item, index) => put(found, rule.places[Math.min(index, rule.places.length - 1)], [item]));
+    const places = own(rule.in, lastName(given[rule.in?.by])) ?? rule.places;
+    items.forEach((item, index) => {
+      const place = places[Math.min(index, places.length - 1)];
+      if (place) put(found, place, [item]);
+    });
   },
   // Content in a named place of the control.
   slot(found, value, { rule, given }) {
-    const items = value === null ? [] : list(value);
+    const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.
     if (rule.counts && Number.isFinite(value)) found.numbers[rule.counts] = value;

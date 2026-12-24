@@ -32,6 +32,9 @@ function* ofControl(before, after) {
   for (const state of new Set([...states[0], ...states[1]])) if (states[0].has(state) !== states[1].has(state)) yield `state ${state}`;
   const numbers = [before, after].map((control) => control.numbers ?? {});
   for (const name of new Set(numbers.flatMap(Object.keys))) if (numbers[0][name] !== numbers[1][name]) yield `number ${name}`;
+  const colors = [before, after].map((control) => control.colors ?? {});
+  for (const name of new Set(colors.flatMap(Object.keys))) if (!isDeepStrictEqual(colors[0][name], colors[1][name])) yield `color ${name}`;
+  if (before.scheme !== after.scheme) yield "scheme";
 }
 
 /** What `before` shows and `after` does not, or shows in another way: `[look, kind, place]`.

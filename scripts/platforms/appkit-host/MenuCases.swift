@@ -4,6 +4,7 @@ import AppKit
 private struct Item {
   var title = "Copy"
   var shortcut = ""
+  var modifiers: NSEvent.ModifierFlags = .command
   var state: NSControl.StateValue = .off
   var enabled = true
   var icon = false
@@ -21,6 +22,7 @@ private struct Item {
     if line { return .separator() }
     if header { return .sectionHeader(title: title) }
     let item = NSMenuItem(title: title, action: nil, keyEquivalent: shortcut)
+    item.keyEquivalentModifierMask = modifiers
     item.state = state
     item.isEnabled = enabled
     if icon { item.image = blockImage(16) }
@@ -39,6 +41,12 @@ private struct Item {
 
   var height: CGFloat { line ? 11 : ownView ? 50 : subtitle == nil ? 24 : 36 }
 
+  /// The signs of the other keys, in the order of the Human Interface Guidelines.
+  private var signs: String {
+    let marks: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+    return marks.filter { modifiers.contains($0.0) }.map(\.1).joined()
+  }
+
   func given(highlighted: Bool) -> Facts {
     if line { return ["kind": "menu-separator"] }
     if ownView { return ["kind": "menu-item", "slots": ["content": [block(100, 50)]]] }
@@ -48,7 +56,7 @@ private struct Item {
     if !enabled { states.append("disabled") }
     if highlighted { states.append("hovered") }
     var slots: Facts = ["label": [title]]
-    if !shortcut.isEmpty { slots["shortcut"] = ["⌘" + shortcut.uppercased()] }
+    if !shortcut.isEmpty { (slots["shortcut"], slots["shortcut-modifiers"]) = ([shortcut.uppercased()], [signs]) }
     if icon { slots["icon"] = [blockIcon] }
     if ownMark { slots["state-icon"] = [blockIcon] }
     if let subtitle { slots["subtitle"] = [subtitle] }
@@ -73,6 +81,7 @@ private let menuCases: [MenuCase] = [
   MenuCase(name: nil, items: [Item(title: "Cut"), Item(title: "Paste as text")]),
   MenuCase(name: "states", items: [Item(state: .on), Item(state: .mixed), Item(title: "Paste")]),
   MenuCase(name: "shortcut", items: [Item(title: "Copy all", shortcut: "c"), Item(title: "Cut")]),
+  MenuCase(name: "modifiers", items: [Item(shortcut: "k", modifiers: [.option, .shift, .command]), Item(shortcut: "w", modifiers: [.control, .command]), Item(shortcut: "i"), Item(title: "Cut")]),
   MenuCase(name: "separator", items: [Item(title: "Cut"), Item(line: true), Item(title: "Paste")]),
   MenuCase(name: "header", items: [Item(title: "Sort", header: true), Item(title: "By name")]),
   MenuCase(name: "icon", items: [Item(icon: true), Item(title: "Paste")]),

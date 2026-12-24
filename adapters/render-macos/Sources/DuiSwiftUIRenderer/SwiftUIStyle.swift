@@ -87,6 +87,27 @@ func swiftUIAnnotateDecorationDetailsUnsupported(style input: SwiftUIResolvedSty
     return style
 }
 
+func swiftUIAnnotateSecondaryAlignmentUnsupported(
+    style input: SwiftUIResolvedStyle,
+    direction: String?,
+    parentDirection: String? = nil,
+    sharedLayout: Bool = false
+) -> SwiftUIResolvedStyle {
+    var style = input
+    for issue in secondaryAlignmentIssues(
+        values: style.values,
+        direction: direction,
+        parentDirection: parentDirection,
+        sharedLayout: sharedLayout,
+        rendererName: "SwiftUI"
+    ) {
+        if !style.issues.contains(where: { $0.property == issue.property && $0.text == issue.text && $0.unrenderable == issue.unrenderable }) {
+            style.issues.append(RenderIssue(property: issue.property, text: issue.text, reason: issue.reason, unrenderable: issue.unrenderable))
+        }
+    }
+    return style
+}
+
 enum SwiftUILengthAxis {
     case horizontal
     case vertical

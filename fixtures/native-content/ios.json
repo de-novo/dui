@@ -479,7 +479,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationLink","arguments":{"label":{"type":"SwiftUICore.Text","arguments":{"_":"Inbox"}}},"modifiers":[{"name":"badge","arguments":{"_":3}}]},
       "proves": {"modifiers/0":["SwiftUI.View.badge(_:)"]},
-      "gives": {"tag":"SwiftUI.NavigationLink","control":{"kind":"list-row","look":"uikit","numbers":{"chevron":1}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Inbox"]}],"value":["3"]}}
+      "gives": {"tag":"SwiftUI.NavigationLink","control":{"kind":"list-row","look":"uikit","numbers":{"chevron":1}},"slots":{"badge":["3"],"label":[{"tag":"SwiftUICore.Text","content":["Inbox"]}]}}
     },
     {
       "widget": {"type":"UIKit.UINavigationBar","arguments":{},"calls":[{"name":"setItems(_:animated:)","arguments":{"_":[{"type":"UIKit.UINavigationItem","arguments":{"title":"Inbox"}}],"animated":false}}]},
@@ -1084,7 +1084,7 @@
     {
       "widget": {"type":"SwiftUI.OutlineGroup","arguments":{}},
       "proves": {"":["SwiftUI.OutlineGroup"]},
-      "gives": {"tag":"SwiftUI.OutlineGroup","control":{"kind":"tree","look":"uikit"}}
+      "gives": {"tag":"SwiftUI.OutlineGroup"}
     },
     {
       "widget": {"type":"SwiftUI.PasteButton","arguments":{}},

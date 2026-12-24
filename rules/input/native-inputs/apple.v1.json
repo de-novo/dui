@@ -7681,14 +7681,6 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "which paint `_ForegroundLayerViewModifier` marks: marked paint takes `foreground` and all other paint takes `background`, each in place, as `filter` with a `colorMatrix` like `SwiftUICore._ColorMatrixEffect.matrix` (measured on macOS 26.5)",
-     "inputs": [
-      "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
-      "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
-     ]
-    },
-    {
      "reason": "element",
      "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [

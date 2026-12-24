@@ -6,11 +6,15 @@
 //! units mapped onto the element's content box.
 
 mod check;
+mod execution;
 mod image;
 mod mesh;
 #[cfg(test)]
 mod tests;
 
+pub use execution::{
+    ExecutedProgram, ExecutionTool, PictureExecution, ProgramArgument, ProgramEffect,
+};
 pub use image::{DrawImagePaint, DrawImageSource, DrawInterpolation, DrawTile};
 pub use mesh::{DrawMesh, DrawMeshGradient};
 
@@ -28,6 +32,22 @@ pub struct Drawing {
     /// The light the commands are blended in. Colors stay written in sRGB.
     #[serde(default, skip_serializing_if = "DrawColorSpace::is_srgb")]
     pub color_space: DrawColorSpace,
+    /// Present when the drawing stands in place of all the element paints, its own
+    /// background, borders and shadows too, and not of its content alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces_element: Option<ReplacedElement>,
+}
+
+/// The place of a drawing that is all of its element's paint: its top left corner from that
+/// of the element's border box, one unit a CSS pixel, and the size of the border box it was
+/// made for. For a box of another size the picture has to be made again.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReplacedElement {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 /// The space colors are mixed in: gamma-encoded sRGB, or sRGB primaries in linear light
@@ -52,6 +72,22 @@ impl Drawing {
         self.commands
             .iter()
             .any(|command| matches!(command, DrawCommand::Content))
+    }
+
+    /// Whether a program of the app made a picture of the drawing, or the drawing replaces
+    /// its element.
+    pub fn has_executed(&self) -> bool {
+        let mut found = self.replaces_element.is_some();
+        for command in &self.commands {
+            command.each_image(&mut |image| {
+                found |= match image {
+                    DrawImageSource::Asset { execution, .. } => execution.is_some(),
+                    DrawImageSource::Drawing { drawing, .. } => drawing.has_executed(),
+                    DrawImageSource::Element { .. } => false,
+                };
+            });
+        }
+        found
     }
 
     /// The children of the element that commands draw as pictures, in the order they are

@@ -1978,6 +1978,10 @@
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9-]*$"
     },
+    "controlColor": {
+      "type": "string",
+      "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+    },
     "control": {
       "type": "object",
       "description": "The platform control this element stands for. The expansion replaces the element's children with drawn parts and then writes open.",
@@ -2028,6 +2032,27 @@
           "type": "object",
           "additionalProperties": {
             "type": "number"
+          }
+        },
+        "colors": {
+          "type": "object",
+          "description": "Colors that the theme of the app sets, by the color of the look that each replaces. A scheme that a color leaves out keeps the color of the look.",
+          "propertyNames": {
+            "maxLength": 64,
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "light": {
+                "$ref": "#/$defs/controlColor"
+              },
+              "dark": {
+                "$ref": "#/$defs/controlColor"
+              }
+            }
           }
         },
         "slots": {
@@ -3162,6 +3187,8 @@
         "willChange",
         "initialScrollTarget",
         "initialScrollPosition",
+        "initialScrollOffsetX",
+        "initialScrollOffsetY",
         "scrollSnapType",
         "scrollSnapAlign",
         "scrollPaddingTop",
@@ -11795,6 +11822,9 @@
         },
         "colorSpace": {
           "$ref": "#/$defs/drawColorSpace"
+        },
+        "replacesElement": {
+          "$ref": "#/$defs/replacedElement"
         }
       }
     },
@@ -12960,6 +12990,290 @@
         }
       }
     },
+    "replacedElement": {
+      "description": "The drawing stands in place of all the element paints: its top left corner from that of the border box in CSS pixels, and the border box it was made for.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "pictureExecution": {
+      "description": "How a program of the app, such as a shader, made the picture.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "tools",
+        "appPlatform",
+        "programs",
+        "width",
+        "height",
+        "scale",
+        "sha256"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "appPlatform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unverified": {
+          "type": "string",
+          "minLength": 1
+        },
+        "programs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/executedProgram"
+          },
+          "minItems": 1
+        },
+        "contentSha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "executedProgram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effect",
+        "function",
+        "librarySha256"
+      ],
+      "properties": {
+        "effect": {
+          "enum": [
+            "color",
+            "distortion",
+            "layer",
+            "paint"
+          ]
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "librarySha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/programArgument"
+          }
+        },
+        "dithersColor": {
+          "type": "boolean"
+        },
+        "maxSampleOffset": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "programArgument": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "float"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "floatArray"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "color"
+          ],
+          "properties": {
+            "kind": {
+              "const": "color"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{8}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "colors"
+          ],
+          "properties": {
+            "kind": {
+              "const": "colorArray"
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{8}$"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "boundingRect"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "data"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
     "drawImageSource": {
       "oneOf": [
         {
@@ -12995,6 +13309,9 @@
             },
             "asset": {
               "type": "string"
+            },
+            "execution": {
+              "$ref": "#/$defs/pictureExecution"
             }
           }
         },

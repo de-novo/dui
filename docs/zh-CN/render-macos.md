@@ -84,6 +84,12 @@ python3 adapters/render-macos/tools/check_cells.py --renderer swiftui
 python3 adapters/render-macos/tools/check_cells.py --renderer appkit
 ```
 
+运行端到端辅助对齐（secondary alignment）真机捕获证明与负向诊断测试套件（原生 SwiftUI、原生 AppKit、共享 `dui-layout` SwiftUI 与共享 `dui-layout` AppKit）：
+
+```sh
+python3 adapters/render-macos/tools/test_secondary_alignment.py
+```
+
 根据共享清单和列合同验证生成的列文件：
 
 ```sh
@@ -115,3 +121,17 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 几何结果由框架布局 API 生成，而不是由适配器之前的共享 frame engine 生成。SwiftUI 使用 `HStack(spacing:)`、`VStack(spacing:)`、`ZStack`、`.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`、`.padding`、alignment，并对 relative-position offset 使用 `.offset`。AppKit 在真实 `NSView` 上使用 `NSLayoutConstraint` 和 anchor 关系，包括 spacing、padding、margin、size 和 relative-offset constant，并使用 layer-backed drawing。共享适配器代码只解码模型，并把 `rem`、`em`、viewport unit、`sp`、percentage 和 `clamp` 等标量单位解析成数字后传给这些原生 API。capture host 不调用 `DuiMacModel/Layout.swift`。
 
 当前没有对任何 supported 单元声明 custom adapter frame layout 例外。如果未来的值没有原生等价 API，mapping 必须明确写出缺失的 API，否则该单元保持 unsupported。
+
+## 辅助对齐
+
+`DuiSwiftUIRenderer` 与 `DuiAppKitRenderer` 在两条渲染路径上均支持 `justifyItems`（`start`、`center`、`end`、`stretch`）、`justifySelf`（`auto`、`start`、`center`、`end`、`stretch`）、`alignSelf`（`auto`、`start`、`center`、`end`、`stretch`）与 `alignContent`（`start`、`center`、`end`、`stretch`、`spaceBetween`、`spaceAround`、`spaceEvenly`）：
+
+- **共享 `dui-layout` 路径**（`SharedLayoutView` 与 `SwiftUISharedLayoutView`）：直接按预计算的 `dui-layout` 盒几何绘制而不重新布局，将 `unresolved` 与 `unrenderable` 辅助对齐诊断输出至 `DuiDiagnosticStore` / `diagnosticsOutput`，并在不改变盒几何的前提下绘制橙色虚线轮廓（`#d97706`）。
+- **原生 SwiftUI 路径**（`SwiftUINativeModelView`、`DuiFlexLayout`）：在网格容器中应用单元格级 `justifyItems` / `justifySelf` 行内对齐与 `alignItems` / `alignSelf` 交叉轴定位，在弹性容器中应用子项 `alignSelf` 交叉轴定位，并在换行弹性容器中应用 `alignContent` 交叉轴行分配（`start`、`center`、`end`、`stretch`、`spaceBetween`、`spaceAround`、`spaceEvenly`）。
+- **原生 AppKit 路径**（`AppKitNativeModelView`、`DuiFlexContainerView`）：在网格容器中通过 `NSGridView` 单元格 `xPlacement` / `yPlacement` 与 Auto Layout 约束应用 `justifyItems` / `justifySelf` / `alignSelf`，并在 `DuiFlexContainerView` 中处理弹性交叉轴 `alignSelf` 与换行 `alignContent` 行分配。
+
+不支持的值绝不猜测或静默近似：
+
+- `baseline` 在 `rules/render/macos-swiftui.json` 与 `rules/render/macos-appkit.json` 中以 `platform-lacks` 原因记录为 `unsupported`，并发出显式 `unrenderable` 诊断。
+- 未知关键字与不适用的原生容器（例如非网格容器上的 `justifyItems`/`justifySelf` 或非弹性容器上的 `alignContent`）发出显式 `unrenderable` 诊断并显示橙色虚线回退轮廓。
+- `unresolved` 声明在规则列中保持 `placeholder-only`，并在不改变布局几何的前提下发出显式 `unresolved` 诊断。

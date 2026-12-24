@@ -37,7 +37,7 @@ func parts(_ view: NSView) -> Facts {
     }
     return ["tick0": rect(cell.rectOfTickMark(at: 0))]
   default:
-    return [:]
+    return textAreaParts(view).merging(tableOfColumnsParts(view)) { $1 }
   }
 }
 

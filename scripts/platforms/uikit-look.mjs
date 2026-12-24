@@ -40,6 +40,7 @@ export const SOURCES = {
   find: `${DOCS}uikit/uifindinteraction`,
   segmented: `${DOCS}uikit/uisegmentedcontrol`,
   stepper: `${DOCS}uikit/uistepper`,
+  outline: `${DOCS}swiftui/disclosuregroup`,
   labeled: `${DOCS}swiftui/labeledcontent`,
   iconLabel: `${DOCS}swiftui/label`,
   picker: `${DOCS}swiftui/picker`,

@@ -492,6 +492,20 @@ test("setters name the state and the part they set", () => {
   assert.equal(JSON.stringify(unknown).includes("#ff0000ff"), false);
 });
 
+test("the appearance of a bar item holds in its own state", () => {
+  const text = (color) => v({ titleTextAttributes: v({ foregroundColor: v(color) }) });
+  const bars = [
+    ["UITabBarAppearance.stackedLayoutAppearance", "item/title", ["selected", "focused"]],
+    ["UINavigationBarAppearance.buttonAppearance", "button/title", ["highlighted", "focused"]],
+  ];
+  for (const [path, on, states] of bars)
+    for (const state of states) {
+      const facts = [[U + path, { normal: text([0, 0, 255, 255]), [state]: text(RED) }]];
+      assert.deepEqual(drawn(facts, { on }), { color: "#0000ffff" });
+      assert.deepEqual(drawn(facts, { on, state }), { color: "#ff0000ff" });
+    }
+});
+
 test("members of a shared type mean the same on both platforms", () => {
   assert.equal(
     definingInput(A + "NSMutableParagraphStyle.lineSpacing"),
@@ -874,6 +888,8 @@ test("an image paint repeats a part of its image from where SwiftUI begins", () 
   assert.deepEqual([x.offset.value, y.offset.value], [2.875, 1.875]);
   const [whole] = drawn([[background, paint({ image: v(image) })]]).fillLayers.layers;
   assert.deepEqual([whole.paint.part, whole.position.x.offset], [undefined, undefined]);
+  const named = v({ api: "SwiftUICore.ShapeStyle.image(_:sourceRect:scale:)", args: { _: given.image, sourceRect: given.sourceRect, scale: given.scale } });
+  assert.deepEqual(drawn([[background, { style: named }]]).fillLayers.layers, [layer]);
   // Without its pixels an image has no size.
   assert.equal(reasons([background, paint({ image: v({ path: "tile.png" }) })]).length, 1);
 });

@@ -270,6 +270,7 @@ impl<'c> Sheet<'c> {
             height: self.drawing.height,
             commands,
             color_space: sm::DrawColorSpace::Srgb,
+            replaces_element: None,
         }
     }
 

@@ -90,7 +90,7 @@ function titles(facts, name, only, style, after = 0) {
   const line = (one) => ({ whiteSpace: "nowrap", lineHeight: one.frame.height });
   return {
     name,
-    only: ["!variant:large", "slot:title|subtitle", ...only],
+    only: ["!variant:large", "!variant:inline-large", "slot:title|subtitle", ...only],
     style: { direction: "column", marginTop: title.frame.y, ...style },
     when: [{ if: ["slot:subtitle"], style: { marginTop: small.frame.y } }, ...(after ? [{ if: ["slot:leading"], style: { marginStart: after } }] : [])],
     parts: [
@@ -103,6 +103,20 @@ function titles(facts, name, only, style, after = 0) {
         ],
       },
       { name: "subtitle", style: { ...line(subtitle), fontSize: subtitle.font.pointSize, color: type(facts, "barSubtitle", { ...subtitle, font: title.font }).color, marginTop: round(subtitle.frame.y - end({ x: small.frame.y, width: small.frame.height })) }, slot: "subtitle" },
+    ],
+  };
+}
+
+/// A large title in the row of the buttons, at its start.
+function largeInRow(facts) {
+  const title = words(facts, "inline-large", "Title", 34);
+  return {
+    name: "titles-large",
+    only: ["variant:inline-large", "slot:title|subtitle"],
+    style: { direction: "column", marginTop: title.frame.y },
+    parts: [
+      { name: "title", style: { whiteSpace: "nowrap", lineHeight: title.frame.height, ...type(facts, "barTitle", title) }, slot: "title" },
+      { name: "subtitle", style: { whiteSpace: "nowrap", ...type(facts, "barSubtitle", words(facts, "large.subtitle", "Subtitle")) }, slot: "subtitle" },
     ],
   };
 }
@@ -149,6 +163,7 @@ export function navigationBar(facts) {
     open: [
       GLASS,
       unmeasured("Where the title goes when the buttons leave it no room in the middle"),
+      unmeasured("Where a large title in the row of the buttons stands beside buttons at its start, and the place of its subtitle", "variant:inline-large", "slot:leading|subtitle"),
       { if: ["slot:subtitle", "!variant:large"], what: "The font of the subtitle, which UIKit draws narrower than the system font of its size" },
       { if: ["slot:center", "!has:titleFirst", "!variant:large"], what: "The items for the middle of the bar are behind its button with three dots, as in the navigator style" },
     ],
@@ -168,6 +183,7 @@ export function navigationBar(facts) {
             { name: "center-large", only: ["variant:large"], style: { ...center, justifyContent: "center", alignItems: "center", height }, slot: "center" },
             { name: "leading", style: { gap: between, height }, slot: "leading" },
             titles(facts, "titles-first", ["has:titleFirst"], { alignItems: "start" }, after),
+            largeInRow(facts),
             { name: "space", style: { grow: 1 } },
             {
               name: "trailing",

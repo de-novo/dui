@@ -40,6 +40,7 @@ test("the rules name each API once, with a known operation", () => {
     "glyphs",
     "contentsFormat",
     "points",
+    "particles",
     "vertices",
     "rectFrame",
     "drawLayer",

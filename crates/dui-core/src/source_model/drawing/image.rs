@@ -1,6 +1,6 @@
 //! Pictures inside a drawing: what an image command draws and an image paint repeats.
 
-use super::Drawing;
+use super::{Drawing, PictureExecution};
 use serde::{Deserialize, Serialize};
 
 /// The picture an image command draws.
@@ -21,7 +21,12 @@ pub enum DrawImageSource {
         pixels_per_unit: Option<f64>,
     },
     /// An image file of the archive, by its asset path.
-    Asset { asset: String },
+    Asset {
+        asset: String,
+        /// How a program of the app made the file, when one did.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        execution: Option<Box<PictureExecution>>,
+    },
     /// A direct child of the element, by its id, painted as a picture of its layout box: a
     /// view the app draws into its drawing (SwiftUI `Canvas` symbols). It is painted only
     /// where a command draws it.

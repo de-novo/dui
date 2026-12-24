@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "description": "Pictures that code makes or reads. The object that stands for such a picture holds the file that the producer wrote of it in `output`; a picture that is only wrapped is the one inside.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UIImage": {"ciImage":{"image":true},"CIImage":{"image":true},"inBundle":null,"compatibleWithTraitCollection":null},
+        "UIKit.CIImage": {"output":{"image":true},"image":{"image":true,"unless":"output"},"options":null},
+        "UIKit.NSDataAsset": {"name":{"through":"data"},"bundle":null,"data":{"image":true}},
+        "UIKit.UIImageAsset": {"image":{"image":true}},
+        "UIKit.UIImageReader": {"image":{"image":true}}
+      },
+      "calls": {
+        "image(with:)": {"gives":{"output":"image"},"silent":["with"]},
+        "image(contentsOf:)": {"gives":{"contentsOf":"image"}},
+        "image(data:)": {"gives":{"data":"image"}}
+      }
+    }
+  }
+}

@@ -1298,6 +1298,8 @@
           "defaults": {"$curve": "linear", "$count": "infinite"},
           "rename": {"animationRepeatCount": "$count"}
         },
+        "UIImage.animatedImage": {"same": "UIImageView.startAnimating", "rename": {"duration": "animationDuration"}},
+        "UIImage.animatedImageNamed": {"same": "UIImage.animatedImage"},
         "UIScrollView.DecelerationRate": {
           "kind": "decay",
           "drag": "rawValue",
@@ -1441,8 +1443,9 @@
         "opacity": {
           "phase": "both",
           "property": "opacity",
-          "enter": 0,
-          "exit": 0
+          "enter": "opacity",
+          "exit": "opacity",
+          "defaults": {"opacity": 0}
         },
         "scale": {
           "phase": "both",
@@ -1482,6 +1485,7 @@
           "enter": "insertion",
           "exit": "removal"
         },
+        "Transition": {"enter": "willAppear", "exit": "didDisappear"},
         "combined": {
           "all": "transitions"
         },
