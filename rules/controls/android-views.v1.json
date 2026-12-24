@@ -2223,10 +2223,24 @@
               {
                 "if": ["slot:leading"],
                 "style": {"marginStart": 16}
+              },
+              {
+                "if": ["slot:content"],
+                "style": {"grow": 0, "marginEnd": 4}
               }
             ]
           },
-          {"name": "content", "slot": "content"},
+          {
+            "name": "content",
+            "only": ["slot:content"],
+            "style": {
+              "alignItems": "center",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "content"
+          },
           {
             "name": "actions",
             "style": {"alignItems": "center"},

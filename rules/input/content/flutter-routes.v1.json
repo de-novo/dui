@@ -1,0 +1,90 @@
+{
+  "description": "What a bar of Flutter shows because of the route it is on: a way back, the menu of a drawer and the title. `routes`: the classes that hand it down; `isPage` for a page route, `isTitled` for one that has a title of its own, `isSheet` for one whose bars of Cupertino have no arrow. The app gives `canPop` or `isFirst` (whether a page lies below) and `previousTitle` as arguments of the route. `stacks`: the argument with the pages of a navigator, the last one on top. `scaffolds`: the argument of each drawer. `resting`: the pages whose bar has no background of its own until something scrolls under it, unless its argument `rests` is false. `bars`: the arguments that let a bar take its parts from there, the widget that stands for each part, and `title`, the argument that the title of the route fills (route-bars.mjs).",
+  "sources": [
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/AppBar/automaticallyImplyLeading.html", "facts": "without a leading widget the bar shows the button of the drawer, or else a way back when a page lies below: a close button on a full-screen dialog, a back button elsewhere"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/AppBar/automaticallyImplyActions.html", "facts": "without actions the bar shows the button of the end drawer"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/cupertino/CupertinoNavigationBar/automaticallyImplyLeading.html", "facts": "a back arrow with the title of the page below, or a cancel button on a full-screen dialog"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/cupertino/CupertinoNavigationBar/automaticallyImplyMiddle.html", "facts": "the title of a CupertinoPageRoute stands in the bar without one"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/cupertino/CupertinoNavigationBar/automaticBackgroundVisibility.html", "facts": "in a CupertinoPageScaffold the background and the border of the bar are clear until the content scrolls under it"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/cupertino/nav_bar.dart", "facts": "a leading widget of the app replaces the arrow and the title of the page below; only a page route is a full-screen dialog there, and a bar in a sheet has no arrow"}
+  ],
+  "inputs": {
+    "Flutter": [
+      {"verdict": "converted", "where": "control navigation-bar: slots `leading`, `actions` and `title`, number `implied-back`", "note": "the way back needs the route around the bar with `canPop` or `isFirst`, or the navigator with its pages; it stays open without them", "inputs": ["material.AppBar.automaticallyImply*", "cupertino.*.automaticallyImply*", "cupertino.CupertinoPageRoute.title", "cupertino.CupertinoRouteTransitionMixin.*itle", "cupertino.CupertinoPage.fullscreenDialog", "cupertino.CupertinoRouteTransitionMixin.fullscreenDialog", "material.MaterialPage.fullscreenDialog", "material.MaterialRouteTransitionMixin.fullscreenDialog", "widgets.ModalRoute.fullscreenDialog", "widgets.PageRoute.fullscreenDialog", "widgets.RawDialogRoute.fullscreenDialog"]}
+    ]
+  },
+  "platforms": {
+    "flutter": {
+      "routeBars": {
+        "routes": {
+          "cupertino.CupertinoPageRoute": {"isPage": true, "isTitled": true},
+          "cupertino.CupertinoPage": {"isPage": true, "isTitled": true},
+          "cupertino.CupertinoRouteTransitionMixin": {"isPage": true, "isTitled": true},
+          "cupertino.CupertinoSheetRoute": {"isPage": true, "isSheet": true},
+          "cupertino.CupertinoDialogRoute": {},
+          "material.MaterialPageRoute": {"isPage": true},
+          "material.MaterialPage": {"isPage": true},
+          "material.MaterialRouteTransitionMixin": {"isPage": true},
+          "material.DialogRoute": {},
+          "widgets.PageRoute": {"isPage": true},
+          "widgets.PageRouteBuilder": {"isPage": true},
+          "widgets.ModalRoute": {},
+          "widgets.RawDialogRoute": {}
+        },
+        "stacks": {"widgets.Navigator": "pages"},
+        "scaffolds": {"material.Scaffold": {"drawer": "drawer", "endDrawer": "endDrawer"}},
+        "resting": ["cupertino.CupertinoPageScaffold"],
+        "bars": {
+          "material.AppBar": {
+            "leading": "automaticallyImplyLeading",
+            "actions": "automaticallyImplyActions",
+            "parts": {"back": "material.BackButton", "close": "material.CloseButton", "drawer": "material.DrawerButton", "endDrawer": "material.EndDrawerButton"}
+          },
+          "material.SliverAppBar": {
+            "leading": "automaticallyImplyLeading",
+            "actions": "automaticallyImplyActions",
+            "parts": {"back": "material.BackButton", "close": "material.CloseButton", "drawer": "material.DrawerButton", "endDrawer": "material.EndDrawerButton"}
+          },
+          "cupertino.CupertinoNavigationBar": {
+            "leading": "automaticallyImplyLeading",
+            "below": "previousPageTitle",
+            "rests": "automaticBackgroundVisibility",
+            "title": ["middle", "automaticallyImplyMiddle"],
+            "parts": {"back": "cupertino.CupertinoNavigationBarBackButton"},
+            "cancel": {"type": "cupertino.CupertinoButton", "variant": "navigation", "word": "cupertino.cancelButtonLabel"}
+          },
+          "cupertino.CupertinoNavigationBar.large": {
+            "leading": "automaticallyImplyLeading",
+            "below": "previousPageTitle",
+            "rests": "automaticBackgroundVisibility",
+            "title": ["largeTitle", "automaticallyImplyTitle"],
+            "parts": {"back": "cupertino.CupertinoNavigationBarBackButton"},
+            "cancel": {"type": "cupertino.CupertinoButton", "variant": "navigation", "word": "cupertino.cancelButtonLabel"}
+          },
+          "cupertino.CupertinoSliverNavigationBar": {
+            "collapses": {"in": "landscape", "type": "cupertino.CupertinoNavigationBar", "from": "largeTitle", "to": "middle"},
+            "leading": "automaticallyImplyLeading",
+            "below": "previousPageTitle",
+            "rests": "automaticBackgroundVisibility",
+            "title": ["largeTitle", "automaticallyImplyTitle"],
+            "parts": {"back": "cupertino.CupertinoNavigationBarBackButton"},
+            "cancel": {"type": "cupertino.CupertinoButton", "variant": "navigation", "word": "cupertino.cancelButtonLabel"}
+          }
+        }
+      },
+      "types": {
+        "cupertino.CupertinoPageRoute": {"builder": {"children": true, "code": true}},
+        "cupertino.CupertinoSheetRoute": {"builder": {"slot": "content", "code": true}, "scrollableBuilder": {"slot": "content", "code": true}},
+        "cupertino.CupertinoRouteTransitionMixin": {"buildContent": {"children": true, "code": true}},
+        "cupertino.CupertinoDialogRoute": {"builder": {"children": true, "code": true}},
+        "material.MaterialPageRoute": {"builder": {"children": true, "code": true}},
+        "material.MaterialRouteTransitionMixin": {"buildContent": {"children": true, "code": true}},
+        "material.DialogRoute": {"builder": {"children": true, "code": true}},
+        "widgets.PageRoute": {"buildPage": {"children": true, "code": true}},
+        "widgets.ModalRoute": {"buildPage": {"children": true, "code": true}},
+        "widgets.PageRouteBuilder": {"pageBuilder": {"children": true, "code": true}},
+        "widgets.RawDialogRoute": {"pageBuilder": {"children": true, "code": true}}
+      }
+    }
+  }
+}

@@ -300,7 +300,33 @@ const SCRIPTS = [
   script("relative", { width: ["2em", "var(--w)"], borderLeftColor: ["currentcolor", "#f00"] }, { duration: 1000 }, { css: ".a { font-size: 20px; --w: 50%; color: #0a0; border-left: 10px solid }" }),
 ];
 
-export const CASES = [...VALUES, ...TRANSFORMS, ...EFFECTS, ...TEXTS, ...TIMING, ...CASCADE, ...STEPPED, ...FRAMES, ...ENTRIES, ...CHANGES, ...SCRIPTS];
+/// A rectangle of an SVG with the SMIL animation `animation` inside it, and `extra` beside it.
+const smil = (name, animation, { rect = `x="20" y="20" width="60" height="60"`, extra = "", times = [0, 250, 500, 800, 1000, 1500] } = {}) => ({
+  name: `smil-${name}`, times, css: "",
+  html: `<svg width="240" height="160">${extra}<rect ${rect} fill="#38f">${animation}</rect></svg>`,
+});
+
+const SMIL = [
+  smil("x", `<animate attributeName="x" from="20" to="140" dur="1s" fill="freeze"/>`),
+  smil("removed", `<animate attributeName="x" from="20" to="140" dur="1s"/>`),
+  smil("fill", `<animate attributeName="fill" from="#ff0000" to="#0000ff" dur="1s" fill="freeze"/>`),
+  smil("opacity-values", `<animate attributeName="opacity" values="1;0.2;0.8" keyTimes="0;0.3;1" dur="1s" fill="freeze"/>`),
+  smil("discrete", `<animate attributeName="width" values="20;60;100" calcMode="discrete" dur="1s" fill="freeze"/>`),
+  smil("spline", `<animate attributeName="x" values="20;140" calcMode="spline" keySplines="0.4 0 0.2 1" dur="1s" fill="freeze"/>`),
+  smil("paced", `<animate attributeName="x" values="20;40;140" calcMode="paced" dur="1s" fill="freeze"/>`),
+  smil("begin-repeat", `<animate attributeName="x" from="20" to="140" dur="0.4s" begin="0.2s" repeatCount="2" fill="freeze"/>`),
+  smil("to", `<animate attributeName="x" to="140" dur="1s" fill="freeze"/>`),
+  smil("set", `<set attributeName="fill" to="#00aa00" begin="0.4s"/>`),
+  smil("rotate", `<animateTransform attributeName="transform" type="rotate" from="0 50 50" to="90 50 50" dur="1s" fill="freeze"/>`),
+  smil("scale-sum", `<animateTransform attributeName="transform" type="scale" from="1" to="1.5" dur="1s" additive="sum" fill="freeze"/>`, { rect: `x="20" y="20" width="60" height="60" transform="translate(30 10)"` }),
+  smil("translate-values", `<animateTransform attributeName="transform" type="translate" values="0 0;100 0;100 60" dur="1s" fill="freeze"/>`),
+  smil("motion", `<animateMotion path="M0 0 L120 0 L120 60" dur="1s" fill="freeze"/>`, { rect: `x="0" y="0" width="30" height="20"` }),
+  smil("motion-rotate", `<animateMotion path="M20 20 L160 120" rotate="auto" dur="1s" fill="freeze"/>`, { rect: `x="0" y="-10" width="40" height="20"` }),
+  smil("mpath", `<animateMotion dur="1s" fill="freeze"><mpath href="#way"/></animateMotion>`, { rect: `x="0" y="0" width="30" height="20"`, extra: `<path id="way" d="M20 120 L120 20 L200 120" fill="none" stroke="none"/>` }),
+  smil("key-points", `<animateMotion path="M20 20 L200 20" keyPoints="0;0.8;1" keyTimes="0;0.5;1" calcMode="linear" dur="1s" fill="freeze"/>`, { rect: `x="0" y="0" width="20" height="20"` }),
+];
+
+export const CASES = [...VALUES, ...TRANSFORMS, ...EFFECTS, ...TEXTS, ...TIMING, ...CASCADE, ...STEPPED, ...FRAMES, ...ENTRIES, ...CHANGES, ...SCRIPTS, ...SMIL];
 
 export const page = ({ name, css, html, script }) => `<!doctype html>
 <html lang="en"><head><title>${name}</title><style>

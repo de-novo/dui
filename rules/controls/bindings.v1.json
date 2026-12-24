@@ -28,6 +28,7 @@
           "arguments": {"summary": {"slot": "supporting-text"}}
         },
         "android.widget.ActionMenuView": {"kind": "toolbar"},
+        "android.app.ActionBar": {"kind": "navigation-bar"},
         "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},
@@ -534,7 +535,8 @@
         "AppBarScope.toggleableItem": {"kind": "toggle-button", "arguments": {"checked": {"state": "selected"}}},
         "AppBarWithSearch": {
           "kind": "navigation-bar",
-          "arguments": {"navigationIcon": {"slot": "leading"}, "inputField": {"slot": "title"}}
+          "variant": "search",
+          "arguments": {"navigationIcon": {"slot": "leading"}, "searchBar": {"slot": "content"}}
         },
         "AssistChip": {
           "kind": "chip",
@@ -1032,7 +1034,7 @@
           "kind": "navigation-bar",
           "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
-        "TopSearchBar": {"kind": "search-field"},
+        "TopSearchBar": {"kind": "navigation-bar", "variant": "top-search", "arguments": {"searchBar": {"slot": "content"}}},
         "TriStateCheckbox": {"kind": "checkbox"},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
         "VerticalFloatingToolbar": {
@@ -1266,6 +1268,7 @@
         },
         "cupertino.CupertinoSliverRefreshControl": {"kind": "refresh-indicator", "look": "cupertino"},
         "cupertino.CupertinoSpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "look": "cupertino"},
+        "cupertino.CupertinoSpellCheckSuggestionsToolbar.editableText": {"kind": "text-selection-toolbar", "look": "cupertino"},
         "cupertino.CupertinoSwitch": {"kind": "switch", "look": "cupertino", "arguments": {"applyTheme": {"variantWhen": "themed"}}},
         "cupertino.CupertinoTabBar": {"kind": "tab-bar", "look": "cupertino"},
         "cupertino.CupertinoTabScaffold": {"kind": "page", "look": "cupertino"},
@@ -1334,7 +1337,8 @@
         "material.EndDrawerButton": {"kind": "icon-button", "variant": "menu"},
         "material.EndDrawerButtonIcon": {"kind": "icon", "variant": "menu"},
         "material.ExpandIcon": {"kind": "icon-button", "variant": "expand", "arguments": {"isExpanded": {"state": "expanded"}}},
-        "material.ExpansionPanelList": {"kind": "expander"},
+        "material.ExpansionPanelList": {"kind": "panel-list"},
+        "material.ExpansionPanelList.radio": {"kind": "panel-list"},
         "material.ExpansionTile": {"kind": "expander"},
         "material.FilledButton": {"kind": "button"},
         "material.FilterChip": {"kind": "chip", "variant": "filter"},
@@ -1432,6 +1436,7 @@
         "material.SnackBar": {"kind": "snack-bar", "arguments": {"behavior": {"named": {"floating": {"floating": 1}, "fixed": null}}, "showCloseIcon": {"numberWhen": ["close", true]}}},
         "material.SnackBarAction": {"kind": "button", "variant": "snack-bar"},
         "material.SpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "variant": "suggestions"},
+        "material.SpellCheckSuggestionsToolbar.editableText": {"kind": "text-selection-toolbar", "variant": "suggestions"},
         "material.Step": {"kind": "step", "arguments": {"isActive": {"state": "selected"}}},
         "material.Stepper": {"kind": "step-list"},
         "material.Switch": {"kind": "switch"},
@@ -1590,6 +1595,7 @@
           },
           "numbers": {"maximum": 100}
         },
+        "GtkCellRendererSpin": {"kind": "text-label", "arguments": {"editing": {"kindWhen": "number-field"}}},
         "GtkCellRendererSpinner": {"kind": "progress-ring", "variant": "cell"},
         "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
@@ -1620,7 +1626,7 @@
         "GtkFrame": {"kind": "group-box"},
         "GtkGridView": {"kind": "grid-list"},
         "GtkHeaderBar": {"kind": "title-bar"},
-        "GtkIconView": {"kind": "grid-list"},
+        "GtkIconView": {"kind": "grid-list", "variant": "icons"},
         "GtkImage": {"kind": "icon"},
         "GtkInfoBar": {
           "kind": "message-bar",
@@ -1679,7 +1685,7 @@
         "GtkTextView": {"kind": "text-area"},
         "GtkToggleButton": {"kind": "toggle-button"},
         "GtkTooltip": {"kind": "tooltip"},
-        "GtkTreeExpander": {"kind": "expander", "arguments": {"expanded": {"state": "expanded"}}},
+        "GtkTreeExpander": {"kind": "tree-expander", "arguments": {"expanded": {"state": "expanded"}}},
         "GtkTreeView": {"kind": "tree"},
         "GtkVideo": {"kind": "video-player"},
         "GtkVolumeButton": {"kind": "volume-button"},

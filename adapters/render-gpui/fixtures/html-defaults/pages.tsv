@@ -485,5 +485,7 @@ focus-caret-color	<input autofocus value=hello style="caret-color:red">
 focus-caret-large	<input autofocus value="A b" style="font-size:30px;color:navy;outline:none">
 focus-rtl	<input dir=rtl autofocus value=hello>
 inline-block-clip	<div style='display:inline-block;overflow:hidden'><div style='display:inline-block'><span style='display:inline-block;width:50px;height:12px;background:green'></span></div></div>
+ellipsis-boxes	<div style='width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'><span style='display:inline-block;width:50px;height:12px;background:green'></span><span style='display:inline-block;width:50px;height:12px;background:blue'></span></div>
+ellipsis-first-box	<div style='width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'><span style='display:inline-block;overflow:hidden'><span style='display:inline-block'><span style='display:inline-block;width:50px;height:12px;background:green'></span></span></span></div>
 inline-block-empty	<span style="display:inline-block"></span>x <span style="display:inline-block;width:10px;height:10px;background:red"></span> y <span style="display:inline-block"></span> z
 select-hr-group	<select size=6><optgroup label=A><option>One<hr><option>Two</select>

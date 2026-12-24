@@ -15,7 +15,7 @@ const holding = (facts) => Object.fromEntries(Object.entries(facts).filter(([, h
 /** The buttons below the content of the open step: those of the app, or the two that Flutter
  * writes itself. A button without a callback is disabled. */
 function buttonsOf({ controlsBuilder: own, onStepContinue, onStepCancel }, speaker) {
-  if (own != null) return { numbers: {}, slots: { controls: [own].flat() } };
+  if (own != null) return { numbers: {}, slots: { controls: [returned(own) ?? []].flat() } };
   return {
     numbers: holding({ "can-continue": onStepContinue != null, "can-cancel": onStepCancel != null }),
     slots: { continue: [speaker.say("material.continueButtonLabel")], cancel: [speaker.say("material.cancelButtonLabel")] },
@@ -39,6 +39,10 @@ export const stepsActions = {
     if (icons === undefined) {
       found.unresolved.push("stepIconBuilder");
       found.uncalled.push("stepIconBuilder");
+    }
+    if (given.controlsBuilder != null && returned(given.controlsBuilder) === undefined) {
+      found.unresolved.push("controlsBuilder");
+      found.uncalled.push("controlsBuilder");
     }
     const isLying = lastName(given.type) === "horizontal";
     const argumentsOf = (step) => step?.arguments ?? {};

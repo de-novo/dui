@@ -18,6 +18,7 @@ mod parts;
 mod past;
 pub(crate) mod placed;
 pub(crate) mod probe;
+mod smil;
 mod tracks;
 mod transitions;
 
@@ -53,10 +54,12 @@ pub fn expand_with_motion(
     model: &sm::SourceModel,
     options: &ExpandOptions,
 ) -> Result<MotionExpansion, ExpandError> {
+    let mut notes = Vec::new();
+    let animated = smil::with_smil(model, &mut notes);
+    let model = animated.as_ref().unwrap_or(model);
     let source = Source::new(model, options.viewport);
     let mut expanded = still(&source, options)?;
     let nodes = Nodes::of(&expanded.model, &source.colors);
-    let mut notes = Vec::new();
     let scripted = scripted(&mut expanded.model.animations);
     let mut animations = keyframes::animations(&source, options, &nodes, &scripted, &mut notes)?;
     if let Some(starting) = source.starting_style() {
@@ -86,6 +89,7 @@ pub fn expand_change(
     let pairs = Pairs::of(&left, &expanded);
     let old = Nodes::of(&left.model, &old_source.colors).renamed(&pairs);
     let mut notes = keyframes::continued((&old_source, &old), (&source, &nodes));
+    notes.extend(smil::began_before(after.0));
     let scripted = scripted(&mut expanded.model.animations);
     let mut animations = keyframes::animations(&source, after.1, &nodes, &scripted, &mut notes)?;
 

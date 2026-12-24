@@ -1,5 +1,5 @@
 // Bars, frames and pages: what holds other controls.
-import { DISABLED, icon, look, mark, text } from "./shared.mjs";
+import { ALIKE_WIDE, DISABLED, HALF_ON, icon, look, mark, text } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
 
 const HEADER_LINE = "$headerLine over $header";
@@ -52,7 +52,7 @@ export function titleBar(facts) {
         style: { direction: "column", alignItems: "center" },
         when: away,
         parts: [
-          { name: "title", type: "bold", style: { whiteSpace: "nowrap" }, slot: "title" },
+          { name: "title", type: "bold", style: { whiteSpace: "nowrap", pixelSnapping: HALF_ON }, slot: "title" },
           { name: "subtitle", type: "small", style: { opacity: 0.55 }, slot: "subtitle" },
           { name: "content", slot: "content" },
         ],
@@ -85,7 +85,7 @@ export function tabStrip(facts) {
   return look({
     name: "strip",
     style: { width: "fill", height: strip.height, paddingX: tab.x - strip.x, borderBottom: 1, borderBottomColor: facts.paint("page", "headerLine", "$border") },
-    parts: [{ name: "items", style: { gap: next.x - tab.x - tab.width }, slot: "content" }],
+    parts: [{ name: "items", style: { ...ALIKE_WIDE, gap: next.x - tab.x - tab.width }, slot: "content" }],
   });
 }
 

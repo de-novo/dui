@@ -10,7 +10,7 @@ import { sixDecimals } from "./rounding.mjs";
 const isNode = (value) => value !== null && typeof value === "object";
 
 /** What lies between two values of one form: numbers, and colors, offsets or insets of them. */
-function between(one, other, share) {
+export function between(one, other, share) {
   if (typeof one === "number" && typeof other === "number") return sixDecimals(one + (other - one) * share);
   if (Array.isArray(one) && Array.isArray(other) && one.length === other.length) return one.map((item, at) => between(item, other[at], share));
   if (isNode(one) && isNode(other) && !Array.isArray(one) && !Array.isArray(other)) {

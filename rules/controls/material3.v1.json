@@ -2818,7 +2818,8 @@
             "type": "labelLarge",
             "style": {"whiteSpace": "nowrap"},
             "slot": "label"
-          }
+          },
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },
@@ -3271,7 +3272,8 @@
               {"if": ["disabled"], "style": {"color": "$onSurfaceVariant/0.38"}}
             ],
             "slot": "label"
-          }
+          },
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },

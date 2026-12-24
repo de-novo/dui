@@ -441,6 +441,7 @@ mod tests {
     }
 
     /// The ink of a text as `usvg` draws it, which it does with a gradient.
+    #[cfg(target_os = "macos")]
     fn bare(text: &str) -> f32 {
         ink(&format!(
             "<linearGradient id='g'><stop/><stop offset='1' stop-color='#010101'/></linearGradient>\

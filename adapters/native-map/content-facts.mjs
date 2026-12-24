@@ -19,8 +19,8 @@ function valueIn({ code, count }, given, name) {
 }
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
-export function readContent({ platform, type, arguments: given = {}, kind, apple, speaker }, taken = () => true) {
-  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], uncalled: [], replaced: new Set() };
+export function readContent({ platform, type, arguments: given = {}, kind, apple, speaker, facts = [] }, taken = () => true) {
+  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], uncalled: [], replaced: new Set(), handed: [] };
   const { exact: named = {}, any: shared } = contentRules(platform, type, kind);
   // A rule that only gives another name has done its work (`namedArguments`).
   const read = (rules) => Object.fromEntries(Object.entries(rules).filter(([, rule]) => !isNaming(rule)));
@@ -37,7 +37,7 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
     const value = valueIn(rule, given, name);
     if (value === undefined) found.uncalled.push(name);
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
-    if (value === undefined || ACTIONS[action](found, value, { platform, rule, given, apple, speaker, read: readContent }) === false) found.unresolved.push(name);
+    if (value === undefined || ACTIONS[action](found, value, { platform, rule, given, apple, speaker, facts, read: readContent }) === false) found.unresolved.push(name);
   }
   if (found.pick !== undefined) found.children = found.pick === null ? [] : found.children.slice(found.pick, found.pick + 1);
   for (const [name, value] of Object.entries(given)) if (!seen.has(name)) found.rest[name] = value;
@@ -82,11 +82,11 @@ export function withSelected(items, select) {
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "maxWidth", "maxHeight", "gap", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "marginLeft", "marginRight", "flexBasis", "borderRadius"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
-  if (!LENGTHS.has(property)) return { kind: typeof value === "number" ? "number" : "keyword", value };
   const percent = isText(value) && value.endsWith("%");
+  if (!LENGTHS.has(property) || (isText(value) && !percent)) return { kind: typeof value === "number" ? "number" : "keyword", value };
   return { kind: "length", value: percent ? parseFloat(value) : value, unit: percent ? "percent" : "px" };
 }
 /** `[property, value]` pairs as declarations of the widget. */

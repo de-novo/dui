@@ -10,13 +10,15 @@ function textGap(facts) {
   return frame(facts, "search-field-compose-icon", "text").x - icon.x - icon.width;
 }
 
-/// A collapsed bar: Compose draws no lens of its own, only the icons the app gives.
-export function searchField(entry, facts) {
+/// A collapsed bar: Compose draws no lens of its own, only the icons the app gives. At the top of a
+/// page that has scrolled under it, it has another color.
+export function searchField(entry, facts, tokens) {
+  const scrolled = tokens.of(answer(facts, "navigation-bar.search-compose", (one) => one.colors.scrolledBar));
   return extend(entry, ({ root }) => {
     root.style.gap = textGap(facts);
     // A bar without a text is a little taller, with the placeholder in its middle.
     const { height } = facts.cases["search-field-compose"].geometry.frame;
-    root.when = [...(root.when ?? []), { if: ["slot:placeholder", "!slot:text"], style: { height } }];
+    root.when = [...(root.when ?? []), { if: ["slot:placeholder", "!slot:text"], style: { height } }, { if: ["is:scrolled=1"], style: { background: scrolled } }];
     // `SearchBarDefaults.ShadowElevation` is zero.
     delete root.style.elevation;
     root.parts = root.parts.filter((one) => one.name !== "lens");
@@ -28,7 +30,7 @@ export function searchView(_, facts, tokens, base) {
   const color = (variant, name) => tokens.of(answer(facts, id(variant), (one) => one.colors[name]));
   const at = (variant, name) => frame(facts, id(variant), name);
   const corner = (name) => size(facts, id("docked"), (one) => one.corners[name]);
-  const { root: field } = searchField(base.controls["search-field"], facts);
+  const { root: field } = searchField(base.controls["search-field"], facts, tokens);
   const { view, input } = { view: at("docked", "view"), input: at("docked", "input") };
   const space = at("full-screen", "input").y;
   const contained = at("contained", "input");

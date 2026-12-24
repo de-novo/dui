@@ -1,4 +1,5 @@
 // Bars, tabs, menus and what stands over a page.
+import { withOwnView } from "./menu-actions.mjs";
 import { OWN_VIEW, agrees, extend, part, restyle, rule } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
@@ -124,6 +125,10 @@ export function navigationBar({ base, facts }) {
       },
     ];
     root.parts = root.parts.map((one) => (one === title ? words : one));
+    withOwnView(root);
+    // A menu goes up to the end of the bar.
+    const menu = facts.view("navigation-bar-actions", "ActionMenuView");
+    root.when.push(rule(["slot:actions"], { paddingEnd: facts.size("navigation-bar-actions").width - menu.x - menu.width }));
   });
 }
 

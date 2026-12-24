@@ -1,5 +1,5 @@
 // Controls that show a number as a length.
-import { FAINT, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
+import { FAINT, HALF_ON, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
 import { round } from "../look-facts.mjs";
 import { disabled } from "./buttons.mjs";
 import { bouncingBlock, cellWheel } from "./cells.mjs";
@@ -103,7 +103,7 @@ const following = (facts, side) => ({
   name: `value-${side}`,
   only: [`variant:value-${side}`],
   style: { position: "absolute", left: facts.node("slider", "trough").x, right: facts.node("slider", "trough").x, top: facts.node(caseOf(side), "value").y },
-  parts: [{ name: "at", style: { position: "absolute", left: middle(facts), width: 0, justifyContent: "center" }, when: [swapped("left", middle(facts))], parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
+  parts: [{ name: "at", style: { position: "absolute", left: middle(facts), width: 0, justifyContent: "center" }, when: [swapped("left", middle(facts))], parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT, pixelSnapping: HALF_ON }, slot: "value" }] }],
 });
 
 /// The number at one end of the trough, a fixed gap away from it.

@@ -14,8 +14,10 @@ import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
+import { gtkCellActions } from "./gtk-cells.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
+import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
@@ -24,6 +26,7 @@ import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
+import { spellingActions } from "./spelling-suggestions.mjs";
 import { stepsActions } from "./steps.mjs";
 import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
@@ -344,11 +347,14 @@ export const ACTIONS = {
   ...barOfTabsActions,
   ...fieldLinesActions,
   ...gtkShortcutsActions,
+  ...spellingActions,
   ...stepsActions,
   ...pagedRowsActions,
+  ...panelListActions,
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...gtkCellActions,
   ...gtkFontsActions,
   ...treeActions,
   ...annotatedTextActions,
