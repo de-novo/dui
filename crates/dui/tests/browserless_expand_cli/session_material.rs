@@ -327,7 +327,8 @@ fn a_key_that_nothing_states_is_not_given_as_the_cause_on_the_same_address() {
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let execution = &response["execution"];
     assert_eq!(execution["status"], "execution-failed", "{response}");
-    // The run was not sent anywhere, so the key can be a preference as well.
+    // The run was not sent anywhere and nothing asks for a password, so the key can be a
+    // preference as well.
     let reason = execution["reason"].as_str().unwrap_or_default();
     assert!(reason.starts_with("execution-proof-missing"), "{response}");
     assert!(
@@ -338,6 +339,35 @@ fn a_key_that_nothing_states_is_not_given_as_the_cause_on_the_same_address() {
     );
     assert!(
         execution["evidence"]["needsSession"].is_null(),
+        "{response}"
+    );
+}
+
+#[test]
+fn a_sign_in_form_at_the_same_address_shows_that_a_session_is_needed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let empty_form = "form.innerHTML = '<input name=\"user\"><input type=\"password\">';\n  form.prepend(heading);";
+    let script = presence_gate_script().replace("form.appendChild(heading);", empty_form);
+    write_fixture(directory.path(), &script);
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("needed.json");
+    let report_path = directory.path().join("needed-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let execution = &response["execution"];
+    assert_eq!(execution["status"], "execution-failed", "{response}");
+    let reason = execution["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("needs a session: the app read storage.runtime-session-key"),
+        "{response}"
+    );
+    assert_eq!(
+        execution["evidence"]["needsSession"],
+        serde_json::json!(["storage.runtime-session-key"]),
         "{response}"
     );
 }

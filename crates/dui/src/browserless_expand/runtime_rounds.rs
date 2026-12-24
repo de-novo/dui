@@ -10,7 +10,7 @@ use super::{
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
     session_material::with_needed_session,
-    session_retry::{is_sent_elsewhere, session_retry},
+    session_retry::{lacks_a_session, session_retry},
 };
 use dui_core::source_model::SourceModel;
 use dui_ports::BrowserlessExecutionJob;
@@ -375,7 +375,7 @@ fn execute_context_with_session_recovery(
                     module_error,
                 } = probe_failure;
                 let output = output.expect("proof failure output");
-                let evidence = if is_sent_elsewhere(context, &output) {
+                let evidence = if lacks_a_session(context, &output) {
                     with_needed_session(evidence, model, &output)
                 } else {
                     evidence

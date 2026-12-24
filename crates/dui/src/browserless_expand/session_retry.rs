@@ -339,18 +339,24 @@ impl SessionRecovery<'_> {
 
 /// Whether the run ended at another route than the one that was asked for. The address decides, not
 /// the reason of the failure: a page that lacks the screen can be the login page.
-pub(super) fn is_sent_elsewhere(context: &ProbeContext, output: &Value) -> bool {
+fn is_sent_elsewhere(context: &ProbeContext, output: &Value) -> bool {
     let settled = settled_route_from_execution(output);
     settled.is_some() && settled != route_from_url(&context.base_url)
 }
 
+/// Whether the end of a failed run shows that it needs a session: it was sent to another route, or
+/// the page has a sign-in form. Many applications draw that form at the address that was asked for.
+pub(super) fn lacks_a_session(context: &ProbeContext, output: &Value) -> bool {
+    is_sent_elsewhere(context, output) || output["signIn"].is_object()
+}
+
 /// What to say about stored values that a run looked for and that the source does not state. Only a
-/// run that was sent to another screen shows that it needs a session. Otherwise the values can be
-/// preferences, such as a theme, that have nothing to do with the failure.
+/// run that `lacks_a_session` shows that it needs one. Otherwise the values can be preferences, such
+/// as a theme, that have nothing to do with the failure.
 fn needed_session_text(
     inputs: Option<&Value>,
     keys: &[String],
-    sent_elsewhere: bool,
+    lacks_a_session: bool,
 ) -> Option<String> {
     if keys.is_empty() {
         return None;
@@ -360,7 +366,7 @@ fn needed_session_text(
     Some(if !states.is_empty() {
         let states = states.join(", ");
         format!("the app read {read}, which these states supply: {states}")
-    } else if sent_elsewhere {
+    } else if lacks_a_session {
         format!("needs a session: the app read {read} and nothing states what it holds")
     } else {
         format!("the app also found nothing under {read}, which may not be why it failed")
@@ -386,7 +392,7 @@ pub(super) fn session_retry(
     }
     let needed = needed_session_keys(model, output);
     let unresolved = |details: Vec<String>| {
-        let needs = needed_session_text(inputs, &needed, is_sent_elsewhere(context, output));
+        let needs = needed_session_text(inputs, &needed, lacks_a_session(context, output));
         let details = needs.into_iter().chain(details).collect::<Vec<_>>();
         Err(format!(
             "{reason}; authenticated-session-unresolved: {}",
