@@ -102,6 +102,20 @@ impl Place {
     fn is_for(&self, property: P) -> bool {
         self.only.is_empty() || self.only.contains(&property)
     }
+
+    /// The properties that show this one here, when it is not the property itself. A look sets each
+    /// side of a border, so the color of a border has to do the same to come after it.
+    fn drawn_by(&self, property: P) -> Result<Option<Vec<P>>, String> {
+        if let Some(short) = self.takes.get(&property) {
+            return sides(short).map(Some);
+        }
+        if property != P::BorderColor {
+            return Ok(None);
+        }
+        let line = self.takes.get(&P::Background);
+        let line = line.filter(|short| short.starts_with("border"));
+        sides(line.map_or("borderColor", String::as_str)).map(Some)
+    }
 }
 
 /// The place of a part in the controls that the app puts into this one, not in the look.
@@ -265,10 +279,10 @@ impl Scene<'_> {
                 }
                 let style_here = said.style.iter().filter(|one| place.is_for(one.property));
                 for declaration in style_here {
-                    if let Some(short) = place.takes.get(&declaration.property) {
-                        for side in sides(short)? {
+                    if let Some(drawn) = place.drawn_by(declaration.property)? {
+                        for property in drawn {
                             found.push(StyleDeclaration {
-                                property: side,
+                                property,
                                 ..declaration.clone()
                             });
                         }
