@@ -136,6 +136,10 @@ fn absolute_length(length: &Value, percent_base: f32, env: &RenderEnv) -> Option
 pub(super) enum Tiling {
     Stretch,
     Repeat,
+    /// Whole tiles from the start of the region, the last one cut.
+    RepeatStart,
+    /// Whole tiles up to the end of the region, the first one cut.
+    RepeatEnd,
     Round,
     Space,
 }
@@ -147,6 +151,8 @@ pub(super) fn repeat(value: &Value, axis: &str) -> Tiling {
         .and_then(Value::as_str)
     {
         Some("repeat") => Tiling::Repeat,
+        Some("repeatStart") => Tiling::RepeatStart,
+        Some("repeatEnd") => Tiling::RepeatEnd,
         Some("round") => Tiling::Round,
         Some("space") => Tiling::Space,
         _ => Tiling::Stretch,
@@ -238,6 +244,13 @@ fn tiles(mode: Tiling, start: f32, region: f32, tile: f32, visible: (f32, f32)) 
             .filter(|&(x, length)| x < to && x + length > from)
             .collect()
     };
+    // Whole tiles over the region, of which one starts at `first`.
+    let whole = |first: f32| {
+        let before = ((first - start) / tile).ceil().max(0.0);
+        let origin = first - before * tile;
+        let count = ((end - origin) / tile).ceil();
+        run(origin, tile, tile, count)
+    };
     match mode {
         Tiling::Stretch => vec![(start, region)],
         Tiling::Round => {
@@ -245,13 +258,9 @@ fn tiles(mode: Tiling, start: f32, region: f32, tile: f32, visible: (f32, f32)) 
             let length = region / count;
             run(start, length, length, count)
         }
-        Tiling::Repeat => {
-            let first = start + (region - tile) / 2.0;
-            let before = ((first - start) / tile).ceil().max(0.0);
-            let origin = first - before * tile;
-            let count = ((end - origin) / tile).ceil();
-            run(origin, tile, tile, count)
-        }
+        Tiling::Repeat => whole(start + (region - tile) / 2.0),
+        Tiling::RepeatStart => whole(start),
+        Tiling::RepeatEnd => whole(end - tile),
         Tiling::Space => {
             let count = (region / tile).floor();
             if count < 1.0 {
@@ -949,6 +958,21 @@ mod tests {
         // The left edge rounds its 20px tiles into the 20px middle height.
         let left = &pieces(&layout)[3];
         assert_eq!(left.rows, [(20.0, 20.0)]);
+    }
+
+    /// Measured with a numbered image, cut 5 points in and drawn 27 points wide: UIKit starts
+    /// the 10 points of its middle anew from the left and the top, AppKit from the bottom.
+    #[test]
+    fn tiles_run_from_the_start_or_the_end() {
+        assert_eq!(
+            tiles(Tiling::RepeatStart, 5.0, 17.0, 10.0, ALL),
+            [(5.0, 10.0), (15.0, 10.0)]
+        );
+        assert_eq!(
+            tiles(Tiling::RepeatEnd, 5.0, 17.0, 10.0, ALL),
+            [(2.0, 10.0), (12.0, 10.0)]
+        );
+        assert_eq!(tiles(Tiling::RepeatEnd, 0.0, 4.0, 10.0, ALL), [(-6.0, 10.0)]);
     }
 
     #[test]

@@ -180,7 +180,7 @@ pub enum StyleValue {
     /// what is left between them as `repeat` says.
     ImageSlice {
         slice: Box<NineSliceEdges>,
-        repeat: NineSliceRepeatAxes,
+        repeat: ImageSliceRepeatAxes,
     },
     /// A mirror image of the box's painting beside it: flipped across the side named by
     /// `direction`, moved `offset` further out (a percentage is of the box's size along
@@ -275,6 +275,27 @@ pub enum NineSliceRepeat {
 pub struct NineSliceRepeatAxes {
     pub x: NineSliceRepeat,
     pub y: NineSliceRepeat,
+}
+
+/// How the edges and the middle of an image slice fill their regions along one axis: as a
+/// nine-slice's do, or tiled whole from the region's start (UIKit, SwiftUI and the
+/// horizontal axis of AppKit) or from its end (AppKit's vertical axis).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ImageSliceRepeat {
+    Stretch,
+    Repeat,
+    Round,
+    Space,
+    RepeatStart,
+    RepeatEnd,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ImageSliceRepeatAxes {
+    pub x: ImageSliceRepeat,
+    pub y: ImageSliceRepeat,
 }
 
 /// One grid track in a `tracks` value.
