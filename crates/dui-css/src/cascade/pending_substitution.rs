@@ -141,6 +141,14 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
     )
 }
 
+/// Whether the property is a shorthand only in drafts: Chromium has none of its longhands, so
+/// there it writes nothing but itself.
+fn only_itself_in_chromium(name: &str) -> bool {
+    let longhands = crate::property_values::facts(name).map_or(&[][..], |facts| &facts.longhands);
+    let known = |longhand: &String| crate::supports::known_declaration_property(longhand);
+    !longhands.is_empty() && !longhands.iter().any(known)
+}
+
 /// `var()` in a declaration value keeps the value pending until computed-value time,
 /// but it never changes which properties the declaration writes: a longhand still
 /// writes itself, and a shorthand fills each of its longhands with a
@@ -166,7 +174,7 @@ pub(super) fn keyframe_pending_substitution_targets_known(
         return targets.iter().all(|target| emitted.contains(target));
     }
     if shorthand_without_local_longhand_expansion(name)
-        || pending_substitution_unexpanded_targets(name)
+        || pending_substitution_unexpanded_targets(name) && !only_itself_in_chromium(name)
     {
         return false;
     }
