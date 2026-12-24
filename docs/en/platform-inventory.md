@@ -542,6 +542,10 @@ A SwiftUI list on iOS that is edited puts signs beside its rows, drawn by [`Case
 
 A set of masks says which states an AppKit button shows (`highlightsBy`, `showsStateBy`). A press shows with `pushInCellMask` or `changeGrayCellMask`, and that the button is on with `changeGrayCellMask` or `changeBackgroundCellMask`. The other title and the other picture show when exactly one of the two sets has `contentsCellMask` for a state that the button is in ([`shown-states.mjs`](../../adapters/native-map/shown-states.mjs)).
 
+A menu in the style of a palette stands in its parent as a row of its items (`menu-palette`, `menu-swatch`): discs of a color, or the pictures of the application. The items share the width of the menu, and the menu is at least as wide as they ask for. A menu that holds a submenu keeps the column of the arrows in every row.
+
+The pictures of the hosts give each control the frame that its toolkit gave it, so they cannot show that a control asks for a wrong size by itself. That size is compared with the `fittingSize` that AppKit answers.
+
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
 | `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |

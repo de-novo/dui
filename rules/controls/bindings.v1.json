@@ -2546,7 +2546,7 @@
                 "glass": "glass",
                 "glassProminent": "prominent-glass"
               },
-              "numberWhen": {"glass": "pale-text"},
+              "numberWhen": {"glass": "pale-text", "borderless": "close"},
               "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}
             },
             "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule", "circle": "circle"}},

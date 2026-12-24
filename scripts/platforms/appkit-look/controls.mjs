@@ -6,7 +6,7 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
-import { combo, label, passwordField, search, textField } from "./fields.mjs";
+import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
 import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
@@ -95,7 +95,7 @@ export const CONTROLS = {
   ruler,
   "ruler-marker": rulerMarker,
   scrollbar,
-  "search-field": (facts) => withSuggestions(withToolbarSearch(search(facts), facts), facts, "search", ["size", "variant"]),
+  "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
   slider,

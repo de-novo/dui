@@ -121,7 +121,7 @@ private func searchSpec(_ part: String, _ text: String) -> Spec {
     "slots": text.isEmpty ? ["placeholder": ["Find"]] : ["text": [text]],
   ]
   return Spec(
-    kind: "split-view", variant: nil, source: "SearchFieldPlacement.sidebar", part: part, probes: { _ in ["searchFill": .color(110, 31)] }, given: ["content": [], "pane": [["width": 140, "holds": [field]] as Facts]],
+    kind: "split-view", variant: nil, source: "SearchFieldPlacement.sidebar", part: part, probes: { _ in ["searchFill": .color(110, 31), "searchWords": .markOnFill(NSRect(x: 45, y: 22, width: 30, height: 18)), "searchMark": .markOnFill(NSRect(x: 26, y: 22, width: 16, height: 18))] }, given: ["content": [], "pane": [["width": 140, "holds": [field]] as Facts]],
     stage: { scene in
       let view = NavigationSplitView {
         Color.clear.navigationSplitViewColumnWidth(160).searchable(text: .constant(text), placement: .sidebar, prompt: "Find")

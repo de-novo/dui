@@ -228,12 +228,12 @@ function rowed(list, rule, kindOf) {
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 
-/** What an inner widget says by one argument: its name, or `{ name, unless }`, which leaves out an
- * object whose own arguments are those of `unless`. */
+/** What an inner widget says by one argument: its name, or `{ name, type, unless }`, which
+ * takes only an object of that type whose own arguments are not those of `unless`. */
 function tellsOf(one, argument) {
   if (typeof argument === "string") return one.arguments?.[argument];
   const value = one.arguments?.[argument.name];
-  return value?.arguments && holds({ when: argument.unless }, value.arguments) ? undefined : value;
+  return value?.type === argument.type && !holds({ when: argument.unless }, value.arguments ?? {}) ? value : undefined;
 }
 
 /** What the widgets of the classes in `from` say of themselves that the container draws, such as

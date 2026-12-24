@@ -2164,6 +2164,16 @@
       "dark": "#ffffff41",
       "source": "measured"
     },
+    "sidebarSearchFill": {
+      "light": "#e6e6e6",
+      "dark": "#2f2f2f",
+      "source": "measured"
+    },
+    "sidebarSearchFillInactive": {
+      "light": "#e3e3e3",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
     "sideTabTrack": {
       "light": "#00000013",
       "dark": "#ffffff13",
@@ -6720,6 +6730,15 @@
           {
             "if": [
               "variant:borderless",
+              "has:close"
+            ],
+            "style": {
+              "paddingX": 0
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
               "pressed"
             ],
             "style": {
@@ -6733,6 +6752,15 @@
             ],
             "style": {
               "color": "$borderlessTextDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:push|flexible-push|bordered-prominent",
+              "size:mini"
+            ],
+            "style": {
+              "height": 13
             }
           },
           {
@@ -7422,6 +7450,14 @@
             "when": [
               {
                 "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "textWidthRounding": "device-pixel"
+                }
+              },
+              {
+                "if": [
                   "slot:icon",
                   "!has:hugging"
                 ],
@@ -7449,6 +7485,14 @@
             },
             "slot": "label",
             "when": [
+              {
+                "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "textWidthRounding": "device-pixel"
+                }
+              },
               {
                 "if": [
                   "slot:icon",
@@ -28558,6 +28602,24 @@
             "style": {
               "paddingStart": 32,
               "borderRadius": 18
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar"
+            ],
+            "style": {
+              "background": "$sidebarSearchFill",
+              "boxShadow": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "inactive"
+            ],
+            "style": {
+              "background": "$sidebarSearchFillInactive"
             }
           },
           {

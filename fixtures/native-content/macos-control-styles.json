@@ -24,7 +24,7 @@
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Button","arguments":{"_":"Save"},"modifiers":[{"name":"buttonStyle","arguments":{"_":"borderless"}}]}]},"modifiers":[{"name":"buttonStyle","arguments":{"_":"borderedProminent"}}]},
       "proves": {"arguments/content/0/modifiers/0":["SwiftUI.PrimitiveButtonStyle.borderless","SwiftUI.SwiftUICore.View.buttonStyle(_:)"]},
-      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"borderless"},"slots":{"label":["Save"]}}]}
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"borderless","numbers":{"close":1}},"slots":{"label":["Save"]}}]}
     },
     {
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Button","arguments":{"_":"Save"},"modifiers":[{"name":"buttonStyle","arguments":{"_":"glass"}}]}]},"modifiers":[{"name":"buttonStyle","arguments":{"_":"borderedProminent"}}]},

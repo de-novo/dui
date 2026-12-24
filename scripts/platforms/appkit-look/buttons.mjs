@@ -178,6 +178,8 @@ function bareVariant(facts) {
   return [
     { if: [variant], style: { ...regular, borderRadius: 0, background: "#00000000", ...color("Text") } },
     ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+    // SwiftUI keeps no room around the words.
+    { if: [variant, "has:close"], style: { paddingX: 0 } },
     { if: [variant, "pressed"], style: color("TextPressed", "pressed") },
     { if: [variant, "disabled"], style: color("TextDisabled", "disabled") },
   ];
@@ -320,7 +322,7 @@ function pictured(facts) {
   const [close, { width }] = [facts.cell("button-hugging"), facts.frame("button-hugging")];
   const start = (width - close.imageRect.width - gap - Math.ceil(close.titleRect.width)) / 2;
   const nudged = (rect, before) => ({ if: ["slot:icon", hugging], style: { left: round(rect.x - start - before), pixelSnapping: "none" } });
-  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon", `!${hugging}`], style: { grow: 1, justifyContent: "center" } }, nudged(close.titleRect, close.imageRect.width + gap)] });
+  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { textWidthRounding: "device-pixel" } }, { if: ["slot:icon", `!${hugging}`], style: { grow: 1, justifyContent: "center" } }, nudged(close.titleRect, close.imageRect.width + gap)] });
   return [
     { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted, nudged(close.imageRect, 0), ...closer(facts), ...paled(facts)], slot: "icon" },
     title("content"),
@@ -400,6 +402,7 @@ export function button(facts) {
         ...FILLED.flatMap((name) => filledVariant(facts, name)),
         ...outlined.flatMap((one) => one.root),
         ...bareVariant(facts),
+        { if: ["variant:push|flexible-push|bordered-prominent", "size:mini"], style: { height: facts.frame("button.flexible-push-mini").height } },
         ...roomy(facts),
         ...swiftUIButtons(facts),
         ...glassVariant(facts),

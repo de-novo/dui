@@ -192,6 +192,12 @@ export function search(facts) {
   return look;
 }
 
+/// The search field on the glass of a sidebar, a darker shape without a line around it.
+export function inSidebar(look, facts) {
+  look.root.when.push({ if: ["variant:sidebar"], style: { background: facts.color("sidebarSearchFill", "split-view-search", "searchFill"), boxShadow: "none" } });
+  return look;
+}
+
 /// A combo box: a field with its arrow button at the end, a filled rounded box with a
 /// chevron down, where the host measured them in each size.
 export function combo(facts) {
