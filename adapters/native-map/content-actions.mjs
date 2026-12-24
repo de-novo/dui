@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
@@ -301,6 +302,7 @@ export const ACTIONS = {
   },
   decorations,
   ...hiddenTextActions,
+  ...barOfTabsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.

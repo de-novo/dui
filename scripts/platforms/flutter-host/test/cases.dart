@@ -4,6 +4,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'classics.dart';
 import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
@@ -127,6 +128,7 @@ final List<Spec> specs = [
   ...optionSpecs,
   ...rangeSpecs,
   ...surfaceSpecs,
+  ...classicSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

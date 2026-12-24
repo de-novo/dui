@@ -62,7 +62,8 @@
         "material.GridTile": {"header":{"children":true},"child":{"children":true},"footer":{"children":true}},
         "material.TabBarView": {"children":{"children":true}},
         "material.UserAccountsDrawerHeader": {"currentAccountPicture":{"children":true},"otherAccountsPictures":{"children":true},"accountName":{"children":true},"accountEmail":{"children":true}},
-        "widgets.BottomNavigationBarItem": {"$control":{"kind":"tab-bar-item","look":"material3"},"icon":{"slot":"icon"},"label":{"slot":"label"},"activeIcon":{"slot":"icon","over":true,"when":{"selected":true}},"selected":{"state":"selected"},"tooltip":null},
+        "material.BottomNavigationBar": {"items":{"tabItems":true},"currentIndex":{"select":"selected"},"type":{"marks":{"fixed":null,"shifting":null}},"showUnselectedLabels":{"marks":{"true":null,"false":null}},"useLegacyColorScheme":{"marks":{"true":null,"false":"number own-colors=1"}},"landscapeLayout":{"lying":true},"orientation":null,"windowHeight":null,"showSelectedLabels":{"marks":{"true":null,"false":"number without-chosen-label=1"}}},
+        "widgets.BottomNavigationBarItem": {"$control":{"kind":"tab-bar-item","inside":{"classic-tab-bar":"classic-tab-bar-item"}},"icon":{"slot":"icon"},"label":{"slot":"label"},"activeIcon":{"slot":"icon","over":true,"when":{"selected":true}},"selected":{"state":"selected"},"tooltip":null},
         "material.ButtonSegment": {"$control":{"kind":"segment","look":"material3"},"icon":{"slot":"icon"},"selectedIcon":{"slot":"selected-icon"},"label":{"slot":"label"},"enabled":{"state":"disabled","on":false},"selected":{"state":"selected"},"value":null,"tooltip":null},
         "material.DropdownMenuEntry": {"$control":{"kind":"menu-item","look":"material3"},"leadingIcon":{"slot":"icon"},"trailingIcon":{"slot":"trailing-icon"},"label":{"slot":"label"},"labelWidget":{"slot":"label","over":true},"enabled":{"state":"disabled","on":false},"value":null},
         "widgets.PlatformMenu": {"$control":{"kind":"menu-item","look":"material3"},"label":{"slot":"label"},"menus":null},
@@ -153,6 +154,7 @@
           "sliderTheme": {"by":"material.SliderTheme","gives":["year2023","trackGap","trackShape","thumbShape","tickMarkShape","overlayShape","valueIndicatorShape","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","rangeValueIndicatorShape","showValueIndicator"]},
           "progressIndicatorTheme": {"by":"material.ProgressIndicatorTheme","gives":["year2023","trackGap"]},
           "snackBarTheme": {"gives":["behavior","showCloseIcon"]},
+          "bottomNavigationBarTheme": {"by":"material.BottomNavigationBarTheme","gives":["type","landscapeLayout","showSelectedLabels","showUnselectedLabels"]},
           "navigationRailTheme": {"by":"material.NavigationRailTheme","gives":["labelType","groupAlignment"]}
         },
         "types": {
@@ -170,6 +172,7 @@
           "material.CircularProgressIndicator": {"part":"progressIndicatorTheme"},
           "material.SnackBar": {"part":"snackBarTheme"},
           "material.NavigationRail": {"part":"navigationRailTheme"},
+          "material.BottomNavigationBar": {"part":"bottomNavigationBarTheme"},
           "material.Switch": {"part":"switchTheme","app":["materialTapTargetSize"]},
           "material.Radio": {"part":"radioTheme","app":["visualDensity","materialTapTargetSize"]},
           "material.ElevatedButton": {"part":"elevatedButtonTheme","holds":"style","app":["visualDensity"]},
@@ -226,6 +229,12 @@
         "slider": {"secondaryTrackValue":{"amount":"secondary"},"divisions":{"amount":"steps","plus":-1}},
         "range-slider": {"divisions":{"amount":"steps","plus":-1},"labels":{"spread":true},"start":{"slot":"start-label"},"end":{"slot":"label"}},
         "progress-ring": {"animating":{"only":[true]},"progress":{"amount":"value"}}
+      },
+      "environment": {
+        "values": {
+          "orientation": {"argument":["material.BottomNavigationBar"]},
+          "windowHeight": {"argument":["material.BottomNavigationBar"]}
+        }
       }
     },
     "compose": {

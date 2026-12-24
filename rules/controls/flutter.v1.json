@@ -20,7 +20,7 @@
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
     "flutterTimePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TimePickerDialog-class.html: the dial and the entry mode with two fields, in portrait",
     "flutterTable": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DataTable-class.html: a line above each data row, and an arrow after the label of the sorted column",
-    "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, what the app puts behind the bar covers it",
+    "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, a leading widget in 56dp and the title 16dp after it, what the app puts behind the bar covers it; the tall bars of https://api.flutter.dev/flutter/material/SliverAppBar-class.html are 112 and 152dp with 64dp for the buttons and the title below them",
     "flutterIndicator": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationIndicator-class.html: the pill behind a chosen destination, in the secondary color unless the app gives one",
     "flutterToolbar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/DesktopTextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbar-class.html",
     "flutterIcons": "drawn here to the size and place of the icons Flutter shows; no icon data is copied",
@@ -38,9 +38,27 @@
     "flutterRail": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationRail-class.html: destinations of 80dp by 44dp without labels, the leading widget 8dp above them, and the group where groupAlignment puts it",
     "flutterFab": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/FloatingActionButton-class.html: 56dp, or 40dp when it is mini",
     "flutterAvatar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircleAvatar-class.html: the background image lies under the child and the foreground image over it, both covering the circle",
+    "flutterClassicTabs": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/BottomNavigationBar-class.html: at least 56dp tall, an icon of 24dp over a text with half the size of the text above and below them; the text of an item that is not chosen is drawn at 12/14 of its size. A shifting bar, the usual one from four items on, hides the texts of the other items, gives the chosen one half as much room again and draws all in the surface color unless useLegacyColorScheme is false",
+    "flutterDropdownButton": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DropdownButton-class.html: 48dp tall, 24dp when dense, the text and an arrow of 24dp, and a line of one pixel 8dp above the bottom, or on the bottom when dense",
+    "flutterMaterialButton": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MaterialButton-class.html, https://api.flutter.dev/flutter/material/ButtonThemeData-class.html: at least 88 by 36dp in a target of 48dp, 16dp at the sides, corners of 2dp, and a shadow of 2dp once it has a color",
     "flutterGridPaper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/widgets/GridPaper-class.html: lines of 1, 0.5 and 0.25dp in the middle of each step"
   },
   "colors": {
+    "hintColor": {
+      "light": "#00000099",
+      "dark": "#ffffff99",
+      "source": "flutterDropdownButton"
+    },
+    "unselectedWidget": {
+      "light": "#0000008a",
+      "dark": "#ffffffb3",
+      "source": "flutterClassicTabs"
+    },
+    "chosenTab": {
+      "light": "$primary",
+      "dark": "$secondary",
+      "source": "flutterClassicTabs"
+    },
     "disabledColor": {
       "light": "#00000061",
       "dark": "#ffffff61",
@@ -89,6 +107,15 @@
     }
   },
   "text": {
+    "headlineMedium": {
+      "style": {
+        "fontSize": 28,
+        "lineHeight": 36,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      },
+      "source": "flutterAppBar"
+    },
     "displayMedium": {
       "style": {
         "fontSize": 45,
@@ -3642,7 +3669,7 @@
           "alignItems": "center",
           "minHeight": 56,
           "width": "fill",
-          "paddingX": 4,
+          "paddingStart": 4,
           "background": "$surface",
           "color": "$onSurface"
         },
@@ -3652,7 +3679,8 @@
               "variant:medium"
             ],
             "style": {
-              "minHeight": 112
+              "minHeight": 112,
+              "alignItems": "start"
             }
           },
           {
@@ -3660,7 +3688,8 @@
               "variant:large"
             ],
             "style": {
-              "minHeight": 152
+              "minHeight": 152,
+              "alignItems": "start"
             }
           }
         ],
@@ -3681,6 +3710,9 @@
               "minWidth": 48,
               "height": 48
             },
+            "when": [
+              {"if": ["variant:medium|large"], "style": {"marginTop": 8}}
+            ],
             "slot": "leading"
           },
           {
@@ -3694,7 +3726,24 @@
             }
           },
           {
+            "name": "low-title",
+            "only": ["variant:medium|large"],
+            "type": "headlineSmall",
+            "style": {
+              "position": "absolute",
+              "left": 16,
+              "right": 16,
+              "bottom": 16,
+              "whiteSpace": "nowrap"
+            },
+            "when": [
+              {"if": ["variant:large"], "type": "headlineMedium", "style": {"bottom": 28}}
+            ],
+            "slot": "title"
+          },
+          {
             "name": "title",
+            "only": ["!variant:medium|large"],
             "type": "titleLarge",
             "style": {
               "grow": 1,
@@ -3708,7 +3757,7 @@
                   "slot:leading"
                 ],
                 "style": {
-                  "paddingStart": 4
+                  "paddingStart": 20
                 }
               },
               {
@@ -3716,7 +3765,14 @@
                   "variant:centered"
                 ],
                 "style": {
-                  "justifyContent": "center"
+                  "position": "absolute",
+                  "left": 16,
+                  "right": 16,
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "paddingStart": 0
                 }
               }
             ],
@@ -3732,7 +3788,7 @@
           {
             "name": "space",
             "only": [
-              "!slot:title|content"
+              "!slot:title|content or variant:medium|large"
             ],
             "style": {
               "grow": 1
@@ -3744,6 +3800,10 @@
               "alignItems": "center",
               "color": "$onSurfaceVariant"
             },
+            "when": [
+              {"if": ["variant:medium|large"], "style": {"minHeight": 64}},
+              {"if": ["variant:centered"], "style": {"marginStart": "auto"}}
+            ],
             "slot": "actions"
           },
           {
@@ -4095,6 +4155,19 @@
             }
           },
           {
+            "if": ["variant:classic"],
+            "style": {
+              "background": "#00000000",
+              "color": "#000000dd",
+              "height": {"times": "density-vertical", "dp": 4, "plus": 36},
+              "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 88},
+              "paddingX": {"times": "density-horizontal", "dp": 4, "plus": 16, "least": 16},
+              "borderRadius": 2
+            }
+          },
+          {"if": ["variant:classic", "scheme:dark"], "style": {"color": "#ffffff"}},
+          {"if": ["variant:classic", "styled:background"], "style": {"elevation": 2}},
+          {
             "if": ["variant:snack-bar"],
             "style": {"background": "#00000000", "color": "$inversePrimary"}
           },
@@ -4110,13 +4183,13 @@
             "style": {"borderColor": "$primary"}
           },
           {
-            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text|snack-bar"],
+            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text|snack-bar|classic"],
             "style": {"elevation": 1}
           },
           {"if": ["hovered", "!pressed", "variant:elevated"], "style": {"elevation": 3}},
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "elevation": 0}},
           {
-            "if": ["disabled", "!variant:text|outlined|snack-bar"],
+            "if": ["disabled", "!variant:text|outlined|snack-bar|classic"],
             "style": {"background": "$onSurface/0.12"}
           },
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
@@ -4261,6 +4334,14 @@
               "borderColor": "#00000000"
             }
           },
+          {
+            "if": ["selected", "variant:raw"],
+            "style": {
+              "background": "#00000000",
+              "color": "$onSurfaceVariant",
+              "borderColor": "$outlineVariant"
+            }
+          },
           {"if": ["slot:trailing-icon"], "style": {"paddingEnd": 8}},
           {"if": ["is:removable=1"], "style": {"paddingEnd": 8}},
           {"if": ["variant:assist"], "style": {"color": "$onSurface"}},
@@ -4364,6 +4445,8 @@
             "only": ["selected", "!slot:avatar|icon"],
             "style": {"square": 20, "color": "$onSecondaryContainer"},
             "when": [
+              {"if": ["variant:raw"], "style": {"color": "#000000de"}},
+              {"if": ["variant:raw", "scheme:dark"], "style": {"color": "#ffffffde"}},
               {"if": ["variant:input"], "style": {"color": "$primary"}},
               {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
             ],
@@ -6499,6 +6582,166 @@
             "style": {"whiteSpace": "nowrap", "color": "$onSurface", "paddingTop": 4},
             "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
             "slot": "label"
+          }
+        ]
+      }
+    },
+    "classic-tab-bar": {
+      "source": "flutterClassicTabs",
+      "hands": [
+        "number:shifting",
+        "number:own-colors",
+        "number:without-other-labels",
+        "number:without-chosen-label",
+        "number:in-line"
+      ],
+      "root": {
+        "name": "bar",
+        "type": "bodyMedium",
+        "style": {
+          "width": "fill",
+          "minHeight": 56,
+          "justifyContent": "center",
+          "background": "$surface",
+          "elevation": 8
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {"grow": 1, "shrink": 1, "flexBasis": 0, "minWidth": 0, "alignItems": "center"},
+            "when": [{"if": ["has:widest"], "style": {"maxWidth": {"times": "widest", "dp": 1}}}],
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "classic-tab-bar-item": {
+      "source": "flutterClassicTabs",
+      "root": {
+        "name": "item",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "grow": 1,
+          "shrink": 1,
+          "flexBasis": 0,
+          "minWidth": 0,
+          "paddingY": 7,
+          "color": "$unselectedWidget"
+        },
+        "when": [
+          {"if": ["selected"], "style": {"color": "$chosenTab"}},
+          {"if": ["has:shifting", "!has:own-colors"], "style": {"color": "$surface"}},
+          {"if": ["has:shifting", "selected"], "style": {"grow": 1.5}},
+          {
+            "if": ["has:without-other-labels", "!selected"],
+            "style": {"paddingTop": 14, "paddingBottom": 0}
+          },
+          {
+            "if": ["has:without-other-labels", "has:without-chosen-label"],
+            "style": {"paddingTop": 14, "paddingBottom": 0}
+          },
+          {"if": ["has:in-line"], "style": {"direction": "row", "gap": 8}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {
+            "name": "label",
+            "type": "bodyMedium",
+            "style": {"whiteSpace": "nowrap"},
+            "when": [
+              {
+                "if": ["!selected"],
+                "style": {
+                  "transform": {
+                    "kind": "transforms",
+                    "operations": [{"scale": {"x": 0.857142857, "y": 0.857142857}}]
+                  },
+                  "transformOriginX": "50%",
+                  "transformOriginY": "100%"
+                }
+              },
+              {
+                "if": ["has:shifting", "has:own-colors", "!selected"],
+                "style": {"color": "$surface"}
+              },
+              {
+                "if": ["has:without-other-labels", "!selected"],
+                "style": {"visibility": "hidden"}
+              },
+              {
+                "if": ["has:without-chosen-label", "selected"],
+                "style": {"visibility": "hidden"}
+              }
+            ],
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "drop-down-button": {
+      "source": "flutterDropdownButton",
+      "open": [{"what": "The line below is one device pixel; half a point is drawn"}],
+      "root": {
+        "name": "button",
+        "type": "titleMedium",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "spaceBetween",
+          "height": 48,
+          "color": "$onSurface"
+        },
+        "when": [
+          {"if": ["size:dense"], "style": {"height": 24}},
+          {"if": ["has:expanded-width"], "style": {"width": "fill"}},
+          {"if": ["disabled"], "style": {"color": "$disabledColor"}}
+        ],
+        "parts": [
+          {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
+          {
+            "name": "hint",
+            "only": ["!slot:text"],
+            "style": {"whiteSpace": "nowrap", "color": "$hintColor"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "arrow",
+            "style": {"square": 24, "shrink": 0, "color": "#616161"},
+            "when": [
+              {"if": ["scheme:dark"], "style": {"color": "#ffffffb3"}},
+              {"if": ["disabled"], "style": {"color": "#bdbdbd"}},
+              {"if": ["disabled", "scheme:dark"], "style": {"color": "#ffffff1a"}}
+            ],
+            "parts": [
+              {
+                "name": "triangle",
+                "only": ["!slot:trailing-icon"],
+                "style": {"square": 24},
+                "glyph": "dropDown"
+              },
+              {"name": "icon", "slot": "trailing-icon"}
+            ]
+          },
+          {
+            "name": "line",
+            "only": ["!has:without-line", "!slot:underline"],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 8,
+              "height": 0.5,
+              "background": "#bdbdbd"
+            },
+            "when": [{"if": ["size:dense"], "style": {"bottom": 0}}]
+          },
+          {
+            "name": "underline",
+            "only": ["!has:without-line", "slot:underline"],
+            "style": {"position": "absolute", "left": 0, "right": 0, "bottom": 8},
+            "when": [{"if": ["size:dense"], "style": {"bottom": 0}}],
+            "slot": "underline"
           }
         ]
       }
