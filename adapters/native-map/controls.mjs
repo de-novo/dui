@@ -7,6 +7,7 @@ import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
@@ -252,7 +253,8 @@ function filledControl(node, read, own, rest) {
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
  * widget into its declarations. A child is a text or another widget of the same platform. */
 export function controlTree(root, convert) {
-  const build = (item, id, parent) => {
+  const build = (closed, id, parent) => {
+    const item = isText(closed) ? closed : withWindow(parent.platform, closed);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);

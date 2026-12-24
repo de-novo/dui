@@ -51,7 +51,7 @@ public final class Host {
   private static Stream<Spec> specs() throws ReflectiveOperationException {
     if (APP != null) return LayoutCases.of(new File(APP)).stream();
     if (LIBRARY != null) return ((List<Spec>) Class.forName(System.getProperty("dui.cases", "dui.host.MaterialCases")).getDeclaredMethod("all").invoke(null)).stream();
-    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
+    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), DialogCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
         .flatMap(List::stream);
   }
 

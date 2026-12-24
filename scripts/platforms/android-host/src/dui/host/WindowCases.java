@@ -3,9 +3,6 @@ package dui.host;
 import android.R;
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.graphics.drawable.InsetDrawable;
-import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,21 +19,14 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Menus and dialogs. The host has no window manager, so a case puts what the framework inflates
+ * Menus and the lists under a view. The host has no window manager, so a case puts what the framework inflates
  * for the window into a view with the background and the height that the theme gives the window.
  */
 final class WindowCases {
   /** The narrowest menu; its window is as wide as its widest item. */
   private static final int MENU_WIDTH = 196;
-  private static final int DIALOG_WIDTH = 312;
 
   private WindowCases() {}
-
-  private static int resource(Context context, int attribute) {
-    TypedValue value = new TypedValue();
-    context.getTheme().resolveAttribute(attribute, value, true);
-    return value.resourceId;
-  }
 
   private static ListMenuItemView item(Context context, MenuBuilder menu, String text, Set<String> states) {
     MenuItemImpl item = (MenuItemImpl) menu.add(text);
@@ -66,41 +56,46 @@ final class WindowCases {
     }).slot("content", Piece.control("menu-item", "label", "First"), Piece.control("menu-item", "label", "Second")).given(MENU_WIDTH, null);
   }
 
-  private static Object action(String text) {
-    Map<String, Object> piece = new LinkedHashMap<>(Piece.control("button", "label", text));
-    piece.put("variant", "button-bar");
+  /** A row of the list under a spinner or a field, which is a text of the framework's layout. */
+  static View dropRow(Context context, int layout, String text) {
+    TextView row = (TextView) LayoutInflater.from(context).inflate(layout, new FrameLayout(context), false);
+    row.setText(text);
+    return row;
+  }
+
+  private static Spec dropRow(String variant, String name, int layout) {
+    return new Spec("menu-item", "@android:layout/" + name, (context, states) -> dropRow(context, layout, "Item")).variant(variant).slot("label", "Item").given(MENU_WIDTH, null);
+  }
+
+  /** The list that opens under a view, whose style names its background and its elevation. */
+  private static Spec drop(String variant, String source, int layout, int viewStyle, int[] window, String hint) {
+    Spec spec = new Spec("menu", source, (context, states) -> {
+      LinearLayout list = new LinearLayout(context);
+      list.setOrientation(LinearLayout.VERTICAL);
+      for (String text : new String[] {"First", "Second"}) list.addView(dropRow(context, layout, text));
+      if (hint != null) list.addView(dropRow(context, com.android.internal.R.layout.simple_dropdown_hint, hint), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+      TypedArray style = context.obtainStyledAttributes(null, window, viewStyle, 0);
+      list.setBackground(style.getDrawable(0));
+      list.setElevation(style.getDimension(1, 0));
+      return list;
+    }).variant(variant).slot("content", row(variant, "First"), row(variant, "Second")).given(MENU_WIDTH, null);
+    return hint == null ? spec : spec.slot("hint", hint);
+  }
+
+  static Object row(String variant, String text) {
+    Map<String, Object> piece = new LinkedHashMap<>(Piece.control("menu-item", "label", text));
+    piece.put("variant", variant);
     return piece;
   }
 
-  private static void show(View dialog, int id, String text) {
-    TextView view = dialog.findViewById(id);
-    view.setText(text);
-    view.setVisibility(View.VISIBLE);
-  }
-
-  /** The layout of an alert dialog, filled as the framework's own controller fills it. */
-  private static Spec alert() {
-    return new Spec("alert-dialog", "android.app.AlertDialog", (context, states) -> {
-      Context themed = new ContextThemeWrapper(context, resource(context, R.attr.alertDialogTheme));
-      TypedArray style = themed.obtainStyledAttributes(null, new int[] {R.attr.layout}, R.attr.alertDialogStyle, 0);
-      ViewGroup dialog = (ViewGroup) LayoutInflater.from(themed).inflate(style.getResourceId(0, 0), new FrameLayout(themed), false);
-      dialog.findViewById(R.id.icon).setVisibility(View.GONE);
-      dialog.findViewById(com.android.internal.R.id.customPanel).setVisibility(View.GONE);
-      show(dialog, com.android.internal.R.id.alertTitle, "Title");
-      show(dialog, R.id.message, "Text");
-      show(dialog, R.id.button1, "OK");
-      show(dialog, R.id.button2, "Cancel");
-      dialog.findViewById(R.id.button3).setVisibility(View.GONE);
-      FrameLayout window = new FrameLayout(themed);
-      window.addView(dialog);
-      // The window is larger than what it shows by the room around the shape of its background.
-      window.setBackground(((InsetDrawable) themed.getDrawable(resource(themed, R.attr.windowBackground))).getDrawable());
-      window.setElevation(themed.obtainStyledAttributes(new int[] {R.attr.windowElevation}).getDimension(0, 0));
-      return window;
-    }).slot("title", "Title").slot("text", "Text").slot("actions", action("Cancel"), action("OK")).given(DIALOG_WIDTH, null);
-  }
-
   static List<Spec> all() {
-    return Stream.of(item("", "disabled", "checked"), menu(), alert()).toList();
+    int[] popup = {R.attr.popupBackground, R.attr.popupElevation};
+    return Stream.of(
+        item("", "disabled", "checked"), menu(),
+        dropRow("spinner", "simple_spinner_dropdown_item", R.layout.simple_spinner_dropdown_item),
+        dropRow("completion", "simple_dropdown_item_1line", R.layout.simple_dropdown_item_1line),
+        drop("spinner", "android.widget.Spinner popup", R.layout.simple_spinner_dropdown_item, R.attr.dropDownSpinnerStyle, popup, null),
+        drop("completion", "android.widget.AutoCompleteTextView popup", R.layout.simple_dropdown_item_1line, R.attr.autoCompleteTextViewStyle, popup, "Hint"))
+        .toList();
   }
 }
