@@ -69,13 +69,14 @@ export const appleViewRules = {
   /** `edgesIgnoringSafeArea` leaves out the safe area of the screen. What it does with the
    * keyboard could not be measured. */
   screenEdges({ rule, read, around, like }) {
-    let keyboard = 0;
-    try {
-      keyboard = lengthOf(around(rule.keyboard, "the keyboard")?.height ?? 0);
-    } catch (error) {
-      if (!(error instanceof Missing)) throw error;
-    }
+    const keyboard = lengthOf(around.ifGiven(rule.keyboard)?.height ?? 0);
     if (keyboard > 0) throw new Missing("What the modifier does with the room of the keyboard is not known");
     return { gives: [like(rule.gives, { regions: { value: "container" }, edges: { value: read.at(-1).value } })] };
+  },
+
+  /** A hidden view leaves its stack, unless the stack keeps the room of hidden views. */
+  hiddenInStack({ rule, read, around, like }) {
+    if (read.at(-1).value !== true || around.ifGiven(rule.leaves) !== false) return { gives: read };
+    return { gives: [like("model", undefined, { model: { property: "visibility", value: { kind: "keyword", value: "hidden" } } })] };
   },
 };

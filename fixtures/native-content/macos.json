@@ -1018,7 +1018,7 @@
     },
     {
       "widget": {"type":"AppKit.NSScrubber","arguments":{"itemViews":[{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"One"}},{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"Two"}}],"selectedIndex":1,"selectionOverlayStyle":"outlineOverlay","showsArrowButtons":true,"scrubberLayout":{"type":"AppKit.NSScrubberFlowLayout","arguments":{"itemSpacing":4}},"backgroundView":{"type":"AppKit.NSView","arguments":{"subviews":[{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Back"}}]}}}},
-      "proves": {"arguments/selectedIndex":["AppKit.NSScrubber.selectedIndex"],"arguments/backgroundView":["AppKit.NSScrubber.backgroundView"],"arguments/itemViews/0/arguments/title":["AppKit.NSScrubberTextItemView.title"]},
+      "proves": {"arguments/selectedIndex":["AppKit.NSScrubber.selectedIndex"],"arguments/selectionOverlayStyle":["AppKit.NSScrubber.selectionOverlayStyle"],"arguments/backgroundView":["AppKit.NSScrubber.backgroundView"],"arguments/itemViews/0/arguments/title":["AppKit.NSScrubberTextItemView.title"]},
       "gives": {"tag":"AppKit.NSScrubber","control":{"kind":"carousel","look":"appkit","variant":"outlined","numbers":{"arrows":1,"gap":4}},"slots":{"background":[{"tag":"AppKit.NSView","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Back"]}]}]},"content":[{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["One"]},{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item","state":["selected"]},"content":["Two"]}]}
     },
     {

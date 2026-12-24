@@ -53,12 +53,12 @@
     },
     {
       "widget": {"type":"SwiftUICore.Image","arguments":{"_":"signal","variableValue":0.4,"label":"Signal"}},
-      "proves": {"arguments/variableValue":["SwiftUICore.Image.init(_:variableValue:bundle:label:)"]},
+      "proves": {"":["SwiftUICore.Image.init(_:variableValue:bundle:label:)"]},
       "gives": {"tag":"SwiftUICore.Image","image":"signal","style":{"fontSize":17,"symbolVariableValue":0.4}}
     },
     {
       "widget": {"type":"SwiftUICore.Image","arguments":{"decorative":"signal","variableValue":0.4}},
-      "proves": {"arguments/variableValue":["SwiftUICore.Image.init(decorative:variableValue:bundle:)"]},
+      "proves": {"":["SwiftUICore.Image.init(decorative:variableValue:bundle:)"]},
       "gives": {"tag":"SwiftUICore.Image","image":"signal","style":{"fontSize":17,"symbolVariableValue":0.4}}
     }
   ]

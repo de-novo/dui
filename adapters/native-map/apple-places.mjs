@@ -106,4 +106,21 @@ export const applePlaceRules = {
     const isTurned = RIGHT_TO_LEFT.test(around(rule.text, "the text of the field"));
     return { gives: [like(rule.gives, isTurned ? "right" : "left")] };
   },
+
+  /** A text without a side of its own stands where its writing direction begins, which is the
+   * usual case, or where the language of the user begins (NSTextLayoutManager.h). */
+  languageSide({ rule, read, near, around, like }) {
+    if (read.at(-1).value !== false || !["natural", undefined].includes(wordOf(near(rule.alignment)))) return {};
+    const isTurned = around(rule.direction, "the direction of the language of the user") === "rightToLeft";
+    return { gives: [like(rule.gives, isTurned ? "right" : "left")] };
+  },
+
+  /** An attribute that paints a text without moving it (NSTextLayoutManager.h) is that
+   * attribute of the run that it covers. */
+  renderingAttribute({ rule, read, like }) {
+    const { renderingAttribute, _: first = renderingAttribute, value } = read.at(-1).value ?? {};
+    const name = first?.value ?? first;
+    if (!rule.names.includes(name) || value === undefined) throw new Missing(`${name} is no attribute that only paints the text`);
+    return { gives: [like(`${rule.gives}.${name}`, value !== null && typeof value === "object" && "value" in value ? value.value : value)] };
+  },
 };

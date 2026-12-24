@@ -59008,6 +59008,34 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
+  "value": "aqua",
+  "style": [
+   [
+    "colorScheme",
+    {
+     "kind": "keyword",
+     "value": "light"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSApplication.appearance",
+  "value": "aqua",
+  "style": [
+   [
+    "colorScheme",
+    {
+     "kind": "keyword",
+     "value": "light"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSBox.borderColor",
   "value": [
    0,
@@ -59664,6 +59692,20 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSGridCell.rowAlignment",
+  "value": "firstBaseline",
+  "style": [
+   [
+    "alignSelf",
+    {
+     "kind": "keyword",
+     "value": "baseline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSGridCell.xPlacement",
   "value": "leading",
   "style": [
@@ -59724,6 +59766,29 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSGridColumn.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSGridColumn.xPlacement",
   "value": "leading",
   "style": [
@@ -59771,6 +59836,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGridRow.rowAlignment",
+  "value": "firstBaseline",
+  "style": [
+   [
+    "alignItems",
+    {
+     "kind": "keyword",
+     "value": "baseline"
     }
    ]
   ],

@@ -701,7 +701,8 @@
       "take": "userInterfaceStyle"
      },
      "inputs": [
-      "UIKit.UITraitCollection.init(userInterfaceStyle:)"
+      "UIKit.UITraitCollection.init(userInterfaceStyle:)",
+      "UIKit.UIView.traitOverrides"
      ]
     },
     {
@@ -3543,7 +3544,6 @@
       "UIKit.UITraitCollection.listEnvironment",
       "UIKit.UITraitCollection.toolbarItemPresentationSize",
       "UIKit.UITraitCollection.userInterfaceLevel",
-      "UIKit.UIView.traitOverrides",
       "UIKit.UIViewController.overrideTraitCollection(forChild:)",
       "UIKit.UIViewController.setOverrideTraitCollection(_:forChild:)",
       "UIKit.UIViewController.traitOverrides"
@@ -4321,14 +4321,6 @@
      ]
     },
     {
-     "reason": "no-recipe",
-     "needs": "the reference states no value or drawing for it",
-     "inputs": [
-      "UIKit.NSTextLayoutManager.addRenderingAttribute(_:value:for:)",
-      "UIKit.NSTextLayoutManager.resolvesNaturalAlignmentWithBaseWritingDirection"
-     ]
-    },
-    {
      "reason": "not-visual",
      "needs": "iOS/QuartzCore.CALayer.setAffineTransform(_:)",
      "inputs": [
@@ -5046,8 +5038,6 @@
      "reason": "resource",
      "needs": "the filter object",
      "inputs": [
-      "QuartzCore.CALayer.compositingFilter",
-      "QuartzCore.CALayer.filters",
       "UIKit.UIColorEffect.init(color:)",
       "UIKit.UIVibrancyEffect.init(blurEffect:)",
       "UIKit.UIVibrancyEffect.init(forBlurEffect:)"
@@ -5371,6 +5361,14 @@
      "needs": "the distance between baselines on an iPhone, which UIKit under Mac Catalyst ignores",
      "inputs": [
       "UIKit.NSLayoutConstraint.FormatOptions.spacingBaselineToBaseline"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "Apple's reference says that layers of iOS do not support it",
+     "inputs": [
+      "QuartzCore.CALayer.compositingFilter",
+      "QuartzCore.CALayer.filters"
      ]
     }
    ]
@@ -7210,13 +7208,6 @@
     },
     {
      "reason": "context",
-     "needs": "the axis of the stack and the view it follows",
-     "inputs": [
-      "AppKit.NSStackView.detachesHiddenViews"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the content node of the view that the caller supplies",
      "inputs": [
       "SwiftUI.SwiftUICore.View.containerBackground(for:alignment:)",
@@ -7296,8 +7287,6 @@
      "reason": "context",
      "needs": "the environment: an appearance is resolved before its colors, as `environment`",
      "inputs": [
-      "AppKit.NSAppearanceCustomization.appearance",
-      "AppKit.NSApplication.appearance",
       "AppKit.NSPopover.appearance"
      ]
     },
@@ -7381,9 +7370,6 @@
      "reason": "context",
      "needs": "the row or column count and the width of its content",
      "inputs": [
-      "AppKit.NSGridCell.rowAlignment",
-      "AppKit.NSGridColumn.width",
-      "AppKit.NSGridRow.rowAlignment",
       "SwiftUI.TableColumn.width()",
       "SwiftUI.TableColumnAlignment.numeric(_:)",
       "SwiftUI.TableColumnContent.defaultVisibility(_:)"
@@ -7908,7 +7894,6 @@
      "inputs": [
       "AppKit.NSATSTypesetter.bidiProcessingEnabled",
       "AppKit.NSLayoutManager.defaultAttachmentScaling",
-      "AppKit.NSTextLayoutManager.resolvesNaturalAlignmentWithBaseWritingDirection",
       "AppKit.NSTypesetter.bidiProcessingEnabled"
      ]
     },
@@ -8288,16 +8273,6 @@
      ]
     },
     {
-     "reason": "resource",
-     "needs": "the filter object",
-     "inputs": [
-      "AppKit.NSView.compositingFilter",
-      "AppKit.NSView.contentFilters",
-      "QuartzCore.CALayer.compositingFilter",
-      "QuartzCore.CALayer.filters"
-     ]
-    },
-    {
      "reason": "component",
      "needs": "macOS/AppKit.NSControl.font",
      "inputs": [
@@ -8316,8 +8291,7 @@
       "AppKit.NSColor.patternImage",
       "AppKit.NSColor.scrubberTexturedBackgroundColor",
       "AppKit.NSTextAttachment.bounds",
-      "AppKit.NSTextAttachment.lineLayoutPadding",
-      "AppKit.NSVisualEffectView.maskImage"
+      "AppKit.NSTextAttachment.lineLayoutPadding"
      ]
     },
     {
@@ -8515,6 +8489,13 @@
      "needs": "it names the part of a view that is computed again when a property changes",
      "inputs": [
       "AppKit.NSViewInvalidating.constraints"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the hidden views of the stack: with `false` around it, a hidden view keeps its room",
+     "inputs": [
+      "AppKit.NSStackView.detachesHiddenViews"
      ]
     }
    ]

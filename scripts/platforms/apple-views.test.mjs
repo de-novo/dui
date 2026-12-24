@@ -45,3 +45,9 @@ test("edges without the safe area say nothing of an open keyboard", () => {
   assert.equal(beside(0).safeAreaInsets.value, "container bottom");
   assert.match(beside(300).open[0], /keyboard/);
 });
+
+test("private content is marked for a redaction", () => {
+  const sensitive = ["SwiftUICore.View.privacySensitive(_:)", true];
+  assert.equal(converted("iOS", [sensitive]).contentPrivacy.value, "sensitive");
+  assert.equal(converted("macOS", [["SwiftUICore.View.privacySensitive(_:)", false]]).contentPrivacy.value, "none");
+});

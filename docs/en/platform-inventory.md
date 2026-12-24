@@ -252,6 +252,21 @@ A composed SwiftUI shape becomes the outline that its own `path(in:)` gives ([`a
 - `ContainerRelativeShape` reads `environment.containerShape`: `{ cornerRadius, style, distance }` with the smallest of the four distances to the edges of the container, or `null` where no container has a shape. `Shape.buttonBorder` reads `environment.buttonBorderShape`: a shape, or `null` where none is set. Without the fact both stay unresolved.
 - `stroke(lineWidth:)` and `stroke(style:)` without a paint show the paint of a `fill` that follows, or else the foreground style ([`apple-strokes.mjs`](../../adapters/native-map/apple-strokes.mjs)). `strokeBorder` with dashes, other joins or no antialiasing is a stroke of the shape inset by half the line width, so it needs `SwiftUICore.GeometryProxy.size`. On a shape that is also filled such a stroke needs a node of its own and stays unresolved.
 
+Views, layers and images of Apple need more than one of their facts. The rules were measured on Mac Catalyst and macOS 26.5:
+
+- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`apple-backgrounds.mjs`](../../adapters/native-map/apple-backgrounds.mjs)).
+- `opacity` of SwiftUI fades each drawing by itself (`opacityCompositing: per-draw`), and after `compositingGroup()` or `drawingGroup()` the view as one picture.
+- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`apple-masks.mjs`](../../adapters/native-map/apple-masks.mjs)). On macOS its `yAxis` has to be `down`.
+- `CALayer.isGeometryFlipped` mirrors the content of the layer, and `NSView.boundsRotation` turns it about the corner that the y axis starts from ([`apple-views.mjs`](../../adapters/native-map/apple-views.mjs)).
+- Cap insets need the size of the image in points (`UIImage.size`, `NSImage.size`) and become an `imageSlice` ([`apple-images.mjs`](../../adapters/native-map/apple-images.mjs)). UIKit and SwiftUI repeat from the left and the top, AppKit from the left and the bottom. An image view that keeps the ratio of its image cuts the caps in the box of the image, which the model cannot say, and one that keeps the size does not stretch. `NSImageView.imageScaling` is a needed fact, as its usual value does not stretch the image.
+- `imageOrientation` turns an image as its name says; `withHorizontallyFlippedOrientation()` needs the orientation that it starts from.
+- A symbol configuration joins its settings ([`symbol-configurations.mjs`](../../adapters/native-map/symbol-configurations.mjs)): a text style and a point size replace each other, a weight of its own stays over that of a text style, and `configurationWithoutTextStyle()` keeps the size but not the weight.
+- `tintAdjustmentMode` `dimmed` turns the tint into the gray of the same light, at 80% of its opacity.
+- `preservesSuperviewLayoutMargins` needs the margins and the size of the view above it and the frame of the view: each margin is at least what the outer margin still covers of the view.
+- `edgesIgnoringSafeArea` leaves out the safe area of the screen. What it does with an open keyboard could not be measured, so it stays unresolved there.
+- A layer's `compositingFilter` by name, such as `multiplyBlendMode`, is a blend mode ([`apple-filters.mjs`](../../adapters/native-map/apple-filters.mjs)). A Core Image filter object, given as `{ type: "CoreImage.CIFilter", arguments: { name, … } }`, mixes linear light, so only `CIGaussianBlur` and the modes that pick one of the two parts convert. Apple's reference excludes both properties for iOS.
+- `NSStackView.detachesHiddenViews` around a hidden view decides whether the view keeps its room.
+
 A chain of Compose modifiers converts when one element can express it:
 
 - Padding outside everything that is drawn becomes a margin. Padding values add up.

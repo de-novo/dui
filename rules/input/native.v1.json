@@ -31786,6 +31786,28 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
+      "property": "colorScheme",
+      "kind": "keyword",
+      "values": {
+        "aqua": "light",
+        "vibrantLight": "light",
+        "darkAqua": "dark",
+        "vibrantDark": "dark"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSApplication.appearance",
+      "property": "colorScheme",
+      "kind": "keyword",
+      "values": {
+        "aqua": "light",
+        "vibrantLight": "light",
+        "darkAqua": "dark",
+        "vibrantDark": "dark"
+      }
+    },
+    {
       "input": "macOS/AppKit.NSBox.borderColor",
       "property": "borderColor",
       "kind": "rgba",
@@ -32272,6 +32294,23 @@
       "part": "list"
     },
     {
+      "input": "macOS/AppKit.NSGridCell.rowAlignment",
+      "writes": [
+        {
+          "property": "alignSelf",
+          "kind": "keyword",
+          "values": {
+            "firstBaseline": "baseline"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "inherited",
+        "none"
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSGridCell.xPlacement",
       "writes": [
         {
@@ -32320,6 +32359,21 @@
       "kind": "dp"
     },
     {
+      "input": "macOS/AppKit.NSGridColumn.width",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSGridColumn.xPlacement",
       "writes": [
         {
@@ -32356,6 +32410,23 @@
           "constant": "border-box",
           "default": true
         }
+      ]
+    },
+    {
+      "input": "macOS/AppKit.NSGridRow.rowAlignment",
+      "writes": [
+        {
+          "property": "alignItems",
+          "kind": "keyword",
+          "values": {
+            "firstBaseline": "baseline"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "inherited",
+        "none"
       ]
     },
     {

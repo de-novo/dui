@@ -9,6 +9,7 @@ import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
 import { appleBackgroundRules } from "./apple-backgrounds.mjs";
+import { appleFilterRules } from "./apple-filters.mjs";
 import { appleImageRules } from "./apple-images.mjs";
 import { appleMaskRules } from "./apple-masks.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
@@ -47,7 +48,7 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, appleBackgroundRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, barRules, callbackRules, carouselRules,
+  androidParentRules, androidPartRules, androidWindowRules, appleBackgroundRules, appleFilterRules, appleImageRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, appleViewRules, barRules, callbackRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
   gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
 ]);
@@ -77,15 +78,19 @@ function fromScreen(platform, around, wanted) {
   return { value: inPoints(own.value) };
 }
 
-/** What reads the surroundings: the value of the first of some names that the caller gives. */
-const reader = (platform, given) => (names, what) => {
-  const wanted = [names].flat();
+/** What reads the surroundings: the value of the first of some names that the caller gives.
+ * `ifGiven` reads a fact that the platform has a usual value for. */
+function reader(platform, given) {
   const nameOf = ({ path, on }) => (on ? `${path}@${on}` : path);
   const around = given.filter((fact) => fact.platform === platform);
-  const found = around.findLast((fact) => wanted.includes(nameOf(fact))) ?? fromScreen(platform, around, wanted);
-  if (!found) throw new Missing(`It depends on ${what}, and the facts around the element do not include ${wanted[0]}`);
-  return bare(found.value);
-};
+  const find = (wanted) => around.findLast((fact) => wanted.includes(nameOf(fact))) ?? fromScreen(platform, around, wanted);
+  const read = (names, what) => {
+    const found = find([names].flat());
+    if (!found) throw new Missing(`It depends on ${what}, and the facts around the element do not include ${[names].flat()[0]}`);
+    return bare(found.value);
+  };
+  return Object.assign(read, { ifGiven: (names) => bare(find([names].flat())?.value) });
+}
 
 /** The facts with those of every rule in the place of the facts it reads. */
 export function withSurroundings(facts, around = []) {
