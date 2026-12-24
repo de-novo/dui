@@ -45,8 +45,14 @@ const DIGESTS: Record<string, "SHA-256" | "SHA-384" | "SHA-512"> = {
   "SHA-512": "SHA-512",
 };
 
-/** Web Crypto: `digest` of the SHA-2 family from the host; every other operation rejects with its
- * name, as a page would see a missing algorithm. */
+/** The Web Crypto standard's error for an operation or algorithm this host does not have: a
+ * DOMException named NotSupportedError, with the name of what is missing. Never a made-up value. */
+function notSupported(what: string): Error {
+  return new globalThis.DOMException(`dui's V8 host has no ${what}`, "NotSupportedError");
+}
+
+/** Web Crypto: `digest` of the SHA-2 family from the host; every other operation rejects as the
+ * standard rejects an unsupported one, with its name. */
 class SubtleCrypto {
   async digest(
     algorithm: string | { name: string },
@@ -54,10 +60,7 @@ class SubtleCrypto {
   ): Promise<ArrayBuffer> {
     const name = (typeof algorithm === "string" ? algorithm : algorithm.name).toUpperCase();
     const known = DIGESTS[name];
-    if (!known)
-      throw Object.assign(new Error(`dui's V8 host has no digest ${name}`), {
-        name: "NotSupportedError",
-      });
+    if (!known) throw notSupported(`digest ${name}`);
     const bytes =
       data instanceof ArrayBuffer
         ? new Uint8Array(data)
@@ -84,9 +87,7 @@ for (const name of [
 ]) {
   Object.defineProperty(SubtleCrypto.prototype, name, {
     value: async () => {
-      throw Object.assign(new Error(`dui's V8 host has no Node crypto.subtle.${name}`), {
-        name: "NotSupportedError",
-      });
+      throw notSupported(`crypto.subtle.${name}`);
     },
     configurable: true,
     writable: true,
