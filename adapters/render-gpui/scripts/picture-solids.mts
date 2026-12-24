@@ -31,17 +31,35 @@ export function largestSquare(mark: Uint8Array, width: number): Square | undefin
     sides[at] = isInner ? 1 + Math.min(side(at - 1), side(at - width), side(at - width - 1)) : 1;
     if (end < 0 || side(at) > side(end)) end = at;
   }
-  return end < 0 ? undefined : { side: side(end), x: (end % width) - side(end) + 1, y: Math.floor(end / width) - side(end) + 1 };
+  return end < 0
+    ? undefined
+    : {
+        side: side(end),
+        x: (end % width) - side(end) + 1,
+        y: Math.floor(end / width) - side(end) + 1,
+      };
 }
 
 /** The side in points of the largest square that differs, by the marks of a comparison. */
-export function solidDifference(mark: Uint8Array, width: number, scale: number, isLeftOut: LeftOut): number {
-  const counted = mark.map((set, at) => (set && !isLeftOut(at % width, Math.floor(at / width)) ? 1 : 0));
+export function solidDifference(
+  mark: Uint8Array,
+  width: number,
+  scale: number,
+  isLeftOut: LeftOut,
+): number {
+  const counted = mark.map((set, at) =>
+    set && !isLeftOut(at % width, Math.floor(at / width)) ? 1 : 0,
+  );
   return (largestSquare(counted, width)?.side ?? 0) / scale;
 }
 
 /** The largest square in which one channel of ours is more than `steps` off to the same side. */
-function oneWaySquare(ours: Picture, theirs: Picture, steps: number, isLeftOut: LeftOut): Square | undefined {
+function oneWaySquare(
+  ours: Picture,
+  theirs: Picture,
+  steps: number,
+  isLeftOut: LeftOut,
+): Square | undefined {
   const { width, height } = ours;
   let best: Square | undefined;
   for (const way of [1, -1])
@@ -49,7 +67,10 @@ function oneWaySquare(ours: Picture, theirs: Picture, steps: number, isLeftOut: 
       const mark = new Uint8Array(width * height);
       let isAny = false;
       for (let at = 0; at < mark.length; at += 1) {
-        const off = way * ((ours.pixels[at * ours.channels + channel] ?? 0) - (theirs.pixels[at * theirs.channels + channel] ?? 0));
+        const off =
+          way *
+          ((ours.pixels[at * ours.channels + channel] ?? 0) -
+            (theirs.pixels[at * theirs.channels + channel] ?? 0));
         if (off <= steps || isLeftOut(at % width, Math.floor(at / width))) continue;
         mark[at] = 1;
         isAny = true;
@@ -69,11 +90,22 @@ export interface FaintFill extends Square {
 
 /** The largest square of at least 4 x 4 points whose color is off to one side, by more than a fault
  * where there is one. */
-export function faintFill(ours: Picture, theirs: Picture, scale: number, isLeftOut: LeftOut): FaintFill | undefined {
+export function faintFill(
+  ours: Picture,
+  theirs: Picture,
+  scale: number,
+  isLeftOut: LeftOut,
+): FaintFill | undefined {
   const large = (over: number): FaintFill | undefined => {
     const square = oneWaySquare(ours, theirs, over, isLeftOut);
     if (!square || square.side < SOLID_POINTS * scale) return undefined;
-    return { side: square.side / scale, x: square.x / scale, y: square.y / scale, over, isFault: over === FAULT };
+    return {
+      side: square.side / scale,
+      x: square.x / scale,
+      y: square.y / scale,
+      over,
+      isFault: over === FAULT,
+    };
   };
   const counted = large(COUNTED);
   return counted && (large(FAULT) ?? counted);

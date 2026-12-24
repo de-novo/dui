@@ -30,9 +30,13 @@ export function colorAt(picture: Picture, x: number, y: number): Color {
 /** The colors of the pixels whose middle lies in a frame, as far as the picture shows it. */
 export function colorsIn(picture: Picture, { x, y, width, height }: Frame): Color[] {
   const colors: Color[] = [];
-  const [right, bottom] = [Math.min(Math.round(x + width), picture.width), Math.min(Math.round(y + height), picture.height)];
+  const [right, bottom] = [
+    Math.min(Math.round(x + width), picture.width),
+    Math.min(Math.round(y + height), picture.height),
+  ];
   for (let row = Math.max(Math.round(y), 0); row < bottom; row += 1)
-    for (let column = Math.max(Math.round(x), 0); column < right; column += 1) colors.push(colorAt(picture, column, row));
+    for (let column = Math.max(Math.round(x), 0); column < right; column += 1)
+      colors.push(colorAt(picture, column, row));
   return colors;
 }
 
@@ -40,7 +44,9 @@ export function colorsIn(picture: Picture, { x, y, width, height }: Frame): Colo
 export function rowsOf(picture: Picture, frame: Frame): Color[][] {
   const top = Math.max(Math.round(frame.y), 0);
   const count = Math.max(0, Math.min(Math.round(frame.y + frame.height), picture.height) - top);
-  return Array.from({ length: count }, (_, at) => colorsIn(picture, { ...frame, y: top + at, height: 1 }));
+  return Array.from({ length: count }, (_, at) =>
+    colorsIn(picture, { ...frame, y: top + at, height: 1 }),
+  );
 }
 
 /** The color that most of them are. */
@@ -52,7 +58,11 @@ export function mostCommon(colors: Color[]): Color {
 }
 
 /** The color that is furthest from the ground. */
-export const furthest = (colors: Color[], ground: Color): Color => colors.reduce((best, color) => (spread(color, ground) > spread(best, ground) ? color : best), ground);
+export const furthest = (colors: Color[], ground: Color): Color =>
+  colors.reduce(
+    (best, color) => (spread(color, ground) > spread(best, ground) ? color : best),
+    ground,
+  );
 
 /** How many of the colors lie at least halfway, or another part of the way, from the ground to the ink. */
 export function inked(colors: Color[], ground: Color, ink: Color, part = 0.5): number {
