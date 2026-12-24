@@ -34,7 +34,7 @@ private struct Facts: Encodable {
 private final class Page: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + knobCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
+    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + columnCases + popoverCases + knobCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
     let panel = one.make()
     if one.isFull { panel.modalPresentationStyle = .fullScreen }
     present(panel, animated: false)
