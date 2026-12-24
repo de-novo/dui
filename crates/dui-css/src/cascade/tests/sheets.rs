@@ -246,7 +246,7 @@ fn supports_rules_use_versioned_engine_evidence() {
         concat!(
             "@supports (display: grid) { .yes { color: red; } }\n",
             "@supports (margin-trim: inline) { .no { color: red; } }\n",
-            "@supports (unlisted-feature: yes) { .unknown { color: red; } }\n",
+            "@supports (display: unlisted) { .unknown { color: red; } }\n",
         )
         .into(),
         &mut tree_sitter::Parser::new(),

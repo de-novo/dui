@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-25: 영어판에 `@supports` 조건을 속성별로 잰 단어·길이로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-25: 영어판의 `highlight`에 빈 입력칸의 안내 글을 꾸미는 값 `placeholder`(CSS `::placeholder`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
