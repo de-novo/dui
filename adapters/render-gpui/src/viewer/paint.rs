@@ -249,12 +249,9 @@ impl Viewer {
                     self.paint_screen(i, rect, &mut painted, window, cx);
                 }
             }
-            for (card, rect) in self.archive.cards.iter().zip(&rects) {
-                if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
-                    && self.in_view(rect, window)
-                {
-                    frame.prepare_to_move(&mut painted.pace, window, cx);
-                }
+            // A screen that waits to be seen needs the memory more.
+            if painted.waiting == 0 && self.archive.has_room_to_spare() {
+                self.prepare_to_move(&rects, &mut painted.pace, window, cx);
             }
         });
         if painted.pace.needs_frame() {
@@ -263,6 +260,22 @@ impl Viewer {
         let selected = self.selected.and_then(|i| rects[i]);
         (self.status)(self.status_report(&painted, selected, window));
         crate::raster::forward(cx);
+    }
+
+    fn prepare_to_move(
+        &self,
+        rects: &[Option<Rect>],
+        pace: &mut crate::Pace,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for (card, rect) in self.archive.cards.iter().zip(rects) {
+            if let (Some(rect), Ok(frame)) = (*rect, &card.frame)
+                && self.in_view(rect, window)
+            {
+                frame.prepare_to_move(pace, window, cx);
+            }
+        }
     }
 
     fn paint_dots(&self, canvas: Rect, window: &mut Window) {

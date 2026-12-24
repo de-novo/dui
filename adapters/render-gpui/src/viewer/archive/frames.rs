@@ -164,6 +164,11 @@ impl Archive {
         self.make_room(index);
     }
 
+    /// Whether there is memory for pictures that nobody is waiting to see.
+    pub(in crate::viewer) fn has_room_to_spare(&self) -> bool {
+        memory::held() <= self.frames.limit / 2
+    }
+
     fn has_room(&self) -> bool {
         memory::held() <= self.frames.limit
     }

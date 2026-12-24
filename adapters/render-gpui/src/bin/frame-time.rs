@@ -187,6 +187,32 @@ mod native {
         drive("all again, still", 20, |_| (), watched, window, cx);
     }
 
+    /// Every card is new while the map shows some of them twice as large, as after a save.
+    fn measure_new_cards(
+        cards: &[Rc<Card>],
+        watched: (&Cell<Camera>, &Cell<Shown>),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for card in cards {
+            card.let_go();
+        }
+        let home = watched.0.replace(Camera {
+            zoom: 2.0,
+            origin: point(px(-900.0), px(-500.0)),
+        });
+        drive("new, getting ready", 0, |_| (), watched, window, cx);
+        drive("new, still", 20, |_| (), watched, window, cx);
+        let older = cards.iter().map(|card| {
+            let both = card.kept_bytes();
+            card.let_go_of_older();
+            both - card.kept_bytes()
+        });
+        let older = older.max().unwrap_or(0);
+        println!("the largest whole picture {:.2} MB", older as f64 / 1e6);
+        watched.0.set(home);
+    }
+
     pub fn main() {
         let args: Vec<String> = env::args().skip(1).collect();
         let list = fs::read_to_string(&args[0]).expect("the list of models");
@@ -230,6 +256,8 @@ mod native {
                         kept as f64 / 1e6,
                         weighed.borrow().len()
                     );
+                    let watched = (&*camera, &*shown);
+                    measure_new_cards(&weighed.borrow(), watched, window, cx);
                 });
                 process::exit(i32::from(done.is_err()));
             })
