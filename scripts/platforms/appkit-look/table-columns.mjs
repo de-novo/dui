@@ -1,23 +1,11 @@
-// The table of SwiftUI: AppKit's table view with columns that share the width (`fills`), an edge
-// around it where the application asks for one (`bordered`), and rows that hold others (`outline`).
-import { chevron } from "../shapes.mjs";
+// The table of SwiftUI: AppKit's table view with columns that share the width (`fills`), and an
+// edge around it where the application asks for one (`bordered`).
 import { round } from "./facts.mjs";
-import { placed } from "./marks.mjs";
 
 const FILLS = "has:fills";
-const OUTLINE = "has:outline";
 const [PLAIN, BORDERED] = ["table-columns", "table.full-width-columns"];
-/// A row with others under it, closed and open.
-const ROWS = { right: "table-columns-closed", down: "table-columns-open" };
 
 const parts = (facts, id) => facts.case(id).parts;
-/// How far the texts of the first column go in when some rows hold others, and how much further
-/// those of a row inside another.
-function goesIn(facts) {
-  const [first, , inner] = parts(facts, ROWS.down).firstCells;
-  return { all: first.x - parts(facts, PLAIN).firstCells[0].x, inner: inner.x - first.x };
-}
-
 /// The part of the width that a column gets: as much as every other one, unless the application
 /// gives it a width (`kept`), and the side at which it has its texts (`at-end`, `at-middle`). Under an edge the first one is wider than the others.
 export function sharedWidth(facts) {
@@ -64,13 +52,6 @@ export function sharedRoom(facts) {
   ];
 }
 
-/// The first column goes in where some rows hold others: its title, and a row by how deep it stands.
-export const outlineTitle = (facts) => ({ if: [OUTLINE, "first"], style: { marginStart: goesIn(facts).all } });
-export function outlineCell(facts) {
-  const { all, inner } = goesIn(facts);
-  return { if: [OUTLINE, "first"], style: { marginStart: { times: "depth", dp: inner, plus: all } } };
-}
-
 /// The line under the header, which stands over another one, and one under each row of a table
 /// without bands. Under the rows that are not there stands none.
 export const headerLine = (facts) => ({ if: [FILLS], style: { background: facts.color("tableColumnsHeaderLine", PLAIN, "headerLine", "color") } });
@@ -86,23 +67,6 @@ export function bareLine(facts) {
     style: { position: "absolute", bottom: 0, left: facts.probe(id, "rowLine").x, right: right(id), height: facts.probe(id, "rowLine").height, background: facts.color("tableColumnsLine", id, "rowLine", "color") },
     when: [{ if: ["variant:full-width"], style: { left: framed.x - around, right: right(`${BORDERED}-unstriped`) - around } }],
   };
-}
-
-/// The arrow before a row that holds others.
-export function outlineArrows(facts) {
-  return Object.entries(ROWS).map(([direction, id]) => {
-    const mark = facts.probe(id, "arrow");
-    const { rows, columns } = parts(facts, id);
-    const glyph = `table-row-${direction}`;
-    const at = placed(facts, glyph, { ...mark, x: mark.x - columns[0].x, y: mark.y - rows[1].y }, chevron(mark, direction, "drawn"));
-    return {
-      name: "arrow",
-      source: "measured",
-      only: ["has:children", "first", direction === "down" ? "expanded" : "!expanded"],
-      glyph,
-      style: { ...at, left: { times: "depth", dp: goesIn(facts).inner, plus: at.left }, color: facts.color("outlineArrow", id, "arrow", "color") },
-    };
-  });
 }
 
 /// The line around the table.

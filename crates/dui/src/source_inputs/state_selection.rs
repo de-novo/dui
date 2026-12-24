@@ -1,6 +1,6 @@
 //! Owns which states apply to a route and what a state supplies.
 
-use super::reachability::reachable_input_keys;
+use super::{reachability::reachable_input_keys, request_states::is_request_state};
 use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value};
 
@@ -58,6 +58,7 @@ pub(crate) fn deterministic_state_names_for_route(
     let mut mocks = states
         .keys()
         .filter(|name| name.starts_with("mock:") && name.as_str() != default.as_str())
+        .filter(|name| !is_request_state(name))
         .cloned()
         .collect::<Vec<_>>();
     mocks.sort_by(|left, right| {

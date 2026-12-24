@@ -5,15 +5,26 @@ import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
 
 const AXES = { vertical: "y", horizontal: "x" };
 
-/** The part of the way through the view in which the element comes in, by the rule of its
- * threshold: as much of it as must be `visible`, or its way to the middle. */
-function comingIn(platform, threshold, size, viewport) {
-  const name = isNode(threshold) ? threshold.type : threshold;
-  const rule = ruleOf(platform, "thresholds", String(name).replace(/^\./, "")) ?? gap("The threshold is not known", String(name));
+/** The rule of a threshold and what the source gives to it. */
+function thresholdOf(platform, threshold) {
+  const name = String(isNode(threshold) ? threshold.type : threshold).replace(/^\./, "");
+  const rule = ruleOf(platform, "thresholds", name) ?? gap("The threshold is not known", name);
+  return { rule, given: argumentsOf(rule, isNode(threshold) ? threshold.arguments : undefined) };
+}
+
+/** The part of the way through the view in which the element comes in: as much of it as must be
+ * visible and some points more, or the way to the middle, which no points change. */
+function comingIn(platform, threshold, size, viewport, more = 0) {
+  const { rule, given } = thresholdOf(platform, threshold);
   if (rule.share !== undefined) return rule.share;
-  const visible = argumentsOf(rule, threshold.arguments)[rule.visible];
+  if (rule.inset) {
+    const by = given[rule.inset];
+    if (!Number.isFinite(by)) gap("The inset of the threshold is not known");
+    return comingIn(platform, given[rule.of], size, viewport, more + by);
+  }
+  const visible = given[rule.visible];
   if (!(visible >= 0 && visible <= 1)) gap("The threshold is not known", String(visible));
-  return (visible * size) / (size + viewport);
+  return (visible * size + more) / (size + viewport);
 }
 
 /** The keyframes of one input over the whole way of the element through the view, and the
@@ -27,12 +38,14 @@ export function scrolled(fact) {
   const given = argumentsOf(rule, configuration.arguments);
   const way = comingIn(platform, given[rule.threshold], size, viewport);
   if (way > 0.5) gap("An element that leaves the view before it is all there has no measured phase");
+  const timed = { timeline: { kind: "view", axis: own(AXES, axis) ?? gap("The axis is not known", axis) }, timing: { durationMs: 1000, fill: "both" } };
+  const { topLeading, identity, bottomTrailing } = values;
+  // Without a way to come in, the element is never seen as there: it keeps the phase of its start.
+  if (way <= 0) return { ...timed, frames: [0, 1].map((offset) => ({ offset, value: bottomTrailing })) };
   const easing = curveOf(platform, given[rule.easing]);
   const curve = (value) => (value.kind === "linear" ? {} : { easing: value });
-  const { topLeading, identity, bottomTrailing } = values;
   return {
-    timeline: { kind: "view", axis: own(AXES, axis) ?? gap("The axis is not known", axis) },
-    timing: { durationMs: 1000, fill: "both" },
+    ...timed,
     frames: [
       { offset: 0, value: bottomTrailing, ...curve(easing) },
       { offset: way, value: identity },

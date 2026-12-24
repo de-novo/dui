@@ -7,8 +7,8 @@ use crate::remote_fixture::{
     seed_remote_cache,
 };
 use crate::route_fixture::{
-    patch_session_model, run_expand_component, run_session_expand,
-    write_route_inventory_shell_fixture,
+    compiler_session_write, patch_session_model, patch_session_writes, run_expand_component,
+    run_session_expand, write_route_inventory_shell_fixture,
 };
 use serde_json::Value;
 use std::{fs, path::Path};
@@ -325,10 +325,9 @@ root.appendChild(login);
     );
 }
 
-#[test]
-fn hash_routed_app_rejects_path_form_request_and_requires_hash_url() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let project = dir.path().join("project");
+/// An application with one screen at `route`, whose document names its script as `entry`.
+fn write_segments_app(root: &Path, route: &str, entry: &str, script: &str) {
+    let project = root.join("project");
     fs::create_dir_all(project.join("dist/assets")).expect("assets dir");
     fs::create_dir_all(project.join("src")).expect("src dir");
     fs::write(
@@ -338,23 +337,14 @@ fn hash_routed_app_rejects_path_form_request_and_requires_hash_url() {
     .expect("segments.tsx");
     fs::write(
         project.join("dist/index.html"),
-        r#"<!doctype html><html><head><title>App</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+        format!(
+            r#"<!doctype html><html><head><title>App</title></head><body><div id="root"></div><script type="module" src="{entry}"></script></body></html>"#
+        ),
     )
     .expect("index.html");
-    fs::write(
-        project.join("dist/assets/index.js"),
-        r#"
-window.addEventListener('hashchange', () => {});
-const root = document.getElementById('root');
-const view = document.createElement('div');
-view.id = 'active-view';
-view.textContent = window.location.hash === '#/segments' ? 'Segments View' : 'Default Dashboard';
-root.appendChild(view);
-"#,
-    )
-    .expect("index.js");
+    fs::write(project.join("dist/assets/index.js"), script).expect("index.js");
 
-    let model_dir = dir.path().join("model");
+    let model_dir = root.join("model");
     fs::create_dir_all(&model_dir).expect("model dir");
     let loc = serde_json::json!({"file": "src/segments.tsx", "line": 1, "column": 1, "start": 0, "end": 60});
     let model = serde_json::json!({
@@ -367,9 +357,9 @@ root.appendChild(view);
             "imports": []
         }],
         "screens": [{
-            "id": "route:/segments",
+            "id": format!("route:{route}"),
             "name": "Segments",
-            "route": "/segments",
+            "route": route,
             "component": "src/segments.tsx#SegmentsPage",
             "origin": "syntax",
             "location": loc
@@ -402,6 +392,26 @@ root.appendChild(view);
         serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot"),
     )
     .expect("snapshot.json");
+}
+
+const SEGMENTS: &str = "src/segments.tsx#SegmentsPage";
+
+#[test]
+fn hash_routed_app_rejects_path_form_request_and_requires_hash_url() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_segments_app(
+        dir.path(),
+        "/segments",
+        "/assets/index.js",
+        r#"window.addEventListener('hashchange', () => {});
+const root = document.getElementById('root');
+const view = document.createElement('div');
+view.id = 'active-view';
+view.textContent = window.location.hash === '#/segments' ? 'Segments View' : 'Default Dashboard';
+root.appendChild(view);
+"#,
+    );
+    let model_dir = dir.path().join("model");
 
     let path_out = dir.path().join("path-form.json");
     let (path_res, path_err) = run_expand_component(
@@ -443,6 +453,39 @@ root.appendChild(view);
     assert_eq!(
         expanded_text_by_id(&expanded, "src/segments.tsx#SegmentsPage", "active-view").as_deref(),
         Some("Segments View")
+    );
+}
+
+/// A router that listens to `popstate` only and keeps its route in the hash, as one does that has
+/// nowhere to go: its first document says nothing about the hash.
+#[test]
+fn a_document_that_opens_only_at_the_root_shows_a_deeper_route_behind_the_hash() {
+    let script = r#"
+window.addEventListener('popstate', () => {});
+const view = document.createElement('div');
+view.id = 'active-view';
+view.textContent = window.location.hash === '#/segments/create' ? 'New segment' : 'Default Dashboard';
+document.getElementById('root').appendChild(view);
+"#;
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_segments_app(dir.path(), "/segments/create", "./assets/index.js", script);
+    // With a second script only the document says which one starts the application.
+    fs::write(
+        dir.path().join("project/dist/assets/later.js"),
+        "export {};",
+    )
+    .expect("script");
+    let out = dir.path().join("create.json");
+    let model = dir.path().join("model/source-model.json");
+    let (response, stderr) = run_expand_component(&model, SEGMENTS, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, SEGMENTS, "active-view").as_deref(),
+        Some("New segment")
     );
 }
 
@@ -491,6 +534,13 @@ fn proven_hash_routing_canonicalizes_path_route_before_session_retry() {
         directory.path(),
         serde_json::json!([]),
         serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
     );
     let out = directory.path().join("hash.json");
     let report_path = directory.path().join("hash-report.json");

@@ -55,7 +55,9 @@ test("a combo box is an entry only with an entry, and in a cell only while it is
   assert.deepEqual(numbers("GtkComboBoxText", {}), { cell: 1 });
   assert.deepEqual(numbers("GtkComboBoxText", { "has-entry": true }), { entry: 1 });
   assert.equal(numbers("GtkCellRendererCombo", { text: "Tea" }), undefined);
-  assert.deepEqual(numbers("GtkCellRendererCombo", { text: "Tea", editing: true }), { entry: 1 });
+  assert.deepEqual(numbers("GtkCellRendererCombo", { text: "Tea", editing: true }), { editor: 1, entry: 1 });
+  assert.deepEqual(numbers("GtkCellRendererCombo", { text: "Tea", editing: true, "has-entry": false }), { editor: 1, cell: 1 });
+  assert.deepEqual(tree("GtkCellRendererCombo", { text: "Tea", editing: true }).control.state, ["focused"]);
 });
 
 test("the handle between two panes follows the orientation", () => {

@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame, NO_ROOM, WAITING},
+    archive::{Card, DataMark, Frame, NO_ROOM, WAITING},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -428,17 +428,39 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        Some(if label.chars().count() > max {
-            format!("{}…", label.chars().take(max - 1).collect::<String>())
-        } else {
-            label.into()
-        })
+        // A card without a picture shows no data.
+        let mark = card.data_mark().filter(|_| card.frame.is_ok());
+        Some(captioned(label, mark, max))
     }
+}
+
+/// The least of a name that a caption keeps beside a mark.
+const LEAST_NAME: usize = 3;
+
+/// A caption of at most `max` characters. The mark of the data stays when the name does not fit.
+fn captioned(name: &str, mark: Option<DataMark>, max: usize) -> String {
+    let short = |text: &str, max: usize| {
+        if text.chars().count() > max {
+            format!("{}…", text.chars().take(max - 1).collect::<String>())
+        } else {
+            text.into()
+        }
+    };
+    let Some(mark) = mark else {
+        return short(name, max);
+    };
+    let words = mark.words();
+    let beside = words.iter().find_map(|words| {
+        let room = max.checked_sub(words.chars().count() + 3)?;
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", short(name, room)))
+    });
+    beside.unwrap_or_else(|| short(words.last().copied().unwrap_or(name), max))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{captioned, shortened};
+    use crate::viewer::archive::DataMark;
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -449,6 +471,24 @@ mod tests {
         assert_eq!(shortened(reason, 3., wide), "");
         for width in 0..200 {
             assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
+        }
+    }
+    #[test]
+    fn a_caption_says_that_data_is_mocked_at_every_width() {
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(captioned("/orders", None, 40), "/orders");
+        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", mocked, 10), "mock data");
+        let own = Some(DataMark::OwnSignIn);
+        let full = "/orders · signed in by the app's own form";
+        assert_eq!(captioned("/orders", own, 41), full);
+        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
+        assert_eq!(captioned("/orders", own, 12), "own sign-in");
+        for max in 3..60 {
+            for mark in [None, mocked, own] {
+                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
+            }
         }
     }
 }

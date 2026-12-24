@@ -1,7 +1,6 @@
 // Computed styles, style rules and `matchMedia` agree about the window and its media.
 import assert from "node:assert/strict";
 import test from "node:test";
-// @ts-expect-error the helper has no types.
 import { evaluateInDocument } from "../../test-support/run-worker.mjs";
 
 type Options = { state?: object; boxes?: object };
@@ -119,7 +118,7 @@ test("the selected media are answered in both, and the query stays as written", 
     rule.media.appendMedium('print'); rule.media.deleteMedium('print');
     return { answers, text: [rule.media.mediaText, rule.media.length, rule.media.item(0)] };`,
     { state: { media } },
-  );
+  ) as { answers: unknown; text: unknown };
   assert.deepEqual(
     answers,
     expected.map((matches) => [matches, matches]),

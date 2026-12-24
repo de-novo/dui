@@ -4,7 +4,8 @@
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
 import { text } from "./shared.mjs";
-import { bareLine, edge, headerLine, noLastLine, outlineArrows, outlineCell, outlineTitle, sharedEnd, sharedRoom, sharedWidth, titleEnd } from "./table-columns.mjs";
+import { bareLine, edge, headerLine, noLastLine, sharedEnd, sharedRoom, sharedWidth, titleEnd } from "./table-columns.mjs";
+import { outlineArrows, outlineCell, outlineTitle, perLevel } from "./outline-rows.mjs";
 import { chevron } from "../shapes.mjs";
 
 /// AppKit's own styles; a table that names none is inset.
@@ -32,10 +33,21 @@ function measures(facts, id) {
   };
 }
 
+/// An outline in a sidebar has its columns closer together. Its first cell ends where a cell
+/// without an arrow ends.
+const OF_TREE = ["has:tree", "variant:source-list"];
+function sidebarTree(facts) {
+  const { columns, cells } = parts(facts, "table.source-list-outline");
+  const { pad } = measures(facts, STYLES.inset);
+  const after = (at) => columns[at].x + columns[at].width - cells[at].x - cells[at].width - pad;
+  return { next: cells[1].x - columns[1].x + pad, after: after(0), end: after(1) };
+}
+
 /// The room around a cell's text, by style, for a part that repeats the columns.
 function columnRoom(facts) {
   const { first, next, after, end } = measures(facts, STYLES.inset);
   const plain = measures(facts, STYLES.plain);
+  const tree = sidebarTree(facts);
   return {
     style: { paddingStart: next, paddingEnd: after },
     when: [
@@ -43,6 +55,9 @@ function columnRoom(facts) {
       { if: ["last"], style: { paddingEnd: end } },
       { if: ["first", "variant:plain"], style: { paddingStart: plain.first } },
       { if: ["last", "variant:plain"], style: { paddingEnd: plain.end } },
+      { if: OF_TREE, style: { paddingStart: tree.next, paddingEnd: tree.after } },
+      { if: ["first", ...OF_TREE], style: { paddingStart: first } },
+      { if: ["last", ...OF_TREE], style: { paddingEnd: tree.end } },
     ],
   };
 }
@@ -95,7 +110,7 @@ function header(facts) {
             style: { position: "relative", alignItems: "center", ...room.style },
             when: [...room.when, ...sharedWidth(facts)],
             parts: [
-              { name: "title", when: [outlineTitle(facts), ...titleEnd(facts, measures(facts, id))], slot: "item" },
+              { name: "title", when: [...outlineTitle(facts), ...titleEnd(facts, measures(facts, id))], slot: "item" },
               {
                 name: "line",
                 source: "measured",
@@ -208,8 +223,8 @@ export function table(facts) {
   const list = measures(facts, STYLES["source-list"]);
   return {
     source: "table",
-    defaults: { "row-height": parts(facts, STYLES.inset).rowHeight },
-    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height", "number:fitted-rows", "number:fills", "number:bordered", "number:outline"],
+    defaults: { "row-height": parts(facts, STYLES.inset).rowHeight, "per-level": perLevel(facts) },
+    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height", "number:fitted-rows", "number:fills", "number:bordered", "number:outline", "number:tree", "number:per-level", "number:arrows-at-start"],
     plain: ["inset", "small", "medium", "large"],
     root: {
       name: "table",
@@ -243,6 +258,21 @@ export function table(facts) {
 /// The font size of the title of a group.
 const GROUP_SIZE = 11;
 
+/// A group row that floats stands at the edge of the rows, over the space that a table leaves before
+/// the first one, and has a line of two halves over its whole width.
+function floating(facts) {
+  const id = "table-group-floats";
+  const { header, rows } = parts(facts, id);
+  const line = (name, token, bottom) => ({ name, source: "measured", only: ["has:floating"], style: { position: "absolute", left: 0, right: 0, bottom, height: 0.5, background: facts.color(token, id, token) } });
+  return {
+    when: [
+      { if: ["has:floating"], style: { top: header.height - rows[0].y } },
+      { if: ["has:floating", "variant:plain"], style: { top: 0 } },
+    ],
+    parts: [line("edge", "floatEdge", 0.5), line("edgeBelow", "floatEdgeBelow", 0)],
+  };
+}
+
 /// One row: its cells at the columns' places, or the title of a group.
 export function tableRow(facts) {
   const { rowHeight, font } = parts(facts, STYLES.inset);
@@ -254,11 +284,13 @@ export function tableRow(facts) {
     const { x } = labels.find((one) => one.text === "Alpha").frame;
     return { if: ["has:group", ...(style === "inset" ? [] : [`variant:${style}`])], style: { minHeight: rows[0].height, paddingStart: x } };
   });
+  const float = floating(facts);
   const ink = (token, id) => facts.color(token, id, "chosenInk", "color");
   const list = "table.source-list-chosen";
   return {
     source: "row",
-    defaults: { "row-height": rowHeight, depth: 0 },
+    hands: ["inactive", "number:in-row=1", "number:in-sidebar-row=1 if variant:source-list", "number:on-accent=1 if selected focused"],
+    defaults: { "row-height": rowHeight, depth: 0, "per-level": perLevel(facts) },
     plain: ["inset", "medium"],
     root: {
       name: "row",
@@ -273,15 +305,20 @@ export function tableRow(facts) {
         size("small"),
         size("large"),
         { if: SIDEBAR, style: { color: facts.color("sidebarInk", "table.source-list", "rowInk", "color") } },
+        // The texts of an outline there have the color of its icons.
+        { if: OF_TREE, style: { color: facts.color("sidebarRowIcon", "table.source-list-outline-icons", "icon0") } },
         { if: ["selected", "focused"], style: { color: "$onAccent" } },
         { if: ["selected", "focused", "inactive"], style: { color: "$label" } },
         { if: [...SIDEBAR, "selected"], style: { color: ink("sidebarChosenInk", list) } },
         { if: [...SIDEBAR, "selected", "focused"], style: { color: ink("sidebarChosenInkFocused", `${list}-focused`) } },
+        { if: [...OF_TREE, "selected", "focused"], style: { color: facts.color("sidebarChosenRowIcon", "table.source-list-outline-icons-chosen-focused", "icon0") } },
         ...group,
         { if: ["has:group"], style: { fontSize: GROUP_SIZE, fontWeight: 600, color: facts.color("tableGroup", "table-group", "groupInk", "color") } },
         { if: ["has:group", ...SIDEBAR], style: { color: facts.color("sidebarGroup", "table.source-list-group", "groupInk", "color") } },
+        ...float.when,
       ],
       parts: [
+        ...float.parts,
         // Its baseline is that of a cell in the font of the rows.
         { name: "title", only: ["has:group"], style: { whiteSpace: "nowrap", marginTop: Math.round(font.ascender) - GROUP_SIZE }, slot: "content" },
         {
@@ -291,7 +328,7 @@ export function tableRow(facts) {
           when: [...room.when, ...sharedRoom(facts), ...sharedWidth(facts)],
           parts: [
             ...outlineArrows(facts),
-            { name: "content", style: { alignItems: "center" }, when: [outlineCell(facts)], slot: "item" },
+            { name: "content", style: { alignItems: "center" }, when: outlineCell(facts), slot: "item" },
             {
               name: "line",
               source: "measured",

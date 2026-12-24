@@ -399,6 +399,13 @@ test("a mask is the outline of its shape or the opacities of its gradient", () =
   assert.match(reasons(mask(fade), [V + "background(_:ignoresSafeAreaEdges:)", { style: v(RED) }])[0], /wrapper node/);
 });
 
+test("the gradient of a color begins lighter when it is dark, and ends darker when it is light", () => {
+  // The colors that `ImageRenderer` drew on macOS 26.5 at the two ends, and in the middle of the first.
+  const paint = (color, name = "SwiftUICore.Color.gradient") => drawn([[V + "background(_:ignoresSafeAreaEdges:)", { style: v(api(name, { self: v(color) })) }]]).fillLayers.layers[0].paint;
+  assert.deepEqual(paint([51, 102, 204, 255]).stops.map(({ color }) => color), ["#5f8de9ff", "#3366ccff", "#3366ccff"]);
+  assert.deepEqual(paint([255, 255, 255, 255]).stops.map(({ color }) => color), ["#ffffffff", "#ffffffff", "#e6e6e6ff"]);
+});
+
 test("shapes: rounded boxes are corner radii and a clip, circles are inscribed", () => {
   const clip = (shape) => drawn([[V + "clipShape(_:style:)", { shape: v(shape) }]]);
   const rounded = clip(
@@ -779,6 +786,24 @@ test("one path with two overloads takes a plain length, a structure or its membe
   assert.deepEqual(scale({ width: { value: 2 }, height: { value: 3 } }), [
     { scale: { x: 2, y: 3 } },
   ]);
+});
+
+test("insets grow by the larger one of the two corners on each side", () => {
+  const dp = (value) => ({ value, unit: "dp" });
+  const corner = (width, height) => ({ value: { width, height } });
+  const insets = (top, leading, bottom, trailing) => ({ api: "SwiftUICore.EdgeInsets.init(top:leading:bottom:trailing:)", args: { top: dp(top), leading: dp(leading), bottom: dp(bottom), trailing: dp(trailing) } });
+  const grown = (self, by, edges) => {
+    const value = { api: "SwiftUICore.EdgeInsets.inset(by:edges:)", args: { self: { value: self }, by: { value: by }, ...(edges ? { edges: { value: edges } } : {}) } };
+    const { paddingTop, paddingStart, paddingBottom, paddingEnd } = drawn([["macOS/SwiftUICore.View.padding(_:)", value]]);
+    return [paddingTop, paddingStart, paddingBottom, paddingEnd].map(parseFloat);
+  };
+  // Measured on macOS 26.5 and under Mac Catalyst.
+  const buttons = { topLeading: corner(70, 30), topTrailing: corner(20, 44) };
+  assert.deepEqual(grown(insets(10, 10, 10, 10), buttons), [54, 80, 10, 30]);
+  assert.deepEqual(grown(insets(4, 50, 0, 6), buttons, "horizontal"), [4, 120, 0, 26]);
+  const below = { bottomLeading: corner(9, 33), bottomTrailing: corner(25, 18) };
+  assert.deepEqual(grown(insets(0, 0, 0, 0), below, ["top", "trailing"]), [0, 0, 0, 25]);
+  assert.deepEqual(grown(insets(0, 0, 0, 0), below), [0, 9, 33, 25]);
 });
 
 test("a popover keeps to the room beside its source unless it may overlap it", () => {

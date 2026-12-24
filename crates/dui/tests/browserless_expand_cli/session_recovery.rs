@@ -190,6 +190,13 @@ if (route === '/login') {
 host.replaceChildren(view);
 "#;
     write_redirect_route_fixture(directory.path(), script);
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
+    );
     let out = directory.path().join("observed-redirect.json");
     let report_path = directory.path().join("observed-redirect-report.json");
     let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
@@ -209,7 +216,7 @@ host.replaceChildren(view);
     assert_eq!(session["runtimeSeedingRounds"], 0, "{session}");
     assert_eq!(
         session["keys"]["storage"],
-        serde_json::json!(["display-density", "interface-locale", "runtime-session-key"]),
+        serde_json::json!(["runtime-session-key"]),
         "{session}"
     );
     assert_eq!(
@@ -226,8 +233,8 @@ host.replaceChildren(view);
     );
     let expanded = fs::read_to_string(&out).expect("expanded");
     assert!(
-        expanded.contains("Protected mock value for display-density"),
-        "{expanded}"
+        expanded.contains("Protected density-default locale-default"),
+        "a key that nothing states stays absent: {expanded}"
     );
     assert!(!expanded.contains("Sign in"), "{expanded}");
 }
@@ -443,7 +450,7 @@ fn redirected_route_recovers_with_nullable_annotated_binding_reader_seed() {
 }
 
 #[test]
-fn unproven_session_key_stays_opaque_and_route_stays_failed() {
+fn a_session_of_which_only_a_text_type_is_known_is_asked_for() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
     patch_session_model(
@@ -464,10 +471,16 @@ fn unproven_session_key_stays_opaque_and_route_stays_failed() {
     );
     let reason = response["execution"]["reason"].as_str().unwrap_or_default();
     assert!(reason.contains("execution-route-mismatch"), "{response}");
-    // The opaque seed candidate was built and tried; failure is reported with its
-    // reason instead of inventing a structured value for the unproven key.
+    // No value is made up for the key. The failure names it instead.
     assert!(
-        reason.contains("authenticated-session-unresolved: mock:authenticated-session:"),
+        reason.contains(
+            "needs a session: the app read storage.session and nothing states what it holds"
+        ),
+        "{response}"
+    );
+    assert_eq!(
+        response["execution"]["evidence"]["needsSession"],
+        serde_json::json!(["storage.session"]),
         "{response}"
     );
     let expanded = fs::read_to_string(&out).expect("expanded");
@@ -533,6 +546,13 @@ if (window.location.pathname === '/login') {
 host.replaceChildren(view);
 "#;
     write_redirect_route_fixture(directory.path(), script);
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
+    );
     let out = directory.path().join("non-storage-redirect.json");
     let report_path = directory.path().join("non-storage-redirect-report.json");
     let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
@@ -567,6 +587,13 @@ view.textContent = `Reached ${window.location.pathname}`;
 host.replaceChildren(view);
 "#;
     write_redirect_route_fixture(directory.path(), script);
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
+    );
     let out = directory.path().join("other-route-redirect.json");
     let report_path = directory.path().join("other-route-redirect-report.json");
     let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
@@ -612,6 +639,16 @@ if (!session) {
 }
 "#;
     write_redirect_route_fixture(directory.path(), script);
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([
+            compiler_session_write("runtime-session-key", serde_json::json!({"kind":"boolean"})),
+            compiler_session_write(
+                "runtime-secondary-key",
+                serde_json::json!({"kind":"boolean"})
+            )
+        ]),
+    );
     let out = directory.path().join("rounded-redirect.json");
     let report_path = directory.path().join("rounded-redirect-report.json");
     let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);

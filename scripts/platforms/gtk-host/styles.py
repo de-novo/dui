@@ -228,13 +228,6 @@ CASES = {
 }
 
 
-def surface_place(widget, window):
-    """Where the top left of a widget lies on the surface of its window."""
-    _, found = widget.compute_bounds(window)
-    left, top = window.get_surface_transform()
-    return found.origin.x + left, found.origin.y + top
-
-
 class Joined:
     """Draws a room and, over it, the popover that has a surface of its own."""
 
@@ -243,7 +236,7 @@ class Joined:
 
     def layers(self):
         popup = self.popover.get_surface()
-        x, y = surface_place(self.room, self.window)
+        x, y = facts.surface_place(self.room, self.window)
         left, top = self.popover.get_surface_transform()
         place = popup.get_position_x() + left - x, popup.get_position_y() + top - y
         size = self.popover.get_width(), self.popover.get_height()

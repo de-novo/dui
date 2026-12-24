@@ -1,6 +1,6 @@
 //! Owns the verification status and the labels that tell how an expansion was drawn.
 
-use super::evidence_props::literal;
+use super::{backend_requests::MOCKED_ANSWERS, evidence_props::literal};
 use dui_core::source_model::{self as sm};
 use serde_json::{Value, json};
 
@@ -184,7 +184,7 @@ pub fn label_fallback(expanded_model: &mut Value, reason: &str) {
     }
 }
 
-/// Adds the values of the mocked session the model does not have yet.
+/// Adds the mocked values the model does not have yet.
 fn add_mock_values(expanded_model: &mut Value, mock_values: &[Value]) {
     if !expanded_model
         .get("mockValues")
@@ -282,6 +282,9 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
         && !mock_values.is_empty()
     {
         add_mock_values(expanded_model, mock_values);
+    }
+    if let Some(answers) = evidence.and_then(|evidence| evidence[MOCKED_ANSWERS].as_array()) {
+        add_mock_values(expanded_model, answers);
     }
     if let Some(diagnostics) = expanded_model
         .get_mut("diagnostics")

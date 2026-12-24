@@ -1,0 +1,836 @@
+{
+  "about": "What a selected state says about a request, for every runtime that loads for a page. A request is a GET of a fetch with CORS from https://dui.local unless it says otherwise. `outcome` is what the state says first; `unanswered` is how the request ends when no other source answers. dui-core checks all cases (page_requests), the Node worker those of fetch.",
+  "cases": [
+    {
+      "name": "an address without an entry is not stated",
+      "state": {
+        "resources": {
+          "/other": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "the path of the own origin",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "the absolute address comes before the path",
+      "state": {
+        "resources": {
+          "https://dui.local/items": {
+            "body": ["one"]
+          },
+          "/items": {
+            "body": ["two"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "a path answers every query",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items?page=2"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "a path with its query comes before the path",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["two"]
+          },
+          "/items?page=2": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items?page=2"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "another query does not fit",
+      "state": {
+        "resources": {
+          "/items?page=1": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items?page=2"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "the order of a query counts",
+      "state": {
+        "resources": {
+          "/items?a=1&b=2": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items?b=2&a=1"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a path is not the path of another origin",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://api.example.test/items"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "an absolute address of another origin",
+      "state": {
+        "resources": {
+          "https://api.example.test/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://api.example.test/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "another origin without CORS tells the page nothing",
+      "state": {
+        "resources": {
+          "https://api.example.test/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://api.example.test/items",
+        "mode": "no-cors"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]",
+          "opaque": true
+        }
+      }
+    },
+    {
+      "name": "an entry without a request answers every method",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items",
+        "method": "DELETE"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "an entry with a method answers that one",
+      "state": {
+        "resources": {
+          "/items": {
+            "request": {
+              "method": "post"
+            },
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items",
+        "method": "POST"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "another method does not fit",
+      "state": {
+        "resources": {
+          "/items": {
+            "request": {
+              "method": "POST"
+            },
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "one entry of a list fits",
+      "state": {
+        "resources": {
+          "/items": [
+            {
+              "request": {
+                "method": "GET"
+              },
+              "body": ["one"]
+            },
+            {
+              "request": {
+                "method": "POST"
+              },
+              "body": ["two"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "two entries that fit are none",
+      "state": {
+        "resources": {
+          "/items": [
+            {
+              "request": {
+                "method": "GET"
+              },
+              "body": ["one"]
+            },
+            {
+              "request": {
+                "method": "GET"
+              },
+              "body": ["two"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a list that does not fit leaves the next address",
+      "state": {
+        "resources": {
+          "/items?page=2": [
+            {
+              "request": {
+                "method": "POST"
+              },
+              "body": ["two"]
+            }
+          ],
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items?page=2"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "the document of a GraphQL request",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "{\"query\": \"query A { a }\"}"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "the operation of a GraphQL document counts",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": "A"
+                }
+              },
+              "body": ["one"]
+            },
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": "B"
+                }
+              },
+              "body": ["two"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "{\"query\": \"query A { a }\", \"operationName\": \"A\", \"variables\": {\"n\": 1}}"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "another operation does not fit",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": "A"
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "{\"query\": \"query A { a }\"}"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "another text of the document does not fit",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "{\"query\": \"query A{a}\"}"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a body that is no JSON has no document",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "query A { a }"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "variables that are a list are no document",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "POST",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql",
+        "method": "POST",
+        "body": "{\"query\": \"query A { a }\", \"variables\": [1]}"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a GET carries the document in its query",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "GET",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql?query=query+A+%7B+a+%7D"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": "[\"one\"]"
+        }
+      }
+    },
+    {
+      "name": "a GET with two documents carries none",
+      "state": {
+        "resources": {
+          "/graphql": [
+            {
+              "request": {
+                "method": "GET",
+                "graphql": {
+                  "query": "query A { a }",
+                  "operationName": null
+                }
+              },
+              "body": ["one"]
+            }
+          ]
+        }
+      },
+      "request": {
+        "url": "https://dui.local/graphql?query=query+A+%7B+a+%7D&query=b"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a status without a body",
+      "state": {
+        "resources": {
+          "/items": {
+            "status": 500
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 500,
+          "headers": [],
+          "body": null
+        }
+      }
+    },
+    {
+      "name": "a status that never has a body",
+      "state": {
+        "resources": {
+          "/items": {
+            "status": 204,
+            "body": "x"
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 204,
+          "headers": [],
+          "body": null
+        }
+      }
+    },
+    {
+      "name": "an empty body is a body",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": "",
+            "contentType": "text/plain"
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "text/plain"]],
+          "body": ""
+        }
+      }
+    },
+    {
+      "name": "a text is sent as it is",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": "plain",
+            "headers": {
+              "Content-Type": "text/plain"
+            }
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "text/plain"]],
+          "body": "plain"
+        }
+      }
+    },
+    {
+      "name": "a header can come twice",
+      "state": {
+        "resources": {
+          "/items": {
+            "status": 409,
+            "body": {},
+            "statusText": "Conflict",
+            "headers": {
+              "X-Reason": ["a", "b"]
+            }
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "answer": {
+          "status": 409,
+          "headers": [
+            ["x-reason", "a"],
+            ["x-reason", "b"],
+            ["content-type", "application/json"]
+          ],
+          "body": "{}",
+          "statusText": "Conflict"
+        }
+      }
+    },
+    {
+      "name": "a HEAD request gets the headers alone",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items",
+        "method": "HEAD"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "application/json"]],
+          "body": null
+        }
+      }
+    },
+    {
+      "name": "a written failure",
+      "state": {
+        "resources": {
+          "/items": "failed"
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "failed": "declared"
+      }
+    },
+    {
+      "name": "a word that states nothing",
+      "state": {
+        "resources": {
+          "/items": "unknown"
+        }
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "not-stated"
+    },
+    {
+      "name": "a waiting state holds a written answer back",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        },
+        "requests": "waiting"
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "waiting"
+    },
+    {
+      "name": "a failing state lets a written answer fail",
+      "state": {
+        "resources": {
+          "/items": {
+            "body": ["one"]
+          }
+        },
+        "requests": "failed"
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": {
+        "failed": "state"
+      }
+    },
+    {
+      "name": "a failing state speaks about other requests only at the end",
+      "state": {
+        "resources": {},
+        "requests": "failed"
+      },
+      "request": {
+        "url": "https://dui.local/items",
+        "method": "POST"
+      },
+      "outcome": "not-stated",
+      "unanswered": {
+        "failed": "state"
+      }
+    },
+    {
+      "name": "without a word of the state a request waits",
+      "state": {
+        "resources": {}
+      },
+      "request": {
+        "url": "https://dui.local/items",
+        "method": "POST"
+      },
+      "outcome": "not-stated",
+      "unanswered": "waiting"
+    },
+    {
+      "name": "a waiting state lets other requests wait",
+      "state": {
+        "resources": {},
+        "requests": "waiting"
+      },
+      "request": {
+        "url": "https://dui.local/items"
+      },
+      "outcome": "not-stated",
+      "unanswered": "waiting"
+    },
+    {
+      "name": "a failing state does not touch an image",
+      "state": {
+        "resources": {
+          "/logo.svg": {
+            "body": "<svg/>",
+            "contentType": "image/svg+xml"
+          }
+        },
+        "requests": "failed"
+      },
+      "request": {
+        "url": "https://dui.local/logo.svg",
+        "destination": "image",
+        "mode": "no-cors"
+      },
+      "outcome": {
+        "answer": {
+          "status": 200,
+          "headers": [["content-type", "image/svg+xml"]],
+          "body": "<svg/>"
+        }
+      },
+      "unanswered": "waiting"
+    },
+    {
+      "name": "an entry for a kind of request does not answer an image",
+      "state": {
+        "resources": {
+          "/logo.svg": {
+            "request": {
+              "method": "GET"
+            },
+            "body": "<svg/>"
+          }
+        }
+      },
+      "request": {
+        "url": "https://dui.local/logo.svg",
+        "destination": "image",
+        "mode": "no-cors"
+      },
+      "outcome": "not-stated"
+    }
+  ]
+}
