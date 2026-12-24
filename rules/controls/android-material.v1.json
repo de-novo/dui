@@ -2524,7 +2524,8 @@
         "style": {
           "direction": "column",
           "minWidth": {"author": "width", "else": 280},
-          "gap": 4
+          "gap": 4,
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -2653,6 +2654,10 @@
               {
                 "if": ["focused", "!variant:outlined"],
                 "style": {"paddingTop": 1}
+              },
+              {
+                "if": ["is:date=1", "!slot:text"],
+                "style": {"minHeight": 57}
               },
               {
                 "if": ["disabled", "!variant:outlined"],
@@ -3584,6 +3589,24 @@
                       },
                       {
                         "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
+                        }
+                      },
+                      {
+                        "if": [
                           "!variant:outlined",
                           "!disabled"
                         ],
@@ -3657,6 +3680,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -3735,6 +3776,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -4905,7 +4964,12 @@
       ],
       "root": {
         "name": "bar",
-        "style": {"height": 4, "minWidth": 80, "width": "fill"},
+        "style": {
+          "height": 4,
+          "minWidth": 80,
+          "width": "fill",
+          "textWidthRounding": "device-pixel"
+        },
         "when": [{"if": ["variant:wavy"], "style": {"height": 10}}],
         "parts": [
           {
@@ -5182,7 +5246,7 @@
       ],
       "root": {
         "name": "ring",
-        "style": {"square": 48},
+        "style": {"square": 48, "textWidthRounding": "device-pixel"},
         "when": [
           {"if": ["variant:wavy"], "style": {"square": 48}},
           {
@@ -5504,7 +5568,8 @@
           "height": 44,
           "minWidth": 200,
           "width": "fill",
-          "minInteractiveSize": 48
+          "minInteractiveSize": 48,
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6807,7 +6872,8 @@
           "width": "fill",
           "minWidth": 200,
           "height": 44,
-          "minInteractiveSize": 48
+          "minInteractiveSize": 48,
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -8943,7 +9009,12 @@
       "source": "measured",
       "root": {
         "name": "row",
-        "style": {"alignItems": "center", "gap": 2, "paddingY": 10},
+        "style": {
+          "alignItems": "center",
+          "gap": 2,
+          "textWidthRounding": "device-pixel",
+          "paddingY": 10
+        },
         "parts": [
           {
             "name": "leading",
@@ -8976,7 +9047,8 @@
           "minInteractiveSize": 48,
           "borderRadius": [20, 4, 4, 20],
           "paddingStart": 16,
-          "paddingEnd": 12
+          "paddingEnd": 12,
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -9210,7 +9282,8 @@
           "minInteractiveSize": 48,
           "borderRadius": [4, 20, 20, 4],
           "paddingStart": 14,
-          "paddingEnd": 14
+          "paddingEnd": 14,
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -9932,7 +10005,8 @@
         "style": {
           "direction": "column",
           "minWidth": {"author": "width", "else": 280},
-          "gap": 4
+          "gap": 4,
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -10069,6 +10143,10 @@
               {
                 "if": ["focused", "!variant:outlined"],
                 "style": {"paddingTop": 1}
+              },
+              {
+                "if": ["is:date=1", "!slot:text"],
+                "style": {"minHeight": 57}
               },
               {
                 "if": ["disabled", "!variant:outlined"],
@@ -10972,6 +11050,24 @@
                       },
                       {
                         "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
+                        }
+                      },
+                      {
+                        "if": [
                           "!variant:outlined",
                           "!disabled"
                         ],
@@ -11045,6 +11141,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -11123,6 +11237,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {

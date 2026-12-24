@@ -10,7 +10,8 @@ const RANGE_PICKER = "date-picker.range-compose";
 const COLUMNS = 7;
 /// The width of a column in percent of all, cut so that seven of them never need more.
 const COLUMN = Math.floor(1000000 / COLUMNS) / 10000;
-const CENTRED = { alignItems: "center", justifyContent: "center" };
+/// A text also stands in the middle of the whole pixels it takes.
+const CENTRED = { alignItems: "center", justifyContent: "center", textAlign: "center" };
 const ICON = 24;
 /// The circle of a chosen day and the bar of a range in its cell, and the line under the head
 /// (date-picker.range-compose-dark@2x, column 760; date-picker-compose-dark@2x, column 20).
@@ -173,7 +174,7 @@ function fields(place, headHeight, only, names) {
   const field = ({ label, slot }, at) => ({
     name: slot, style: { grow: 1, flexBasis: 0, minWidth: 0 },
     use: {
-      kind: "text-field", variant: "outlined", slots: { text: slot },
+      kind: "text-field", variant: "outlined", slots: { text: slot }, numbers: { date: 1 },
       ...(at === 0 ? { state: ["focused"], texts: { label, placeholder: DATE_PATTERN } } : { texts: { label } }),
     },
   });

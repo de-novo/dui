@@ -95,7 +95,8 @@
           "gap": 8,
           "background": "$primary",
           "color": "$onPrimary",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -1059,7 +1060,8 @@
           "alignItems": "center",
           "gap": 12,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "slot": "content"
       }
@@ -1078,7 +1080,8 @@
           "paddingX": 16,
           "width": "fill",
           "overflow": "hidden",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -1157,7 +1160,8 @@
           "minHeight": 48,
           "minWidth": 48,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -1457,7 +1461,8 @@
           "border": 1,
           "borderColor": "$outline",
           "color": "$onSurfaceVariant",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -1742,7 +1747,8 @@
           "minWidth": 360,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -1824,6 +1830,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
+                      "textAlign": "center",
                       "square": 40,
                       "color": "$onSurfaceVariant"
                     },
@@ -1846,6 +1853,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
+                      "textAlign": "center",
                       "square": 40,
                       "color": "$onSurfaceVariant"
                     },
@@ -1966,6 +1974,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
+                      "textAlign": "center",
                       "square": 40,
                       "color": "$onSurfaceVariant"
                     },
@@ -1988,6 +1997,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
+                      "textAlign": "center",
                       "square": 40,
                       "color": "$onSurfaceVariant"
                     },
@@ -2055,6 +2065,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
+                  "textAlign": "center",
                   "square": 40,
                   "color": "$onSurfaceVariant"
                 },
@@ -2073,6 +2084,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
+                  "textAlign": "center",
                   "square": 40,
                   "color": "$onSurfaceVariant"
                 },
@@ -2126,6 +2138,7 @@
                         "style": {
                           "alignItems": "center",
                           "justifyContent": "center",
+                          "textAlign": "center",
                           "width": "14.2857%",
                           "height": 48,
                           "color": "$onSurface"
@@ -2150,6 +2163,7 @@
                         "style": {
                           "alignItems": "center",
                           "justifyContent": "center",
+                          "textAlign": "center",
                           "width": "14.2857%",
                           "height": 48,
                           "color": "$onSurface"
@@ -2200,6 +2214,7 @@
                         "style": {
                           "alignItems": "center",
                           "justifyContent": "center",
+                          "textAlign": "center",
                           "width": "14.2857%",
                           "height": 48
                         },
@@ -2308,6 +2323,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
+                              "textAlign": "center",
                               "square": 40,
                               "borderRadius": 20,
                               "color": "$onSurface"
@@ -2397,6 +2413,7 @@
                         "style": {
                           "alignItems": "center",
                           "justifyContent": "center",
+                          "textAlign": "center",
                           "width": "14.2857%",
                           "height": 48,
                           "color": "$onSurface"
@@ -2421,6 +2438,7 @@
                         "style": {
                           "alignItems": "center",
                           "justifyContent": "center",
+                          "textAlign": "center",
                           "width": "14.2857%",
                           "height": 48,
                           "color": "$onSurface"
@@ -2501,6 +2519,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
+                              "textAlign": "center",
                               "width": "14.2857%",
                               "height": 48
                             },
@@ -2609,6 +2628,7 @@
                                 "style": {
                                   "alignItems": "center",
                                   "justifyContent": "center",
+                                  "textAlign": "center",
                                   "square": 40,
                                   "borderRadius": 20,
                                   "color": "$onSurface"
@@ -2720,6 +2740,7 @@
                                 "style": {
                                   "alignItems": "center",
                                   "justifyContent": "center",
+                                  "textAlign": "center",
                                   "width": "14.2857%",
                                   "height": 48
                                 },
@@ -2828,6 +2849,7 @@
                                     "style": {
                                       "alignItems": "center",
                                       "justifyContent": "center",
+                                      "textAlign": "center",
                                       "square": 40,
                                       "borderRadius": 20,
                                       "color": "$onSurface"
@@ -2913,6 +2935,9 @@
                   "slots": {
                     "text": "text"
                   },
+                  "numbers": {
+                    "date": 1
+                  },
                   "state": [
                     "focused"
                   ],
@@ -2950,6 +2975,9 @@
                   "slots": {
                     "text": "text"
                   },
+                  "numbers": {
+                    "date": 1
+                  },
                   "state": [
                     "focused"
                   ],
@@ -2971,6 +2999,9 @@
                   "variant": "outlined",
                   "slots": {
                     "text": "text-end"
+                  },
+                  "numbers": {
+                    "date": 1
                   },
                   "texts": {
                     "label": "End date"
@@ -2994,7 +3025,8 @@
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
           "elevation": 6,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -3159,7 +3191,8 @@
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
           "elevation": 6,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -3552,7 +3585,8 @@
           "gap": 8,
           "paddingX": 16,
           "paddingBottom": 16,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -3597,7 +3631,8 @@
           "borderRadius": 9999,
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -3637,7 +3672,8 @@
           "justifyContent": "center",
           "square": 48,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -3792,7 +3828,8 @@
           "paddingY": 8,
           "gap": 16,
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -4286,7 +4323,8 @@
           "background": "$surfaceContainer",
           "color": "$onSurface",
           "elevation": 3,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -4351,7 +4389,8 @@
           "borderTopRightRadius": 16,
           "borderBottomRightRadius": 16,
           "borderBottomLeftRadius": 16,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -4416,7 +4455,8 @@
           "paddingX": 12,
           "gap": 12,
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -4608,7 +4648,8 @@
           "minWidth": 112,
           "paddingX": 12,
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -4630,7 +4671,8 @@
           "paddingY": 8,
           "width": "fill",
           "direction": "column",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -4689,7 +4731,8 @@
           "paddingX": 4,
           "background": "$surface",
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -4906,7 +4949,8 @@
           "background": "$surface",
           "gap": 12,
           "paddingY": 8,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -5057,7 +5101,8 @@
           "alignItems": "center",
           "gap": 4,
           "minWidth": 56,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -5482,7 +5527,8 @@
           "borderRadius": 2,
           "background": "$outline",
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -5530,7 +5576,8 @@
           "height": 4,
           "minWidth": 80,
           "width": "fill",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -5758,7 +5805,8 @@
         "name": "ring",
         "style": {
           "square": 40,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -6000,7 +6048,8 @@
           "minHeight": 48,
           "minWidth": 48,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6130,7 +6179,8 @@
           "minWidth": 200,
           "width": "fill",
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6757,7 +6807,8 @@
         "style": {
           "width": "fill",
           "direction": "column",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6858,7 +6909,8 @@
           "width": "fill",
           "height": "fill",
           "background": "$scrim/0.32",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         }
       }
     },
@@ -6875,7 +6927,8 @@
           "borderRadius": 9999,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -6955,7 +7008,8 @@
           "color": "$onSurface",
           "overflow": "hidden",
           "width": 360,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -7140,7 +7194,8 @@
           "gap": 8,
           "color": "$onSurface",
           "grow": 1,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -7267,7 +7322,8 @@
             ]
           },
           "paddingEnd": 1,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -7337,7 +7393,8 @@
           "minWidth": 200,
           "height": 44,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -9356,7 +9413,8 @@
           "alignItems": "center",
           "gap": 2,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -9405,7 +9463,8 @@
           ],
           "paddingStart": 16,
           "paddingEnd": 12,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -9703,7 +9762,8 @@
           ],
           "paddingStart": 11,
           "paddingEnd": 15,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -10198,7 +10258,8 @@
           "width": "fill",
           "background": "$surfaceContainer",
           "gap": 8,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -10239,7 +10300,8 @@
           "paddingBottom": 16,
           "gap": 4,
           "minInteractiveSize": 48,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -10964,7 +11026,8 @@
             "else": 280
           },
           "gap": 4,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -11160,6 +11223,15 @@
                 ],
                 "style": {
                   "paddingTop": 1
+                }
+              },
+              {
+                "if": [
+                  "is:date=1",
+                  "!slot:text"
+                ],
+                "style": {
+                  "minHeight": 57
                 }
               },
               {
@@ -12100,7 +12172,18 @@
                           "width": 1,
                           "height": 24,
                           "background": "$primary"
-                        }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "is:date=1",
+                              "!slot:text"
+                            ],
+                            "style": {
+                              "height": 25
+                            }
+                          }
+                        ]
                       }
                     ],
                     "only": [
@@ -12137,6 +12220,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -12214,6 +12315,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -12292,6 +12411,24 @@
                         ],
                         "style": {
                           "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "marginTop": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "is:date=1",
+                          "!slot:text"
+                        ],
+                        "style": {
+                          "textIndent": 0.25
                         }
                       },
                       {
@@ -12459,7 +12596,8 @@
         "style": {
           "alignItems": "start",
           "height": 111,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -12709,7 +12847,8 @@
           "alignItems": "center",
           "width": 272,
           "height": 396,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -17354,7 +17493,8 @@
           "alignItems": "start",
           "width": 280,
           "height": 120,
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "when": [
           {
@@ -17578,7 +17718,8 @@
           "paddingEnd": 16,
           "background": "$surfaceContainer",
           "color": "$onSurfaceVariant",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
@@ -17854,7 +17995,8 @@
           "borderRadius": 4,
           "background": "$inverseSurface",
           "color": "$inverseOnSurface",
-          "pixelSnapping": "round"
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
         },
         "parts": [
           {
