@@ -208,9 +208,9 @@ impl Vector {
         let tree = sheet.moved.as_ref().unwrap_or(&self.tree);
         let canvas = &mut sheet.pixmap.as_mut();
         let mut parts = Vec::new();
-        let apart = elements(tree.root(), sheet.transform, &mut parts).is_some();
+        elements(tree.root(), sheet.transform, &mut parts);
         let pixels = sheet.size.0 as usize * sheet.size.1 as usize;
-        if !apart || pixels * parts.len() <= SMALL {
+        if pixels * parts.len() <= SMALL {
             resvg::render(tree, sheet.transform, canvas);
             return true;
         }
@@ -293,24 +293,24 @@ impl Sheet {
 
 /// The elements of a group in the order they are drawn, each with the transform to give
 /// [`resvg::render_node`] so that it stands where it does in the whole image, but for the last
-/// bits of the numbers: less than a thousandth of a pixel. `None` when one cannot be drawn by
-/// itself.
+/// bits of the numbers: less than a thousandth of a pixel.
 fn elements<'a>(
     group: &'a usvg::Group,
     transform: Transform,
     out: &mut Vec<(&'a usvg::Node, Transform)>,
-) -> Option<()> {
+) {
     for node in group.children() {
         if let usvg::Node::Group(inner) = node
             && !inner.should_isolate()
         {
-            elements(inner, transform.pre_concat(inner.transform()), out)?;
+            elements(inner, transform.pre_concat(inner.transform()), out);
             continue;
         }
-        let corner = node.abs_layer_bounding_box()?;
-        out.push((node, transform.pre_translate(corner.x(), corner.y())));
+        // A line without a stroke has no box and shows nothing.
+        if let Some(corner) = node.abs_layer_bounding_box() {
+            out.push((node, transform.pre_translate(corner.x(), corner.y())));
+        }
     }
-    Some(())
 }
 
 /// The pixels of a drawing times its elements, up to which it is drawn at once: some

@@ -291,6 +291,7 @@ mod tests {
                    <g transform='rotate(9) scale(1.1)'><path d='M3 8 C80 190 220 -30 290 187' \
                    stroke='#07a9' stroke-width='7' fill='none'/><g opacity='.4'>\
                    <rect x='33.3' y='20' width='90' height='61' rx='9'/></g></g>\
+                   <path d='M9 50 H200' fill='red'/>\
                    <path d='M0 200 L300 0' stroke='black' stroke-width='.3'/></svg>";
         let read = || Vector::read(svg.as_bytes()).expect("svg");
         let grid = Grid::of(area(300.0, 200.0), 3.7, 3.7);
