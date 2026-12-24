@@ -36,7 +36,9 @@ private struct Facts: Encodable {
 private let documents = URL(fileURLWithPath: NSHomeDirectory() + "/Documents/")
 /// The panel that is asked for now, for the reason of an exception.
 nonisolated(unsafe) private var asked = "page"
-private let allCases = panelCases + sheetCases + barCases + columnCases + popoverCases + knobCases + statusBarCases + pasteCases
+@MainActor private var allCases: [PanelCase] {
+  panelCases + sheetCases + barCases + columnCases + popoverCases + knobCases + statusBarCases + pasteCases + glassCases
+}
 
 private final class Page: UIViewController {
   override func viewDidLoad() {
