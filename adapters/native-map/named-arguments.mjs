@@ -7,8 +7,9 @@ const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key]
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 
-// A rule that only gives an argument another name or form (`namedArguments`).
-export const isNaming = (rule) => Boolean(rule?.as || rule?.wrap || rule?.spread || rule?.joins || rule?.belongs);
+// A rule that only gives an argument another name or form (`namedArguments`). One with `marks`
+// too spreads an object and marks a word.
+export const isNaming = (rule) => Boolean(rule?.as || rule?.wrap || (rule?.spread && !rule.marks) || rule?.joins || rule?.belongs);
 
 // The arguments of an object that means something else by a name than the widget does.
 const renamed = (given, names) => Object.fromEntries(Object.entries(given).map(([name, value]) => [own(names, name) ?? name, value]));

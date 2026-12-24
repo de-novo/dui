@@ -7,11 +7,12 @@ const KNOWN = ["has:value", "!indeterminate"];
 const WAVY = "variant:wavy";
 const MORPHING = "variant:morphing|morphing-contained";
 /// The wave stands still near both ends: `WavyProgressIndicatorDefaults.indicatorAmplitude`
-/// answers 0 up to 0.1 and from 0.95 on.
-const WAVES = ["above:0.1", "!above:0.9499"];
+/// answers 0 up to 0.1 and from 0.95 on, and an app can keep it still everywhere (`flat`).
+const WAVES = ["above:0.1", "!above:0.9499", "!has:flat"];
 const calm = (one) => [
   { ...one, only: [...one.only, WAVY, "!above:0.1"] },
   { ...one, only: [...one.only, WAVY, "above:0.9499"] },
+  { ...one, only: [...one.only, WAVY, "above:0.1", "!above:0.9499", "has:flat"] },
 ];
 
 /// The colors and sizes of a progress indicator from `ProgressIndicatorDefaults`.

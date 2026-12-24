@@ -1,4 +1,5 @@
 // The fields of GTK's own theme: a box with an edge, and a ring on it while it has the focus.
+import { hidden } from "../gtk-look/fields.mjs";
 import { FAINT, look, mark } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, ring } from "./boxes.mjs";
 
@@ -53,7 +54,7 @@ const own = (name, glyph, conditions) => ({ ...mark(name, glyph, { color: "$icon
 export const textField = (facts) => field(facts, [slotted("leading-icon"), ...words, slotted("trailing-icon"), progress(facts)]);
 
 const SHAPE = "The outline of the symbolic icon; an equivalent simple shape is drawn";
-export const passwordField = (facts) => field(facts, [...words, own("peek", "eye", ["!has:plain"])], [SHAPE]);
+export const passwordField = (facts) => field(facts, [...hidden(words), own("peek", "eye", ["!has:plain"])], [SHAPE]);
 export const searchField = (facts) => field(facts, [own("search", "search"), ...words, own("clear", "clear", ["slot:text|content"])], [SHAPE]);
 
 export function numberField(facts) {

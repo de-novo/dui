@@ -14,6 +14,7 @@ import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
+import { withLastLetter } from "./hidden-text.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
@@ -247,6 +248,7 @@ function filledControl(node, read, own, rest) {
   const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
+  filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
@@ -283,7 +285,8 @@ export function controlScreen(root, convert) {
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
-    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
+    const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style, ...lastLetter], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;

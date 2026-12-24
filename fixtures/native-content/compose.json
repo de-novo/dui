@@ -805,6 +805,76 @@
       "widget": {"type":"BottomSheetScaffold","arguments":{"scaffoldState":{"type":"rememberBottomSheetScaffoldState","arguments":{"bottomSheetState":{"type":"rememberStandardBottomSheetState","arguments":{"initialValue":"SheetValue.Expanded"}}}},"sheetContent":[{"type":"Text","arguments":{"text":"Places"}}],"content":{"type":"Text","arguments":{"text":"Map"}}}},
       "proves": {"arguments/sheetContent":[]},
       "gives": {"tag":"BottomSheetScaffold","control":{"kind":"page","look":"compose"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Map"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"bottom-sheet","control":{"look":"compose","kind":"bottom-sheet"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Places"]}]}]}]}
+    },
+    {
+      "widget": {"type":"TextField","arguments":{"state":{"type":"TextFieldState","arguments":{}},"label":{"type":"Text","arguments":{"text":"Name"}},"labelPosition":{"type":"TextFieldLabelPosition.Attached","arguments":{"alwaysMinimize":true}}}},
+      "proves": {"arguments/labelPosition/arguments/alwaysMinimize":["androidx.compose.material3.TextFieldLabelPosition.Attached.alwaysMinimize"]},
+      "gives": {"tag":"TextField","control":{"kind":"text-field","look":"compose","numbers":{"label-minimized":1}},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Name"]}]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"initialHour":9,"initialMinute":30,"is24hour":false}},"layoutType":"TimePickerLayoutType.Horizontal"}},
+      "proves": {"arguments/layoutType":["androidx.compose.material3.TimePickerLayoutType.Companion.Horizontal"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"horizontal":1,"hour":9,"minute":30}},"slots":{"hour":["09"],"minute":["30"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"initialHour":9,"initialMinute":30,"is24hour":false}},"layoutType":"TimePickerLayoutType.Vertical"},"environment":{"screenWidthDp":800,"screenHeightDp":400}},
+      "proves": {"arguments/layoutType":["androidx.compose.material3.TimePickerLayoutType.Companion.Vertical"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":9,"minute":30}},"slots":{"hour":["09"],"minute":["30"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"initialHour":9,"initialMinute":30,"is24hour":false}},"layoutType":"TimePickerDefaults.layoutType"},"environment":{"screenWidthDp":800,"screenHeightDp":400}},
+      "proves": {"arguments/layoutType":["androidx.compose.material3.TimePickerDefaults.layoutType"]},
+      "instead": {"arguments/layoutType":"TimePickerLayoutType.Vertical"},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"horizontal":1,"hour":9,"minute":30}},"slots":{"hour":["09"],"minute":["30"]}}
+    },
+    {
+      "widget": {"type":"WideNavigationRailItem","arguments":{"railExpanded":false,"iconPosition":"NavigationItemIconPosition.Start","selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},
+      "proves": {"arguments/iconPosition":["androidx.compose.material3.NavigationItemIconPosition.Companion.Start"]},
+      "gives": {"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","variant":"wide","state":["selected","expanded"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}
+    },
+    {
+      "widget": {"type":"WideNavigationRailItem","arguments":{"railExpanded":true,"iconPosition":"NavigationItemIconPosition.Top","selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},
+      "proves": {"arguments/iconPosition":["androidx.compose.material3.NavigationItemIconPosition.Companion.Top"]},
+      "gives": {"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","variant":"wide","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}
+    },
+    {
+      "widget": {"type":"WideNavigationRailItem","arguments":{"railExpanded":false,"iconPosition":{"type":"WideNavigationRailItemDefaults.iconPositionFor","arguments":{"railExpanded":true}},"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},
+      "proves": {"arguments/iconPosition":["androidx.compose.material3.WideNavigationRailItemDefaults.iconPositionFor"]},
+      "gives": {"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","variant":"wide","state":["selected","expanded"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}
+    },
+    {
+      "widget": {"type":"ShortNavigationBar","arguments":{"arrangement":"ShortNavigationBarArrangement.Centered","content":[{"type":"ShortNavigationBarItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},{"type":"ShortNavigationBarItem","arguments":{"selected":false,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Saved"}}}}]}},
+      "proves": {"arguments/arrangement":["androidx.compose.material3.ShortNavigationBarArrangement.Companion.Centered"]},
+      "gives": {"tag":"ShortNavigationBar","control":{"kind":"tab-bar","look":"compose","variant":"short","numbers":{"centered":1}},"content":[{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}},{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Saved"]}]}}]}
+    },
+    {
+      "widget": {"type":"ShortNavigationBar","arguments":{"arrangement":"ShortNavigationBarArrangement.EqualWeight","content":[{"type":"ShortNavigationBarItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},{"type":"ShortNavigationBarItem","arguments":{"selected":false,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Saved"}}}}]}},
+      "proves": {"arguments/arrangement":["androidx.compose.material3.ShortNavigationBarArrangement.Companion.EqualWeight"]},
+      "instead": {"arguments/arrangement":"ShortNavigationBarArrangement.Centered"},
+      "gives": {"tag":"ShortNavigationBar","control":{"kind":"tab-bar","look":"compose","variant":"short"},"content":[{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}},{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Saved"]}]}}]}
+    },
+    {
+      "widget": {"type":"ShortNavigationBar","arguments":{"arrangement":"ShortNavigationBarDefaults.arrangement","content":[{"type":"ShortNavigationBarItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},{"type":"ShortNavigationBarItem","arguments":{"selected":false,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Saved"}}}}]}},
+      "proves": {"arguments/arrangement":["androidx.compose.material3.ShortNavigationBarDefaults.arrangement"]},
+      "instead": {"arguments/arrangement":"ShortNavigationBarArrangement.Centered"},
+      "gives": {"tag":"ShortNavigationBar","control":{"kind":"tab-bar","look":"compose","variant":"short"},"content":[{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}},{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Saved"]}]}}]}
+    },
+    {
+      "widget": {"type":"LinearWavyProgressIndicator","arguments":{"progress":0.5,"amplitude":"WavyProgressIndicatorDefaults.indicatorAmplitude"}},
+      "proves": {"arguments/amplitude":["androidx.compose.material3.WavyProgressIndicatorDefaults.indicatorAmplitude"]},
+      "instead": {"arguments/amplitude":0},
+      "gives": {"tag":"LinearWavyProgressIndicator","control":{"kind":"progress-bar","look":"compose","variant":"wavy","numbers":{"value":0.5}}}
+    },
+    {
+      "widget": {"type":"FloatingActionButtonMenu","arguments":{"expanded":true,"horizontalAlignment":"Alignment.Start","button":{"type":"ToggleFloatingActionButton","arguments":{"checked":true,"content":[{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}}]}},"content":[{"type":"FloatingActionButtonMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Reply"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}}}}]}},
+      "proves": {"arguments/horizontalAlignment":["androidx.compose.material3.FloatingActionButtonMenuScope.horizontalAlignment"]},
+      "gives": {"tag":"FloatingActionButtonMenu","control":{"kind":"floating-action-button-menu","look":"compose","state":["expanded"],"variant":"start"},"slots":{"button":[{"tag":"ToggleFloatingActionButton","control":{"kind":"floating-action-button","look":"compose","variant":"toggle","state":["selected"]},"content":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"FloatingActionButtonMenuItem","control":{"kind":"floating-action-button-menu-item","look":"compose"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Reply"]}]}}]}
+    },
+    {
+      "widget": {"type":"SecureTextField","arguments":{"text":"secret","textObfuscationMode":"TextObfuscationMode.System"},"environment":{"TEXT_SHOW_PASSWORD":1,"millisecondsSinceLastKey":300}},
+      "proves": {"arguments/textObfuscationMode":["androidx.compose.foundation.text.input.TextObfuscationMode.Companion.System"]},
+      "instead": {"arguments/textObfuscationMode":"TextObfuscationMode.Hidden"},
+      "gives": {"tag":"SecureTextField","control":{"kind":"password-field","look":"compose"},"slots":{"text":["•••••t"]},"style":{"textMask":"none"}}
     }
   ]
 }
