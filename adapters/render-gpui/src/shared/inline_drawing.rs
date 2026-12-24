@@ -10,8 +10,11 @@ use super::{
     style_values::{Rect, Values, color_value},
 };
 use crate::{
-    RenderEnv, inline_svg::RootText, raster::MAX_SIDE, serialized_inline_svg_in_box,
-    vector_image::Vector,
+    RenderEnv,
+    inline_svg::RootText,
+    raster::MAX_SIDE,
+    serialized_inline_svg_in_box,
+    vector_image::{Sheet, Vector},
 };
 use gpui::{Bounds, Window, point, px, size};
 use serde_json::Value;
@@ -42,18 +45,15 @@ pub(super) struct InlineSvgDrawings {
     begun: Option<(String, Drawn, Begun)>,
 }
 
-/// About as many pixels as are drawn at once, a few milliseconds of work. A drawing with more
-/// is drawn in bands, between which a card can wait for the next frame.
-const BAND: u32 = 1 << 18;
-
-/// A drawing in the making.
+/// A drawing in the making. A large one takes longer than a frame has, so a card can wait for
+/// the next frame between two of its elements.
 struct Begun {
     vector: Vector,
     grid: Grid,
     opacity: f32,
     ready: Vec<(Image, Share)>,
-    /// The bytes of the rows of the next tile so far.
-    pixels: Vec<u8>,
+    /// The next tile so far.
+    sheet: Option<Sheet>,
 }
 
 impl Begun {
@@ -63,46 +63,33 @@ impl Begun {
             grid,
             opacity,
             ready: Vec::new(),
-            pixels: Vec::new(),
+            sheet: None,
         }
     }
 
-    /// Draws on, one band at least, until all is ready or the time is up. Returns whether it is
+    /// Draws on, one element at least, until all is ready or `late`. Returns whether it is
     /// ready.
-    fn go_on(&mut self) -> bool {
+    fn go_on(&mut self, late: impl Fn() -> bool) -> bool {
         let grid = self.grid;
         for tile in grid.tiles().into_iter().skip(self.ready.len()) {
-            while let Some(band) = self.next_band(tile) {
-                let whole = (grid.columns, grid.rows);
-                let Some(pixels) = self.vector.drawing(whole, band, grid.unit) else {
-                    // Nothing can be drawn at this size.
-                    self.ready.clear();
-                    return true;
-                };
-                self.pixels.extend(pixels);
-                if self.next_band(tile).is_some() && crate::turns::late() {
-                    return false;
-                }
+            let whole = (grid.columns, grid.rows);
+            let begun = self.sheet.take();
+            let Some(mut sheet) = begun.or_else(|| self.vector.begin(whole, tile, grid.unit))
+            else {
+                // Nothing can be drawn at this size.
+                self.ready.clear();
+                return true;
+            };
+            if !self.vector.go_on(&mut sheet, &late) {
+                self.sheet = Some(sheet);
+                return false;
             }
-            let [_, _, columns, rows] = tile;
-            let image =
-                crate::vector_image::sprite(columns, rows, std::mem::take(&mut self.pixels))
-                    .and_then(|image| crate::image_with_opacity(image, self.opacity));
+            let image = sheet.sprite();
+            let image = image.and_then(|image| crate::image_with_opacity(image, self.opacity));
             self.ready
                 .extend(image.map(|image| (image, grid.share(tile))));
         }
         true
-    }
-
-    /// The next rows of a tile.
-    fn next_band(&self, [left, top, columns, rows]: Tile) -> Option<Tile> {
-        let done = (self.pixels.len() / (columns as usize * 4)) as u32;
-        let most = if self.vector.has_filters() {
-            rows
-        } else {
-            (BAND / columns).max(1)
-        };
-        (done < rows).then(|| [left, top + done, columns, most.min(rows - done)])
     }
 }
 
@@ -196,7 +183,7 @@ impl SharedPaintContext {
         });
         let mut tiles = Vec::new();
         if let Some(mut begun) = begun {
-            if !begun.go_on() {
+            if !begun.go_on(crate::turns::late) {
                 drawings.begun = Some((id.into(), drawn, begun));
                 crate::turns::again();
                 return None;
@@ -289,7 +276,7 @@ mod tests {
                    viewBox='0 0 2400 10'><rect x='2390' width='10' height='10'/></svg>";
         let vector = Vector::read(svg.as_bytes()).expect("svg");
         let inked = |tile: Tile| {
-            let pixels = vector.drawing((4800, 20), tile, 2.0).expect("tile");
+            let pixels = vector.at_once((4800, 20), tile, 2.0);
             let pixels = pixels.as_chunks::<4>().0;
             pixels.iter().filter(|pixel| pixel[3] == 255).count()
         };
@@ -298,23 +285,26 @@ mod tests {
     }
 
     #[test]
-    fn a_drawing_made_in_bands_is_the_whole_one() {
+    fn a_drawing_made_in_parts_is_the_whole_one() {
         let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200' \
-                   viewBox='0 0 300 200'><circle cx='140' cy='99' r='90' fill='#c08'/>\
-                   <path d='M3 8 C80 190 220 -30 290 187' stroke='#07a9' stroke-width='7' \
-                   fill='none'/><path d='M0 200 L300 0' stroke='black' stroke-width='.3'/></svg>";
+                   viewBox='7 3 300 200'><circle cx='140' cy='99' r='90' fill='#c08'/>\
+                   <g transform='rotate(9) scale(1.1)'><path d='M3 8 C80 190 220 -30 290 187' \
+                   stroke='#07a9' stroke-width='7' fill='none'/><g opacity='.4'>\
+                   <rect x='33.3' y='20' width='90' height='61' rx='9'/></g></g>\
+                   <path d='M0 200 L300 0' stroke='black' stroke-width='.3'/></svg>";
         let read = || Vector::read(svg.as_bytes()).expect("svg");
         let grid = Grid::of(area(300.0, 200.0), 3.7, 3.7);
-        let [tile] = grid.tiles()[..] else {
-            panic!("one tile");
-        };
+        let tile = grid.tiles()[0];
         let mut begun = Begun::new(read(), grid, 1.0);
-        let first = begun.next_band(tile).expect("a band");
-        assert!(first[3] < tile[3] / 2, "{first:?} of {tile:?}");
-        assert!(begun.go_on());
-        let whole = read().drawing((grid.columns, grid.rows), tile, grid.unit);
-        let made = begun.ready[0].0.as_bytes(0).expect("pixels");
-        assert!(made == whole.expect("pixels"));
+        let mut runs = 1;
+        while !begun.go_on(|| true) {
+            runs += 1;
+        }
+        assert_eq!(runs, 4, "one for each element");
+        // All at once, as the library draws it.
+        let size = (grid.columns, grid.rows);
+        let whole = read().at_once(size, tile, grid.unit);
+        assert!(begun.ready[0].0.as_bytes(0) == Some(&whole[..]));
     }
 
     #[test]

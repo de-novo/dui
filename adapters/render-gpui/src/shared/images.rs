@@ -292,8 +292,8 @@ mod tests {
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><text x="1" y="22" font-family="Absent, serif">{label}</text></svg>"#
             );
             let image = Vector::read(svg.as_bytes())
-                .and_then(|svg| svg.drawing((64, 32), [0, 0, 64, 32], 1.))
-                .expect("visible SVG text");
+                .expect("visible SVG text")
+                .at_once((64, 32), [0, 0, 64, 32], 1.);
             assert!(image.as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 0));
         }
     }
