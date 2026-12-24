@@ -10,7 +10,7 @@ mod sources;
 pub(crate) mod span;
 
 pub(crate) use outline::{Path, PathBuilder};
-pub(crate) use recording::{Place, Recording, record};
+pub(crate) use recording::{Place, Recording};
 
 use gpui::{
     Background, Bounds, BoxShadow, ContentMask, Corners, Hsla, PaintQuad, Pixels, Point,
@@ -24,13 +24,13 @@ type Area = Bounds<Pixels>;
 /// The part of the window that shows. In a recording it is the part of the card, also where
 /// the window ends before it, so that the card can move into view later.
 pub(crate) fn mask(window: &Window) -> Area {
-    recorded_mask().unwrap_or_else(|| window.content_mask().bounds)
+    recorded_mask().unwrap_or_else(|| recording::shown(window))
 }
 
 /// The part of the window that shows, for what draws only that part. A recording of it does
 /// not hold the rest.
 pub(crate) fn window_mask(window: &Window) -> Area {
-    let shown = window.content_mask().bounds;
+    let shown = recording::shown(window);
     cut_by_window(shown);
     shown
 }

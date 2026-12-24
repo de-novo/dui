@@ -70,6 +70,8 @@ pub(super) enum Call {
 /// What a card drew at a place.
 pub(crate) struct Recording {
     pub(crate) place: Place,
+    /// The room of the card there.
+    area: Area,
     calls: Vec<Call>,
     /// Whether the end of the window cut something off that the calls do not hold.
     pub(crate) cut: bool,
@@ -79,6 +81,8 @@ struct Recorder {
     calls: Vec<Call>,
     masks: Vec<Area>,
     cut: bool,
+    /// What shows of the window, where the calls are kept but not to be seen.
+    window: Option<Area>,
 }
 
 thread_local! {
@@ -106,6 +110,13 @@ pub(super) fn cut_by_window(shown: Area) {
     });
 }
 
+/// The part of the window that shows.
+pub(super) fn shown(window: &Window) -> Area {
+    recording(|recorder| recorder.window)
+        .flatten()
+        .unwrap_or_else(|| window.content_mask().bounds)
+}
+
 /// Whether the mask is recorded, which [`end_mask`] ends.
 pub(super) fn begin_mask(bounds: Area) -> bool {
     recording(|recorder| {
@@ -127,23 +138,53 @@ pub(super) fn end_mask() {
     });
 }
 
-/// Runs `paint`, which draws a card at `place` inside of `area`, and keeps what it drew.
-pub(crate) fn record<R>(place: Place, area: Area, paint: impl FnOnce() -> R) -> (R, Recording) {
-    let recorder = Recorder {
-        calls: Vec::new(),
-        masks: vec![area],
-        cut: false,
-    };
-    let outer = RECORDER.with(|current| current.replace(Some(recorder)));
-    let result = paint();
-    let recorder = RECORDER.with(|current| current.replace(outer));
-    let (mut calls, cut) =
-        recorder.map_or_else(Default::default, |recorder| (recorder.calls, recorder.cut));
-    calls.shrink_to_fit();
-    (result, Recording { place, calls, cut })
-}
-
 impl Recording {
+    /// Of a card at `place`, which draws nothing outside of `area`.
+    pub(crate) fn new(place: Place, area: Area) -> Self {
+        Self {
+            place,
+            area,
+            calls: Vec::new(),
+            cut: false,
+        }
+    }
+
+    /// Runs `paint` and keeps what it draws after what is kept already. None of it is to be
+    /// seen, but the window has the pictures of the glyphs ready then.
+    pub(crate) fn go_on<R>(
+        &mut self,
+        window: &mut Window,
+        paint: impl FnOnce(&mut Window) -> R,
+    ) -> R {
+        let shown = window.content_mask().bounds;
+        let nothing = ContentMask {
+            bounds: Bounds::default(),
+        };
+        self.keep(Some(shown), || {
+            window.with_content_mask(Some(nothing), paint)
+        })
+    }
+
+    fn keep<R>(&mut self, window: Option<Area>, paint: impl FnOnce() -> R) -> R {
+        let recorder = Recorder {
+            calls: std::mem::take(&mut self.calls),
+            masks: vec![self.area],
+            cut: self.cut,
+            window,
+        };
+        let outer = RECORDER.replace(Some(recorder));
+        let result = paint();
+        if let Some(recorder) = RECORDER.replace(outer) {
+            (self.calls, self.cut) = (recorder.calls, recorder.cut);
+        }
+        result
+    }
+
+    /// Gives back the room that no more calls need.
+    pub(crate) fn finish(&mut self) {
+        self.calls.shrink_to_fit();
+    }
+
     /// Draws the calls again with the card at `place`. At the place they were recorded at,
     /// the picture is the same.
     pub(crate) fn paint(&self, place: Place, window: &mut Window) {
@@ -379,7 +420,8 @@ mod tests {
             origin: Point::default(),
             zoom: 1.0,
         };
-        let ((), recording) = record(place, area(0.0, 0.0, 100.0), || {
+        let mut recording = Recording::new(place, area(0.0, 0.0, 100.0));
+        recording.keep(None, || {
             assert!(begin_mask(area(50.0, 50.0, 100.0)));
             assert_eq!(recorded_mask(), Some(area(50.0, 50.0, 50.0)));
             assert!(begin_mask(area(0.0, 0.0, 60.0)));

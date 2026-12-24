@@ -564,6 +564,18 @@ impl SharedPainter<'_> {
             }
             return false;
         }
+        turns::group(|| self.draw_group((of, property), steps, window, cx))
+    }
+
+    /// Draws the group on the CPU and paints its picture; `false` when it cannot be drawn.
+    fn draw_group(
+        &self,
+        (of, property): (&Painted<'_>, &'static str),
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        let node = of.node;
         let empty = Values::new();
         let values = own(self, node).unwrap_or(&empty);
         let area = reach(self, node, values, extent(self, node, steps));

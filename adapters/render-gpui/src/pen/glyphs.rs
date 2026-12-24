@@ -25,7 +25,7 @@ pub(super) fn paint(
         px(near_size(full))
     };
     window.paint_layer(|window| {
-        let shown = window.content_mask().bounds;
+        let shown = super::recording::shown(window);
         let top = baseline.y - line.ascent * scale;
         for run in &line.runs {
             let system = window.text_system();

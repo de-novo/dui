@@ -5,8 +5,11 @@
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    page_fonts::PageFonts, render_env_for_model, report::analyze_settled, report_layout,
-    resolve_document_color_scheme, shared::layout_page,
+    page_fonts::PageFonts,
+    render_env_for_model,
+    report::analyze_settled,
+    report_layout, resolve_document_color_scheme,
+    shared::{PlacedCard, layout_page},
 };
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
@@ -31,7 +34,7 @@ pub struct Card {
     pub background: u32,
     pub report: RenderReport,
     /// What it drew last, to draw it again while it moves.
-    kept: RefCell<Option<moving::Kept>>,
+    kept: RefCell<moving::Kept>,
 }
 
 /// The environment of a card `width` by `height` CSS pixels whose archive files lie in
@@ -166,13 +169,10 @@ impl Card {
     }
 
     fn paint_boxes(&self, origin: Point<Pixels>, zoom: f32, window: &mut Window, cx: &mut App) {
-        crate::shared::paint_card(
-            &self.layout,
-            &self.context,
-            &self.env,
-            origin,
-            zoom,
-            self.background,
+        let place = (origin, zoom);
+        PlacedCard::new(&self.layout, &self.context, place, window).paint(
+            (&self.layout, &self.context),
+            (&self.env, self.background),
             window,
             cx,
         );

@@ -26,6 +26,7 @@ use crate::{
         radii::{EllipticalRadii, corner_inset},
         style_values::{Rect, frame, number},
     },
+    turns,
 };
 use gpui::{App, Bounds, Pixels, Point, RenderImage, Window, point, px};
 use std::{fmt::Write as _, sync::Arc};
@@ -33,9 +34,8 @@ use std::{fmt::Write as _, sync::Arc};
 /// The most device pixels along a side of a corner drawn on the CPU.
 const MAX_CORNER: f32 = 512.0;
 
-/// The square of a corner and the place and picture of what shows there.
+/// The place and picture of what shows there.
 struct Corner {
-    square: Rect,
     at: Point<Pixels>,
     picture: Option<(Arc<RenderImage>, Rect)>,
 }
@@ -54,28 +54,48 @@ impl<'a> SharedPainter<'a> {
         cx: &mut App,
         paint: &mut dyn FnMut(&mut Window, &mut App),
     ) {
-        let Some(corners) = self.round_corners(step, chain, window, cx) else {
+        let corners = self.round_corners(step, chain, window);
+        let Some((clips, squares)) = corners else {
             return self.within(chain, true, window, &mut |window| paint(window, cx));
         };
-        let squares: Vec<Rect> = corners.iter().map(|corner| corner.square).collect();
-        self.within(chain, false, window, &mut |window| {
-            outside(&squares, window, &mut |window| paint(window, cx));
-        });
-        for corner in corners {
-            let place = (corner.at, crate::warp_raster::Sampling::Supersampled);
-            // A picture the window cannot take leaves its corner empty for this frame.
-            let _ = raster::paint_at(corner.picture, place, window);
+        // Nothing else is drawn in the squares, so they may come first.
+        if turns::group(|| self.paint_corners((step, &clips), &squares, window, cx)) {
+            self.within(chain, false, window, &mut |window| {
+                outside(&squares, window, &mut |window| paint(window, cx));
+            });
+        } else {
+            self.within(chain, true, window, &mut |window| paint(window, cx));
         }
     }
 
-    /// The corners to draw on the CPU; `None` when no clip is round or the row clip has to do.
+    /// Paints what the step shows in the corners; `false` when one of them cannot be drawn.
+    fn paint_corners(
+        &self,
+        (step, clips): (&Step<'a>, &Clips),
+        squares: &[Rect],
+        window: &mut Window,
+        cx: &App,
+    ) -> bool {
+        let corners: Option<Vec<Corner>> = squares
+            .iter()
+            .map(|square| self.corner(step, clips, *square, window, cx))
+            .collect();
+        for corner in corners.iter().flatten() {
+            let place = (corner.at, crate::warp_raster::Sampling::Supersampled);
+            // A picture the window cannot take leaves its corner empty for this frame.
+            let _ = raster::paint_at(corner.picture.clone(), place, window);
+        }
+        corners.is_some()
+    }
+
+    /// The clips and the squares of the corners to draw on the CPU; `None` when no clip is round
+    /// or the row clip has to do.
     fn round_corners(
         &self,
         step: &Step<'a>,
         chain: &Chain<'a>,
-        window: &mut Window,
-        cx: &App,
-    ) -> Option<Vec<Corner>> {
+        window: &Window,
+    ) -> Option<(Clips, Vec<Rect>)> {
         let _span = crate::pen::span::span("round_corners");
         if chain.is_none() || crate::transform::active() {
             return None;
@@ -95,10 +115,7 @@ impl<'a> SharedPainter<'a> {
         {
             return None;
         }
-        squares
-            .into_iter()
-            .map(|square| self.corner(step, &clips, square, window, cx))
-            .collect()
+        Some((clips, squares))
     }
 
     /// The clips of a chain, one of which is round.
@@ -176,11 +193,7 @@ impl<'a> SharedPainter<'a> {
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;
-        Some(Corner {
-            square,
-            at,
-            picture,
-        })
+        Some(Corner { at, picture })
     }
 
     /// Draws a step under its clips on a raster of its own.

@@ -23,6 +23,17 @@ use std::{
     rc::Rc,
 };
 
+/// The effect of each box, by its id, with the box it was worked out for: a box that was moved
+/// by its transform is another one.
+type Effects = BTreeMap<String, ((*const BoxNode, bool), Effect)>;
+
+/// What a painter found out about the boxes of a tree, for the next painter of the same tree.
+#[derive(Default)]
+pub(super) struct Known {
+    scaled: BTreeMap<String, Rc<Values>>,
+    effects: Effects,
+}
+
 pub(super) struct SharedPainter<'a> {
     pub(super) scale: f32,
     pub(super) context: &'a SharedPaintContext,
@@ -41,8 +52,8 @@ pub(super) struct SharedPainter<'a> {
     pub(super) groups: group::Memo,
     /// Whether any element has a `zoom`, which most pages do without.
     zooms: std::cell::OnceCell<bool>,
-    /// The effect of each box, by its id, and the box it was worked out for.
-    pub(super) effects: RefCell<BTreeMap<String, (*const BoxNode, Effect)>>,
+    /// The effects of the boxes so far.
+    pub(super) effects: RefCell<Effects>,
 }
 
 pub(super) fn paints_own_style(node: &BoxNode) -> bool {
@@ -72,6 +83,20 @@ impl<'a> SharedPainter<'a> {
             groups: group::Memo::default(),
             zooms: std::cell::OnceCell::new(),
             effects: RefCell::default(),
+        }
+    }
+
+    /// Starts with what the painter before found out about the same tree at the same scale.
+    pub(super) fn with_known(self, known: Known) -> Self {
+        self.scaled.replace(known.scaled);
+        self.effects.replace(known.effects);
+        self
+    }
+
+    pub(super) fn into_known(self) -> Known {
+        Known {
+            scaled: self.scaled.into_inner(),
+            effects: self.effects.into_inner(),
         }
     }
 

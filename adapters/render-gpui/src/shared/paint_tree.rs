@@ -17,6 +17,7 @@ use super::{
 use crate::{
     RenderEnv, hsla,
     paint_order::{Chain, Effect, Painted, Step, Styles},
+    turns,
 };
 use dui_layout::{BoxNode, BoxTree, TextLineFragment};
 use gpui::{App, IntoElement, Styled, Window, fill};
@@ -91,7 +92,7 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     fn effect(&self, node: &'a BoxNode) -> Effect {
         let _span = crate::pen::span::span("effect");
         if let Some((known, effect)) = self.effects.borrow().get(&node.id)
-            && std::ptr::eq(*known, node)
+            && *known == (std::ptr::from_ref(node), node.transform.is_some())
         {
             return *effect;
         }
@@ -99,8 +100,10 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
         // A stacking context with blend modes inside, and a backdrop root with backdrop
         // filters inside, are drawn as CPU groups.
         effect.group |= group::pending_effect(self, node).is_some();
-        let known = (std::ptr::from_ref(node), effect);
-        self.effects.borrow_mut().insert(node.id.clone(), known);
+        let known = (std::ptr::from_ref(node), node.transform.is_some());
+        self.effects
+            .borrow_mut()
+            .insert(node.id.clone(), (known, effect));
         effect
     }
 }
@@ -142,103 +145,100 @@ impl<'a> SharedPainter<'a> {
     pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
         self.find_light_anchors(root);
         self.find_glass(root);
-        let t = std::time::Instant::now();
         let steps = crate::paint_order::order(self, root);
-        let ordered = t.elapsed();
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
-        if std::env::var_os("COUNT").is_some() {
-            eprintln!(
-                "TIME order {:.1} with steps {:.1}",
-                ordered.as_secs_f64() * 1e3,
-                t.elapsed().as_secs_f64() * 1e3
-            );
-        }
-        // Blend modes and backdrop filters whose backdrop is the page.
-        self.paint_page(root, &steps, window, cx);
-        self.paint_selection_handles(root, window);
+        turns::step(|| {
+            // Blend modes and backdrop filters whose backdrop is the page.
+            self.paint_page(root, &steps, window, cx);
+            self.paint_selection_handles(root, window);
+        });
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         for step in steps {
+            if let Step::Group(of, clips, steps) = step {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_planes(of, steps, window, cx)
+                    });
+                }
             // A pass over one plane of a 3D scene leaves out what lies on the others.
-            if !matches!(step, Step::Group(..)) && !crate::transform::in_plane() {
-                continue;
+            } else if crate::transform::in_plane() {
+                turns::step(|| self.paint_step(step, window, cx));
             }
-            match step {
-                Step::Decoration(of, clips) => {
-                    if self.decorates(of) {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_decoration(of, window);
-                            self.paint_particles(of, window, cx);
-                            self.paint_drawing_side(of, Part::Under, window, cx);
-                        });
-                    }
-                }
-                Step::TableLines(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
-                            self.paint_table_lines(of, window)
-                        });
-                    }
-                }
-                Step::Content(of, clips, inside) => {
-                    if of.opacity <= 0.0 {
-                        continue;
-                    }
-                    if self.is_image(of.node) {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_image(of, window, cx)
-                        });
-                    }
-                    if self.has_content(of.node) {
-                        self.paint_clipped((step, inside), window, cx, &mut |window, cx| {
-                            self.paint_content(of, window, cx)
-                        });
-                    }
-                }
-                Step::Raised(of, container, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_inline_box(of.node, of.opacity, window, cx);
-                            self.paint_inline_boxes(of.node, of.opacity, window, cx);
-                            self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
-                        });
-                    }
-                }
-                Step::Outline(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_handle_in(of, clips, window);
-                    }
-                    if of.opacity > 0.0
-                        && self
-                            .style(of.node)
-                            .is_some_and(|values| values.contains_key("outlineStyle"))
-                    {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
-                            self.paint_outline(of, window)
-                        });
-                    }
-                }
-                Step::Foreground(of, clips) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_foreground(of, window);
-                            self.paint_drawing_side(of, Part::Over, window, cx);
-                            self.paint_light(of, window);
-                            self.paint_scroll_edge_lines(of.node, of.opacity, window);
-                            self.paint_scroll_indicators(of, window);
-                        });
-                    }
-                }
-                Step::Group(of, clips, steps) => {
-                    if of.opacity > 0.0 {
-                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
-                            self.paint_planes(of, steps, window, cx)
-                        });
-                    }
+        }
+    }
+
+    fn paint_step(&self, step: &Step<'a>, window: &mut Window, cx: &mut App) {
+        match step {
+            Step::Decoration(of, clips) => {
+                if self.decorates(of) {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_decoration(of, window);
+                        self.paint_particles(of, window, cx);
+                        self.paint_drawing_side(of, Part::Under, window, cx);
+                    });
                 }
             }
+            Step::TableLines(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, _| {
+                        self.paint_table_lines(of, window)
+                    });
+                }
+            }
+            Step::Content(of, clips, inside) => {
+                if of.opacity <= 0.0 {
+                    return;
+                }
+                if self.is_image(of.node) {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_image(of, window, cx)
+                    });
+                }
+                if self.has_content(of.node) {
+                    self.paint_clipped((step, inside), window, cx, &mut |window, cx| {
+                        self.paint_content(of, window, cx)
+                    });
+                }
+            }
+            Step::Raised(of, container, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_inline_box(of.node, of.opacity, window, cx);
+                        self.paint_inline_boxes(of.node, of.opacity, window, cx);
+                        self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
+                    });
+                }
+            }
+            Step::Outline(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_handle_in(of, clips, window);
+                }
+                if of.opacity > 0.0
+                    && self
+                        .style(of.node)
+                        .is_some_and(|values| values.contains_key("outlineStyle"))
+                {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, _| {
+                        self.paint_outline(of, window)
+                    });
+                }
+            }
+            Step::Foreground(of, clips) => {
+                if of.opacity > 0.0 {
+                    self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
+                        self.paint_foreground(of, window);
+                        self.paint_drawing_side(of, Part::Over, window, cx);
+                        self.paint_light(of, window);
+                        self.paint_scroll_edge_lines(of.node, of.opacity, window);
+                        self.paint_scroll_indicators(of, window);
+                    });
+                }
+            }
+            // Painted by `paint_steps`, step by step.
+            Step::Group(..) => {}
         }
     }
 

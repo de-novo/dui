@@ -56,6 +56,7 @@ mod text_shadow;
 mod top_layer;
 pub use raster::EffectFailureHandler;
 mod transform;
+mod turns;
 mod vector_image;
 mod vertical_text;
 mod viewer_scroll;
