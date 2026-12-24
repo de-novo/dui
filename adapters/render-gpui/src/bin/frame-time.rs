@@ -39,7 +39,14 @@ mod native {
     struct Map {
         cards: Vec<Rc<Card>>,
         camera: Rc<Cell<Camera>>,
-        shown: Rc<Cell<usize>>,
+        shown: Rc<Cell<Shown>>,
+    }
+
+    /// What the last frame showed: the cards, and those of them that are not exact yet.
+    #[derive(Clone, Copy, Default)]
+    struct Shown {
+        cards: usize,
+        inexact: usize,
     }
 
     impl Render for Map {
@@ -51,7 +58,7 @@ mod native {
                 |_, _, _| (),
                 move |view, _, window, cx| {
                     dui_render_gpui::begin_frame(window);
-                    shown.set(0);
+                    let mut cards_shown = 0;
                     let mut pace = Pace::default();
                     window.with_content_mask(Some(ContentMask { bounds: view }), |window| {
                         for (at, card) in cards.iter().enumerate() {
@@ -67,7 +74,7 @@ mod native {
                             if !bounds.intersects(&view) {
                                 continue;
                             }
-                            shown.set(shown.get() + 1);
+                            cards_shown += 1;
                             window.with_content_mask(Some(ContentMask { bounds }), |window| {
                                 if exact {
                                     card.paint(bounds.origin, camera.zoom, window, cx);
@@ -82,6 +89,10 @@ mod native {
                                 }
                             });
                         }
+                    });
+                    shown.set(Shown {
+                        cards: cards_shown,
+                        inexact: pace.inexact(),
                     });
                 },
             )
@@ -104,18 +115,20 @@ mod native {
             .collect()
     }
 
-    /// Draws `frames` frames, each after `step` moved the camera, and prints how long they took.
+    /// Draws `frames` frames, each after `step` moved the camera, or with 0 until every card is
+    /// exact, and prints how long they took.
     fn drive(
         name: &str,
         frames: usize,
         step: impl Fn(&mut Camera),
-        (camera, shown): (&Cell<Camera>, &Cell<usize>),
+        (camera, shown): (&Cell<Camera>, &Cell<Shown>),
         window: &mut Window,
         cx: &mut App,
     ) {
         let mut times: Vec<f64> = Vec::new();
         let mut most = 0;
-        for _ in 0..frames {
+        let most_frames = if frames == 0 { 3000 } else { frames };
+        while times.len() < most_frames {
             let mut next = camera.get();
             step(&mut next);
             camera.set(next);
@@ -123,14 +136,18 @@ mod native {
             let start = Instant::now();
             window.draw(cx).clear(cx);
             times.push(start.elapsed().as_secs_f64() * 1e3);
-            most = most.max(shown.get());
+            most = most.max(shown.get().cards);
+            if frames == 0 && shown.get().inexact == 0 {
+                break;
+            }
         }
         let first = times[0];
         let mean = times.iter().sum::<f64>() / times.len() as f64;
         times.sort_by(f64::total_cmp);
         let part = |share: f64| times[((times.len() - 1) as f64 * share) as usize];
         println!(
-            "{name:<22} cards {most:>2}  first {first:7.1}  mean {mean:7.1}  half {:7.1}  95% {:7.1}  max {:7.1} ms",
+            "{name:<18} frames {:>4}  cards {most:>2}  first {first:7.1}  mean {mean:7.1}  half {:7.1}  95% {:7.1}  max {:7.1} ms",
+            times.len(),
             part(0.5),
             part(0.95),
             part(1.0)
@@ -139,7 +156,7 @@ mod native {
 
     fn measure(
         camera: &Rc<Cell<Camera>>,
-        shown: &Rc<Cell<usize>>,
+        shown: &Rc<Cell<Shown>>,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -158,13 +175,15 @@ mod native {
             }
             return;
         }
-        drive("all, first", 1, |_| (), watched, window, cx);
+        drive("all, getting ready", 0, |_| (), watched, window, cx);
         drive("all, still", 20, |_| (), watched, window, cx);
         drive("all, moving", 40, pan(3.3, 1.7), watched, window, cx);
         drive("zooming in", 60, zoom(1.032), watched, window, cx);
         drive("near, moving", 40, pan(-11.3, -7.7), watched, window, cx);
+        drive("near, getting ready", 0, |_| (), watched, window, cx);
         drive("near, still", 20, |_| (), watched, window, cx);
         drive("zooming out", 60, zoom(1.0 / 1.032), watched, window, cx);
+        drive("all again, ready", 0, |_| (), watched, window, cx);
         drive("all again, still", 20, |_| (), watched, window, cx);
     }
 
@@ -181,7 +200,7 @@ mod native {
                 zoom: 0.14,
                 origin: point(px(20.0), px(20.0)),
             }));
-            let shown = Rc::new(Cell::new(0));
+            let shown = Rc::new(Cell::new(Shown::default()));
             let options = WindowOptions {
                 show: false,
                 focus: false,
