@@ -723,7 +723,7 @@ What desktop Compose cannot stand for:
 - **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
 - **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 718 equal, 2 near and 0 different of 720:
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 720 equal, 0 near and 0 different of 720:
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -759,7 +759,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `split-button-leading` | 40 | 0 | 0 | |
 | `split-button-trailing` | 64 | 0 | 0 | |
 | `switch` | 12 | 0 | 0 | |
-| `tab-bar` | 0 | 2 | 0 | Compose gives each of three items the whole part of a third of the width, 106 dp, so the third stands 1.7 dp further left than an equal share would. It rounds down to a pixel, not to a dp (106.5 dp at two pixels a dp), and a look can only round to a dp |
+| `tab-bar` | 2 | 0 | 0 | |
 | `tab-bar-item` | 28 | 0 | 0 | |
 | `text-field` | 36 | 0 | 0 | |
 | `time-input` | 8 | 0 | 0 | |
@@ -890,11 +890,11 @@ What the host cannot show as a device does:
 
 Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 332 equal, 2 near and none different of 334. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 352 equal, 2 near and none different of 354. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
-| `alert-dialog` | 2 | 0 | 0 |  |
+| `alert-dialog` | 8 | 0 | 0 |  |
 | `autocomplete-field` | 6 | 0 | 0 |  |
 | `avatar` | 6 | 0 | 0 |  |
 | `back-button` | 6 | 0 | 0 |  |
@@ -903,18 +903,18 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `carousel` | 2 | 0 | 0 |  |
 | `checkbox` | 20 | 0 | 0 |  |
 | `clock` | 2 | 0 | 0 |  |
-| `date-picker` | 4 | 0 | 0 |  |
+| `date-picker` | 6 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
 | `drop-down-list` | 8 | 0 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items); text pixels do not count |
 | `icon-button` | 20 | 0 | 0 |  |
 | `keyboard` | 2 | 0 | 0 |  |
 | `link` | 2 | 0 | 0 |  |
 | `list` | 2 | 0 | 0 |  |
-| `list-row` | 8 | 0 | 0 |  |
+| `list-row` | 12 | 0 | 0 |  |
 | `media-controls` | 4 | 0 | 0 |  |
-| `menu` | 2 | 0 | 0 |  |
+| `menu` | 6 | 0 | 0 |  |
 | `menu-button` | 6 | 0 | 0 |  |
-| `menu-item` | 6 | 0 | 0 |  |
+| `menu-item` | 10 | 0 | 0 |  |
 | `menu-separator` | 2 | 0 | 0 |  |
 | `navigation-bar` | 4 | 0 | 0 |  |
 | `picker-wheel` | 4 | 0 | 0 |  |
@@ -939,7 +939,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `zoom-button` | 6 | 0 | 0 |  |
 | `zoom-controls` | 0 | 2 | 0 | the framework has bitmaps with embossed edges; the look describes them with gradients and inset shadows |
 
-**Pickers made of wheels.** `datePickerMode` and `timePickerMode` with `spinner` show three wheels in place of the calendar or the clock (`date-picker` and `time-picker` with the variant `spinner`). The conversion fills them around the chosen value: the days of the month and nothing past a limit that is chosen. The words of the wheels and their order are those of English (United States); a language that writes the day first has the wheels in another order, which is open.
+**Pickers made of wheels.** `datePickerMode` and `timePickerMode` with `spinner` show three wheels in place of the calendar or the clock (`date-picker` and `time-picker` with the variant `spinner`). The conversion fills them around the chosen value: the days of the month and nothing past a limit that is chosen. The wheels stand in the order in which the language writes the pattern `yyyyMMMdd` ([`DatePickerSpinnerDelegate`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DatePickerSpinnerDelegate.java), Apache-2.0): the numbers `month-place`, `day-place` and `year-place` name it, and without them it is that of English (United States). The case `date-picker.spinner-day-first` shows it in English (United Kingdom).
+
+**Windows that a view opens.** `isDialogShowing` of a dialog, list or text preference and `isPopupShowing` of a spinner or of a field that completes its text show the window over the view or next to it: a dialog with its title, icon, message and buttons, with a text field or a list of choices in it, or a list of entries. The words of the buttons are "OK" and "Cancel" unless `positiveButtonText` and `negativeButtonText` name others. `completionHintView` names another layout file, which the producer has to include, so it stays unresolved.
 
 <a id="android-text-widths"></a>
 **Widths of texts.** A text view gives each glyph an advance of whole pixels of the screen; kerning keeps its fraction. Its own width is rounded up to a pixel. Letter spacing stands only between glyphs, so a line of `n` glyphs has it `n - 1` times. With these rules the recorded widths of the texts of all three looks follow from the font, where a text in the middle of its box is recorded on an even number of pixels. The looks therefore set `glyphAdvanceRounding` and `textWidthRounding` to `device-pixel` in their `base`, and the converter of XML writes all three for a view with a text that no look covers. For the letter spacing they set [`letterSpacingEdges`](source-model.md) to `trim`; the initial value `keep` has it after the last glyph too. Compose uses the same text engine on Android, but the `compose` look is recorded from pictures of the desktop, where advances keep their fractions, so it says nothing about this; on a device Compose rounds them too.

@@ -6684,7 +6684,8 @@
                   "top": 3,
                   "square": 6,
                   "borderRadius": 3,
-                  "background": "$accentText"
+                  "background": "$accentText",
+                  "pixelSnapping": "half-down"
                 }
               }
             ]

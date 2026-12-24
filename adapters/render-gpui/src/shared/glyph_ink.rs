@@ -116,7 +116,7 @@ impl GlyphInk<'_> {
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
         }
         // The toolkits that fit outlines fill them without the tone of macOS.
-        if self.hinting().is_some()
+        if (self.hinting().is_some() || self.free())
             && keyword(self.owner, "glyphSmoothing") != Some("none")
             && !crate::transform::active()
             && self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
@@ -181,12 +181,17 @@ impl GlyphInk<'_> {
             self.line,
             &outlines.fonts,
             outlines.forms.as_deref(),
-            (ink, self.hinting().unwrap_or_default()),
+            (ink, self.hinting().unwrap_or_default(), self.free()),
             self.origin,
             color,
             window,
             cx,
         )
+    }
+
+    /// Whether the glyphs stand at their places on both axes.
+    fn free(&self) -> bool {
+        keyword(self.owner, "glyphPlacement") == Some("free")
     }
 
     fn hinting(&self) -> Option<Hinting> {

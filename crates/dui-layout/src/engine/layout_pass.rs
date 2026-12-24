@@ -15,7 +15,7 @@ use super::{
     content_box::layout_content_height,
     document_scope::document_scope,
     facts::layout_facts,
-    fitting_alternative, flexible_rows,
+    fitting_alternative, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
@@ -435,6 +435,7 @@ fn settle_placement(
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     optical_insets::report(builder);
+    flex_shares::apply(builder, root, available)?;
     size_steps::apply(builder, root, available)?;
     quarter_turns::apply(builder, root, available)?;
     leaf_baselines::apply(builder, root, available)?;

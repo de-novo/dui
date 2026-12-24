@@ -76,6 +76,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::EdgeConstraint
                 | P::AnchorPlacement
                 | P::MaxItemsPerLine
+                | P::FlexShareRounding
                 | P::WidthStep
                 | P::HeightStep
                 | P::LayoutQuarterTurns

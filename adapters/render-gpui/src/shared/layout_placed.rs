@@ -73,6 +73,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "shrinkOrder",
     // dui-layout rounds the sizes up, gives a turned box the room of its turned sides and puts
     // the children of a row on the baselines their containers name.
+    "flexShareRounding",
     "widthStep",
     "heightStep",
     "layoutQuarterTurns",

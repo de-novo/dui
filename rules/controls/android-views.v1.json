@@ -1044,6 +1044,7 @@
       }
     },
     "date-picker": {
+      "defaults": {"month-place": 0, "day-place": 1, "year-place": 2},
       "source": "measured",
       "root": {
         "name": "picker",
@@ -1065,7 +1066,11 @@
             "only": ["variant:spinner"],
             "style": {
               "position": "absolute",
-              "left": 8,
+              "left": {
+                "times": "month-place",
+                "by": 80,
+                "plus": 8
+              },
               "top": 16,
               "width": 64
             },
@@ -1089,7 +1094,11 @@
             "only": ["variant:spinner"],
             "style": {
               "position": "absolute",
-              "left": 88,
+              "left": {
+                "times": "day-place",
+                "by": 80,
+                "plus": 8
+              },
               "top": 16,
               "width": 64
             },
@@ -1113,7 +1122,11 @@
             "only": ["variant:spinner"],
             "style": {
               "position": "absolute",
-              "left": 168,
+              "left": {
+                "times": "year-place",
+                "by": 80,
+                "plus": 8
+              },
               "top": 16,
               "width": 64
             },

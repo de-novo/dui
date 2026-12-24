@@ -115,6 +115,23 @@ fn turned_text_breaks_at_the_height_of_its_parent() {
 }
 
 #[test]
+fn shares_are_rounded_down_and_leave_the_rest_free() {
+    let widths = |rounding: &str| {
+        let item = |id: &str| styled(id, &[(P::Grow, number(1.0))], vec![]);
+        let bar = [
+            (P::Display, keyword("flex")),
+            (P::Width, px(320.0)),
+            (P::FlexShareRounding, keyword(rounding)),
+        ];
+        let items = vec![item("a"), item("b"), item("c")];
+        let tree = page("column", None, vec![styled("bar", &bar, items)]);
+        ["b", "c"].map(|id| (box_by_id(&tree, id).x, box_by_id(&tree, id).width))
+    };
+    assert_eq!(widths("device-pixel"), [(106.0, 106.0), (212.0, 106.0)]);
+    assert!(widths("none")[1].0 > 213.0);
+}
+
+#[test]
 fn a_size_in_steps_is_rounded_up() {
     let steps = |width: f64, height: f64| {
         let steps = [(P::WidthStep, px(56.0)), (P::HeightStep, px(40.0))];

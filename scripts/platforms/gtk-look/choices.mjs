@@ -117,6 +117,7 @@ export function segment(facts) {
   const [frame, around] = [facts.node(id, "button"), facts.node(id, "label", 1)];
   const [word, dot] = [facts.label(id, 1).frame, facts.probe(id, "dot")];
   // The dot ends where the box around the label does, at the height the words begin.
+  // GTK puts that box on whole points, so a half of one that is left over in the middle comes after it.
   const size = 6;
   const label = (name) => ({ name, style: { whiteSpace: "nowrap" }, slot: name });
   return look({
@@ -139,7 +140,7 @@ export function segment(facts) {
           {
             name: "attention",
             only: ["has:attention", "!is:attention=0"],
-            style: { position: "absolute", right: 0, top: dot.y - around.y, square: size, borderRadius: size / 2, background: "$accentText" },
+            style: { position: "absolute", right: 0, top: dot.y - around.y, square: size, borderRadius: size / 2, background: "$accentText", pixelSnapping: "half-down" },
           },
         ],
       },
