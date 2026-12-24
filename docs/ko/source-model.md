@@ -2,6 +2,7 @@
 > 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `fontOpticalSize`에 시스템 글꼴의 `opsz` 축에도 적용된다는 설명과 그 범위, 글꼴 파일이 없는 렌더러의 보고 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

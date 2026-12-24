@@ -75,6 +75,23 @@ impl Request {
             key,
         }
     }
+
+    /// What a piece of text asks of the system font, when that is more than Core Text gives it
+    /// on its own and the file of the font is at hand.
+    pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
+        super::system_font::varied(font, web)?;
+        let page = hidden::page(super::system_font::NAME)?;
+        if !page.unprepared.borrow().is_empty() {
+            return None;
+        }
+        if web {
+            return Some(Self::of(font));
+        }
+        Some(Self::of(&TextFont {
+            weight: super::system_font::app_weight(font.weight),
+            ..font.clone()
+        }))
+    }
 }
 
 /// How a character of a page family is drawn.
@@ -171,6 +188,9 @@ fn fresh_choice(system: &TextSystem, alias: &str, request: &Request, character: 
         Err(reason) => {
             let failure = (face.planned.family.clone(), reason);
             page.unprepared.borrow_mut().insert(failure);
+            if family.name == super::system_font::NAME {
+                return Choice::Installed(family.name.clone());
+            }
             Choice::Absent
         }
     }
@@ -240,6 +260,8 @@ pub(crate) fn changes(
         },
         palette,
         shape,
+        // Core Text spaces the installed system font for its size.
+        tracked_at: (planned.family == super::system_font::NAME).then_some(request.size),
     }
 }
 

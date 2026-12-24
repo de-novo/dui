@@ -2,6 +2,7 @@
 > 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
 > 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
 > 2026-12-24：英文版新增了应用绘入的 Compose 位图（`ImageBitmap`、`GraphicsLayer.toImageBitmap`、`decodeToImageBitmap`）转换为图片的规则及其宿主证明。本译文尚未同步。
+> 2026-12-24：英文版的 `fontOpticalSize` 新增说明：该值也作用于系统字体的 `opsz` 轴及其范围，以及没有字体文件的渲染器如何报告。本译文尚未同步。
 > 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。

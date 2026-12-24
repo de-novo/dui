@@ -985,7 +985,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `transformOriginX`, `transformOriginY` | length or clamp | The transform reference point; when absent it is the element center |
 | `transformOriginZ` | length without `%` | The depth of the transform reference point (CSS Transforms 2 `transform-origin` third value); initial `0px` |
 | `isolation` | keyword: `auto`, `isolate` | With `isolate`, this element starts a new stacking group so descendant `zIndex` values do not interleave outside it |
-| `fontOpticalSize` | length or clamp, or keyword `auto` | The font optical-size axis; `auto` follows the font size |
+| `fontOpticalSize` | length or clamp, or keyword `auto` | The font optical-size axis; `auto` follows the font size. A length sets the `opsz` axis of the system font of an Apple app too, clamped to the range of the font (17 to 28 in the San Francisco of macOS 26); the text keeps the spacing of its own size, as with the axis of a Core Text font. Where the renderer has no file of that font, as in the browser viewer, it reports the axis as not drawn |
 | `fontFeatures` | `fontFeatures` | The resolved set of OpenType feature settings applying to shaped text |
 | `fontVariationAxes` | `fontVariationAxes` | The resolved set of OpenType variation axis coordinates applying to shaped text |
 | `lineSpacing` | length or clamp | Extra spacing added between lines, separate from the `lineHeight` line-box height. A percentage counts from the font size of the text |

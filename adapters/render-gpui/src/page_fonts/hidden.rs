@@ -2,7 +2,10 @@
 //! such as `.SF Compact`, the font of the Touch Bar, and Core Text gives GPUI no face for such
 //! a family. Its file is read like the `local()` source of a page's `@font-face` rule.
 
-use super::registry::{self, Page};
+use super::{
+    registry::{self, Page},
+    system_font,
+};
 use serde_json::json;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
@@ -19,12 +22,16 @@ pub(super) fn page(name: &str) -> Option<Rc<Page>> {
     if let Some(known) = HIDDEN.with(|hidden| hidden.borrow().get(name).cloned()) {
         return known;
     }
-    let face = json!({
-        "family": name,
-        "screenEvidence": {"status": "applies"},
-        "sources": [{"kind": "local", "name": name}],
-    });
-    let model = json!({"documentStyle": {"fontFaces": [face]}});
+    let faces = if name == system_font::NAME {
+        system_font::faces()
+    } else {
+        vec![json!({
+            "family": name,
+            "screenEvidence": {"status": "applies"},
+            "sources": [{"kind": "local", "name": name}],
+        })]
+    };
+    let model = json!({"documentStyle": {"fontFaces": faces}});
     let page = registry::page(&model, &mut |_| None)
         .filter(|page| page.families.iter().any(|family| !family.failed()));
     HIDDEN.with(|hidden| hidden.borrow_mut().insert(name.to_owned(), page.clone()));
