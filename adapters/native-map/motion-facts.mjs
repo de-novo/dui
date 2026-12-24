@@ -25,7 +25,10 @@
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
-// - `bodies`: physics move the element among other items (motion-bodies.mjs).
+// - `bodies`: physics move the element among other items (motion-bodies.mjs);
+// - `navigation`: an Android window or fragment comes or goes by its window animation style
+//   (motion-navigation.mjs), and `windowTransition`: its views do by the transition of a side of
+//   the navigation (motion-window-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -56,6 +59,7 @@ import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
+import { windowTransitionMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -350,7 +354,9 @@ const started = (fact, options) => startedMotion(fact, (inner, frames) => tracks
 
 const navigation = (fact, options) => navigationMotion(fact, { effect: (inner) => effect(inner, options), animate: (inner) => animate(inner, options) });
 
-const KINDS = { change, animate, started, navigation, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const windowTransition = (fact, options) => windowTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+
+const KINDS = { change, animate, started, navigation, windowTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

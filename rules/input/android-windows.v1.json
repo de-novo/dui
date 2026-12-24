@@ -1,9 +1,45 @@
 {
   "schemaVersion": 1,
-  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes, with those of their parents, and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
   "sources": {
     "styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml",
-    "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/"
+    "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/",
+    "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml",
+    "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/transition/"
+  },
+  "themes": {
+    "Theme": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": false
+    },
+    "Theme.Material": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move"
+    },
+    "Theme.Material.Light": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move"
+    },
+    "Theme.DeviceDefault": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move"
+    },
+    "Theme.DeviceDefault.Light": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move"
+    }
   },
   "styles": {
     "Animation.Activity": {
@@ -92,5 +128,17 @@
     "@android:anim/toast_exit": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/accelerate_quad", "fromAlpha": 1, "toAlpha": 0, "duration": 500}},
     "@android:anim/input_method_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": "10%", "toYDelta": 0, "interpolator": "@android:interpolator/decelerate_quint", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0.5, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 200}}]},
     "@android:anim/input_method_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "8%", "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}]}
+  },
+  "transitions": {
+    "@android:transition/explode": {"type": "explode", "arguments": {}},
+    "@android:transition/fade": {"type": "fade", "arguments": {}},
+    "@android:transition/move": {"type": "transitionSet", "arguments": {}, "children": [{"type": "changeBounds", "arguments": {}}, {"type": "changeTransform", "arguments": {}}, {"type": "changeClipBounds", "arguments": {}}, {"type": "changeImageTransform", "arguments": {}}]},
+    "@android:transition/no_transition": {"type": "transitionSet", "arguments": {}},
+    "@android:transition/popup_window_enter": {"type": "transitionSet", "arguments": {"transitionOrdering": "together"}, "children": [{"type": "transition", "arguments": {"duration": 250}, "class": "com.android.internal.transition.EpicenterTranslateClipReveal"}, {"type": "fade", "arguments": {"duration": 100, "fromAlpha": 0.1, "toAlpha": 1}}]},
+    "@android:transition/popup_window_exit": {"type": "fade", "arguments": {"duration": 300}},
+    "@android:transition/slide_bottom": {"type": "slide", "arguments": {"slideEdge": "bottom"}},
+    "@android:transition/slide_left": {"type": "slide", "arguments": {"slideEdge": "left"}},
+    "@android:transition/slide_right": {"type": "slide", "arguments": {"slideEdge": "right"}},
+    "@android:transition/slide_top": {"type": "slide", "arguments": {"slideEdge": "top"}}
   }
 }
