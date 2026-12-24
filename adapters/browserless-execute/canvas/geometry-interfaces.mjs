@@ -204,6 +204,8 @@ class RecordingDOMPoint extends RecordingDOMPointReadOnly {
 export function installGeometryInterfaces() {
   if (!window.DOMMatrixReadOnly) define('DOMMatrixReadOnly', RecordingDOMMatrixReadOnly);
   if (!window.DOMMatrix) define('DOMMatrix', RecordingDOMMatrix);
+  // Its legacy window alias (Geometry Interfaces §6).
+  if (!window.WebKitCSSMatrix) define('WebKitCSSMatrix', window.DOMMatrix);
   if (!window.DOMPointReadOnly) define('DOMPointReadOnly', RecordingDOMPointReadOnly);
   if (!window.DOMPoint) define('DOMPoint', RecordingDOMPoint);
   const svgRoot = window.SVGSVGElement?.prototype;
