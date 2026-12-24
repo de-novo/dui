@@ -88,6 +88,7 @@
     "jsdom": "31.0.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "whatwg-mimetype": "5.0.0"
   }
 }

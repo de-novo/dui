@@ -9,6 +9,7 @@ use super::{
     probe::execute_probe,
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
+    session_material::with_needed_session,
     session_retry::session_retry,
 };
 use dui_core::source_model::SourceModel;
@@ -25,10 +26,21 @@ fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
     Some(next)
 }
 
-fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
+/// The same route behind the hash, when the run with `output` showed that the application keeps its
+/// routes there.
+pub(super) fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
     (observed_routing_mode_from_output(output) == Some("hash"))
         .then(|| context_with_hash_route(context))
         .flatten()
+}
+
+/// Whether the document could not load its own entry script. A relative address of the script does not
+/// lead there from a deeper route, so on a server too the document opens only at its own address.
+fn entry_script_missing(failure: &ProbeFailure) -> bool {
+    failure
+        .output
+        .as_ref()
+        .is_some_and(|output| output["moduleError"]["missingModule"] == "entry")
 }
 
 fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
@@ -253,8 +265,12 @@ pub(super) fn execute_context_with_runtime_resources(
         // Server data is always a mocked state: every pending request this output leaves
         // behind is evaluated, answered with the proven mock in a following round when its
         // shape is proven, and otherwise labelled response-shape-unproven with its detail.
-        let (mock_resources, unproven) =
-            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        // A state that decides about every request itself leaves nothing to answer.
+        let (mock_resources, unproven) = if active.state["environment"]["requests"].is_null() {
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output)
+        } else {
+            Default::default()
+        };
         annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {
@@ -359,7 +375,22 @@ fn execute_context_with_session_recovery(
                         );
                         return Err(probe_failure);
                     }
-                    _ => {}
+                    // The route behind the hash is taken only when the run proves the screen there.
+                    _ => {
+                        if entry_script_missing(&probe_failure)
+                            && let Some(hash_context) = context_with_hash_route(context)
+                            && let Ok(proven) = execute_context_with_session_recovery(
+                                &hash_context,
+                                model,
+                                component,
+                                inputs,
+                                input_provenance,
+                                detect_hash_routing,
+                            )
+                        {
+                            return Ok(proven);
+                        }
+                    }
                 }
             }
             if (probe_failure.reason.starts_with("execution-proof-missing")
@@ -375,19 +406,20 @@ fn execute_context_with_session_recovery(
                     observed_routing_mode,
                     module_error,
                 } = probe_failure;
+                let output = output.expect("proof failure output");
                 return session_retry(
                     context,
                     model,
                     component,
                     inputs,
-                    output.as_ref().expect("proof failure output"),
+                    &output,
                     &reason,
                     input_provenance,
                 )
                 .map_err(|error| ProbeFailure {
                     reason: error,
-                    output,
-                    evidence,
+                    evidence: with_needed_session(evidence, model, &output),
+                    output: Some(output),
                     observed_routing_mode,
                     module_error,
                 });

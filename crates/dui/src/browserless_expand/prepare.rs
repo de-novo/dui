@@ -1,7 +1,9 @@
 //! Owns preparing the executed model of one selected component, from request to proven result.
 
 use super::{
+    backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, mocked_answers, offered_states},
     build_evidence::Hashes,
+    evidence_values::record_evidence,
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
     observed_redirect::{
@@ -14,13 +16,14 @@ use super::{
     runtime_fonts,
 };
 use dui_core::source_model::SourceModel;
-use first_run::{ExecutedRun, document_files, execute_first};
+use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
 use layout_bridge::{BridgeStop, LayoutBridge};
 use plan::{ExecutionPlan, plan_execution};
 use report::write_execution_report_augmented;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
+use sample_session::{choose_run, record_session_states};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
@@ -37,6 +40,7 @@ mod plan;
 mod report;
 mod reuse;
 mod route_document;
+mod sample_session;
 mod stop;
 mod worker_settings;
 
@@ -104,17 +108,22 @@ fn prepare_executed<'a>(
         start_ns,
         before: hash_execution_dependencies(&plan.context.artifact_root, &files),
     };
-    let (active, output, executed, recovered) = match execute_first(model, request, &plan) {
-        Ok(first) => first,
-        Err(mut failure) => {
-            if observed_redirect.is_none()
-                && let Some(proof) = observed_redirect_proof(model, request, &plan, &mut failure)
-            {
-                return Ok(prepare_redirect_target(request, &plan, &proof)?);
-            }
-            return Err(failed_probe(request, failure, observed_redirect));
-        }
-    };
+    let mut first = execute_first(model, request, &plan, &plan.context);
+    if observed_redirect.is_none()
+        && let Err(failure) = &mut first
+        && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
+    {
+        return Ok(prepare_redirect_target(request, &plan, &proof)?);
+    }
+    let chosen = choose_run(model, request, &plan, first)
+        .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+    let shown_state = chosen.state_name(request.state).map(str::to_owned);
+    let FirstRun {
+        active,
+        output,
+        model: executed,
+        recovered,
+    } = chosen.run;
     // Runtime resource input is discovered only by executing once. The cache key used before
     // that execution cannot contain it, so the authoritative key is the final context's key.
     // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
@@ -141,6 +150,14 @@ fn prepare_executed<'a>(
         None => None,
     };
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
+    if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
+        record_evidence(&mut run.output, REQUEST_STATES, states);
+    }
+    record_session_states(&mut run.output, chosen.offered.as_deref());
+    let answers = mocked_answers(&active.state, &run.output);
+    if !answers.is_empty() {
+        record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
+    }
     if let Some(report) = observed_redirect {
         attach_observed_redirect_report(&mut run.output, report);
     }
@@ -287,7 +304,7 @@ fn prepare_redirect_target<'a>(
 
 fn failed_probe(
     request: &PrepareModelRequest<'_>,
-    failure: ProbeFailure,
+    mut failure: ProbeFailure,
     observed_redirect: Option<&Value>,
 ) -> Stop {
     if let Some(output) = failure.output.as_ref()
@@ -298,6 +315,14 @@ fn failed_probe(
         )
     {
         return Stop::Failure(error);
+    }
+    // A screen can draw nothing at all until its first request is answered.
+    if let Some(states) = failure
+        .output
+        .as_ref()
+        .and_then(|output| offered_states(request.state, &Value::Null, output))
+    {
+        failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
     }
     Stop::Fallback {
         reason: failure.reason,
