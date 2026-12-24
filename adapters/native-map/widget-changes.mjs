@@ -25,6 +25,8 @@ const placed = ({ named }, given) => (named ? { [nameOf(given[named])]: given._ 
 function changedList(list, rule, given) {
   const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
   if (rule.clear) return [];
+  // Values of single places, such as the picture of one page. A later one takes the place of the first.
+  if (rule.keyed) return [...list.filter(({ at }) => at !== given[rule.keyed]), { at: given[rule.keyed], value }];
   if (rule.adds) return [...list, ...[given[rule.adds]].flat()];
   if (rule.drops) return list.filter((entry) => ![given[rule.drops]].flat().includes(entry));
   if (rule.mark) return marked(list, rule, given);
@@ -38,8 +40,9 @@ function changedList(list, rule, given) {
   return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
 }
 
-/** The calls that mean something else on objects of this class than on others. */
-const callsFor = (type, callsOf) => callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls;
+/** The calls of an object of this class: those of the platform, and in their place those that mean
+ * something else there than on others. */
+export const callsOn = (type, { calls = {}, callsOf = [] }) => ({ ...calls, ...callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls });
 
 /** The other one of two values than an argument has, or the second when it has none. */
 function flipped({ flips }, given) {
@@ -54,7 +57,7 @@ function withCalls(node, rules) {
   for (const { name, arguments: given = {} } of calls) {
     const rule = own(rules, name);
     // A text for another state than the one on screen.
-    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => nameOf(given[key]) !== value)) continue;
+    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => ![value].flat().includes(nameOf(given[key])))) continue;
     const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
     if (!rule || (rule.list && !list)) output.unread.push(name);
     else if (list) output.arguments[rule.list] = list;
@@ -260,7 +263,7 @@ export function settled(root, { calls = {}, callsOf = [], modifiers = {}, enviro
     if (node.modifiers) inside.modifiers = node.modifiers.map(readModifier);
     if (node.calls) inside.calls = node.calls.map(read);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf) ?? calls), modifiers, environment, fills);
+    const { node: changed, up } = withModifiers(withCalls(inside, callsOn(inside.type, { calls, callsOf })), modifiers, environment, fills);
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(changed, mine));

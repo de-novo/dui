@@ -17,7 +17,10 @@ import { gtkAppsActions } from "./gtk-apps.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
+import { pagePictureActions } from "./page-pictures.mjs";
+import { partImageActions } from "./part-images.mjs";
 import { particles } from "./particle-facts.mjs";
+import { plainButtonActions } from "./plain-buttons.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
@@ -32,6 +35,7 @@ import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { fieldLinesActions } from "./field-lines.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
+import { groundActions } from "./grounds.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
@@ -340,6 +344,10 @@ export const ACTIONS = {
   decorations,
   ...hiddenTextActions,
   ...movedContentActions,
+  ...groundActions,
+  ...pagePictureActions,
+  ...plainButtonActions,
+  ...partImageActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
   ...gtkShortcutsActions,

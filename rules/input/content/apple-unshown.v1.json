@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "description": "What the SDK of iOS names and no iPhone or iPad shows, by what Apple publishes of it.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UITextView": {"borderStyle":null}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"UITextView.h of the iOS 26.5 SDK: the only style besides `none`, `UITextViewBorderStyleRoundedRect`, is unavailable on iOS (visionOS alone has it), so an application of iOS can only set the default","inputs":["UIKit.UITextView.borderStyle"]}
+    ]
+  }
+}

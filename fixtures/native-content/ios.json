@@ -599,17 +599,17 @@
     {
       "widget": {"type":"UIKit.UIButton","arguments":{},"calls":[{"name":"setTitle(_:for:)","arguments":{"_":"Buy","for":"normal"}},{"name":"setTitle(_:for:)","arguments":{"_":"Sold out","for":"disabled"}}]},
       "proves": {"calls/0":["UIKit.UIButton.setTitle(_:for:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit"},"slots":{"label":["Buy"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom"},"slots":{"label":["Buy"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{},"calls":[{"name":"setAttributedTitle(_:for:)","arguments":{"_":"Buy","for":"normal"}},{"name":"setTitle(_:for:)","arguments":{"_":"Sold out","for":"disabled"}}]},
       "proves": {"calls/0":["UIKit.UIButton.setAttributedTitle(_:for:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit"},"slots":{"label":["Buy"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom"},"slots":{"label":["Buy"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{},"calls":[{"name":"setImage(_:for:)","arguments":{"_":{"type":"SwiftUICore.Image","arguments":{"systemName":"cart"}},"for":"normal"}},{"name":"setTitle(_:for:)","arguments":{"_":"Sold out","for":"disabled"}}]},
       "proves": {"calls/0":["UIKit.UIButton.setImage(_:for:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"cart","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"cart","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["Day","Week"]},"calls":[{"name":"insertSegment(withTitle:at:animated:)","arguments":{"withTitle":"Month","at":1,"animated":false}}]},
@@ -1949,7 +1949,7 @@
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Send","showsTouchWhenHighlighted":true,"isHighlighted":true}},
       "proves": {"arguments/showsTouchWhenHighlighted":["UIKit.UIButton.showsTouchWhenHighlighted"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"],"numbers":{"glow":1}},"slots":{"label":["Send"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["pressed"],"numbers":{"glow":1}},"slots":{"label":["Send"]}}
     },
     {
       "widget": {"type":"UIKit.UITextFormattingViewController","arguments":{}},

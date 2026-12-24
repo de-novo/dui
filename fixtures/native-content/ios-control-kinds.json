@@ -394,23 +394,23 @@
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"system"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.buttonType"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"roundedRect"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.ButtonType.roundedRect"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd"}},
       "proves": {"":["UIKit.UIButton.init(type:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd","primaryAction":null}},
       "proves": {"":["UIKit.UIButton.init(type:primaryAction:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"progressViewStyle":"bar"}},
@@ -435,17 +435,12 @@
     {
       "widget": {"type":"UIKit.UISlider","arguments":{"value":0.4,"sliderStyle":"thumbless"}},
       "proves": {"arguments/sliderStyle":["UIKit.UISlider.sliderStyle"]},
-      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"no-thumb":1,"value":0.4}}}
+      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"value":0.4,"thumbless":1}}}
     },
     {
       "widget": {"type":"UIKit.UITextField","arguments":{"text":"Ada","clearButtonMode":"always"}},
       "proves": {"arguments/clearButtonMode":["UIKit.UITextField.clearButtonMode"]},
       "gives": {"tag":"UIKit.UITextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","numbers":{"clear-button":1}},"slots":{"text":["Ada"]}}
-    },
-    {
-      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Ada","borderStyle":"roundedRect"}},
-      "proves": {"arguments/borderStyle":["UIKit.UITextView.borderStyle"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"rounded"},"slots":{"text":["Ada"]}}
     },
     {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":{"year":2026,"month":12},"fontDesign":"rounded"}},

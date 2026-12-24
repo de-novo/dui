@@ -40,9 +40,11 @@ function coverOf(color, id) {
   return { kind: "element", id, tag: "div", location, style: [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: color })], children: [] };
 }
 
-/// A text the host fades, such as the placeholder in a cell of a table.
-function fadedOf({ text, opacity }, id) {
-  return { kind: "element", id, tag: "span", location, style: [declare("opacity", { kind: "number", value: opacity })], children: [textNode(text, `${id}.text`)] };
+/// A text that the host fades, such as the placeholder in a cell of a table, or draws in a color of
+/// its own.
+function styledOf({ text, opacity, color }, id) {
+  const style = [...(opacity ? [declare("opacity", { kind: "number", value: opacity })] : []), ...(color ? [declare("color", { kind: "color", value: color })] : [])];
+  return { kind: "element", id, tag: "span", location, style, children: [textNode(text, `${id}.text`)] };
 }
 
 /// A piece as a host may shorten it: a text alone.
@@ -75,7 +77,7 @@ function putAt({ at: [left, top], ...piece }, id, parent, onSurface) {
 /// the space that takes what is left, a box over the whole room, or a control. `onSurface` is the content color of the window by its scheme.
 function pieceOf(piece, id, parent, onSurface) {
   if (piece.at) return putAt(piece, id, parent, onSurface);
-  if (piece.opacity) return fadedOf(piece, id);
+  if (piece.opacity || (piece.text !== undefined && piece.color)) return styledOf(piece, id);
   if (piece.holds) return placeOf(piece.holds, piece.width, id, parent, onSurface);
   if (piece.text !== undefined && piece.width) return placeOf([piece.text], piece.width, id, parent, onSurface);
   if (piece.text !== undefined) return textNode(piece.text, id);

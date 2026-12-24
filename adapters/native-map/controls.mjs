@@ -201,6 +201,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   }
   const absent = Object.entries(binding.absent ?? {}).filter(([name]) => !Object.hasOwn(given, name));
   for (const [, rule] of absent) {
+    if (rule.kind) found.kind = rule.kind;
     if (rule.variant) found.variant ??= rule.variant;
     if (rule.state) found.state.add(rule.state);
     if (rule.number) numbers[rule.number] = 1;

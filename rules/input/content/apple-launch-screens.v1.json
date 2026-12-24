@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "description": "The screen that an application of documents shows before one is open. Its buttons are drawn by the screen, which takes only their words. The producer calls the accessory views with the geometry that iOS gives them.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "SwiftUI.DocumentLaunchView": {"_":{"slot":"title"},"actions":{"slot":"actions","entry":"_"},"background":{"slot":"background"},"backgroundStyle":{"ground":"background"},"backgroundAccessoryView":{"slot":"background-accessory"},"overlayAccessoryView":{"slot":"foreground-accessory"},"onDocumentOpen":null,"for":null},
+        "SwiftUI.DocumentGroupLaunchScene": {"_":{"slot":"title"},"actions":{"slot":"actions","entry":"_"},"background":{"slot":"background"},"backgroundStyle":{"ground":"background"},"backgroundAccessoryView":{"slot":"background-accessory"},"overlayAccessoryView":{"slot":"foreground-accessory"}},
+        "UIKit.UIDocumentViewController": {"launchOptions":{"spread":true},"document":null,"title":{"slot":"title"},"backgroundAccessoryView":{"slot":"background-accessory"},"foregroundAccessoryView":{"slot":"foreground-accessory"}}
+      }
+    }
+  }
+}
