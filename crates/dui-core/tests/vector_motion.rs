@@ -88,7 +88,9 @@ fn number(value: &Value) -> f64 {
 /// The amount of a part of a transform, or what it is without one.
 fn part(transform: Option<&Value>, pick: &str) -> f64 {
     let operations = transform.map_or(&[][..], |value| {
-        value["operations"].as_array().map_or(&[][..], Vec::as_slice)
+        value["operations"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
     });
     let find = |name: &str| operations.iter().find_map(|operation| operation.get(name));
     match pick {
@@ -144,7 +146,9 @@ fn curve_length(from: [f64; 2], controls: &[[f64; 2]]) -> f64 {
         (-0.906_179_845_938_664_0, 0.236_926_885_056_189_1),
         (0.906_179_845_938_664_0, 0.236_926_885_056_189_1),
     ];
-    let all: Vec<[f64; 2]> = std::iter::once(from).chain(controls.iter().copied()).collect();
+    let all: Vec<[f64; 2]> = std::iter::once(from)
+        .chain(controls.iter().copied())
+        .collect();
     let degree = all.len() - 1;
     // The derivative is a curve of one degree less through the differences of the points.
     let steps: Vec<[f64; 2]> = (all.windows(2))
@@ -231,7 +235,8 @@ fn animated_vectors_change_their_nodes_as_android_changes_them() {
                 ..Moment::default()
             };
             let sampled = sample(&model, &moment, |_| Places::new());
-            let open = (sampled.notes.iter()).find(|note| !matches!(note.kind, MotionNoteKind::Waiting));
+            let open =
+                (sampled.notes.iter()).find(|note| !matches!(note.kind, MotionNoteKind::Waiting));
             assert!(open.is_none(), "{} at {time_ms} ms: {open:?}", row.name);
             for (column, expected) in row.columns.iter().zip(&values[1..]) {
                 let actual = read(&sampled.model, column);
@@ -244,5 +249,10 @@ fn animated_vectors_change_their_nodes_as_android_changes_them() {
             }
         }
     }
-    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} wrong:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

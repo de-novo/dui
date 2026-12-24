@@ -116,7 +116,10 @@ fn powered(from: Rgba, to: Rgba, p: f64, gamma: f64, separate_alpha: bool) -> Rg
         return [0.0; 4];
     }
     let channel = |index: usize| {
-        let (a, b) = (from[index].powf(gamma) * weight_a, to[index].powf(gamma) * weight_b);
+        let (a, b) = (
+            from[index].powf(gamma) * weight_a,
+            to[index].powf(gamma) * weight_b,
+        );
         ((a + (b - a) * p) / total).max(0.0).powf(1.0 / gamma)
     };
     [channel(0), channel(1), channel(2), alpha]
