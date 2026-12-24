@@ -403,7 +403,9 @@ Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, th
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
 
-AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,979 of 3,988 are equal, 9 near and 0 different. At 1x 3,964 are equal, 24 near and 0 different.
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 5,591 of 5,648 are equal, 41 near and 16 different. At 1x 5,592 are equal, 54 near and 2 different.
+
+Options of a control are numbers of it, drawn by [`OptionCases.swift`](../../scripts/platforms/appkit-host/OptionCases.swift): `capsule` (button, segmented control), `no-arrow` (pop-up button), `vertical` and `untinted` (slider), `tiered` (level indicator), `filled-only` (rating), `bordered` and `borderless` (date picker) and `borderless` (box). A vertical slider is the level one turned a quarter ([`turned.mjs`](../../scripts/platforms/appkit-look/turned.mjs)). A round slider is the kind `circular-slider`.
 
 A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
 
@@ -414,24 +416,25 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
 | `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |
-| `autocomplete-field` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `autocomplete-field` | 88 | 0 | 0 | 88 | 0 | 0 | |
 | `bottom-sheet` | 4 | 0 | 0 | 4 | 0 | 0 | |
-| `button` | 1372 | 8 | 0 | 1368 | 12 | 0 | in dark mode the light at the ends of tinted glass |
+| `button` | 1492 | 8 | 0 | 1488 | 12 | 0 | in dark mode the light at the ends of tinted glass |
 | `calendar` | 24 | 0 | 0 | 24 | 0 | 0 | |
 | `carousel` | 28 | 0 | 0 | 28 | 0 | 0 | |
 | `checkbox` | 240 | 0 | 0 | 240 | 0 | 0 | |
+| `circular-slider` | 84 | 0 | 0 | 84 | 0 | 0 | |
 | `color-button` | 152 | 0 | 0 | 152 | 0 | 0 | |
 | `color-picker` | 36 | 0 | 0 | 36 | 0 | 0 | |
 | `column-browser` | 24 | 0 | 0 | 20 | 4 | 0 | at 1x the tips of the arrows, in columns whose width is no whole number of points |
-| `date-picker` | 156 | 0 | 0 | 155 | 1 | 0 | at 1x the words of another script |
+| `date-picker` | 236 | 0 | 0 | 235 | 1 | 0 | at 1x the words of another script |
 | `divider` | 4 | 0 | 0 | 4 | 0 | 0 | |
 | `drawer` | 16 | 0 | 0 | 16 | 0 | 0 | |
-| `drop-down-list` | 68 | 0 | 0 | 68 | 0 | 0 | |
+| `drop-down-list` | 108 | 0 | 0 | 108 | 0 | 0 | |
 | `expander` | 76 | 0 | 0 | 76 | 0 | 0 | |
 | `find-bar` | 12 | 0 | 0 | 12 | 0 | 0 | |
 | `font-picker` | 7 | 1 | 0 | 6 | 2 | 0 | in dark mode the light at the corners of the list |
-| `gauge` | 144 | 0 | 0 | 144 | 0 | 0 | |
-| `group-box` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `gauge` | 160 | 24 | 16 | 180 | 18 | 2 | long texts in a ring: the layout scales the width of a text evenly when it makes it smaller, while the system font sets small letters wider; a cut name under an open ring begins too far to the left; the faint shadow at the end of a whole ring |
+| `group-box` | 8 | 0 | 0 | 8 | 0 | 0 | |
 | `list` | 128 | 0 | 0 | 128 | 0 | 0 | |
 | `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
 | `menu` (with `menu-item`, `menu-separator`) | 60 | 0 | 0 | 60 | 0 | 0 | |
@@ -445,13 +448,13 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `progress-ring` | 60 | 0 | 0 | 60 | 0 | 0 | |
 | `radio-button` | 100 | 0 | 0 | 100 | 0 | 0 | |
 | `radio-group` | 44 | 0 | 0 | 44 | 0 | 0 | |
-| `rating-bar` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `rating-bar` | 36 | 0 | 0 | 36 | 0 | 0 | |
 | `rule-editor` | 12 | 0 | 0 | 12 | 0 | 0 | |
 | `ruler` | 24 | 0 | 0 | 24 | 0 | 0 | |
 | `scrollbar` | 52 | 0 | 0 | 52 | 0 | 0 | |
 | `search-field` | 40 | 0 | 0 | 40 | 0 | 0 | |
-| `segmented-control` | 132 | 0 | 0 | 132 | 0 | 0 | |
-| `slider` | 168 | 0 | 0 | 168 | 0 | 0 | |
+| `segmented-control` | 180 | 0 | 0 | 180 | 0 | 0 | |
+| `slider` | 248 | 0 | 0 | 248 | 0 | 0 | |
 | `split-button` | 104 | 0 | 0 | 104 | 0 | 0 | |
 | `split-view` | 34 | 6 | 0 | 36 | 4 | 0 | the light along the edge of a pane where content reaches it: AppKit brightens and saturates the colors under it, and the model has only white light |
 | `status-item` | 16 | 0 | 0 | 16 | 0 | 0 | |
@@ -461,7 +464,7 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `switch` | 160 | 0 | 0 | 160 | 0 | 0 | |
 | `tab-bar` | 20 | 0 | 0 | 20 | 0 | 0 | |
 | `table` | 172 | 0 | 0 | 172 | 0 | 0 | |
-| `text-field` | 128 | 0 | 0 | 128 | 0 | 0 | |
+| `text-field` | 208 | 0 | 0 | 208 | 0 | 0 | |
 | `text-label` | 40 | 0 | 0 | 40 | 0 | 0 | |
 | `toggle-button` | 280 | 0 | 0 | 280 | 0 | 0 | |
 | `touch-bar-item` | 52 | 0 | 0 | 52 | 0 | 0 | |

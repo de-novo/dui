@@ -4,6 +4,7 @@ import { spinner, spinnerSizes } from "./spinner.mjs";
 import { movingBar } from "./moving-bar.mjs";
 import { layerShadows } from "./paint.mjs";
 import { plain } from "./shared.mjs";
+import { turned } from "./turned.mjs";
 
 /// The geometry of a slider in each size, read from the cases `prefix-<size>`: the frame's
 /// height, AppKit's bar and knob rects, and where the knob and the filled part reach at the
@@ -37,6 +38,8 @@ function sliderGeometry(facts, prefix) {
   };
 }
 
+const VERTICAL = "has:vertical";
+
 /// The entries of a variant's geometry after the plain one: its regular size, then each size
 /// that differs from it.
 const variantEntries = (variant, { regular, entries }) => [
@@ -62,7 +65,7 @@ function tickMarks(facts, prefix) {
   return {
     name: "ticks",
     source: "measured",
-    only: ["variant:ticks", "has:tickMarks"],
+    only: [`!${VERTICAL}`, "variant:ticks", "has:tickMarks"],
     style: { position: "absolute", justifyContent: "spaceBetween", ...row.regular },
     when: row.entries,
     parts: [
@@ -84,7 +87,7 @@ function tickMarks(facts, prefix) {
 
 /// The bar under the knob, the filled part up to the knob's center, and the knob at the
 /// value. `knobRect` and `barRect` are AppKit's. A slider with tick marks has its own
-/// geometry, and the marks under its bar.
+/// geometry, and the marks under its bar. A vertical one is the same turned.
 export function slider(facts) {
   const id = (size, ...states) => ["slider", size, ...states].join("-");
   const plainSizes = sliderGeometry(facts, "slider");
@@ -94,6 +97,7 @@ export function slider(facts) {
   const whens = (name) => [...plainSizes[name].entries, ...variantEntries("variant:ticks", ticks[name])];
   const background = color("sliderFilled", "filled");
   const disabled = { if: ["disabled"], style: { background: facts.color("sliderFilledDisabled", id("regular", "disabled"), "filled") } };
+  const untinted = { if: ["has:untinted"], style: { background: facts.color("sliderUntinted", "slider-untinted-regular", "filled") } };
   /// The part of the bar between the knob and where the value counts from: the start, or the
   /// neutral value of the app. One at an end of the range lies at that end of the bar.
   const fill = (name, only, place, ends = []) => ({
@@ -101,42 +105,49 @@ export function slider(facts) {
     source: "measured",
     only,
     style: { position: "absolute", ...place, background, ...bar.regular, ...plainSizes[name].regular },
-    when: [...whens("bar"), ...whens(name), ...ends, disabled],
+    when: [...whens("bar"), ...whens(name), ...ends, untinted, disabled],
   });
+  const parts = [
+    {
+      name: "bar",
+      source: "measured",
+      style: { position: "absolute", left: 0, right: 0, background: color("sliderRest", "rest"), ...bar.regular },
+      when: whens("bar"),
+    },
+    fill("filled", ["!has:neutral"], { left: 0 }),
+    fill("above", ["has:neutral", "above:neutral"], {}, [{ if: ["!less:minimum=neutral"], style: { left: 0 } }]),
+    fill("below", ["has:neutral", "!above:neutral"], {}, [{ if: ["!less:neutral=maximum"], style: { right: 0 } }]),
+    {
+      name: "knob",
+      source: "measured",
+      style: {
+        position: "absolute",
+        background: facts.color("sliderKnob", id("regular"), "knob", "color"),
+        boxShadow: layerShadows(facts, "knobShadow", id("regular")),
+        ...knob.regular,
+      },
+      when: whens("knob"),
+    },
+  ];
+  const upright = (part) => ({ ...turned(part), only: [VERTICAL, ...(part.only ?? [])] });
+  const level = (part) => ({ ...part, only: [`!${VERTICAL}`, ...(part.only ?? [])] });
   return {
     source: "slider",
     defaults: { minimum: 0, maximum: 1, value: 0 },
     plain: plain([...bar.entries, ...knob.entries, ...root.entries, ...plainSizes.filled.entries]),
     open: [
+      { if: ["variant:ticks", VERTICAL], what: "The tick marks beside a vertical slider" },
       { if: ["variant:ticks", "!has:tickMarks"], what: "The tick marks, whose number the control does not state" },
     ],
     root: {
       name: "track",
       style: { position: "relative", width: "fill", ...root.regular },
-      when: whens("root"),
-      parts: [
-        {
-          name: "bar",
-          source: "measured",
-          style: { position: "absolute", left: 0, right: 0, background: color("sliderRest", "rest"), ...bar.regular },
-          when: whens("bar"),
-        },
-        fill("filled", ["!has:neutral"], { left: 0 }),
-        fill("above", ["has:neutral", "above:neutral"], {}, [{ if: ["!less:minimum=neutral"], style: { left: 0 } }]),
-        fill("below", ["has:neutral", "!above:neutral"], {}, [{ if: ["!less:neutral=maximum"], style: { right: 0 } }]),
-        tickMarks(facts, "slider.ticks"),
-        {
-          name: "knob",
-          source: "measured",
-          style: {
-            position: "absolute",
-            background: facts.color("sliderKnob", id("regular"), "knob", "color"),
-            boxShadow: layerShadows(facts, "knobShadow", id("regular")),
-            ...knob.regular,
-          },
-          when: whens("knob"),
-        },
+      when: [
+        ...whens("root"),
+        { if: [VERTICAL], style: { width: root.regular.height, height: "fill" } },
+        ...whens("root").map((entry) => ({ if: [VERTICAL, ...entry.if], style: { width: entry.style.height, height: "fill" } })),
       ],
+      parts: [...parts.slice(0, -1).map(level), tickMarks(facts, "slider.ticks"), level(parts.at(-1)), ...parts.map(upright)],
     },
   };
 }
