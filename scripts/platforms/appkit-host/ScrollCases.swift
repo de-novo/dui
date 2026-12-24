@@ -3,11 +3,22 @@
 // control size changes, which the host does last, so these pictures show it as it looks then.
 import AppKit
 
-private func scroller(_ style: NSScroller.Style, extent: Double = 0.3, value: Double = 0.2) -> Spec {
-  Spec(
+/// What an application asks of a scroller besides its style.
+private struct ScrollerLook {
+  let part: String
+  var knob = NSScroller.KnobStyle.default
+  /// AppKit draws neither the tint nor the arrows any more: these cases look like the plain one.
+  var asksForMore = false
+}
+
+private func scroller(_ style: NSScroller.Style, extent: Double = 0.3, value: Double = 0.2, look: ScrollerLook? = nil) -> Spec {
+  let isPlain = extent == 0.3 && look == nil
+  var counts: Facts = ["extent": extent, "value": value]
+  if let knob = look?.knob, knob != .default { counts[knob == .dark ? "dark-knob" : "light-knob"] = 1 }
+  return Spec(
     kind: "scrollbar", variant: style == .legacy ? "legacy" : "overlay", source: "NSScroller.Style.\(style == .legacy ? "legacy" : "overlay")",
-    sizes: extent == 0.3 ? [.mini, .small, .regular] : [.regular], states: extent == 0.3 ? [[], ["disabled"]] : [[]], part: extent == 0.3 ? nil : "least",
-    counts: ["extent": extent, "value": value],
+    sizes: isPlain ? [.mini, .small, .regular] : [.regular], states: isPlain ? [[], ["disabled"]] : [[]], part: look?.part ?? (isPlain ? nil : "least"),
+    counts: counts,
     make: {
       let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 1, height: 120))
       scroller.controlSize = .large
@@ -15,12 +26,22 @@ private func scroller(_ style: NSScroller.Style, extent: Double = 0.3, value: Do
       scroller.knobProportion = extent
       scroller.doubleValue = value
       scroller.isEnabled = true
+      scroller.knobStyle = look?.knob ?? .default
+      if look?.asksForMore == true { askForMore(scroller) }
       return scroller
     })
 }
 
-/// The last one is shorter than AppKit lets a knob become.
-let scrollSpecs = [scroller(.legacy), scroller(.overlay), scroller(.legacy, extent: 0.05, value: 0.7)]
+@available(macOS, deprecated: 11.0)
+private func askForMore(_ scroller: NSScroller) {
+  scroller.controlTint = .graphiteControlTint
+  scroller.arrowsPosition = .scrollerArrowsMinEnd
+}
+
+private let looks = [ScrollerLook(part: "dark-knob", knob: .dark), ScrollerLook(part: "light-knob", knob: .light), ScrollerLook(part: "tint-and-arrows", asksForMore: true)]
+
+/// The last of the first three is shorter than AppKit lets a knob become.
+let scrollSpecs = [scroller(.legacy), scroller(.overlay), scroller(.legacy, extent: 0.05, value: 0.7)] + [NSScroller.Style.legacy, .overlay].flatMap { style in looks.map { scroller(style, look: $0) } }
 
 /// The slot below the knob, the knob, and the shape of both together.
 func scrollerParts(_ view: NSView) -> [String: Probe] {
