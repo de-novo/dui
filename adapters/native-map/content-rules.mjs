@@ -30,6 +30,7 @@ function tableOf(platform) {
     tooltips: table.tooltips ?? base.tooltips,
     icons: table.icons ?? base.icons,
     replacedBy: table.replacedBy ?? base.replacedBy,
+    inlineContent: table.inlineContent ?? base.inlineContent,
     lazyItems: table.lazyItems ?? base.lazyItems,
     contentColors: table.contentColors ?? base.contentColors,
   };

@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
@@ -30,7 +31,7 @@ import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
-import { selects } from "./text-selection.mjs";
+import { selects, selectsTexts } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 import { hiddenTextActions } from "./hidden-text.mjs";
 import { movedContentActions } from "./moved-content.mjs";
@@ -123,6 +124,7 @@ export const ACTIONS = {
   panes,
   outline,
   selects,
+  selectsTexts,
   grid,
   windowTabs,
   hosted,
@@ -143,6 +145,12 @@ export const ACTIONS = {
     const items = list(value);
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
+  },
+  // What code of the app makes of the content, which shows in its place.
+  replaces(found, value) {
+    const items = list(value);
+    if (!items) return false;
+    found.children = items;
   },
   // A text whose lines the widget may run together, with a sign where each of them ended.
   paragraph(found, value, { rule, given }) {
@@ -333,6 +341,7 @@ export const ACTIONS = {
   ...gtkShortcutsActions,
   ...stepsActions,
   ...treeActions,
+  ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.

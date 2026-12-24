@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "description": "Texts of Compose that code of the app builds: the text of a resource, an annotated string and its styles, content in the line of a text, and what a transformation makes of the text of a field. The caller gives what that code returned as `{\"result\": …}`; without it the argument stays open. `inlineContent`: the argument of a text with the content by its name (`map`) and the call that places it (`call`).",
+  "sources": [
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/ui/text/AnnotatedString",
+      "facts": "a style holds from the start of its range to the end, and a later range wins"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/ui/text/AnnotatedString.Builder",
+      "facts": "what `append` adds to the text"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/foundation/text/InlineTextContent",
+      "facts": "the content takes the place that its placeholder leaves in the line"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/foundation/text/selection/SelectionState",
+      "facts": "a range counts over all texts of the container, one after the other"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/ui/text/PlaceholderVerticalAlign",
+      "facts": "the names of the places in the line"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/foundation/text/input/OutputTransformation",
+      "facts": "the text of a field as it shows"
+    },
+    {
+      "platform": "compose",
+      "url": "https://developer.android.com/reference/kotlin/androidx/compose/foundation/text/input/TextFieldDecorator",
+      "facts": "the views around the text of a field"
+    }
+  ],
+  "platforms": {
+    "compose": {
+      "inlineContent": {"map": "inlineContent", "call": "appendInlineContent"},
+      "types": {
+        "stringResource": {"id": {"resource": true}},
+        "stringArrayResource": {"id": {"resource": true}},
+        "pluralStringResource": {"id": {"resource": true}},
+        "buildAnnotatedString": {"builder": {"runs": true, "code": true}},
+        "AnnotatedString": {"text": {"styled": "spanStyles"}, "spanStyles": null},
+        "AnnotatedString.Builder.append": {"text": {"piece": ["start", "end"]}, "start": null, "end": null},
+        "appendInlineContent": {"alternateText": {"children": true}, "id": null},
+        "InlineTextContent": {"children": {"children": true, "code": true}},
+        "SelectionContainer": {
+          "state": {"spread": true},
+          "content": {"children": true},
+          "selection": {"selects": "always"},
+          "selectedTexts": {"selectsTexts": "always", "unless": "selection"}
+        },
+        "SelectionState.select": {"range": {"as": "selection"}},
+        "BasicTextField": {
+          "outputTransformation": {"replaces": true, "code": true},
+          "decorator": {"replaces": true, "code": true}
+        }
+      },
+      "kinds": {"text-field": {"outputTransformation": {"slot": "text", "over": true, "code": true}}}
+    }
+  },
+  "inputs": {
+    "Compose": [
+      {"verdict":"converted","where":"text child","note":"with what the code of the app returned; without it the argument stays open","inputs":["*AnnotatedStringKt.buildAnnotatedString","*Html_androidKt.fromHtml","*InlineTextContentKt.appendInlineContent","*InlineTextContent.children","*AnnotatedString.Builder.append"]},
+      {"verdict":"converted","where":"text child","note":"with the text of the resource; its name says nothing","inputs":["*StringResources_androidKt.*"]},
+      {"verdict":"converted","where":"text child","note":"the style of the range","inputs":["*AnnotatedString.Range.item"]},
+      {"verdict":"converted","where":"control text-field: slot text","note":"with what the code of the app returned; without it the argument stays open","inputs":["*OutputTransformation.*","*input.TextFieldDecorator.Decoration"]},
+      {"verdict":"converted","where":"the selected text of the screen","inputs":["*TextFieldState.selection","*TextFieldBuffer.selection","*TextFieldValue.selection","*SelectionState.select","*SelectionState.selectedTexts","*SelectionState.extendSelectionByWord","*SelectionStateKt.*"]}
+    ]
+  }
+}

@@ -19,6 +19,7 @@ import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
+import { withInlineContent } from "./annotated-texts.mjs";
 import { standIn } from "./called-widgets.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
@@ -309,7 +310,7 @@ export function controlScreen(root, convert) {
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
     const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const colored = withContentColors(rules.contentColors, complete, { around: parent.texts, nameOf });
+    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, complete, nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
