@@ -985,6 +985,10 @@ simple_styles! {
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
     ActivityOffset, "activityOffset", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
+    SelectionHandles, "selectionHandles", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "drops", "pins"]);
+    SelectionHandleColor, "selectionHandleColor", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

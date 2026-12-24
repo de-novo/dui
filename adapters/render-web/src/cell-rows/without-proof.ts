@@ -129,6 +129,8 @@ export const WITHOUT_PROOF: Group[] = [
       "caretCornerRadius",
       "selectionHighlightHeight",
       "selectionHighlightWidth",
+      "selectionHandles",
+      "selectionHandleColor",
       "caretLayer",
       "caretOffsetX",
       "caretOffsetY",

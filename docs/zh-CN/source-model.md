@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
 > 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。

@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

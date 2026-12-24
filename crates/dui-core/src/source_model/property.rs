@@ -1378,4 +1378,9 @@ pub enum StyleProperty {
     /// How far the block of a progress bar without a value is on its way along the bar, from 0
     /// at the start to 1 at the end. An animation moves it.
     ActivityOffset,
+    /// The marks at both ends of selected text by which a finger moves them (Flutter
+    /// `TextSelectionControls.buildHandle`).
+    SelectionHandles,
+    /// The color of those marks (Flutter `TextSelectionThemeData.selectionHandleColor`).
+    SelectionHandleColor,
 }

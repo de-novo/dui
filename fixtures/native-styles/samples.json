@@ -24148,6 +24148,25 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.TextSelectionThemeData.selectionHandleColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "selectionHandleColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ToggleButtons.borderColor",
   "value": [
    0,
@@ -28435,6 +28454,86 @@
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "materialTextSelectionControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "drops"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "materialTextSelectionHandleControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "drops"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "cupertinoTextSelectionControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "pins"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.EditableText.showSelectionHandles",
+  "with": [
+   [
+    "Flutter/widgets.EditableText.selectionControls",
+    "cupertinoTextSelectionHandleControls"
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "selectionHandles",
+    {
+     "kind": "keyword",
+     "value": "pins"
+    }
+   ]
+  ],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.FittedBox.fit",

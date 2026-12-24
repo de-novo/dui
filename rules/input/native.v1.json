@@ -12341,6 +12341,11 @@
       ]
     },
     {
+      "input": "Flutter/material.TextSelectionThemeData.selectionHandleColor",
+      "property": "selectionHandleColor",
+      "kind": "rgba"
+    },
+    {
       "input": "Flutter/material.ToggleButtons.borderColor",
       "writes": [
         {
@@ -14199,6 +14204,53 @@
       ],
       "noEffect": [
         true
+      ]
+    },
+    {
+      "input": "Flutter/widgets.EditableText.showSelectionHandles",
+      "writes": [
+        {
+          "property": "selectionHandles",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "true": "drops"
+          },
+          "by": {
+            "input": "Flutter/widgets.EditableText.selectionControls",
+            "cases": {
+              "materialTextSelectionControls": {
+                "values": {
+                  "true": "drops"
+                }
+              },
+              "materialTextSelectionHandleControls": {
+                "values": {
+                  "true": "drops"
+                }
+              },
+              "cupertinoTextSelectionControls": {
+                "values": {
+                  "true": "pins"
+                }
+              },
+              "cupertinoTextSelectionHandleControls": {
+                "values": {
+                  "true": "pins"
+                }
+              },
+              "desktopTextSelectionControls": null,
+              "desktopTextSelectionHandleControls": null,
+              "cupertinoDesktopTextSelectionControls": null,
+              "cupertinoDesktopTextSelectionHandleControls": null,
+              "null": null
+            },
+            "missing": "null"
+          }
+        }
+      ],
+      "noEffect": [
+        false
       ]
     },
     {
