@@ -1,7 +1,7 @@
 // The window that lists an app's keyboard shortcuts: a page of groups in columns, whose rows show
 // a key or the picture of a gesture beside its title.
 import { GESTURES, gestureGlyph } from "./gestures.mjs";
-import { FAINT, look, mark, text } from "./shared.mjs";
+import { FAINT, look, mark, standsInFor, text } from "./shared.mjs";
 import { framed } from "./window-frame.mjs";
 
 const PAGE = "keyboard-shortcuts-window-height-12";
@@ -93,7 +93,7 @@ export function shortcutsRow(facts, cap) {
         { name: "words", style: { paddingStart: besideKeys }, when: [cell], parts: [{ name: "lines", style: { direction: "column" }, parts: lines }] },
       ],
     },
-    [{ if: ["has:gesture", "!slot:icon"], what: "The hand that the toolkit draws for a gesture; a simple shape says the same" }],
+    [{ if: ["has:gesture", "!slot:icon"], what: standsInFor("The hand that shows a gesture") }],
   );
 }
 

@@ -834,7 +834,7 @@
         },
         {
           "if": ["slot:empty"],
-          "what": "The outline of the icon over the words of an empty list; an equivalent simple shape is drawn"
+          "what": "The icon over the words of an empty list is artwork of the toolkit, which dui does not have; a plain shape of dui stands in for it"
         }
       ],
       "root": {
@@ -6720,7 +6720,7 @@
       "open": [
         {
           "if": ["has:gesture", "!slot:icon"],
-          "what": "The hand that the toolkit draws for a gesture; a simple shape says the same"
+          "what": "The hand that shows a gesture is artwork of the toolkit, which dui does not have; a plain shape of dui stands in for it"
         }
       ],
       "root": {
