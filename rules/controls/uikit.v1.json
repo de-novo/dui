@@ -5272,9 +5272,9 @@
                           },
                           "alignItems": "center",
                           "justifyContent": "center",
-                          "width": 44.33,
-                          "height": 44.33,
-                          "borderRadius": 22.165,
+                          "width": 43.67,
+                          "height": 43.67,
+                          "borderRadius": 21.835,
                           "fontSize": 20,
                           "fontWeight": 400,
                           "color": "$label"
@@ -6675,7 +6675,7 @@
               "alignItems": "center",
               "width": "fill",
               "height": 8,
-              "gap": 8.67
+              "gap": 8.33
             },
             "parts": [
               {
@@ -6686,10 +6686,10 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 19.09,
+                  "lineHeight": 20.29,
                   "whiteSpace": "nowrap",
-                  "fontSize": 16,
-                  "fontWeight": 700,
+                  "fontSize": 17,
+                  "fontWeight": 600,
                   "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
                 },
                 "slot": "minimum-label"
@@ -6859,10 +6859,10 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 19.09,
+                  "lineHeight": 20.29,
                   "whiteSpace": "nowrap",
-                  "fontSize": 16,
-                  "fontWeight": 700,
+                  "fontSize": 17,
+                  "fontWeight": 600,
                   "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
                 },
                 "slot": "maximum-label"
@@ -6939,7 +6939,7 @@
                       "whiteSpace": "nowrap",
                       "fontSize": 17,
                       "fontWeight": 400,
-                      "marginBottom": 3.71
+                      "marginBottom": 4.04
                     },
                     "slot": "label"
                   },
@@ -6982,7 +6982,7 @@
                       "fontSize": 12,
                       "fontWeight": 400,
                       "color": "$secondaryLabel",
-                      "marginTop": 4.34
+                      "marginTop": 3.67
                     },
                     "slot": "value-label"
                   }
@@ -7188,13 +7188,13 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 13.13,
+                  "lineHeight": 14.32,
                   "whiteSpace": "nowrap",
-                  "fontSize": 11,
-                  "fontWeight": 400,
+                  "fontSize": 12,
+                  "fontWeight": 600,
                   "position": "absolute",
-                  "top": 41.33,
-                  "left": 13.33
+                  "top": 40.67,
+                  "left": 7.33
                 },
                 "slot": "minimum-label"
               },
@@ -7206,13 +7206,13 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 13.13,
+                  "lineHeight": 14.32,
                   "whiteSpace": "nowrap",
-                  "fontSize": 11,
-                  "fontWeight": 400,
+                  "fontSize": 12,
+                  "fontWeight": 600,
                   "position": "absolute",
-                  "top": 41.33,
-                  "right": 13.33
+                  "top": 40.67,
+                  "right": 7.33
                 },
                 "slot": "maximum-label"
               },
@@ -7413,13 +7413,13 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 13.13,
+                  "lineHeight": 14.32,
                   "whiteSpace": "nowrap",
-                  "fontSize": 11,
-                  "fontWeight": 400,
+                  "fontSize": 12,
+                  "fontWeight": 600,
                   "position": "absolute",
-                  "top": 41.33,
-                  "left": 13.33
+                  "top": 40.67,
+                  "left": 7.33
                 },
                 "slot": "minimum-label"
               },
@@ -7431,13 +7431,13 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 13.13,
+                  "lineHeight": 14.32,
                   "whiteSpace": "nowrap",
-                  "fontSize": 11,
-                  "fontWeight": 400,
+                  "fontSize": 12,
+                  "fontWeight": 600,
                   "position": "absolute",
-                  "top": 41.33,
-                  "right": 13.33
+                  "top": 40.67,
+                  "right": 7.33
                 },
                 "slot": "maximum-label"
               },
@@ -7454,7 +7454,7 @@
                   "fontSize": 11,
                   "fontWeight": 500,
                   "position": "absolute",
-                  "top": 41,
+                  "top": 41.33,
                   "left": 11.5,
                   "width": 35,
                   "display": "block",
@@ -8060,7 +8060,7 @@
                 "name": "letter",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": 14,
+                  "lineHeight": 13.34,
                   "justifyContent": "center",
                   "whiteSpace": "nowrap",
                   "fontSize": 11,
@@ -8948,7 +8948,7 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": 0,
+                  "top": 0.33,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -8987,7 +8987,7 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": 0,
+                  "top": 0.33,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -10525,7 +10525,7 @@
               "letterSpacing": 0,
               "lineHeight": 15.51,
               "height": 29.6667,
-              "paddingTop": 8,
+              "paddingTop": 7.67,
               "paddingX": 15.67,
               "whiteSpace": "nowrap",
               "fontSize": 13,
@@ -12111,8 +12111,8 @@
               "whiteSpace": "nowrap",
               "fontSize": 17,
               "fontWeight": 400,
-              "marginTop": 0.33,
-              "marginBottom": 3.71,
+              "marginTop": 0,
+              "marginBottom": 4.04,
               "color": "$label"
             },
             "slot": "label"
@@ -12166,7 +12166,7 @@
               "whiteSpace": "nowrap",
               "fontSize": 12,
               "fontWeight": 400,
-              "marginTop": 4.34,
+              "marginTop": 3.67,
               "color": "$secondaryLabel"
             },
             "slot": "value-label"
@@ -12609,7 +12609,7 @@
                   "whiteSpace": "nowrap",
                   "fontSize": 17,
                   "fontWeight": 400,
-                  "marginTop": 7,
+                  "marginTop": 6.66,
                   "color": "$secondaryLabel"
                 },
                 "slot": "label"
@@ -12622,7 +12622,7 @@
                   "whiteSpace": "nowrap",
                   "fontSize": 12,
                   "fontWeight": 400,
-                  "marginTop": 2.04,
+                  "marginTop": 1.72,
                   "color": "$secondaryLabel"
                 },
                 "slot": "value-label"
@@ -13173,7 +13173,7 @@
             ],
             "style": {
               "background": "$segmentSelected",
-              "fontWeight": 500
+              "fontWeight": 600
             }
           },
           {
@@ -13355,7 +13355,7 @@
                         "percent": 100,
                         "plus": 16.6667
                       },
-                      "width": 2.33,
+                      "width": 3,
                       "height": 3,
                       "borderRadius": 1.5,
                       "background": "$sliderTick"
@@ -13392,7 +13392,7 @@
                         ],
                         "style": {
                           "grow": 0,
-                          "flexBasis": 2.33
+                          "flexBasis": 3
                         }
                       }
                     ],
@@ -13400,7 +13400,7 @@
                       {
                         "name": "tick",
                         "style": {
-                          "width": 2.33,
+                          "width": 3,
                           "height": 3,
                           "borderRadius": 1.5,
                           "background": "$sliderTick"

@@ -85,7 +85,17 @@ func picture(of window: UIWindow, scale: CGFloat) -> UIImage {
   }
 }
 
+/// The server of a device ends a box that is as round as half its side in half a circle. Layers that
+/// draw themselves keep the continuous curve there, which makes a rounded square of a circle.
+private func roundEnds(of layer: CALayer) {
+  if layer.cornerCurve == .continuous, layer.cornerRadius >= min(layer.bounds.width, layer.bounds.height) / 2 - 0.01 {
+    layer.cornerCurve = .circular
+  }
+  for inner in (layer.sublayers ?? []) + [layer.mask].compactMap({ $0 }) { roundEnds(of: inner) }
+}
+
 private func draw(_ content: UIView, in context: UIGraphicsImageRendererContext) {
+  roundEnds(of: content.layer)
   content.layer.render(in: context.cgContext)
   content.backgroundColor?.resolvedColor(with: content.traitCollection).setFill()
   context.fill(content.bounds, blendMode: .destinationOver)
