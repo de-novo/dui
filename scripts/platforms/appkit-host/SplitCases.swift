@@ -113,14 +113,15 @@ private func panesSpec(_ one: PanesCase) -> Spec {
     stage: { stagedLayers(panes(one), in: $0) }, make: { NSView() })
 }
 
-/// The search field of SwiftUI at the top of a sidebar, in the room that AppKit keeps around it.
+/// The search field of SwiftUI at the top of a sidebar, in the room that AppKit keeps around it. The
+/// pane begins 8 points under the edge of a window without a bar, and is that much narrower on both sides.
 private func searchSpec(_ part: String, _ text: String) -> Spec {
   let field: Facts = [
-    "kind": "search-field", "size": "large", "given": ["width": 140, "top": 9, "start": 10],
+    "kind": "search-field", "variant": "sidebar", "size": "large", "given": ["width": 120, "top": 1, "start": 10],
     "slots": text.isEmpty ? ["placeholder": ["Find"]] : ["text": [text]],
   ]
   return Spec(
-    kind: "split-view", variant: nil, source: "SearchFieldPlacement.sidebar", part: part, given: ["content": [], "pane": [["width": 160, "holds": [field]] as Facts]],
+    kind: "split-view", variant: nil, source: "SearchFieldPlacement.sidebar", part: part, probes: { _ in ["searchFill": .color(110, 31)] }, given: ["content": [], "pane": [["width": 140, "holds": [field]] as Facts]],
     stage: { scene in
       let view = NavigationSplitView {
         Color.clear.navigationSplitViewColumnWidth(160).searchable(text: .constant(text), placement: .sidebar, prompt: "Find")

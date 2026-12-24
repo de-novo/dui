@@ -60,7 +60,7 @@ export function scrubber(facts) {
           name: "items",
           style: { alignItems: "stretch", gap: { times: "gap", dp: 1 } },
           when: [
-            { if: ["has:share"], style: { width: "fill" } },
+            { if: ["has:share"], style: { grow: 1, minWidth: 0 } },
             { if: [HAS_ARROWS], style: { marginStart: x + width, marginEnd: x + width, overflow: "hidden" } },
           ],
           slot: "content",
@@ -97,7 +97,7 @@ export function scrubberItem(facts) {
       source: "measured",
       style: { position: "relative", alignItems: "center", justifyContent: "center", height: "fill", width: { times: "item-width", dp: 1 }, color: "$onAccent", fontFamily: FONT, fontSize: 15, lineHeight: "normal" },
       // As many items as the layout asks for fill the strip.
-      when: [{ if: ["has:share"], style: { width: { times: "share", percent: 100 }, flexShrink: 0 } }],
+      when: [{ if: ["has:share"], style: { width: { times: "share", percent: 100 }, shrink: 0 } }],
       parts: [
         text("label", "content"),
         line("edge", outside.width, -outside.width, dark),

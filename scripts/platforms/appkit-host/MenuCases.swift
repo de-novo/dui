@@ -134,7 +134,7 @@ let menuSpecs: [Spec] = menuCases.map { one in
   Spec(
     kind: "menu", variant: nil, source: "NSMenu", part: one.name, probes: menuProbes(one),
     given: ["content": one.items.enumerated().map { $1.given(highlighted: $0 + 1 == one.highlight) }],
-    counts: ["state-column": one.items.contains { $0.state != .off || $0.ownMark } ? 1 : 0].filter { $0.value > 0 },
+    counts: ["state-column": one.items.contains { $0.state != .off || $0.ownMark } ? 1 : 0, "submenu-column": one.items.contains { $0.submenu } ? 1 : 0].filter { $0.value > 0 },
     stage: { scene in
       let menu = NSMenu(title: "")
       for one in one.items { menu.addItem(one.item) }

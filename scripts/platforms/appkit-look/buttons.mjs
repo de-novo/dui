@@ -3,7 +3,7 @@ import { round, SIZES, sized } from "./facts.mjs";
 import { castShadow, glassEdge, wordColor } from "./paint.mjs";
 import { arrowless, capsule, hoverBorder, tinted } from "./button-options.mjs";
 import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
-import { SWIFTUI } from "./swiftui-choices.mjs";
+import { SWIFTUI, toggleHeights } from "./swiftui-choices.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts, only } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
@@ -13,7 +13,10 @@ import { chevron, question } from "../shapes.mjs";
 function titleRoom(facts, id) {
   const [{ cellSize, titleRect: title }, { height }] = [facts.cell(id), facts.frame(id)];
   const below = height - 2 * title.y - title.height;
-  return { height, paddingX: round((cellSize.width - title.width) / 2), paddingTop: Math.max(0, -below), paddingBottom: Math.max(0, below) };
+  // Some bezels keep room inside the box of the title, which is wider there than in a push button.
+  const own = facts.cell(`button-${id.split("-").at(-1)}`).titleRect.width;
+  const inside = Math.max(0, Math.floor((title.width - own) / 2));
+  return { height, paddingX: round((cellSize.width - title.width) / 2) + inside, paddingTop: Math.max(0, -below), paddingBottom: Math.max(0, below) };
 }
 
 /// A push button and the bezels that draw like it: a flat fill around a centered title.
@@ -254,6 +257,49 @@ function disclosure(facts) {
   ];
 }
 
+/// The bezels that keep room inside the box of the title.
+const ROOMY = ["borderless", "toolbar", "small-square"];
+
+/// Where a picture and a title stand in these bezels: the picture has no such room beside it.
+function roomy(facts) {
+  const inside = 2;
+  return ROOMY.flatMap((variant) => {
+    const { cellSize, imageRect: image, titleRect: title } = facts.cell(`button.${variant}-dimmed-disabled`);
+    const own = titleRoom(facts, `button.${variant}-regular`).paddingX;
+    const gaps = { start: image.x - own, end: cellSize.width - title.x - title.width + inside - own };
+    const only = ["slot:icon", "slot:label|content", `variant:${variant}`];
+    const room = sized((size) => {
+      const { paddingX } = titleRoom(facts, `button.${variant}-${size}`);
+      return { paddingStart: paddingX + gaps.start, paddingEnd: paddingX + gaps.end };
+    });
+    return [{ if: only, style: room.regular }, ...room.entries.map((entry) => ({ if: [...only, ...entry.if], style: entry.style }))];
+  });
+}
+
+/// Beside a title the picture stands closer there, and in a toolbar button lower.
+function closer(facts) {
+  const [{ imageRect: image, titleRect: title }, { height }] = [facts.cell("button.toolbar-dimmed-disabled"), facts.frame("button.toolbar-dimmed-disabled")];
+  const { paddingTop, paddingBottom } = titleRoom(facts, "button.toolbar-regular");
+  const top = round(image.y - paddingTop - (height - paddingTop - paddingBottom - image.height) / 2);
+  return [
+    { if: ["slot:label|content", `variant:${ROOMY.join("|")}`], style: { marginEnd: title.x + 2 - image.x - image.width } },
+    { if: ["slot:label|content", "variant:toolbar"], style: { top } },
+  ];
+}
+
+/// How much of its picture a disabled button shows, whose color over the ground the host measured.
+function paled(facts) {
+  const left = (variant) => {
+    const id = `button${variant ? `.${variant}` : ""}-dimmed-disabled`;
+    const [ground, seen] = [variant ? "#ffffff" : facts.probe(id, "shape").color, facts.probe(id, "fill")].map((color) => Number.parseInt(color.slice(1, 3), 16));
+    return Math.round(10 * (1 - seen / ground)) / 10;
+  };
+  return [
+    { if: ["disabled"], style: { opacity: left() } },
+    { if: ["disabled", `variant:${ROOMY.join("|")}`], style: { opacity: left(ROOMY[0]) } },
+  ];
+}
+
 /// A picture and the title after it. In a wide button the picture stays at the start and the
 /// title is centered in the room that is left. AppKit leaves the same gap in every size.
 function pictured(facts) {
@@ -276,7 +322,7 @@ function pictured(facts) {
   const nudged = (rect, before) => ({ if: ["slot:icon", hugging], style: { left: round(rect.x - start - before), pixelSnapping: "none" } });
   const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon", `!${hugging}`], style: { grow: 1, justifyContent: "center" } }, nudged(close.titleRect, close.imageRect.width + gap)] });
   return [
-    { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted, nudged(close.imageRect, 0)], slot: "icon" },
+    { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted, nudged(close.imageRect, 0), ...closer(facts), ...paled(facts)], slot: "icon" },
     title("content"),
     title("label"),
   ];
@@ -354,6 +400,7 @@ export function button(facts) {
         ...FILLED.flatMap((name) => filledVariant(facts, name)),
         ...outlined.flatMap((one) => one.root),
         ...bareVariant(facts),
+        ...roomy(facts),
         ...swiftUIButtons(facts),
         ...glassVariant(facts),
         ...tinted(facts),
@@ -444,6 +491,7 @@ export function toggleButton(facts) {
       when: [
         ...entries,
         ...bordered(facts),
+        ...toggleHeights(facts),
         {
           if: ["checked"],
           style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: likeSystem(facts, "toggleOnInk", "$onAccent") },

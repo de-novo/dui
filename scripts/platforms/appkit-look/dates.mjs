@@ -41,7 +41,7 @@ export function datePicker(facts) {
   const alone = (size, ...states) => ["date-picker.field", size, ...states].join("-");
   const outline = facts.color("dateOutline", id("regular"), "outline", "inside");
   const aloneOutline = facts.color("dateFieldOutline", alone("regular"), "outline", "color");
-  const beside = sized((size) => {
+  const besideIn = (size) => {
     const box = fieldBox(facts, id(size));
     const stepper = facts.probe(id(size), "stepper");
     return {
@@ -52,14 +52,15 @@ export function datePicker(facts) {
       paddingBottom: round(box.bottom - 1 - box.words),
       fontSize: facts.cell(id(size)).font.pointSize,
     };
-  });
+  };
+  const beside = sized(besideIn);
   const own = sized((size) => {
     const { words } = fieldBox(facts, alone(size));
     const { height } = facts.frame(alone(size));
     return { height, paddingBottom: round(height - words), fontSize: facts.cell(alone(size)).font.pointSize };
   });
   // With a plain line, or none, the words stand a point higher beside a stepper.
-  const lined = sized((size) => {
+  const linedIn = (size) => {
     const one = `date-picker-bordered-${size}`;
     const [{ inset }, inside, digits] = ["outline", "inside", "digits"].map((name) => facts.probe(one, name));
     // The line reaches into the place where the picture is read for the stepper.
@@ -67,7 +68,18 @@ export function datePicker(facts) {
     const words = digits.y + digits.height + Math.round(-facts.cell(one).font.descender);
     const { height } = facts.frame(one);
     return { marginTop: inset, marginEnd: round(stepper.x - inside.x - inside.width - 1), height: height - inset, paddingBottom: round(height - 1 - words) };
-  });
+  };
+  const lined = sized(linedIn);
+  // The width that the picker asks for lets its last number reach into the end of the field, or
+  // keeps some room after it.
+  const after = (field) =>
+    sized((size) => {
+      const one = id(size);
+      const { frame } = facts.case(one).parts.labels.at(-1);
+      const stepper = facts.frame(one).width - facts.probe(one, "stepper").x;
+      return { marginStart: round(facts.cell(one).cellSize.width - frame.x - frame.width - 1 - field(size).marginEnd - stepper) };
+    });
+  const [end, linedEnd] = [after(besideIn), after(linedIn)];
   const line = facts.color("dateLine", "date-picker.field-bordered-regular", "outline", "color");
   const field = {
     name: "field",
@@ -98,7 +110,16 @@ export function datePicker(facts) {
       { if: ["has:borderless"], style: { background: "#00000000" } },
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
-    parts: [{ name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" }],
+    parts: [
+      { name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" },
+      {
+        name: "end",
+        source: "measured",
+        only: [`!${FIELD}`, "slot:text"],
+        style: { width: 0, shrink: 0, ...end.regular },
+        when: [...end.entries, { if: [LESS], style: linedEnd.regular }, ...linedEnd.entries.map((entry) => ({ if: [LESS, ...entry.if], style: entry.style }))],
+      },
+    ],
   };
   return {
     source: "datePicker",

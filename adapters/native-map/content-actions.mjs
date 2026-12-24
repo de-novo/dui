@@ -14,6 +14,7 @@ import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
+import { paletteActions } from "./menu-palettes.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
@@ -365,6 +366,7 @@ export const ACTIONS = {
   ...gtkAboutActions,
   ...gtkAppsActions,
   ...maskActions,
+  ...paletteActions,
   ...stripActions,
   ...treeActions,
   ...annotatedTextActions,

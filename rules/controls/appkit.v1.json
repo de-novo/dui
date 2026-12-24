@@ -25,6 +25,7 @@
     "switch": "https://developer.apple.com/documentation/appkit/nsswitch",
     "menu": "https://developer.apple.com/documentation/appkit/nsmenu",
     "menuItem": "https://developer.apple.com/documentation/appkit/nsmenuitem",
+    "menuPalette": "https://developer.apple.com/documentation/appkit/nsmenu/presentationstyle-swift.property",
     "popover": "https://developer.apple.com/documentation/appkit/nspopover",
     "scrollbar": "https://developer.apple.com/documentation/appkit/nsscroller",
     "slider": "https://developer.apple.com/documentation/appkit/nsslider",
@@ -3602,6 +3603,12 @@
       "source": "drawn",
       "stroke": 1.71
     },
+    "palette-check": {
+      "viewBox": "0 0 7 7",
+      "d": "M0.68 3.82L2.8 6.32L6.32 0.94",
+      "source": "drawn",
+      "stroke": 1.36
+    },
     "window-button": {
       "viewBox": "0 0 14 14",
       "d": "M7 0.5A6.5 6.5 0 1 1 7 13.5A6.5 6.5 0 1 1 7 0.5Z",
@@ -6584,7 +6591,7 @@
             ],
             "style": {
               "height": 23,
-              "paddingX": 6,
+              "paddingX": 8,
               "paddingTop": 0,
               "paddingBottom": 3,
               "background": "#00000000",
@@ -6598,7 +6605,7 @@
             ],
             "style": {
               "height": 16,
-              "paddingX": 4
+              "paddingX": 6
             }
           },
           {
@@ -6608,7 +6615,7 @@
             ],
             "style": {
               "height": 19,
-              "paddingX": 5
+              "paddingX": 7
             }
           },
           {
@@ -6635,7 +6642,7 @@
             ],
             "style": {
               "height": 22,
-              "paddingX": 1,
+              "paddingX": 3,
               "paddingTop": 0,
               "paddingBottom": 0,
               "background": "#00000000",
@@ -6684,7 +6691,7 @@
             ],
             "style": {
               "height": 16,
-              "paddingX": 0,
+              "paddingX": 2,
               "paddingTop": 0,
               "paddingBottom": 0,
               "borderRadius": 0,
@@ -6726,6 +6733,63 @@
             ],
             "style": {
               "color": "$borderlessTextDisabled"
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label|content",
+              "variant:borderless"
+            ],
+            "style": {
+              "paddingStart": 0,
+              "paddingEnd": 2
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label|content",
+              "variant:toolbar"
+            ],
+            "style": {
+              "paddingStart": 6,
+              "paddingEnd": 8
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label|content",
+              "variant:toolbar",
+              "size:mini"
+            ],
+            "style": {
+              "paddingStart": 4,
+              "paddingEnd": 6
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label|content",
+              "variant:toolbar",
+              "size:small"
+            ],
+            "style": {
+              "paddingStart": 5,
+              "paddingEnd": 7
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label|content",
+              "variant:small-square"
+            ],
+            "style": {
+              "paddingStart": 3,
+              "paddingEnd": 5
             }
           },
           {
@@ -7309,6 +7373,41 @@
                 "style": {
                   "left": 0.75,
                   "pixelSnapping": "none"
+                }
+              },
+              {
+                "if": [
+                  "slot:label|content",
+                  "variant:borderless|toolbar|small-square"
+                ],
+                "style": {
+                  "marginEnd": 4
+                }
+              },
+              {
+                "if": [
+                  "slot:label|content",
+                  "variant:toolbar"
+                ],
+                "style": {
+                  "top": 1
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "opacity": 0.5
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "variant:borderless|toolbar|small-square"
+                ],
+                "style": {
+                  "opacity": 0.4
                 }
               }
             ],
@@ -8659,7 +8758,8 @@
                   "has:share"
                 ],
                 "style": {
-                  "width": "fill"
+                  "grow": 1,
+                  "minWidth": 0
                 }
               },
               {
@@ -8798,7 +8898,7 @@
                 "times": "share",
                 "percent": 100
               },
-              "flexShrink": 0
+              "shrink": 0
             }
           }
         ],
@@ -10276,6 +10376,29 @@
                 },
                 "repeat": "slot:text",
                 "slot": "item"
+              },
+              {
+                "name": "end",
+                "source": "measured",
+                "only": [
+                  "!variant:field",
+                  "slot:text"
+                ],
+                "style": {
+                  "width": 0,
+                  "shrink": 0,
+                  "marginStart": -2.5
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:bordered|borderless"
+                    ],
+                    "style": {
+                      "marginStart": 1.5
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -16593,7 +16716,8 @@
     "menu": {
       "source": "menu",
       "hands": [
-        "number:state-column"
+        "number:state-column",
+        "number:submenu-column"
       ],
       "open": [
         {
@@ -17224,7 +17348,7 @@
           },
           {
             "if": [
-              "has:submenu"
+              "has:submenu|submenu-column"
             ],
             "style": {
               "paddingEnd": 47
@@ -17595,6 +17719,49 @@
         ]
       }
     },
+    "menu-palette": {
+      "source": "menuPalette",
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "paddingStart": 15,
+          "paddingEnd": 7,
+          "paddingY": 4
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0,
+              "gap": 8
+            },
+            "slot": "content"
+          },
+          {
+            "name": "end",
+            "source": "measured",
+            "style": {
+              "width": "100%",
+              "maxWidth": 4,
+              "shrink": 0
+            }
+          },
+          {
+            "name": "wide-end",
+            "source": "measured",
+            "style": {
+              "grow": 1000,
+              "width": 0,
+              "maxWidth": 4
+            }
+          }
+        ]
+      }
+    },
     "menu-separator": {
       "source": "menuItem",
       "root": {
@@ -17615,6 +17782,119 @@
               "grow": 1,
               "background": "$menuLine"
             }
+          }
+        ]
+      }
+    },
+    "menu-swatch": {
+      "source": "menuPalette",
+      "open": [
+        {
+          "if": [
+            "checked",
+            "!slot:icon"
+          ],
+          "what": "The check mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "grow": 1,
+          "shrink": 1,
+          "minWidth": 0,
+          "width": 25,
+          "height": 23,
+          "alignItems": "center",
+          "justifyContent": "center",
+          "borderRadius": 7
+        },
+        "when": [
+          {
+            "if": [
+              "slot:icon"
+            ],
+            "style": {
+              "width": 32,
+              "height": 30
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "disc",
+            "source": "measured",
+            "only": [
+              "!slot:icon"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": 19,
+              "height": 19,
+              "left": "50%",
+              "top": "50%",
+              "marginStart": -9.5,
+              "marginTop": -9.5,
+              "borderRadius": 9.5,
+              "background": {
+                "author": "accentColor",
+                "else": "$label"
+              },
+              "pixelSnapping": "none"
+            },
+            "parts": [
+              {
+                "name": "inside",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "inset": 1,
+                  "borderRadius": 8.5,
+                  "background": "#ffffff33"
+                }
+              },
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked"
+                ],
+                "glyph": "palette-check",
+                "style": {
+                  "position": "absolute",
+                  "left": 6,
+                  "top": 6,
+                  "width": 7,
+                  "height": 7,
+                  "color": "#ffffff"
+                }
+              }
+            ]
+          },
+          {
+            "name": "icon",
+            "source": "measured",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "width": 24,
+              "height": 24,
+              "shrink": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "opacity": 0.4
+                }
+              }
+            ],
+            "slot": "icon"
           }
         ]
       }
@@ -28748,6 +29028,7 @@
           "justifyContent": "center",
           "grow": 1,
           "gap": 8,
+          "textWidthRounding": "device-pixel",
           "minWidth": 24,
           "borderRadius": 6.22,
           "fontSize": 13,
@@ -35113,6 +35394,7 @@
           "justifyContent": "center",
           "grow": 1,
           "gap": 8,
+          "textWidthRounding": "device-pixel",
           "minWidth": 24,
           "borderRadius": 6.22,
           "fontSize": 13,
@@ -38883,6 +39165,50 @@
           },
           {
             "if": [
+              "variant:swiftui"
+            ],
+            "style": {
+              "height": 24
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:mini"
+            ],
+            "style": {
+              "height": 13
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:small"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:large"
+            ],
+            "style": {
+              "height": 28
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 36
+            }
+          },
+          {
+            "if": [
               "checked"
             ],
             "style": {
@@ -39146,6 +39472,16 @@
             "slot": "icon",
             "only": [
               "!slot:content"
+            ],
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "opacity": 0.4
+                }
+              }
             ]
           },
           {

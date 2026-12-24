@@ -228,11 +228,19 @@ function rowed(list, rule, kindOf) {
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 
+/** What an inner widget says by one argument: its name, or `{ name, unless }`, which leaves out an
+ * object whose own arguments are those of `unless`. */
+function tellsOf(one, argument) {
+  if (typeof argument === "string") return one.arguments?.[argument];
+  const value = one.arguments?.[argument.name];
+  return value?.arguments && holds({ when: argument.unless }, value.arguments) ? undefined : value;
+}
+
 /** What the widgets of the classes in `from` say of themselves that the container draws, such as
  * the letter of each section in the index beside a list. */
 function gathered(node, { from, argument, into }) {
   const inside = [node.children, node.content, ...Object.values(node.arguments ?? {})].flat().filter((one) => from.includes(one?.type));
-  const values = inside.flatMap((one) => [argument].flat().map((name) => one.arguments?.[name])).filter((value) => value != null);
+  const values = inside.flatMap((one) => [argument].flat().map((name) => tellsOf(one, name))).filter((value) => value != null);
   return values.length ? { ...node, arguments: { ...node.arguments, [into]: values } } : node;
 }
 

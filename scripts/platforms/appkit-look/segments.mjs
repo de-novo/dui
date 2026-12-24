@@ -77,7 +77,7 @@ export function segment(facts) {
     root: {
       name: "segment",
       source: "measured",
-      style: { alignItems: "center", justifyContent: "center", grow: 1, gap: round(gap("regular")), ...regular, color: ink("segmentText", "none", "ink") },
+      style: { alignItems: "center", justifyContent: "center", grow: 1, gap: round(gap("regular")), textWidthRounding: "device-pixel", ...regular, color: ink("segmentText", "none", "ink") },
       when: [
         ...entries,
         ...ends(facts),

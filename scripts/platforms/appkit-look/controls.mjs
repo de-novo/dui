@@ -13,6 +13,7 @@ import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
+import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { imageView } from "./image-frames.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
@@ -74,7 +75,9 @@ export const CONTROLS = {
   menu,
   "menu-button": pullDown,
   "menu-item": menuItem,
+  "menu-palette": menuPalette,
   "menu-separator": menuSeparator,
+  "menu-swatch": menuSwatch,
   "navigation-bar": navigationBar,
   page,
   "password-field": (facts) => cardField(passwordField(facts)),

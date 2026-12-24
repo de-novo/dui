@@ -538,6 +538,10 @@ A SwiftUI sheet offers its content 470 points across, and `page` 704 points and 
 
 AppKit's own layouts place the items of a collection view as a CSS grid does ([`collection-grids.mjs`](../../adapters/native-map/collection-grids.mjs)). A grid layout has as many columns as `maximumNumberOfColumns` says, or as there are items when these are fewer. Columns and rows share the view, up to the largest size of an item. A flow layout has as many columns as fit into the width of the view, spreads them from edge to edge, and puts a column that is alone in the middle. Without that width the places stay open.
 
+A SwiftUI list on iOS that is edited puts signs beside its rows, drawn by [`CasesListEdit.swift`](../../scripts/platforms/uikit-host/CasesListEdit.swift): a disc that deletes the row, a circle for a row that can be chosen, which becomes a disc with a check, and a handle that moves the row. Each sign before the row takes its content 40 points aside. The circle and the handle have the color `tertiaryLabel`. The converter gives them as numbers of the row (`editing`, `delete`, `choose`, `chosen`, `reorder`), and the look draws them.
+
+A set of masks says which states an AppKit button shows (`highlightsBy`, `showsStateBy`). A press shows with `pushInCellMask` or `changeGrayCellMask`, and that the button is on with `changeGrayCellMask` or `changeBackgroundCellMask`. The other title and the other picture show when exactly one of the two sets has `contentsCellMask` for a state that the button is in ([`shown-states.mjs`](../../adapters/native-map/shown-states.mjs)).
+
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
 | `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |
