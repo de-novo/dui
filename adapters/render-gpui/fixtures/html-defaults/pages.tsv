@@ -183,8 +183,18 @@ video-low	<video controls width=300 height=60></video>
 video-muted	<video controls muted></video>
 video-controls-poster	<video controls width=300 height=200 poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='300' height='200' fill='teal'/%3E%3C/svg%3E"></video>
 video-poster	<video width=120 height=90 poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3C/svg%3E"></video>
-marquee	before<marquee>Moving</marquee>after
-marquee-attributes	<marquee bgcolor=yellow width=100 height=40 behavior=slide>Slide</marquee>
+marquee	before<marquee>Moving</marquee>after		2975
+marquee-attributes	<marquee bgcolor=yellow width=100 height=40 behavior=slide>Slide</marquee>		680
+marquee-slide-end	<marquee width=100 behavior=slide>Slide</marquee>		4000
+marquee-right	<marquee width=200 direction=right><span style='display:inline-block;width:50px;height:12px;background:green'></span></marquee>		1530
+marquee-second-round	<marquee width=60 scrollamount=20 scrolldelay=100><span style='display:inline-block;width:50px;height:12px;background:green'></span></marquee>		750
+marquee-alternate	<marquee width=200 behavior=alternate><span style='display:inline-block;width:50px;height:12px;background:green'></span></marquee>		1530
+marquee-alternate-back	<marquee width=200 behavior=alternate><span style='display:inline-block;width:50px;height:12px;background:green'></span></marquee>		2975
+marquee-up	<marquee width=200 height=60 direction=up>Moving<br>lines</marquee>		765
+marquee-down-slide	<marquee width=200 height=60 direction=down behavior=slide>Moving</marquee>		340
+marquee-padding	<marquee width=200 style='padding:10px;border:2px solid'>Moving</marquee>		2890
+marquee-still	<marquee width=200 scrollamount=0>Still</marquee>		500
+marquee-rtl	<marquee width=200><span style='display:inline-block;width:50px;height:12px;background:green'></span></marquee>	dir=rtl	2890
 noscript	before<noscript>No script</noscript>after
 map-area	before<map><area shape=rect coords=0,0,1,1></map>after
 template-datalist	before<template>x</template><datalist><option>y</datalist>after
@@ -343,7 +353,12 @@ textarea-long	<textarea>A long text that wraps over a number of lines, more than
 textarea-nowrap	<textarea wrap=off>A long text that does not wrap at all here</textarea>
 textarea-resize-none	<textarea style='resize:none'>Text</textarea>
 textarea-styled	<textarea style='border:1px solid red;border-radius:6px;padding:8px'>Text</textarea>
-progress	<progress></progress>
+progress	<progress></progress>		60
+progress-moving	<progress></progress>		810
+progress-moving-back	<progress></progress>		1810
+progress-moving-size	<progress style='width:300px;height:30px;accent-color:green'></progress>		1060
+progress-moving-rtl	<progress></progress>	dir=rtl	810
+progress-moving-none	<progress style='appearance:none'></progress>		700
 progress-value	<progress value=0.4></progress> <progress value=7 max=10></progress>
 progress-ends	<progress value=0></progress> <progress value=1></progress>
 progress-size	<progress value=0.4 style='width:100px;height:30px'></progress>
@@ -469,5 +484,6 @@ focus-range	<input type=range autofocus>
 focus-caret-color	<input autofocus value=hello style="caret-color:red">
 focus-caret-large	<input autofocus value="A b" style="font-size:30px;color:navy;outline:none">
 focus-rtl	<input dir=rtl autofocus value=hello>
+inline-block-clip	<div style='display:inline-block;overflow:hidden'><div style='display:inline-block'><span style='display:inline-block;width:50px;height:12px;background:green'></span></div></div>
 inline-block-empty	<span style="display:inline-block"></span>x <span style="display:inline-block;width:10px;height:10px;background:red"></span> y <span style="display:inline-block"></span> z
 select-hr-group	<select size=6><optgroup label=A><option>One<hr><option>Two</select>

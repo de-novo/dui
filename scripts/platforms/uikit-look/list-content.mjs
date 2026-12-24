@@ -62,7 +62,7 @@ export function rowContents(facts) {
     root: [...entries("root"), ...beside({ minHeight: height })],
     leading: entries("leading"),
     title: entries("title"),
-    texts: beside({ direction: "row", alignItems: "baseline", justifyContent: "space-between" }),
+    texts: beside({ direction: "row", alignItems: "baseline", justifyContent: "spaceBetween" }),
     supporting: [...entries("supporting"), ...beside({ marginTop: 0, marginStart: textBeside })],
   };
 }

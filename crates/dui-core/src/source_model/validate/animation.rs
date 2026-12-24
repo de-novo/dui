@@ -3,8 +3,9 @@
 use super::check::Check;
 use super::scope::Scope;
 use crate::source_model::animation::{
-    Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
-    GeometryChange, GeometryTransition, PathCurve, PathPoints, StepPosition,
+    Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrack,
+    AnimationTrigger, Easing, GeometryChange, GeometryTransition, PathCurve, PathPoints,
+    StepPosition,
 };
 use crate::source_model::length::{Length, LengthUnit};
 use crate::source_model::property::StyleProperty;
@@ -51,6 +52,7 @@ impl<'a> Check<'a> {
         }
         self.timeline(pointer, animation);
         self.timing(pointer, &animation.timing);
+        self.speed(pointer, animation);
         if let Some(name) = &animation.keyframes {
             self.non_empty(format!("{pointer}/keyframes"), name);
         }
@@ -174,6 +176,27 @@ impl<'a> Check<'a> {
         if let Some(reason) = reason {
             self.error(format!("{pointer}/geometry/path"), reason);
         }
+    }
+
+    fn speed(&mut self, pointer: &str, animation: &Animation) {
+        let timing = &animation.timing;
+        let Some(speed) = timing.speed else { return };
+        let moves = |track: &AnimationTrack| {
+            track.property == StyleProperty::Transform
+                && [track.keyframes.first(), track.keyframes.last()]
+                    .into_iter()
+                    .all(|end| end.is_some_and(|end| end.value.is_some()))
+        };
+        let reason = if !(speed.is_finite() && speed > 0.0) {
+            "must be a finite positive number"
+        } else if timing.duration_ms.is_some() {
+            "a duration and a speed say the same thing twice"
+        } else if !animation.tracks.iter().any(moves) {
+            "a speed needs a transform with both ends of the way"
+        } else {
+            return;
+        };
+        self.error(format!("{pointer}/timing/speed"), reason);
     }
 
     fn timing(&mut self, pointer: &str, timing: &AnimationTiming) {

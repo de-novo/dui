@@ -136,6 +136,7 @@ pub fn frames(
     };
     let screen = &mut motion.expanded.model;
     boxes::settle_sizes(fonts, screen, &options);
+    boxes::settle_speeds(fonts, screen, &options);
     let mut moment = request.moment(&options);
     for given in [&mut moment.started, &mut moment.progress] {
         give_to_followers(given, screen);

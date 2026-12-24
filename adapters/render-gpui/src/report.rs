@@ -390,14 +390,6 @@ pub(crate) fn collect_report_node(
             report.push(item.clone());
         }
         report_list_marker(node, &computed.values, tokens, env, report);
-        if shared::animated_progress(node, &computed.values) {
-            report.push(issue(
-                "progressValue",
-                "indeterminate progress",
-                "an indeterminate progress bar is animated; only its track is painted",
-                true,
-            ));
-        }
         // The painter draws some features directly, outside Div's style API.
         let unrenderable = style_issues::style_issues(&computed.values, env);
         let in_drawing = in_svg;

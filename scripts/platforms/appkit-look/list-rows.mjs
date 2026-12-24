@@ -5,7 +5,7 @@ import { bandCorner, restBands } from "./tables.mjs";
 
 const SIDEBAR = ["variant:sidebar"];
 const FLAT = "variant:plain|bordered";
-const [BADGES, ICONS, SIDEBAR_BADGES, SIDEBAR_ICONS] = ["badges", "icons"].flatMap((part) => [`list-${part}`, `list.sidebar-${part}`]).toSorted();
+const [BADGES, ICONS, SIDEBAR_BADGES] = ["badges", "icons"].flatMap((part) => [`list-${part}`, `list.sidebar-${part}`]).toSorted();
 /// The lists whose icons have the accent color; in a sidebar they have that of the text.
 export const IN_LIST = "number:in-list=1 if variant:inset|plain|bordered";
 export const ICONS_HANDED = [IN_LIST, "number:in-sidebar=1 if variant:sidebar", "number:monochrome"];

@@ -52,10 +52,10 @@ fn text_prop(node: &Value, name: &str) -> Option<String> {
 }
 
 /// Whether a line only holds the place of something else: the text of a text area, which the
-/// control draws, or an empty inline box, which stands in a line as an object character.
+/// control draws, or inline boxes, each of which stands in a line as an object character.
 pub(super) fn is_stand_in(line: &dui_layout::TextLineFragment) -> bool {
     let Some(id) = line.node_id.as_deref() else {
-        return line.text == "\u{fffc}";
+        return !line.text.is_empty() && line.text.chars().all(|ch| ch == '\u{fffc}');
     };
     id.rsplit_once('/')
         .is_some_and(|(control, _)| id == dui_layout::control_text_id(control))

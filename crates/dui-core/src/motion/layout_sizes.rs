@@ -44,25 +44,26 @@ pub fn is_from_layout(value: &StyleValue) -> bool {
 pub fn with_size(model: &SourceModel, size: &LayoutSize) -> SourceModel {
     let mut model = model.clone();
     for component in &mut model.components {
-        set(&mut component.root, size);
+        put(&mut component.root, &size.node, size.property, &size.value);
     }
     model
 }
 
-fn set(node: &mut Node, size: &LayoutSize) {
+/// Gives the node one value of the property.
+pub(super) fn put(node: &mut Node, id: &str, property: StyleProperty, value: &StyleValue) {
     if let Node::Element(element) = node
-        && element.id == size.node
+        && element.id == id
     {
         let from = (element.style.iter())
-            .find(|declaration| declaration.property == size.property)
+            .find(|declaration| declaration.property == property)
             .or(element.style.first())
             .map(|declaration| declaration.from.clone());
         element
             .style
-            .retain(|declaration| declaration.property != size.property);
+            .retain(|declaration| declaration.property != property);
         element.style.extend(from.map(|from| StyleDeclaration {
-            property: size.property,
-            value: size.value.clone(),
+            property,
+            value: value.clone(),
             important: None,
             when: None,
             provenance: None,
@@ -73,7 +74,7 @@ fn set(node: &mut Node, size: &LayoutSize) {
         return;
     }
     for child in node.children_mut() {
-        set(child, size);
+        put(child, id, property, value);
     }
 }
 

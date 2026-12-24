@@ -93,6 +93,11 @@ fn progress(
             "its keyframes are still in the style sheet; expansion gives them values",
         ));
     }
+    if animation.timing.speed.is_some() {
+        return Err(MotionNoteKind::Open(
+            "it takes as long as its way needs, and the way was not laid out",
+        ));
+    }
     if start > moment.time_ms {
         return Err(MotionNoteKind::Waiting);
     }

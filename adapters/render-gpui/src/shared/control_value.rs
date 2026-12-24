@@ -13,12 +13,12 @@
 //!   progress, and glossy bars of half the height for meter. `box-shadow` does not.
 //!
 //! The bar starts on the right in a right-to-left element. A progress bar without a value
-//! is indeterminate: its native look is an animation, so only the track is drawn.
+//! is indeterminate: a fifth of the bar moves along it, as far as `activityOffset` says.
 
 use super::{
     controls::control_part_color,
     native_controls,
-    style_values::{Rect, Values, edges, frame, keyword, with_opacity},
+    style_values::{Rect, Values, edges, frame, keyword, number as number_value, with_opacity},
     tick_marks,
 };
 use crate::{RenderEnv, hsla, literal_prop};
@@ -213,6 +213,19 @@ fn filled(area: Rect, fraction: f32, right_to_left: bool) -> Rect {
     filled
 }
 
+/// How far the moving part is on its way along the bar.
+fn activity(values: &Values) -> f32 {
+    number_value(values, "activityOffset").map_or(0.0, |offset| offset.clamp(0.0, 1.0) as f32)
+}
+
+/// The moving part after `offset` of its way from one end of the track to the other. Chrome
+/// moves it by whole pixels.
+fn moved(mut part: Rect, track: Rect, offset: f32, right_to_left: bool) -> Rect {
+    let way = ((track.size.width - part.size.width) * offset).floor();
+    part.origin.x += if right_to_left { -way } else { way };
+    part
+}
+
 /// The middle half of `area`.
 pub(super) fn half_height(area: Rect) -> Rect {
     let height = area.size.height * 0.5;
@@ -363,8 +376,9 @@ fn paint_native(
     }
     let part = match reading {
         Reading::Indeterminate => {
-            // The part that goes to and fro, where it is when it starts.
-            Some(pill(filled(track, MOVING_PART, right_to_left)))
+            // The part that goes to and fro, where it starts without an animation.
+            let part = filled(track, MOVING_PART, right_to_left);
+            Some(pill(moved(part, track, activity(values), right_to_left)))
         }
         Reading::Progress(_) | Reading::Meter(..) => {
             (fraction > 0.0).then(|| pill_part(track, filled(track, fraction, right_to_left)))
@@ -472,6 +486,23 @@ mod tests {
             props.insert((*name).into(), json!({"kind": "literal", "value": value}));
         }
         json!({"kind": "element", "tag": tag, "props": props})
+    }
+
+    #[test]
+    fn the_moving_part_goes_from_the_start_of_the_bar_to_its_end() {
+        let track = Bounds {
+            origin: point(px(10.0), px(0.0)),
+            size: size(px(100.0), px(8.0)),
+        };
+        let left = |offset, right_to_left| {
+            let part = filled(track, MOVING_PART, right_to_left);
+            f32::from(moved(part, track, offset, right_to_left).origin.x)
+        };
+        assert_eq!(
+            [left(0.0, false), left(0.5, false), left(1.0, false)],
+            [10.0, 50.0, 90.0]
+        );
+        assert_eq!([left(0.0, true), left(1.0, true)], [90.0, 10.0]);
     }
 
     #[test]
