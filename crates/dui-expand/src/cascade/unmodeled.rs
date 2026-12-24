@@ -99,7 +99,7 @@ pub(super) fn author_css_properties(
     out.into_iter().collect()
 }
 
-pub(super) fn unmodeled_candidate_rule_ids(
+fn unmodeled_candidate_rule_ids(
     table: &sm::BuiltCssCascade,
     table_id: usize,
     css_property: &str,
@@ -140,25 +140,43 @@ pub(super) struct UnmodeledDecisions {
     pub(super) unresolved: BTreeMap<String, Vec<sm::UnresolvedStyle>>,
 }
 
-struct UnmodeledProperty {
+pub(super) struct UnmodeledProperty {
     css_property: String,
     rule_ids: Rc<CandidateRuleIds>,
     itself: Rc<BTreeSet<String>>,
 }
 
-pub(super) fn collect_unmodeled(root: &sm::Node, pass: CascadePass<'_>) -> UnmodeledDecisions {
-    let properties: Vec<_> = unmodeled_css_properties(pass.table)
+impl UnmodeledProperty {
+    pub(super) fn candidates(&self) -> Candidates<'_> {
+        Candidates::interned(&self.rule_ids, &self.itself)
+    }
+}
+
+/// The properties among `css_properties` that rules of `table` declare, with those rules.
+pub(super) fn with_rules(
+    css_properties: impl IntoIterator<Item = String>,
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+) -> Vec<UnmodeledProperty> {
+    css_properties
         .into_iter()
         .filter_map(|css_property| {
-            let table_id = pass.tree.table_identity;
-            let rule_ids = unmodeled_candidate_rule_ids(pass.table, table_id, &css_property);
+            let rule_ids = unmodeled_candidate_rule_ids(table, table_id, &css_property);
             (!rule_ids.is_empty()).then(|| UnmodeledProperty {
                 itself: singleton_cached(&css_property),
                 css_property,
                 rule_ids,
             })
         })
-        .collect();
+        .collect()
+}
+
+pub(super) fn collect_unmodeled(root: &sm::Node, pass: CascadePass<'_>) -> UnmodeledDecisions {
+    let properties = with_rules(
+        unmodeled_css_properties(pass.table),
+        pass.table,
+        pass.tree.table_identity,
+    );
     let mut out = UnmodeledDecisions::default();
     if !properties.is_empty() {
         collect_node(root, pass, &properties, &mut out);
@@ -203,7 +221,7 @@ fn decide_element(
     };
     for property in properties {
         let css_property = &property.css_property;
-        let candidates = Candidates::interned(&property.rule_ids, &property.itself);
+        let candidates = property.candidates();
         let lane = canonical_animation_property(css_property);
         let animation = lane == "animation" || lane.starts_with("animation-");
         match ctx.decide_simple(candidates) {

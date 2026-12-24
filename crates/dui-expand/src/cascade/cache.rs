@@ -4,6 +4,7 @@ use super::evidence::{
     AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision,
     ElementCascadeSignature, ElementStateRows, Tri, WritingProof,
 };
+use super::unmodeled::UnmodeledProperty;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -82,6 +83,8 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
+    pub(super) static UNMODELED_LAYOUT_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<Vec<UnmodeledProperty>>>> =
+        const { RefCell::new(BTreeMap::new()) };
     pub(super) static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static CANDIDATE_RULE_INDEX_CACHE: RefCell<CandidateRuleIndexCache> =
@@ -130,6 +133,8 @@ pub(super) fn forget_rule_lists_of_other_tables(table_id: usize) {
     COMPLETION_PROPERTIES_CACHE
         .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    UNMODELED_LAYOUT_PROPERTIES_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
     CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
     CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
 }
