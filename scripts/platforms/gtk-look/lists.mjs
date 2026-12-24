@@ -157,9 +157,9 @@ export function treeItem(facts, { padding = treeHeader(facts).padding, rows = ro
           name: "row",
           type: "body",
           style: { minHeight: height, width: "fill" },
-          when: rows,
+          when: [...rows, { if: ["has:flat"], style: { minHeight: 0 } }],
           parts: [
-            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }], slot: "item" }] },
+            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, when: [{ if: ["item:progress-bar"], style: { alignItems: "stretch" } }], repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }], slot: "item" }] },
             { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginEnd: 4 }, slot: "icon" }, text("label"), text("title")] },
           ],
         },

@@ -31,5 +31,8 @@ export function colorsOf(facts) {
     dialog: seen("alert-dialog-info", "fill"),
     sidebar: documented("#ebebed", "#2e2e32"),
     knob: seen("slider", "knob"),
+    nameSelected: seen("about-dialog-type-gpl-3-0", "selected"),
+    // The wheel in a cell of a tree view is black in both schemes.
+    spoke: measured("#000000cc", "#000000"),
   };
 }

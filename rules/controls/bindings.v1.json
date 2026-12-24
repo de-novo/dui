@@ -1576,7 +1576,7 @@
           },
           "numbers": {"maximum": 100}
         },
-        "GtkCellRendererSpinner": {"kind": "progress-ring"},
+        "GtkCellRendererSpinner": {"kind": "progress-ring", "variant": "cell"},
         "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
         "GtkColorButton": {"kind": "color-button"},
@@ -1630,7 +1630,7 @@
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
         "GtkListView": {"kind": "list"},
-        "GtkLockButton": {"kind": "button"},
+        "GtkLockButton": {"kind": "button", "variant": "lock"},
         "GtkMediaControls": {"kind": "media-controls"},
         "GtkMenuButton": {"kind": "menu-button"},
         "GtkMessageDialog": {"kind": "alert-dialog"},
