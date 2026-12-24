@@ -391,17 +391,36 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        Some(if label.chars().count() > max {
-            format!("{}…", label.chars().take(max - 1).collect::<String>())
-        } else {
-            label.into()
-        })
+        let mocked = card.frame.is_ok() && !card.mocked_data().is_empty();
+        Some(captioned(label, mocked, max))
     }
+}
+
+/// What a caption says about a screen whose data no server gave.
+const MOCKED: &str = "mock data";
+
+/// A caption of at most `max` characters. The words for mocked data stay when the name does not fit.
+fn captioned(name: &str, mocked: bool, max: usize) -> String {
+    let short = |text: &str, max: usize| {
+        if text.chars().count() > max {
+            format!("{}…", text.chars().take(max - 1).collect::<String>())
+        } else {
+            text.into()
+        }
+    };
+    if !mocked {
+        return short(name, max);
+    }
+    let around = MOCKED.chars().count() + 3;
+    if max < around + 3 {
+        return short(MOCKED, max);
+    }
+    format!("{} · {MOCKED}", short(name, max - around))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{captioned, shortened};
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -412,6 +431,18 @@ mod tests {
         assert_eq!(shortened(reason, 3., wide), "");
         for width in 0..200 {
             assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
+        }
+    }
+    #[test]
+    fn a_caption_says_that_data_is_mocked_at_every_width() {
+        assert_eq!(captioned("/orders", false, 40), "/orders");
+        assert_eq!(captioned("/orders", true, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", true, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", true, 10), "mock data");
+        for max in 3..40 {
+            for mocked in [false, true] {
+                assert!(captioned("/orders/archive", mocked, max).chars().count() <= max);
+            }
         }
     }
 }
