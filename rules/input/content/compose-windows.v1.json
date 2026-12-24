@@ -1,5 +1,5 @@
 {
-  "description": "The views of Compose that show in a window of their own (own-windows.mjs). `views`: where each stands (`over`), what dims the page (`scrim`, with the argument that has its color, or the `token` of the theme for it), the argument that opens it (`while`) and its distances from the edges of the window (`margins`), and whether it is `asWide` as its anchor, or the argument with its state, and what it is in the page while it is closed (`page`), unless the app `hides` it. `states`: the names in a state object, what it holds `now` and what it began with, the values for a closed, a half and a whole view, whether it is `visible`, and what leaves the half one out. `scaffolds`: the arguments with the sheet of a page, what its sheet takes of them (`gives`) and how much of it looks out. `scrims`: a drawer that lies over the page. `buttonOrder`: the buttons of a dialog from its start to its end. `anchor`: the name that the place of a menu refers to. `callsOf`: what the calls of a state object leave it at.",
+  "description": "The views of Compose that show in a window of their own (own-windows.mjs). `views`: where each stands (`over`), what dims the page (`scrim`, with the argument that has its color, or the `token` of the theme for it), the argument that opens it (`while`) and its distances from the edges of the window (`margins`), and whether it is `asWide` as its anchor, or the argument with its state, and what it is in the page while it is closed (`page`), unless the app `hides` it. `states`: the names in a state object, what it holds `now` and what it began with, the values for a closed, a half and a whole view, whether it is `visible`, and what leaves the half one out. `bar`, `bars`: the name of the closed bar that an open search view stands over, and the classes of such a bar. `scaffolds`: the arguments with the sheet of a page, what its sheet takes of them (`gives`) and how much of it looks out. `scrims`: a drawer that lies over the page. `buttonOrder`: the buttons of a dialog from its start to its end. `anchor`: the name that the place of a menu refers to. `callsOf`: what the calls of a state object leave it at.",
   "sources": [
     {
       "platform": "compose",
@@ -40,6 +40,11 @@
       "platform": "android",
       "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/themes_material.xml",
       "facts": "`backgroundDimAmount` is 0.6: the window of a dialog dims the page by 60%"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt",
+      "facts": "an expanded search bar shows only while its state is expanded, which it is above a progress of 0.02; the full-screen one covers the window, the docked one starts at the top left corner of the closed bar and is as wide as it; the one with a gap has a scrim of 32 percent"
     }
   ],
   "inputs": {
@@ -68,6 +73,19 @@
           "*.WideNavigationRailState.collapse",
           "*.WideNavigationRailState.toggle",
           "*.rememberWideNavigationRailState"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "the search view over the screen or over its bar",
+        "note": "by the value that the state holds; between closed and open its place follows from the laid-out bar, and the value is reported",
+        "inputs": [
+          "*.rememberSearchBarState",
+          "*.rememberContainedSearchBarState",
+          "*.rememberSearchBarWithGapState",
+          "*.SearchBarState.progress",
+          "*.SearchBarState.animateTo*",
+          "*.SearchBarState.snapTo"
         ]
       }
     ]
@@ -164,6 +182,31 @@
               "hides": "hideOnCollapse",
               "content": "content"
             }
+          },
+          "ExpandedFullScreenSearchBar": {
+            "over": "screen",
+            "state": "state",
+            "states": "search"
+          },
+          "ExpandedFullScreenContainedSearchBar": {
+            "over": "screen",
+            "state": "state",
+            "states": "search"
+          },
+          "ExpandedDockedSearchBar": {
+            "over": "bar",
+            "state": "state",
+            "states": "search"
+          },
+          "ExpandedDockedSearchBarWithGap": {
+            "over": "bar",
+            "state": "state",
+            "states": "search",
+            "scrim": {
+              "argument": "dropdownScrimColor",
+              "token": "scrim",
+              "opacity": 0.32
+            }
           }
         },
         "states": {
@@ -188,6 +231,17 @@
             "begin": "initialValue",
             "closed": "Collapsed",
             "whole": "Expanded"
+          },
+          "search": {
+            "now": "currentValue",
+            "begin": "initialValue",
+            "closed": "Collapsed",
+            "whole": "Expanded",
+            "isNeeded": true,
+            "progress": {
+              "name": "progress",
+              "least": 0.02
+            }
           }
         },
         "scaffolds": {
@@ -224,7 +278,13 @@
             "dismissButton",
             "confirmButton"
           ]
-        }
+        },
+        "bar": "--search-bar",
+        "bars": [
+          "SearchBar",
+          "TopSearchBar",
+          "AppBarWithSearch"
+        ]
       },
       "callsOf": [
         {
@@ -298,8 +358,59 @@
               }
             }
           }
+        },
+        {
+          "classes": [
+            "SearchBarState",
+            "rememberSearchBarState",
+            "rememberContainedSearchBarState",
+            "rememberSearchBarWithGapState"
+          ],
+          "calls": {
+            "animateToExpanded": {
+              "sets": {
+                "currentValue": "SearchBarValue.Expanded"
+              }
+            },
+            "animateToCollapsed": {
+              "sets": {
+                "currentValue": "SearchBarValue.Collapsed"
+              }
+            },
+            "snapTo": {
+              "gives": {
+                "fraction": "progress"
+              }
+            }
+          }
         }
-      ]
+      ],
+      "types": {
+        "SearchBar": {
+          "state": null
+        },
+        "TopSearchBar": {
+          "state": null
+        },
+        "AppBarWithSearch": {
+          "state": null
+        },
+        "ExpandedFullScreenSearchBar": {
+          "state": null
+        },
+        "ExpandedFullScreenContainedSearchBar": {
+          "state": null
+        },
+        "ExpandedDockedSearchBar": {
+          "state": null
+        },
+        "ExpandedDockedSearchBarWithGap": {
+          "state": null
+        },
+        "SearchBarDefaults.InputField": {
+          "searchBarState": null
+        }
+      }
     }
   }
 }
