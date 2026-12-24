@@ -17,10 +17,15 @@ mod client;
 mod process;
 mod server;
 mod snapshot;
+#[cfg(feature = "v8")]
+pub mod v8_engine;
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {
     node: Option<PathBuf>,
+    /// `dui` itself, when the worker runs in its embedded V8 instead of Node.
+    #[cfg(feature = "v8")]
+    v8: Option<PathBuf>,
 }
 
 impl BrowserlessRenderer {
@@ -29,7 +34,20 @@ impl BrowserlessRenderer {
     }
 
     pub fn with_node(node: PathBuf) -> Self {
-        Self { node: Some(node) }
+        Self {
+            node: Some(node),
+            ..Self::default()
+        }
+    }
+
+    /// Runs the client worker in V8 embedded in `dui`: `program` is the `dui` binary, started with
+    /// [`v8_engine::CHILD_COMMAND`]. Server renders stay with Node.
+    #[cfg(feature = "v8")]
+    pub fn with_v8(program: PathBuf) -> Self {
+        Self {
+            v8: Some(program),
+            ..Self::default()
+        }
     }
 
     fn node(&self) -> PathBuf {
@@ -62,7 +80,11 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(&self.node(), job, measure)
+        #[cfg(feature = "v8")]
+        if let Some(dui) = &self.v8 {
+            return client::execute(client::Program::V8(dui), job, measure);
+        }
+        client::execute(client::Program::Node(&self.node()), job, measure)
     }
 
     fn render_browserless_server(

@@ -12,5 +12,5 @@
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["adapters/**/*.ts", "adapters/**/*.mts"]
+  "include": ["adapters/**/*.ts", "adapters/**/*.mts", "adapters/**/*.cts"]
 }

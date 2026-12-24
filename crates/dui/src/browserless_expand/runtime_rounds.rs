@@ -55,7 +55,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: context.cancellation.clone(),
     };
-    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let mut renderer = crate::browserless_execution::browserless_renderer();
     let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job).ok()?;
     let boot_failed = execution
         .output

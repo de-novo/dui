@@ -15,6 +15,52 @@ use std::{
 };
 
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
+/// The same worker, with Node's module names answered by the V8 engine's shims.
+#[cfg(feature = "v8")]
+const V8_WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker-v8.js"));
+
+/// The program that runs the worker bundle.
+#[derive(Clone, Copy)]
+pub(crate) enum Program<'a> {
+    /// A Node executable.
+    Node(&'a Path),
+    /// `dui` itself, whose child command runs the bundle in embedded V8.
+    #[cfg(feature = "v8")]
+    V8(&'a Path),
+}
+
+impl Program<'_> {
+    fn worker(self) -> &'static str {
+        match self {
+            Program::Node(_) => WORKER,
+            #[cfg(feature = "v8")]
+            Program::V8(_) => V8_WORKER,
+        }
+    }
+
+    fn command(self, memory_cap_bytes: u64) -> Command {
+        let heap = format!(
+            "--max-old-space-size={}",
+            old_space_mebibytes(memory_cap_bytes)
+        );
+        match self {
+            Program::Node(node) => {
+                let mut command = Command::new(resolve_program(node));
+                command
+                    .arg("--experimental-vm-modules")
+                    .arg("--battery-saver-mode")
+                    .arg(heap);
+                command
+            }
+            #[cfg(feature = "v8")]
+            Program::V8(dui) => {
+                let mut command = Command::new(dui);
+                command.arg(crate::v8_engine::CHILD_COMMAND).arg(heap);
+                command
+            }
+        }
+    }
+}
 const XHR_SYNC_WORKER_STUB: &str = "\"use strict\";\n// Network-capable sync XHR is disabled in dui's sandbox.\nprocess.exit(0);\n";
 
 pub(crate) fn posix_locale(language: &str) -> String {
@@ -36,15 +82,13 @@ fn record_cpu(value: &mut Value, cpu: Duration) {
     }
 }
 
-fn worker_command(node: &Path, job: &BrowserlessExecutionJob, directory: &Path) -> Command {
-    let mut command = Command::new(resolve_program(node));
+fn worker_command(
+    program: Program<'_>,
+    job: &BrowserlessExecutionJob,
+    directory: &Path,
+) -> Command {
+    let mut command = program.command(job.memory_cap_bytes);
     command
-        .arg("--experimental-vm-modules")
-        .arg("--battery-saver-mode")
-        .arg(format!(
-            "--max-old-space-size={}",
-            old_space_mebibytes(job.memory_cap_bytes)
-        ))
         .arg(directory.join("worker.js"))
         .arg("--html")
         .arg(&job.html)
@@ -105,12 +149,12 @@ fn worker_command(node: &Path, job: &BrowserlessExecutionJob, directory: &Path) 
 }
 
 pub(crate) fn execute(
-    node: &Path,
+    program: Program<'_>,
     job: &BrowserlessExecutionJob,
     measure: Option<&mut ResizeMeasurement<'_>>,
 ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
     let directory = tempfile::tempdir()?;
-    fs::write(directory.path().join("worker.js"), WORKER)?;
+    fs::write(directory.path().join("worker.js"), program.worker())?;
     // jsdom resolves this file at module initialization. It is never used because the
     // controlled XHR below is installed before application code runs; the stub exists
     // only to satisfy that resolution without carrying a network-capable worker.
@@ -122,7 +166,7 @@ pub(crate) fn execute(
         directory.path().join("state.json"),
         serde_json::to_vec(&job.state)?,
     )?;
-    let mut command = worker_command(node, job, directory.path());
+    let mut command = worker_command(program, job, directory.path());
     if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
     }
