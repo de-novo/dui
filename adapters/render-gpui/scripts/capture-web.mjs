@@ -8,6 +8,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { dashboard } from "../fixtures/dashboard.mjs";
+import { removeProfileAfter } from "./chromium.mts";
 
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -115,6 +116,7 @@ async function startChrome() {
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
+  removeProfileAfter(chrome, userDataDir);
   const endpoint = await new Promise((resolve, reject) => {
     let stderr = "";
     const timer = setTimeout(() => fail("timed out starting DevTools"), 30000);
@@ -133,7 +135,7 @@ async function startChrome() {
       }
     });
   });
-  return { chrome, chromeBin, endpoint, userDataDir };
+  return { chrome, chromeBin, endpoint };
 }
 
 async function connectPage(endpoint) {
@@ -831,9 +833,6 @@ try {
   if (chromeSession) {
     chromeSession.chrome.kill("SIGTERM");
     chromeSession.chrome.stderr.destroy();
-    try {
-      fs.rmSync(chromeSession.userDataDir, { recursive: true, force: true, maxRetries: 3 });
-    } catch {}
   }
   if (server) server.child.kill("SIGTERM");
   if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
