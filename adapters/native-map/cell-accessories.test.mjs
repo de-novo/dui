@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { accessories, reserves } from "./cell-accessories.mjs";
 
-const SIDES = { leading: ["delete", "outlineDisclosure"], trailing: ["label", "checkmark", "disclosureIndicator", "outlineDisclosure"] };
+const SIDES = { leading: ["delete"], trailing: ["label", "checkmark", "disclosureIndicator", "outlineDisclosure"] };
 const n = (type, given = {}) => ({ type: `UIKit.UICellAccessory.${type}`, arguments: given });
 const view = (id, placement) => n("customView", { id, configuration: n("CustomViewConfiguration", { placement }) });
 const placed = (...items) => {
@@ -17,10 +17,10 @@ test("the cell sorts the accessories of the system, whatever order they are list
   assert.deepEqual(placed(n("disclosureIndicator"), n("label"), n("outlineDisclosure"), n("checkmark")), { trailing: ["label", "checkmark", "disclosureIndicator", "outlineDisclosure"] });
 });
 
-test("the arrow of an outline stands at the start only in the style of a cell", () => {
+test("the arrow of an outline stands at the end in every style, as on an iPhone", () => {
   const side = (options) => Object.keys(placed(n("outlineDisclosure", options)))[0];
   const styled = (style) => ({ options: n("OutlineDisclosureOptions", { style }) });
-  assert.deepEqual([side({}), side(styled(".automatic")), side(styled(".header")), side(styled(".cell"))], ["trailing", "trailing", "trailing", "leading"]);
+  assert.deepEqual([side({}), side(styled(".automatic")), side(styled(".header")), side(styled(".cell"))], ["trailing", "trailing", "trailing", "trailing"]);
 });
 
 test("an accessory keeps the room that the application gives it", () => {

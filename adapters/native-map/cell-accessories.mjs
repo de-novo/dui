@@ -10,13 +10,9 @@ const wordOf = (value) => (isNode(value) ? value.type : value)?.split("(")[0].sp
 const CUSTOM = "customView";
 const isCustom = (item) => isNode(item) && wordOf(item) === CUSTOM;
 
-/** The side of an accessory of the system. The arrow of an outline stands at the start only in the
- * style of a cell (measured on an iPhone with iOS 26.5; Mac Catalyst has it there without a style too). */
-function sideOf(item, { leading, trailing }) {
-  const name = wordOf(item);
-  if (leading.includes(name) && trailing.includes(name)) return wordOf(argumentsOf(argumentsOf(item).options).style) === "cell" ? "leading" : "trailing";
-  return leading.includes(name) ? "leading" : "trailing";
-}
+/** The side of an accessory of the system. An iPhone with iOS 26.5 has the arrow of an outline at the
+ * end in every style. Mac Catalyst puts it at the start, except in the style of a header. */
+const sideOf = (item, { leading }) => (leading.includes(wordOf(item)) ? "leading" : "trailing");
 
 /** The accessories of the system on one side, in the cell's own order. */
 function sorted(items, side, sides) {

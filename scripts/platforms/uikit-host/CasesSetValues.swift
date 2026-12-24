@@ -113,6 +113,16 @@ private let LONG = "A title that is far too long to stand beside the marks at th
 
 private func outline(_ style: UICellAccessory.OutlineDisclosureOptions.Style) -> UICellAccessory { .outlineDisclosure(displayed: .always, options: .init(style: style)) }
 
+/// The arrow in the style of a cell: Mac Catalyst has it at the start, an iPhone at the end.
+private let outlineInCell: Spec = {
+  let source = "UICellAccessory.OutlineDisclosureOptions.style"
+#if targetEnvironment(macCatalyst)
+  return beside("accessories-outline-cell", start: [mark("outline", ["leading": 1])], source: source) { [outline(.cell)] }
+#else
+  return beside("accessories-outline-cell", end: [mark("outline")], source: source) { [outline(.cell)] }
+#endif
+}()
+
 private let besides: [Spec] = [
   beside("accessories-two", end: [mark("checkmark"), mark("disclosure")]) { [.checkmark(), .disclosureIndicator()] },
   beside("accessories-three", end: [mark("label", [:], ["content": ["Two"]]), mark("checkmark"), mark("disclosure")]) { [.label(text: "Two"), .checkmark(), .disclosureIndicator()] },
@@ -123,7 +133,7 @@ private let besides: [Spec] = [
   beside("accessories-view-before", end: [new, mark("disclosure")]) { [customView(.trailing()), .disclosureIndicator()] },
   beside("accessories-view-first", start: [new.merging(["numbers": ["leading": 1]]) { $1 }]) { [customView(.leading())] },
   beside("accessories-start-two", start: [mark("delete"), mark("multiselect")]) { [.delete(displayed: .always), .multiselect(displayed: .always)] },
-  beside("accessories-outline-cell", start: [mark("outline", ["leading": 1])], source: "UICellAccessory.OutlineDisclosureOptions.style") { [outline(.cell)] },
+  outlineInCell,
   beside("accessories-outline-header", end: [mark("outline")], source: "UICellAccessory.OutlineDisclosureOptions.style") { [outline(.header)] },
 ]
 
