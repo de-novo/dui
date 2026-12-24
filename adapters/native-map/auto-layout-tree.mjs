@@ -80,7 +80,7 @@ function ownLength(value) {
   return isRecord(side) && side.item === "self" && !side.guide ? { ...value, self: { value: side.attribute } } : value;
 }
 
-function settledFact(fact, settings, met) {
+function settledFact(fact, settings, met, inset) {
   if (!makes(fact)) return fact;
   const { id, ...rest } = fact;
   const own = settings[id] ?? {};
@@ -89,15 +89,18 @@ function settledFact(fact, settings, met) {
   for (const name of inside) met.add(name);
   if ([...inside].some((name) => Object.values(settings[name] ?? {}).includes(null))) return { ...rest, value, problem: "Several views set the same member of this constraint, in an order that is not known" };
   const next = { ...rest, value: isRecord(value) ? withSettings(value, own) : value };
-  // A plain length holds always and with full strength.
+  // A plain length holds always, with full strength, and for the whole frame.
   if (!LENGTH.test(next.path) || !isRecord(next.value)) return next;
-  return ["priority", "isActive"].some((name) => next.value[name] !== undefined) ? asList(next) : { ...next, value: ownLength(next.value) };
+  return inset || ["priority", "isActive"].some((name) => next.value[name] !== undefined) ? asList(next) : { ...next, value: ownLength(next.value) };
 }
+
+/** Whether a view has insets between its frame and the rectangle that constraints hold for. */
+const hasInsets = ({ facts }) => facts.some(({ path }) => /\.(?:withA|a)lignmentRectInsets(?:\(_:\))?$/.test(path));
 
 function withLaterSettings(root) {
   const settings = laterSettings(root);
   const met = new Set();
-  const settled = eachView(root, (node) => (node.facts ? { ...node, facts: node.facts.map((fact) => settledFact(fact, settings, met)) } : { ...node }));
+  const settled = eachView(root, (node) => (node.facts ? { ...node, facts: node.facts.map((fact) => settledFact(fact, settings, met, hasInsets(node))) } : { ...node }));
   // A setting of a constraint that nobody makes stays, and is reported.
   return eachView(settled, (node) => (node.facts ? { ...node, facts: node.facts.filter(({ path, of }) => !(SETTER.test(path) && met.has(of))) } : { ...node }));
 }

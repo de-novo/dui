@@ -44,6 +44,7 @@ mod drawing_sides;
 mod edge_cutout;
 mod edge_fade;
 mod elevation;
+pub(crate) mod embedded_document;
 mod first_line;
 mod focus_ring;
 mod font_families;

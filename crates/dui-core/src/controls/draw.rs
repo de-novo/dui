@@ -769,6 +769,7 @@ impl Scene<'_> {
             control: None,
             symbol: None,
             particles: None,
+            embedded_document: None,
             children,
             shadow_root: None,
             location: self.location.clone(),

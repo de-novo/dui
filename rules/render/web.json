@@ -53531,6 +53531,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.materialEmphasis=unresolved"
     },
     {
+      "cell": "style.surfaceMaterialSystem=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=ios",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.surface.json#style.surfaceMaterialSystem=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.surfaceMaterialSystem=unresolved"
+    },
+    {
       "cell": "style.imageMinification=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -53694,6 +53722,11 @@
     },
     {
       "cell": "style.glyphPlacement=pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphPlacement=free",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -54253,6 +54286,34 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerRadiusBasis=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.cornerRadiusBasis=unresolved"
+    },
+    {
+      "cell": "style.flexShareRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.flexShareRounding=device-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.flexShareRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.flexShareRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.flexShareRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.flex.json#style.flexShareRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexShareRounding=unresolved"
     },
     {
       "cell": "style.widthStep=length:px",

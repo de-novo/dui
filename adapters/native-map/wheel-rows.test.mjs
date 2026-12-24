@@ -55,6 +55,16 @@ test("a wheel of only the days of the month ends at the limit that is chosen", (
   assert.deepEqual(wheels({ selected: at(2100, 5, 4) }).slots.year, ["2099", "2100"]);
 });
 
+test("the wheels of a date stand in the order of the language", () => {
+  const places = (locale) => {
+    const { numbers } = calendarFacts({ platform: "android", look: "android-views", kind: "date-picker", variant: "spinner", locale }, { selected: at(2026, 3, 15) });
+    return ["year", "month", "day"].map((name) => numbers[`${name}-place`]);
+  };
+  assert.deepEqual(places(), [undefined, undefined, undefined]);
+  assert.deepEqual(places("en-GB"), [2, 1, 0]);
+  assert.deepEqual(places("ko-KR"), [0, 1, 2]);
+});
+
 test("a time without a date turns the wheels of a clock", () => {
   const wheels = (values) => calendarFacts({ platform: "android", look: "android-views", kind: "time-picker", variant: "spinner" }, values);
   const { slots, numbers } = wheels({ hour: 12, minute: 0 });

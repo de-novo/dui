@@ -104,7 +104,8 @@ impl Builder<'_> {
             self.lane_grids.insert(id.to_owned(), stack);
         }
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
-        if let Some(rules) = BoxRules::of(style, self.env, font_size) {
+        let device = self.measurer.device_scale();
+        if let Some(rules) = BoxRules::of(style, self.env, font_size, device) {
             self.box_rules.insert(id.to_owned(), rules);
         }
         if let Some(limit) = max_items_per_line::of(&style.values) {

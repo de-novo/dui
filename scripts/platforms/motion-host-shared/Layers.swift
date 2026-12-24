@@ -13,6 +13,12 @@ private let curves: [String: CAMediaTimingFunctionName] = [
   "linear": .linear, "easeIn": .easeIn, "easeOut": .easeOut, "easeInEaseOut": .easeInEaseOut, "default": .default,
 ]
 
+private let functions: [String: CAValueFunctionName] = [
+  "rotateX": .rotateX, "rotateY": .rotateY, "rotateZ": .rotateZ,
+  "scale": .scale, "scaleX": .scaleX, "scaleY": .scaleY, "scaleZ": .scaleZ,
+  "translate": .translate, "translateX": .translateX, "translateY": .translateY, "translateZ": .translateZ,
+]
+
 /// The last part of a name such as `CAMediaTimingFunctionName.easeIn`.
 private func named<Value>(_ value: Any?, _ table: [String: Value]) throws -> Value? {
   guard let value = value as? String else { return nil }
@@ -81,6 +87,7 @@ private func animation(_ fact: Facts) throws -> CAAnimation {
   if let property = made as? CAPropertyAnimation {
     property.isAdditive = given["isAdditive"] as? Bool ?? false
     property.isCumulative = given["isCumulative"] as? Bool ?? false
+    property.valueFunction = try named(given["valueFunction"], functions).flatMap { CAValueFunction(name: $0) }
   }
   made.isRemovedOnCompletion = false
   return made

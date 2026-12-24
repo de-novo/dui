@@ -22,7 +22,7 @@ let only: [String] = {
 
 /// The color of an app that tints everything: `--tint #2e7d32` gives it to the window of each case
 /// (`UIView.tintColor`) and to the SwiftUI views in it (`View.tint(_:)`).
-let appTint: CGColor? = {
+appTint = {
   guard let index = arguments.firstIndex(of: "--tint"), index + 1 < arguments.count else { return nil }
   guard let value = UInt32(arguments[index + 1].dropFirst(), radix: 16) else { return nil }
   let part = { (shift: UInt32) in CGFloat((value >> shift) & 255) / 255 }

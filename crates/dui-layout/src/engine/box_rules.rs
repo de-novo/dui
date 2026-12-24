@@ -1,5 +1,5 @@
 //! What a box asks of the passes that adjust boxes after the solver has sized them: sizes in
-//! steps ([`super::size_steps`]), quarter turns ([`super::quarter_turns`]) and the baseline of
+//! steps ([`super::size_steps`]) and shares ([`super::flex_shares`]), quarter turns ([`super::quarter_turns`]) and the baseline of
 //! a container ([`super::baseline_group`]).
 
 use super::style_values::{keyword, number};
@@ -10,6 +10,9 @@ use dui_core::source_model as sm;
 pub(in crate::engine) struct BoxRules {
     /// `widthStep` and `heightStep`: the size is a multiple of these. Zero does not round.
     pub(super) steps: [f64; 2],
+    /// `flexShareRounding`: what the shares of growing children are rounded down to, in CSS
+    /// pixels.
+    pub(super) share_unit: Option<f64>,
     /// `layoutQuarterTurns`, from 0 to 3.
     pub(super) turns: u8,
     /// `baselineChild`: the child, or the row of a grid, whose baseline the box has.
@@ -26,6 +29,7 @@ impl BoxRules {
         style: &ComputedStyle,
         env: LayoutEnvironment,
         font_size: f64,
+        device_scale: f64,
     ) -> Option<Self> {
         let step = |property| {
             style
@@ -40,6 +44,11 @@ impl BoxRules {
                 step(sm::StyleProperty::WidthStep),
                 step(sm::StyleProperty::HeightStep),
             ],
+            share_unit: (keyword(&style.values, sm::StyleProperty::FlexShareRounding)
+                == Some("device-pixel")
+                && device_scale.is_finite()
+                && device_scale > 0.0)
+                .then(|| device_scale.recip()),
             turns: super::quarter_turns::of(&style.values),
             baseline_child: number(&style.values, sm::StyleProperty::BaselineChild)
                 .filter(|child| *child >= 0.0)

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use super::super::{
     box_tree::absolute_root_box,
+    optical_insets::OpticalInsets,
     output::{BoxNode, LayoutError},
     placed_children::{self, Frame},
     reasons::push_unresolved_once,
@@ -36,6 +37,8 @@ struct Member {
     /// The border-box size as measured with its content: the width of the first pass and
     /// the height at the width the rules give.
     natural: [f64; 2],
+    /// How far the frame stands out past the rectangle that the rules place.
+    optical: OpticalInsets,
 }
 
 /// A parent of constrained children.
@@ -168,9 +171,10 @@ impl<'g> Passes<'g> {
             let content = self.content(builder, group.parent, &placed)?;
             let children = self.children(builder, group, &root_box, &sizes)?;
             let solved = solve::solve(content.map(Some), &chains(builder, group), &children);
+            let frames = group.children.iter().zip(solved.frames);
             placed
                 .frames
-                .extend(group.children.iter().copied().zip(solved.frames));
+                .extend(frames.map(|(&at, inner)| (at, self.members[&at].optical.frame(inner))));
             let named = solved.reasons.into_iter();
             placed
                 .reasons
@@ -213,8 +217,9 @@ impl<'g> Passes<'g> {
                 return Err(LayoutError(format!("no edge constraints for {id}")));
             };
             let node = find_box(root_box, &id);
+            let member = &self.members[&at];
             let below = |line: fn(&BoxNode) -> Option<f64>| {
-                node.and_then(|node| line(node).map(|line| line - node.y))
+                node.and_then(|node| line(node).map(|line| line - node.y - member.optical.top()))
             };
             let rules = entries(&mut builder.records[at], &own.text)
                 .into_iter()
@@ -223,19 +228,21 @@ impl<'g> Passes<'g> {
                     grammar::Entry::Chain(_) => None,
                 })
                 .collect();
-            let member = &self.members[&at];
             let mut keeps = own.keeps;
             for axis in 0..2 {
                 if sizes[&at][axis] <= member.edges[axis] + NEAR {
                     keeps.hugging[axis] = EMPTY;
                 }
             }
+            let less = member.optical.along();
+            let inner = |axis: usize, side: f64| (side - less[axis]).max(0.0);
             Ok(solve::Child {
                 id,
                 rtl: own.rtl,
-                size: sizes[&at],
+                size: [0, 1].map(|axis| inner(axis, sizes[&at][axis])),
                 fixed: member.fixed,
-                limits: member.limits,
+                limits: [0, 1]
+                    .map(|axis| member.limits[axis].map(|side| side.map(|side| inner(axis, side)))),
                 keeps,
                 baselines: [below(first_baseline), below(last_baseline)],
                 rules,
@@ -300,6 +307,11 @@ impl Member {
             limits: [0, 1].map(|axis| [least[axis], most[axis]]),
             edges: edges(layout),
             natural: placed_children::measured(builder, at)?,
+            optical: builder
+                .optical_insets
+                .get(&builder.records[at].model_id)
+                .copied()
+                .unwrap_or_default(),
         })
     }
 }

@@ -148,8 +148,8 @@ fn combined_text_is_set_across_one_cell_of_the_line() {
     // Chrome 159: each combined box is one em down the line, the next text after it.
     let (_, y, _, height) = page.rect("c");
     assert_eq!((y, height), (0.0, 16.0));
-    // Chrome's "x" is 8px; this measurer's is 8.9px.
-    assert!((page.rect("e").1 - (16.0 + 8.9)).abs() < 1e-9);
+    // Chrome's "x" is 8px; this measurer's is 8.9px, rounded up to Chrome's 1/64px.
+    assert_eq!(page.rect("e").1, 16.0 + 8.90625);
     // "12" is 17.8px wide, more than 1.1em: squeezed to 17.6px, centred on the line's
     // text, which Chrome puts from 4 to 21 across the 24px line.
     let line = &page.text_lines("c")[0];

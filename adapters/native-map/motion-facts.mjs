@@ -26,6 +26,9 @@
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
+// - `animatedVector`: the animators of an Android animated vector run on the nodes of its vector
+//   (motion-vectors.mjs), and `animatedSelector`: an Android animated selector runs the transition
+//   between the items its view changes between (motion-selectors.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
 //   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
@@ -40,7 +43,7 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./layer-cuts.mjs";
 import { removedAfter, withGiven } from "./motion-given.mjs";
-import { grouped, piledUp } from "./motion-layers.mjs";
+import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
@@ -52,6 +55,8 @@ import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
+import { selectorMotion } from "./motion-selectors.mjs";
+import { vectorMotion } from "./motion-vectors.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
 import { scrolled } from "./motion-scrolls.mjs";
 import { scrollToMotion } from "./motion-scroll-places.mjs";
@@ -157,7 +162,7 @@ function animated(fact, options, group) {
   const once = { timing: spec.timing, frames: smooth ? smoothFrames(all, isRecord(smooth) ? smooth : undefined) : all };
   const run = cumulative ? piledUp(once) : once;
   const { timing, frames } = group ? grouped(run, group) : run;
-  return { timing, tracks: tracksOf(fact, frames, { ...options, additive }) };
+  return { timing, tracks: tracksOf({ ...fact, input: madeInput(fact, spec) }, frames, { ...options, additive }) };
 }
 
 /** Animations of one element that run by the clock of a group. */
@@ -402,7 +407,7 @@ const popupTransition = (fact, options) => popupTransitionMotion(fact, { animate
 
 const windowMove = (fact, options) => windowMoveMotion(fact, { effect: (inner) => effect(inner, options) });
 
-const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion, animatedVector: (fact, options) => vectorMotion(fact, options, animate), animatedSelector: (fact, options) => selectorMotion(fact, options, animate) };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

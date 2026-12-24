@@ -57,7 +57,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
     if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
         return Some("an unknown blend mode inside an effect group is not drawn");
     }
-    if Behind::of(values, painter.env).is_err() {
+    if Behind::at(painter, node, values).is_err() {
         return Some("a backdrop filter inside an effect group cannot be read");
     }
     if effects::layers(values, "maskLayers")
@@ -77,7 +77,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
         && (!effects::layers(values, "maskLayers").is_empty()
             || mask_border(values).is_some()
             || reflection(values).is_some()
-            || Behind::of(values, painter.env) != Ok(None))
+            || Behind::at(painter, node, values) != Ok(None))
     {
         return Some(
             "masks, reflections and backdrop filters of wrapped inline boxes are not drawn",
@@ -184,7 +184,7 @@ fn transform_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'st
     }
     let values = own(painter, node)?;
     let reads_backdrop =
-        isolation::blend_mode(values).is_some() || Behind::of(values, painter.env) != Ok(None);
+        isolation::blend_mode(values).is_some() || Behind::at(painter, node, values) != Ok(None);
     reads_backdrop.then_some(
         "a turned box inside an effect group does not mix with what is behind it on the CPU",
     )

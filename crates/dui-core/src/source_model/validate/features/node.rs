@@ -170,6 +170,15 @@ impl FeatureScan {
         if element.particles.is_some() {
             self.mark(ReaderFeature::Particles, &format!("{pointer}/particles"));
         }
+        if let Some(document) = &element.embedded_document {
+            let pointer = format!("{pointer}/embeddedDocument");
+            self.mark(ReaderFeature::EmbeddedDocument, &pointer);
+            let mut inside = Self::default();
+            inside.model(document);
+            for (feature, place) in inside.uses {
+                self.mark(feature, &format!("{pointer}{place}"));
+            }
+        }
         if let Some(marker) = &element.marker {
             self.list_marker(&format!("{pointer}/marker"), marker);
         }

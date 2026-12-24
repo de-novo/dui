@@ -415,13 +415,16 @@ export function applyImageSlice(
   );
   const resolution = values.imageResolution;
   const scaled = resolution?.kind === "number" && resolution.value !== 1;
-  if (!url || boxEdge || scaled) {
+  const fromSide = [value.repeat.x, value.repeat.y].some((repeat) => /^repeat[SE]/.test(repeat));
+  if (!url || boxEdge || scaled || fromSide) {
     unresolved.push({
       property: "imageSlice",
       text: "image slice",
       reason: !url
         ? "the image is not available to this renderer"
-        : "the reference draws an image slice as a border image over the border box at the image's own resolution",
+        : fromSide
+          ? "a border image tiles from the middle of a side, not from one end"
+          : "the reference draws an image slice as a border image over the border box at the image's own resolution",
     });
     return;
   }

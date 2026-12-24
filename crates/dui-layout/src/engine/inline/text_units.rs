@@ -8,36 +8,58 @@ use std::borrow::Cow;
 /// Less than any glyph shows: the noise of the sums of advances.
 const LEAST: f64 = 1e-9;
 
+/// A text of a line that something may follow: its width and its last piece, as the indices of
+/// the entry, the token and the segment.
+#[derive(Clone, Copy, Default)]
+struct LineText {
+    width: f64,
+    last: Option<(usize, usize, usize)>,
+}
+
+impl LineText {
+    /// Widens the last piece to the units that hold the text, for what comes after it.
+    fn end(self, tokens: &mut Cow<'_, [InlineToken]>, line: &mut InlineLine) {
+        let more = layout_units(self.width) - self.width;
+        if let Some((entry, token, piece)) = self.last
+            && more > LEAST
+        {
+            tokens.to_mut()[token].segments[piece].width += more;
+            line.entries[entry].width += more;
+        }
+    }
+}
+
 /// Widens the last piece of each text of a line to the units that hold the text there. The
-/// last text of a line has nothing after it and stays as it is.
+/// last text of a line has nothing after it and stays as it is. An atomic box has a width of
+/// its own, whatever the text in it takes.
 pub(super) fn widen_texts(tokens: &mut Cow<'_, [InlineToken]>, lines: &mut [InlineLine]) {
     for line in lines {
-        let mut width = 0.0;
-        let mut last: Option<(usize, usize, usize)> = None;
-        for entry_index in 0..line.entries.len() {
-            let Some(at) = line.entries[entry_index].token else {
+        let mut text = LineText::default();
+        for entry in 0..line.entries.len() {
+            let Some(at) = line.entries[entry].token else {
                 continue;
             };
             if tokens[at].tab.is_some() {
-                (width, last) = (0.0, None);
+                text = LineText::default();
+                continue;
+            }
+            if tokens[at].atomic.is_some() {
+                text.end(tokens, line);
+                text = LineText::default();
                 continue;
             }
             for segment in 0..tokens[at].segments.len() {
-                let here = &tokens[at].segments[segment];
-                if let Some((entry, token, piece)) = last
-                    && tokens[token].segments[piece].node_id != here.node_id
+                let node = &tokens[at].segments[segment].node_id;
+                if let Some((_, token, piece)) = text.last
+                    && tokens[token].segments[piece].node_id != *node
                 {
-                    let more = layout_units(width) - width;
-                    if more > LEAST {
-                        tokens.to_mut()[token].segments[piece].width += more;
-                        line.entries[entry].width += more;
-                    }
-                    (width, last) = (0.0, None);
+                    text.end(tokens, line);
+                    text = LineText::default();
                 }
                 let here = &tokens[at].segments[segment];
                 if !here.text.is_empty() {
-                    width += tokens[at].segment_width(here, &line.entries[entry_index]);
-                    last = Some((entry_index, at, segment));
+                    text.width += tokens[at].segment_width(here, &line.entries[entry]);
+                    text.last = Some((entry, at, segment));
                 }
             }
         }

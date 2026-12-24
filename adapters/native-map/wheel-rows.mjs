@@ -104,6 +104,14 @@ function longest(text) {
 /** The first and the last year of a wheel with years of its own, which the limits replace. */
 const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
 
+/** Where each wheel stands among the others, as `NAME-place`, in the order in which the language
+ * writes a date in `format`. */
+export function placesOf(format, locale) {
+  const written = new Intl.DateTimeFormat(locale, format).formatToParts(new Date(0));
+  const names = written.map(({ type }) => type).filter((type) => Object.hasOwn(format, type));
+  return Object.fromEntries(names.map((name, at) => [`${name}-place`, at]));
+}
+
 /** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
  * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
  * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen

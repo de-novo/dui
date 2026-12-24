@@ -29,6 +29,8 @@ test("hinted font metrics are whole points", () => {
   assert.equal(valueOf("advances_whole", "fontMetricsRounding"), "whole");
   assert.equal(valueOf("advances_whole", "glyphAdvanceRounding"), "whole");
   assert.equal(valueOf("advances_exact", "glyphAdvanceRounding"), undefined);
+  // Its baseline lies 17.4375 under the top, and is drawn there.
+  assert.equal(valueOf("advances_exact", "glyphPlacement"), "free");
 });
 
 test("tabs keep the alignment of the text after them", () => {

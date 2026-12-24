@@ -1200,6 +1200,8 @@ pub enum StyleProperty {
     /// Whether a system material is the emphasized one of its kind
     /// (`NSVisualEffectView.isEmphasized`).
     MaterialEmphasis,
+    /// The system whose materials `surfaceMaterial` means: an iPhone's look other than a Mac's.
+    SurfaceMaterialSystem,
     /// How an image drawn smaller than its pixels is resampled (Core Animation
     /// `minificationFilter`).
     ImageMinification,
@@ -1239,6 +1241,9 @@ pub enum StyleProperty {
     /// What a percentage of a corner radius is of: each axis of the box, as in CSS, or its
     /// shorter side (Compose `CornerSize(percent)`).
     CornerRadiusBasis,
+    /// What the shares of the free room that growing children take are rounded down to. The rest
+    /// stays free at the end (Compose `ShortNavigationBar`).
+    FlexShareRounding,
     /// The step whose multiple the width of a content-sized box is rounded up to (Flutter
     /// `IntrinsicWidth.stepWidth`). `0` does not round.
     WidthStep,

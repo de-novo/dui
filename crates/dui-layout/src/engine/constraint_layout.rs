@@ -6,8 +6,9 @@
 //! the flow and are measured with their content, as absolutely positioned boxes of automatic
 //! size are. [`solve`] places them in the parent's content box; layout then gives them those
 //! insets and sizes. [`passes`] measures again where a rule gives a box another width, and
-//! sizes a parent that nothing else sizes around its children. Margins take no part: a converter writes them as constants of the
-//! rules. Chains are written on the parent.
+//! sizes a parent that nothing else sizes around its children. The rules hold for the
+//! alignment rectangle of a box, which is its frame less its `opticalInset*`. Margins take no
+//! part: a converter writes them as constants of the rules. Chains are written on the parent.
 
 mod grammar;
 mod passes;

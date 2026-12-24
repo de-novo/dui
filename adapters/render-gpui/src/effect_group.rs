@@ -36,14 +36,16 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
             Step::Color(_)
             | Step::Opacity(_)
             | Step::AlphaThreshold { .. }
+            | Step::BlurInside(_)
             | Step::EdgeStretch(_)
-            | Step::Tinted(_) => {}
+            | Step::Tinted(_)
+            | Step::Toned(_) => {}
         }
     }
     out
 }
 
-fn straight([red, green, blue, alpha]: Pixel) -> [f32; 3] {
+pub(crate) fn straight([red, green, blue, alpha]: Pixel) -> [f32; 3] {
     if alpha <= 0.0 {
         [0.0; 3]
     } else {
@@ -105,6 +107,34 @@ fn box_pass(raster: &mut Raster, size: i32, shift: i32, horizontal: bool) {
 pub(crate) fn blur(raster: &mut Raster, [across, down]: [f32; 2]) {
     blur_along(raster, across, true);
     blur_along(raster, down, false);
+}
+
+/// A Gaussian over an opaque picture that divides by the part of it that lies in the picture.
+fn blur_inside(raster: &mut Raster, deviation: f32) {
+    // The box blurs of a Gaussian need the room around the picture between one and the next.
+    let room = (3.0 * deviation).ceil() as i32;
+    let (width, height) = (raster.width as usize, raster.height as usize);
+    let mut around = Raster {
+        left: raster.left - room,
+        top: raster.top - room,
+        width: raster.width + 2 * room,
+        height: raster.height + 2 * room,
+        scale: raster.scale,
+        place: raster.place,
+        pixels: Vec::new(),
+    };
+    let (room, wide) = (room as usize, around.width as usize);
+    around.pixels = vec![Pixel::default(); wide * around.height as usize];
+    let inner = |row: usize| (row + room) * wide + room;
+    for row in 0..height {
+        let own = &raster.pixels[row * width..][..width];
+        around.pixels[inner(row)..][..width].copy_from_slice(own);
+    }
+    blur(&mut around, [deviation; 2]);
+    for (at, pixel) in raster.pixels.iter_mut().enumerate() {
+        let [red, green, blue] = straight(around.pixels[inner(at / width) + at % width]);
+        *pixel = [red, green, blue, 1.0];
+    }
 }
 
 fn blur_along(raster: &mut Raster, deviation: f32, horizontal: bool) {
@@ -182,6 +212,12 @@ pub(crate) fn apply(
                     *pixel = premultiply([red, green, blue, alpha].map(|v| v.clamp(0.0, 1.0)));
                 }
             }
+            Step::Toned(toned) => {
+                for pixel in &mut raster.pixels {
+                    let [red, green, blue] = toned.over(straight(*pixel), pixel[3]);
+                    *pixel = [red, green, blue, 1.0].map(|v| v.clamp(0.0, 1.0));
+                }
+            }
             Step::Opacity(amount) => {
                 for pixel in &mut raster.pixels {
                     *pixel = pixel.map(|value| value * amount);
@@ -196,6 +232,7 @@ pub(crate) fn apply(
                 }
             }
             Step::Blur(deviation) => blur(raster, [deviation * scale; 2]),
+            Step::BlurInside(deviation) => blur_inside(raster, deviation * scale),
             Step::EdgeStretch(amounts) => crate::edge_stretch::apply(raster, frame, amounts),
             Step::EdgeExtend(sides) => {
                 crate::edge_extend::apply(raster, frame, sides.map(|side| side * scale));
@@ -307,6 +344,27 @@ mod tests {
             at(0),
             gauss(0.0)
         );
+    }
+
+    #[test]
+    fn a_blur_inside_counts_no_pixel_beside_the_picture() {
+        let mut raster = square(9.0);
+        let half = |at: usize| if at % 9 < 4 { 1.0 } else { 0.0 };
+        for (at, pixel) in raster.pixels.iter_mut().enumerate() {
+            *pixel = [half(at), 0.5, 0.0, 1.0];
+        }
+        blur_inside(&mut raster, 1.5);
+        let row = &raster.pixels[36..45];
+        // The weights of 0 to 3 pixels away, and of all that are in the row.
+        let weight = |from: i32| {
+            let part = |at: i32| (-(at - from).pow(2) as f32 / 4.5).exp();
+            (0..4).map(part).sum::<f32>() / (0..9).map(part).sum::<f32>()
+        };
+        for at in [0, 1, 4, 8] {
+            let [red, green, _, alpha] = row[at];
+            assert!((red - weight(at as i32)).abs() < 1e-3, "{at}: {red}");
+            assert_eq!(((green * 1e4).round(), alpha), (5000.0, 1.0));
+        }
     }
 
     #[test]
