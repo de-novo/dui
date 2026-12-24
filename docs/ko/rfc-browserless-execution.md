@@ -1,5 +1,7 @@
 # 브라우저 없는 실행 RFC
 
+> 2026-12-25: 영어판에 실행 중인 로컬 개발 서버의 화면을 여는 규칙(§14)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
 [English](../en/rfc-browserless-execution.md)
 
 이 문서는 [영어 원문](../en/rfc-browserless-execution.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.

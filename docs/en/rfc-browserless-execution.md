@@ -312,3 +312,18 @@ Recommendation: keep the global default static for now. Land the measurement and
 ### 13.7 Outcome (decided 2026-12-05)
 
 The maintainer chose **“전환, 정적 먼저 표시 (추천)”**: switch to execution, with the static result shown first. The production rule is therefore not a synchronous default execution and not a per-screen hard-coded allowlist. `dui open` paints the static expansion immediately, runs the existing Node + jsdom sandbox in the background with bounded parallelism, and swaps a card to the executed expansion only when execution succeeds for the current source-model revision. Failure keeps the static expansion with `execution-failed (reason)`; provenance and language source remain visible. Hot reload cancels or discards stale work, `--no-execute` restores the static-only path, and the no-browser/no-emulator default-path rule remains unchanged ([#795](https://github.com/de-novo/dui/issues/795)).
+
+## 14. The page of a running local server (decided 2026-12-25)
+
+When the developer's own dev server runs on a loopback address, the runtime can open its page instead of built files. It follows web standards only and knows no server by name: documents, scripts, modules, styles and the server's own message connections (WebSocket, EventSource) come from that one origin. Every other request of the application stays pending or is answered from the selected state, as in §2.
+
+An update that the server announces often needs one more request, for the change itself. Such a request reaches the server only when all of these hold:
+
+1. no declared or mocked answer exists for the address; a declared answer always wins;
+2. it is a `GET` without a body to the origin of the page;
+3. it starts in the task in which the page takes in a message of that server, including its microtasks and the platform work they wait for;
+4. its path is the page's own, or lies directly in a folder from which this document loaded a script.
+
+It carries the headers that the page sets and no cookie. A redirect to another origin is an error. Each request is recorded in the network evidence with the source `local-server` and its address. One risk remains: an application address directly beside the scripts, asked for while an update is applied, also meets rule 4; the evidence makes it visible.
+
+A dev server that renders on the server may itself read a real backend with `GET` when it is asked for an update, exactly as when the developer has the page open in a browser.
