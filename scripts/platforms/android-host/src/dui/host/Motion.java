@@ -14,7 +14,7 @@ import java.util.function.Function;
  * are at each time. Arguments: the folder with layoutlib's runtime and resources, and the file.
  */
 public final class Motion {
-  private static final List<Function<Stage, List<Take>>> THEMES = List.of(TextTakes::all, TransitionTakes::all, ResourceTakes::all, MarkTakes::all, PictureTakes::all);
+  private static final List<Function<Stage, List<Take>>> THEMES = List.of(TextTakes::all, TransitionTakes::all, ResourceTakes::all, MarkTakes::all, PictureTakes::all, WindowTakes::all, ContentTransitionTakes::all, LayoutAnimationTakes::all, SceneTakes::all, PopupTakes::all);
 
   private Motion() {}
 

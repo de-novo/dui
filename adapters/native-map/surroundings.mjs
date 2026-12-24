@@ -16,6 +16,10 @@ import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
 import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
+import { flutterButtonRules } from "./flutter-buttons.mjs";
+import { flutterDefaultRules } from "./flutter-defaults.mjs";
+import { flutterTypographyRules } from "./flutter-typography.mjs";
+import { notchRules } from "./notched-shapes.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
 import { sixDecimals } from "./rounding.mjs";
@@ -29,7 +33,19 @@ import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...applePlaceRules, ...appleSizeRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+/** The operations of every module by name. A name that two of them have would hide one. */
+function allOf(modules) {
+  const entries = modules.flatMap(Object.entries);
+  const names = entries.map(([name]) => name);
+  const twice = names.find((name, at) => names.indexOf(name) !== at);
+  if (twice) throw new Error(`Two rules are called ${twice}`);
+  return Object.fromEntries(entries);
+}
+const OPERATIONS = allOf([
+  androidParentRules, androidPartRules, androidWindowRules, applePlaceRules, appleSizeRules, barRules, callbackRules, carouselRules,
+  composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
+  gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
+]);
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);

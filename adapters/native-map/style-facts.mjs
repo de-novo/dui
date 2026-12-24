@@ -8,6 +8,7 @@ import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
 import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
 import { DECORATION_GROUPS } from "./decoration-image.mjs";
 import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
+import { AUTO_LAYOUT_GROUPS } from "./auto-layout.mjs";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
@@ -498,6 +499,8 @@ function convertCompound(rule, fact) {
       continue;
     }
     if (!write) return;
+    // `owner` names the only ones that do this with the value, such as a text system.
+    if (write.when?.owner && !write.when.owner.includes(fact.owner)) continue;
     if (write.when) {
       const set = args[write.when.field]?.value;
       const members = Array.isArray(set) ? set : [set];
@@ -678,7 +681,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     return output;
   }
   const converted =
-    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent });
+    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent, yAxis });
   if (converted === NOTHING) return [];
   if (!converted) {
     const reason = !rule
@@ -823,7 +826,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...OPEN_FLUTTER_GROUPS, ...DECORATION_GROUPS };
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS, ...RELATIVE_GROUPS, ...AUTO_LAYOUT_GROUPS, ...OPEN_FLUTTER_GROUPS, ...DECORATION_GROUPS };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
@@ -926,7 +929,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     const native = Object.hasOwn(PROPERTY_GROUPS, kind);
     const from = native && (sourceForGroup?.(entries.map(({ fact }) => fact.from)) ?? entries.at(-1).fact.from);
     const result = native
-      ? combine(entries, axisGradient)?.map((style) => ({ style: { ...style, from }, precedence: 0 }))
+      ? combine(entries, axisGradient)?.map(({ usual, ...style }) => ({ style: { ...style, from }, ...(usual ? { precedence: -Infinity, default: true } : { precedence: 0 }) }))
       : combine(entries, sourceForGroup);
     if (result) {
       results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));

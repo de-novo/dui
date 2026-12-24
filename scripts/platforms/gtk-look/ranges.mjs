@@ -236,8 +236,9 @@ export function progress(facts) {
   };
 }
 
-/// A gauge of whole steps is a row of blocks with a gap after each but the last. Every block has
+/// A gauge of whole steps is a row of blocks with a gap after each but the rightmost. Every block has
 /// whole points with its gap, and the first ones get one more of what is left.
+const RIGHTMOST = { width: "auto", grow: 1 };
 function blocks(facts, full) {
   const id = "gauge-discrete";
   const [first, second] = [facts.node(id, "block"), facts.node(id, "block", 1)];
@@ -245,7 +246,7 @@ function blocks(facts, full) {
   const block = {
     name: "block",
     style: { width: { times: "unit", percent: 100, plus: { times: "later", plus: -gap }, floor: true }, background: facts.share(id, "track") },
-    when: [{ if: ["last"], style: { width: "auto", grow: 1 } }, { if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
+    when: [{ if: ["last", `!${INVERTED}`], style: RIGHTMOST }, { if: ["first", INVERTED], style: RIGHTMOST }, { if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
     repeat: "maximum",
   };
   return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap, borderRadius: facts.radius(id), overflow: "hidden" }, when: [{ if: [INVERTED], style: { direction: "row-reverse" } }], parts: [block] };

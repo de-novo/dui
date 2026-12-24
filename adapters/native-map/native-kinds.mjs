@@ -19,6 +19,7 @@ import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { meshLayers } from "./mesh-gradient.mjs";
 import { imagePaint } from "./image-paint.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
+import { isPlacedElsewhere, PLACED_KINDS } from "./placed-frames.mjs";
 
 const finite = (arg) =>
   arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined;
@@ -400,6 +401,7 @@ const KINDS = {
   popoverRoom,
   pathOutline,
   ...OPEN_PROPERTY_KINDS,
+  ...PLACED_KINDS,
   ...OPEN_FLUTTER_KINDS,
   presence,
   glassUnion,
@@ -457,7 +459,18 @@ function layerShadow(entries) {
   if (clips.value || opacity.value === 0) return [{ property: "filter", value: filters() }];
   if (!flipped && points(offset.height) !== 0) return;
   const shadow = dropShadow({ color, radius, opacity, x: offset.width, y: offset.height });
-  return shadow && [{ property: "filter", value: filters(shadow) }];
+  if (!shadow) return;
+  // A path casts the shadow in place of what the layer draws (`shadowOutline`).
+  const path = entries[0].fact.siblings?.(`${entries[0].fact.platform}/QuartzCore.CALayer.shadowPath`)?.value;
+  return path ? outlinedShadow(shadow) : [{ property: "filter", value: filters(shadow) }];
+}
+
+function outlinedShadow({ x, y, blur, color }) {
+  const lengths = { shadowX: x, shadowY: y, shadowBlur: blur, shadowSpread: dp(0) };
+  return [
+    ...Object.entries(lengths).map(([property, length]) => ({ property, value: { kind: "length", ...length } })),
+    { property: "shadowColor", value: { kind: "color", value: color } },
+  ];
 }
 
 // The geometry properties of a layer-backed view: its size is `bounds`, its place is the
@@ -514,9 +527,12 @@ function layerFrame(entries) {
       anchored = true;
     } else return;
   }
+  const output = [];
+  // Constraints and an autoresizing mask start from the frame, or take its place.
+  const placed = isPlacedElsewhere(entries[0].fact);
+  if (placed) [size, position] = [];
   // A center alone does not place an edge.
   if (position && (!size || !flipped)) return;
-  const output = [];
   const add = (property, value) => output.push({ property, value });
   if (position) {
     add("position", keyword("absolute"));
@@ -532,7 +548,7 @@ function layerFrame(entries) {
     add("transformOriginX", length(percent(anchor.x)));
     add("transformOriginY", length(percent(anchor.y)));
   }
-  return moved || output.length ? output : undefined;
+  return moved || placed || output.length ? output : undefined;
 }
 
 // NSParagraphStyle.h: the first line starts at `firstLineHeadIndent` and the other lines at

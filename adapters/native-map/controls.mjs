@@ -3,6 +3,7 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
 import { tintAt } from "./app-tint.mjs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
@@ -200,6 +201,12 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 
+/** The control of an entry that is an object, not a widget. `inside` names another kind for one
+ * that stands in a certain control. */
+function entryControl({ inside = {}, ...control }, parent) {
+  return { ...control, kind: own(inside, parent.shownAs) ?? control.kind };
+}
+
 // A control with the states and numbers that its content decided.
 function withFacts(control, ...found) {
   const state = new Set([...(control.state ?? []), ...found.flatMap(({ states }) => states)]);
@@ -291,7 +298,7 @@ export function controlScreen(root, convert) {
     const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
-    const given = node.control ?? own.control;
+    const given = node.control ?? (own.control && entryControl(own.control, parent));
     const read = given
       ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
@@ -313,10 +320,14 @@ export function controlScreen(root, convert) {
       element.props = { src: { kind: "literal", value: own.image } };
     }
     node.look = read?.control.look ?? parent.look;
+    node.shownAs = read?.control.kind;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -340,6 +351,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
+    withModelNames(children, names);
     if (children.length) element.children = children;
     const selected = own.selected ?? rest.selected;
     const reason = selected && selectIn(screen, element, selected);
@@ -355,5 +367,5 @@ export function controlScreen(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return { node: build(ready, root.id ?? "root", root), ...screen };
+  return { node: build(withOwnConstraints(ready), root.id ?? "root", root), ...screen };
 }

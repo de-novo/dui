@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { complexOf } from "../../adapters/native-map/android-complex.mjs";
 import { timingOf } from "../../adapters/native-map/motion-timing.mjs";
 import { convertMotion } from "./convert-motion.mjs";
 import { verdictOf } from "./motion-verdicts.mjs";
@@ -78,7 +79,11 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterTransition").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.windowSharedElementEnterTransition").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.reparentWithOverlay").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.fadeDuration").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");
   for (const rule of Object.values(platforms).flat()) {
@@ -217,6 +222,38 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
   // A `Spring` is exact by itself and moves in steps inside `spring`.
   assert.equal(timing("interpolatingSpring", { spring: "bouncy" }).easing.stepMs, undefined);
   close(timing("spring", { spring: "bouncy" }), timing("bouncy"));
+});
+
+test("the content that comes is stacked by the z-index of its transform", () => {
+  const content = (given, more) => animations({ platform: "Compose", motion: "widget", type: "AnimatedContent", arguments: given, ...more });
+  const orders = (all) => all.flatMap(({ trigger, tracks = [] }) => tracks.filter(({ property }) => property === "zIndex").map(({ keyframes }) => [trigger.phase, keyframes[0].value.value]));
+  assert.deepEqual(orders(content({})), []);
+  assert.deepEqual(orders(content({ targetContentZIndex: -1 }, { initialContentZIndex: 0 })), [["enter", -1], ["exit", 0]]);
+  assert.deepEqual(orders(content({ targetContentZIndex: 2 }, { initialContentZIndex: 2 })), []);
+  const { unresolved } = convertMotion([{ from, platform: "Compose", motion: "widget", type: "AnimatedContent", arguments: { targetContentZIndex: 1 } }], { target: "card" });
+  assert.match(unresolved[0].reason, /`initialContentZIndex`/);
+});
+
+test("a tooltip of Material 3 fades and scales from 0.8 as it shows and hides", () => {
+  const all = animations({ platform: "Compose", motion: "widget", type: "TooltipBox", arguments: { state: "state" } });
+  const scales = all.filter(({ tracks }) => tracks[0].property === "transform");
+  assert.deepEqual(scales.map(({ trigger }) => trigger.phase), ["enter", "exit"]);
+  assert.deepEqual(scales.map(({ tracks }) => tracks[0].keyframes.map(({ value }) => value?.operations?.[0].scale.x ?? null)), [[0.8, null], [null, 0.8]]);
+  assert.ok(all.some(({ tracks }) => tracks[0].property === "opacity"));
+});
+
+test("a shared element is shared unless a config of the application turns it off", () => {
+  const fact = (state, more) => ({ platform: "Compose", motion: "shared", type: "sharedBounds", matched: "other", arguments: { sharedContentState: state }, ...more });
+  const remembered = (config) => call("rememberSharedContentState", { key: "a", ...(config ? { config } : {}) });
+  const moves = (state, more) => animations(fact(state, more)).some(({ geometry }) => geometry);
+  assert.ok(moves(remembered()));
+  assert.ok(moves(remembered(call("SharedContentConfig", { deferredTransitionBehavior: "DeferredTransitionBehavior.Static" }))));
+  assert.ok(moves(remembered("SharedTransitionDefaults.SharedContentConfig")));
+  assert.deepEqual(animations(fact(remembered(), { enabled: false })), []);
+  const own = remembered(call("MySharedContentConfig"));
+  assert.ok(moves(own, { enabled: true }));
+  const { unresolved } = convertMotion([{ from, ...fact(own) }], { target: "card" });
+  assert.match(unresolved[0].reason, /the adapter gives it as `enabled`/);
 });
 
 test("shared elements and moved items change their box", () => {
@@ -428,8 +465,12 @@ test("a simulation is where Flutter's own class is at each tenth of a second", (
   const same = (at, samples) => samples.forEach(([place], tenth) => assert.ok(Math.abs(at(tenth * 100) - place) < 0.06, `${at(tenth * 100)}, not ${place}`));
   for (const { position, velocity, samples } of bouncing) same(places("BouncingScrollSimulation", { position, velocity, leadingExtent: 0, trailingExtent: 1000, spring }), samples);
   for (const { friction, xMin, xMax, dxMin, dxMax, samples } of clamped) same(places("ClampedSimulation", { simulation: call("FrictionSimulation", friction), xMin, xMax, dxMin, dxMax }), samples);
-  const steady = { position: 0, velocity: 9, leadingExtent: 0, trailingExtent: 10, spring, constantDeceleration: 5 };
-  assert.match(reason({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call("BouncingScrollSimulation", steady) }), /steady loss/);
+  // A steady loss of speed besides the drag (ScrollDecelerationRate.fast): Flutter's content stops
+  // at 557.0052 (BouncingScrollPhysics.fast in fixtures/native-motion/flutter-physics.json).
+  const tolerance = { velocity: 20, distance: 1, frame: 0.016 };
+  const steady = (constantDeceleration) => places("BouncingScrollSimulation", { position: 100, velocity: 2000, leadingExtent: 0, trailingExtent: 1000, spring, constantDeceleration, tolerance })(5000);
+  assert.ok(Math.abs(steady(1400) - 557.0052) < 0.06, `${steady(1400)}, not 557.0052`);
+  assert.ok(Math.abs(steady(0) - 557.0052) > 100, "without the steady loss the content goes further");
 });
 
 test("a scroll indicator fades and a cursor blinks as their platform lets them", () => {
@@ -674,7 +715,9 @@ test("a window that slides away has its edges extended", () => {
   const extend = (given, size) => ({ platform: "Android", motion: "effect", type: "extend", arguments: given, size });
   const [{ timing, tracks: [{ property, keyframes }] }] = animations(extend({ fromExtendRight: "10%", toExtendRight: "10%", toExtendTop: 5, fromExtendLeft: -3, duration: 450 }, { width: 400, height: 800 }));
   const sides = keyframes.map(({ value: { operations: [{ kind, ...lengths }] } }) => [kind, ...Object.values(lengths).map(({ value }) => value)]);
-  assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, 40, 0, 0], ["edgeExtend", 5, 40, 0, 0]]]);
+  // A compiled resource holds 10% as 0.10000002 (android-complex.mjs).
+  const tenth = complexOf(10, 0.01) * 400;
+  assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, tenth, 0, 0], ["edgeExtend", 5, tenth, 0, 0]]]);
   assert.match(reason(extend({ toExtendLeft: "10%", duration: 450 })), /size of the window/);
 });
 

@@ -826,6 +826,9 @@ pub enum StyleProperty {
     ConcentricCornerMinimum,
     /// Whether content is replaced by placeholder shapes (SwiftUI `redacted(reason:)`).
     ContentRedaction,
+    /// Whether content is one that `contentRedaction: privacy` replaces (SwiftUI
+    /// `privacySensitive(_:)`).
+    ContentPrivacy,
     /// Whether the edges of the content are mirrored and blurred outside its box (SwiftUI
     /// `backgroundExtensionEffect`).
     BackgroundExtension,
@@ -1177,9 +1180,10 @@ pub enum StyleProperty {
     /// counter styles in place of the number and `{enclosing}` in place of the marker of the
     /// outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`).
     ListMarkerFormat,
-    /// How much of the line gap of its font a line keeps: `none` leaves it out
-    /// (`usesFontLeading`), and the others are the variants of a system font (SwiftUI
-    /// `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`).
+    /// How much of the line gap of its font a line keeps: `none` leaves it out, `below` keeps
+    /// the whole gap under the line (`usesFontLeading`), a length is the gap of a text style
+    /// between two lines (`UIFont.leading`), and the others are the variants of a system font
+    /// (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`).
     FontLeading,
     /// The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`,
     /// `UIImage.SymbolScale`).

@@ -1479,6 +1479,7 @@
             "cupertino.CupertinoTextField.selectionHeightStyle",
             "material.SelectableText.selectionHeightStyle",
             "rendering.RenderEditable.selectionHeightStyle",
+            "widgets.EditableText.defaultSelectionHeightStyle",
             "widgets.EditableText.selectionHeightStyle"
           ]
         },
@@ -1488,6 +1489,7 @@
             "cupertino.CupertinoTextField.selectionWidthStyle",
             "material.SelectableText.selectionWidthStyle",
             "rendering.RenderEditable.selectionWidthStyle",
+            "widgets.EditableText.defaultSelectionWidthStyle",
             "widgets.EditableText.selectionWidthStyle"
           ]
         },
@@ -4164,6 +4166,7 @@
         {
           "as": "widgets.Positioned.bottom",
           "inputs": [
+            "rendering.RelativeRect.bottom",
             "rendering.StackParentData.bottom",
             "widgets.AnimatedPositioned.bottom",
             "widgets.AnimatedPositionedDirectional.bottom",
@@ -4173,6 +4176,7 @@
         {
           "as": "widgets.Positioned.left",
           "inputs": [
+            "rendering.RelativeRect.left",
             "rendering.StackParentData.left",
             "widgets.AnimatedPositioned.left"
           ]
@@ -4180,6 +4184,7 @@
         {
           "as": "widgets.Positioned.right",
           "inputs": [
+            "rendering.RelativeRect.right",
             "rendering.StackParentData.right",
             "widgets.AnimatedPositioned.right"
           ]
@@ -4187,6 +4192,7 @@
         {
           "as": "widgets.Positioned.top",
           "inputs": [
+            "rendering.RelativeRect.top",
             "rendering.StackParentData.top",
             "widgets.AnimatedPositioned.top",
             "widgets.AnimatedPositionedDirectional.top",
@@ -5468,6 +5474,31 @@
             "widgets.AnimatedCrossFade.alignment",
             "widgets.AnimatedSize.alignment"
           ]
+        },
+        {
+          "as": "widgets.RawScrollbar.mainAxisMargin",
+          "inputs": [
+            "material.ScrollbarThemeData.mainAxisMargin"
+          ]
+        },
+        {
+          "as": "widgets.RawScrollbar.crossAxisMargin",
+          "inputs": [
+            "material.ScrollbarThemeData.crossAxisMargin"
+          ]
+        },
+        {
+          "as": "widgets.EditableText.forceLine",
+          "inputs": [
+            "rendering.RenderEditable.forceLine"
+          ]
+        },
+        {
+          "as": "widgets.RawImage.invertColors",
+          "on": "image",
+          "inputs": [
+            "widgets.MediaQueryData.invertColors"
+          ]
         }
       ],
       "bundles": [
@@ -6550,34 +6581,6 @@
         },
         {
           "reason": "context",
-          "needs": "a named or computed colour value; the input that takes the colour decides the property",
-          "inputs": [
-            "cupertino.CupertinoDynamicColor.color",
-            "cupertino.CupertinoDynamicColor.darkColor",
-            "cupertino.CupertinoDynamicColor.darkElevatedColor",
-            "cupertino.CupertinoDynamicColor.darkHighContrastColor",
-            "cupertino.CupertinoDynamicColor.darkHighContrastElevatedColor",
-            "cupertino.CupertinoDynamicColor.elevatedColor",
-            "cupertino.CupertinoDynamicColor.highContrastColor",
-            "cupertino.CupertinoDynamicColor.highContrastElevatedColor",
-            "material.MaterialAccentColor.shade100",
-            "material.MaterialAccentColor.shade200",
-            "material.MaterialAccentColor.shade400",
-            "material.MaterialAccentColor.shade700",
-            "material.MaterialColor.shade100",
-            "material.MaterialColor.shade200",
-            "material.MaterialColor.shade300",
-            "material.MaterialColor.shade400",
-            "material.MaterialColor.shade50",
-            "material.MaterialColor.shade500",
-            "material.MaterialColor.shade600",
-            "material.MaterialColor.shade700",
-            "material.MaterialColor.shade800",
-            "material.MaterialColor.shade900"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the arrangement of the step headers, which are nodes of their own",
           "inputs": [
             "material.Stepper.type"
@@ -6587,10 +6590,7 @@
           "reason": "context",
           "needs": "the base minimum size and padding of the widget; one unit adds 4 dp",
           "inputs": [
-            "material.MaterialButton.visualDensity",
-            "material.MenuStyle.visualDensity",
-            "material.RawChip.visualDensity",
-            "material.RawMaterialButton.visualDensity"
+            "material.RawChip.visualDensity"
           ]
         },
         {
@@ -6604,36 +6604,9 @@
         },
         {
           "reason": "context",
-          "needs": "the child that covers or lies under the border",
-          "inputs": [
-            "material.Card.borderOnForeground",
-            "material.Material.borderOnForeground"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the colour of a system theme; the input that takes the colour decides the property",
           "inputs": [
-            "dart:ui.SystemColorPalette.accentColor",
-            "dart:ui.SystemColorPalette.accentColorText",
-            "dart:ui.SystemColorPalette.activeText",
-            "dart:ui.SystemColorPalette.brightness",
-            "dart:ui.SystemColorPalette.buttonBorder",
-            "dart:ui.SystemColorPalette.buttonFace",
-            "dart:ui.SystemColorPalette.buttonText",
-            "dart:ui.SystemColorPalette.canvas",
-            "dart:ui.SystemColorPalette.canvasText",
-            "dart:ui.SystemColorPalette.field",
-            "dart:ui.SystemColorPalette.fieldText",
-            "dart:ui.SystemColorPalette.grayText",
-            "dart:ui.SystemColorPalette.highlight",
-            "dart:ui.SystemColorPalette.highlightText",
-            "dart:ui.SystemColorPalette.linkText",
-            "dart:ui.SystemColorPalette.mark",
-            "dart:ui.SystemColorPalette.markText",
-            "dart:ui.SystemColorPalette.selectedItem",
-            "dart:ui.SystemColorPalette.selectedItemText",
-            "dart:ui.SystemColorPalette.visitedText"
+            "dart:ui.SystemColorPalette.brightness"
           ]
         },
         {
@@ -6650,18 +6623,7 @@
           "needs": "the default colours and sizes this switch selects; the widget resolves them into its other inputs",
           "inputs": [
             "material.BottomNavigationBar.useLegacyColorScheme",
-            "material.SearchAnchor.isFullScreen",
-            "material.TabBar.automaticIndicatorColorAdjustment",
-            "material.ThemeData.applyElevationOverlayColor",
-            "material.ThemeData.useMaterial3",
-            "widgets.MediaQueryData.highContrast"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the default colours this brightness selects for chips",
-          "inputs": [
-            "material.ChipThemeData.brightness"
+            "material.SearchAnchor.isFullScreen"
           ]
         },
         {
@@ -6681,22 +6643,6 @@
         },
         {
           "reason": "context",
-          "needs": "the elevation of the same bar while nothing scrolls under it",
-          "inputs": [
-            "material.SliverAppBar.forceElevated"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the filtered backdrop, which it mixes with the content behind",
-          "inputs": [
-            "rendering.BackdropFilterLayer.blendMode",
-            "rendering.RenderBackdropFilter.blendMode",
-            "widgets.BackdropFilter.blendMode"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the input that takes the point or offset",
           "inputs": [
             "dart:ui.Offset.direction",
@@ -6712,37 +6658,15 @@
           "reason": "context",
           "needs": "the input that takes this geometry value; it is one component",
           "inputs": [
-            "dart:ui.DisplayCornerRadii.bottomLeft",
-            "dart:ui.DisplayCornerRadii.bottomRight",
-            "dart:ui.DisplayCornerRadii.topLeft",
-            "dart:ui.DisplayCornerRadii.topRight",
-            "dart:ui.Radius.x",
-            "dart:ui.Radius.y",
-            "dart:ui.Rect.bottom",
-            "dart:ui.Rect.height",
-            "dart:ui.Rect.left",
-            "dart:ui.Rect.right",
-            "dart:ui.Rect.top",
-            "dart:ui.Rect.width",
             "dart:ui.Size.aspectRatio",
-            "dart:ui.Size.height",
-            "dart:ui.Size.width",
             "dart:ui.TextBox.bottom",
             "dart:ui.TextBox.end",
             "dart:ui.TextBox.left",
             "dart:ui.TextBox.right",
             "dart:ui.TextBox.start",
             "dart:ui.TextBox.top",
-            "dart:ui.ViewPadding.bottom",
-            "dart:ui.ViewPadding.left",
-            "dart:ui.ViewPadding.right",
-            "dart:ui.ViewPadding.top",
             "material.RangeValues.end",
-            "material.RangeValues.start",
-            "rendering.RelativeRect.bottom",
-            "rendering.RelativeRect.left",
-            "rendering.RelativeRect.right",
-            "rendering.RelativeRect.top"
+            "material.RangeValues.start"
           ]
         },
         {
@@ -6758,17 +6682,7 @@
           "reason": "context",
           "needs": "the input the tween animates",
           "inputs": [
-            "animation.Tween.begin",
-            "animation.Tween.end",
             "material.DateTimeRange.end"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the leading or trailing width and padding of the menu item",
-          "inputs": [
-            "cupertino.CupertinoMenuItem.leadingMidpointAlignment",
-            "cupertino.CupertinoMenuItem.trailingMidpointAlignment"
           ]
         },
         {
@@ -6788,14 +6702,6 @@
         },
         {
           "reason": "context",
-          "needs": "the paint order of the two scroll axes",
-          "inputs": [
-            "widgets.TwoDimensionalScrollView.mainAxis",
-            "widgets.TwoDimensionalViewport.mainAxis"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the platform brightness the app starts with",
           "inputs": [
             "material.MaterialApp.themeMode"
@@ -6806,13 +6712,6 @@
           "needs": "the platform look the widgets of this theme select",
           "inputs": [
             "material.ThemeData.platform"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the platform text theme it selects",
-          "inputs": [
-            "material.ThemeData.typography"
           ]
         },
         {
@@ -6866,14 +6765,6 @@
         },
         {
           "reason": "context",
-          "needs": "the selection highlight that the platform gives a field without a style",
-          "inputs": [
-            "widgets.EditableText.defaultSelectionHeightStyle",
-            "widgets.EditableText.defaultSelectionWidthStyle"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the shader the same widget paints over its child",
           "inputs": [
             "rendering.RenderShaderMask.blendMode",
@@ -6883,52 +6774,11 @@
         },
         {
           "reason": "context",
-          "needs": "the shadow table kElevationToShadow of the menu, keyed by this level",
-          "inputs": [
-            "material.DropdownButton.elevation"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the system bar icons, which the operating system draws",
           "inputs": [
             "cupertino.CupertinoNavigationBar.brightness",
             "cupertino.CupertinoSliverNavigationBar.brightness",
-            "services.SystemUiOverlayStyle.statusBarBrightness",
-            "services.SystemUiOverlayStyle.statusBarIconBrightness",
-            "services.SystemUiOverlayStyle.systemNavigationBarIconBrightness"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the system bar scrim, which the operating system draws",
-          "inputs": [
-            "services.SystemUiOverlayStyle.systemNavigationBarContrastEnforced",
-            "services.SystemUiOverlayStyle.systemStatusBarContrastEnforced"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the text theme and button colour scheme whose defaults it selects",
-          "inputs": [
-            "material.ButtonBar.buttonTextTheme",
-            "material.ButtonBarThemeData.buttonTextTheme",
-            "material.ButtonThemeData.textTheme",
-            "material.MaterialButton.textTheme"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the text theme whose default colours it selects",
-          "inputs": [
-            "material.MaterialButton.colorBrightness"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the tint of the same icon, which it switches off",
-          "inputs": [
-            "widgets.ImageIcon.useOriginalColors"
+            "services.SystemUiOverlayStyle.statusBarBrightness"
           ]
         },
         {
@@ -6942,13 +6792,6 @@
         },
         {
           "reason": "context",
-          "needs": "the widget colour whose default each theme token is",
-          "inputs": [
-            "material.ButtonThemeData.colorScheme"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the widget colour whose default this theme token is",
           "inputs": [
             "material.ColorScheme.background",
@@ -6958,46 +6801,31 @@
             "material.ColorScheme.scrim",
             "material.ColorScheme.secondaryFixed",
             "material.ColorScheme.secondaryFixedDim",
-            "material.ColorScheme.shadow",
             "material.ColorScheme.surfaceBright",
             "material.ColorScheme.surfaceContainerLowest",
             "material.ColorScheme.surfaceDim",
-            "material.ColorScheme.surfaceTint",
             "material.ColorScheme.tertiary",
             "material.ColorScheme.tertiaryFixed",
-            "material.ColorScheme.tertiaryFixedDim",
-            "material.ThemeData.primaryColor",
-            "material.ThemeData.primaryColorDark",
-            "material.ThemeData.primaryColorLight",
-            "material.ThemeData.secondaryHeaderColor"
+            "material.ColorScheme.tertiaryFixedDim"
           ]
         },
         {
           "reason": "context",
           "needs": "the widget metrics this switch selects",
           "inputs": [
-            "material.ButtonBar.buttonAlignedDropdown",
-            "material.ButtonBarThemeData.buttonAlignedDropdown",
-            "material.ButtonThemeData.alignedDropdown",
             "material.DropdownButton.isDense",
             "material.InputDecoration.alignLabelWithHint",
             "material.InputDecoration.maintainHintHeight",
             "material.InputDecoration.maintainHintSize",
             "material.InputDecoration.maintainLabelSize",
             "material.InputDecorationTheme.alignLabelWithHint",
-            "material.InputDecorationThemeData.alignLabelWithHint",
-            "rendering.RenderEditable.forceLine",
-            "widgets.EditableText.forceLine",
-            "widgets.InteractiveViewer.constrained",
-            "widgets.Overlay.alwaysSizeToContent"
+            "material.InputDecorationThemeData.alignLabelWithHint"
           ]
         },
         {
           "reason": "context",
           "needs": "whether the buttons get a padded 52 dp row or their own height",
           "inputs": [
-            "material.ButtonBar.layoutBehavior",
-            "material.ButtonBarThemeData.layoutBehavior",
             "material.ButtonThemeData.layoutBehavior"
           ]
         },
@@ -7012,13 +6840,6 @@
             "painting.StrutStyle.forceStrutHeight",
             "painting.StrutStyle.height",
             "painting.StrutStyle.leadingDistribution"
-          ]
-        },
-        {
-          "reason": "resource",
-          "needs": "StrutStyle.fontFamilyFallback: the first listed family that is installed, which needs the installed fonts",
-          "inputs": [
-            "painting.StrutStyle.fontFamilyFallback"
           ]
         },
         {
@@ -7513,21 +7334,6 @@
           ]
         },
         {
-          "reason": "device",
-          "needs": "the system setting that inverts the whole screen",
-          "inputs": [
-            "widgets.MediaQueryData.invertColors"
-          ]
-        },
-        {
-          "reason": "runtime-state",
-          "needs": "the cursor that stays in the text while a finger moves the floating cursor",
-          "inputs": [
-            "rendering.RenderEditable.backgroundCursorColor",
-            "widgets.EditableText.backgroundCursorColor"
-          ]
-        },
-        {
           "reason": "not-visual",
           "needs": "discrete steps of a slider that draws no marks",
           "inputs": [
@@ -7535,53 +7341,10 @@
           ]
         },
         {
-          "reason": "device",
-          "needs": "the insets that the window and the system bars give the app",
-          "inputs": [
-            "widgets.MediaQueryData.padding",
-            "widgets.MediaQueryData.viewPadding"
-          ]
-        },
-        {
-          "reason": "measure-code",
-          "needs": "a value handed to the app's own tooltip position delegate",
-          "inputs": [
-            "widgets.TooltipPositionContext.preferBelow",
-            "widgets.TooltipPositionContext.verticalOffset"
-          ]
-        },
-        {
           "reason": "context",
           "needs": "where the selected text or the pointer is while the app runs",
           "inputs": [
             "widgets.SystemContextMenu.anchor"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the size and place of the floating button that the notch makes room for",
-          "inputs": [
-            "material.BottomAppBar.shape",
-            "material.BottomAppBarTheme.shape",
-            "material.BottomAppBarThemeData.shape",
-            "painting.AutomaticNotchedShape.guest",
-            "painting.AutomaticNotchedShape.host",
-            "painting.CircularNotchedRectangle.inverted"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the direction in which the content of the scrollbar scrolls",
-          "inputs": [
-            "material.ScrollbarThemeData.crossAxisMargin",
-            "material.ScrollbarThemeData.mainAxisMargin"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "how far the lens is from the edge of the screen while it is dragged",
-          "inputs": [
-            "cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding"
           ]
         },
         {
@@ -7596,8 +7359,20 @@
           "reason": "surroundings",
           "needs": "the facts around the element that its rule names",
           "inputs": [
+            "animation.Tween.begin",
+            "animation.Tween.end",
             "cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
             "cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
+            "cupertino.CupertinoDynamicColor.color",
+            "cupertino.CupertinoDynamicColor.darkColor",
+            "cupertino.CupertinoDynamicColor.darkElevatedColor",
+            "cupertino.CupertinoDynamicColor.darkHighContrastColor",
+            "cupertino.CupertinoDynamicColor.darkHighContrastElevatedColor",
+            "cupertino.CupertinoDynamicColor.elevatedColor",
+            "cupertino.CupertinoDynamicColor.highContrastColor",
+            "cupertino.CupertinoDynamicColor.highContrastElevatedColor",
+            "cupertino.CupertinoMenuItem.leadingMidpointAlignment",
+            "cupertino.CupertinoMenuItem.trailingMidpointAlignment",
             "cupertino.CupertinoNavigationBar.automaticBackgroundVisibility",
             "cupertino.CupertinoPageScaffold.resizeToAvoidBottomInset",
             "cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle",
@@ -7605,27 +7380,103 @@
             "cupertino.CupertinoSliverNavigationBar.bottomMode",
             "cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
             "cupertino.CupertinoTabScaffold.resizeToAvoidBottomInset",
+            "cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding",
             "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
             "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
+            "dart:ui.DisplayCornerRadii.bottomLeft",
+            "dart:ui.DisplayCornerRadii.bottomRight",
+            "dart:ui.DisplayCornerRadii.topLeft",
+            "dart:ui.DisplayCornerRadii.topRight",
+            "dart:ui.FlutterView.displayCornerRadii",
+            "dart:ui.Radius.x",
+            "dart:ui.Radius.y",
+            "dart:ui.Rect.bottom",
+            "dart:ui.Rect.height",
+            "dart:ui.Rect.left",
+            "dart:ui.Rect.right",
+            "dart:ui.Rect.top",
+            "dart:ui.Rect.width",
+            "dart:ui.Size.height",
+            "dart:ui.Size.width",
+            "dart:ui.SystemColorPalette.accentColor",
+            "dart:ui.SystemColorPalette.accentColorText",
+            "dart:ui.SystemColorPalette.activeText",
+            "dart:ui.SystemColorPalette.buttonBorder",
+            "dart:ui.SystemColorPalette.buttonFace",
+            "dart:ui.SystemColorPalette.buttonText",
+            "dart:ui.SystemColorPalette.canvas",
+            "dart:ui.SystemColorPalette.canvasText",
+            "dart:ui.SystemColorPalette.field",
+            "dart:ui.SystemColorPalette.fieldText",
+            "dart:ui.SystemColorPalette.grayText",
+            "dart:ui.SystemColorPalette.highlight",
+            "dart:ui.SystemColorPalette.highlightText",
+            "dart:ui.SystemColorPalette.linkText",
+            "dart:ui.SystemColorPalette.mark",
+            "dart:ui.SystemColorPalette.markText",
+            "dart:ui.SystemColorPalette.selectedItem",
+            "dart:ui.SystemColorPalette.selectedItemText",
+            "dart:ui.SystemColorPalette.visitedText",
             "dart:ui.TargetImageSize.height",
             "dart:ui.TargetImageSize.width",
             "dart:ui.ViewConstraints.maxHeight",
             "dart:ui.ViewConstraints.maxWidth",
             "dart:ui.ViewConstraints.minHeight",
             "dart:ui.ViewConstraints.minWidth",
+            "dart:ui.ViewPadding.bottom",
+            "dart:ui.ViewPadding.left",
+            "dart:ui.ViewPadding.right",
+            "dart:ui.ViewPadding.top",
             "material.AdaptiveTextSelectionToolbar.anchors",
             "material.AnimatedIcon.textDirection",
             "material.AppBar.centerTitle",
             "material.AppBar.primary",
             "material.AppBarTheme.centerTitle",
             "material.AppBarThemeData.centerTitle",
+            "material.BottomAppBar.shape",
+            "material.BottomAppBarTheme.shape",
+            "material.BottomAppBarThemeData.shape",
+            "material.ButtonBar.buttonAlignedDropdown",
+            "material.ButtonBar.buttonTextTheme",
+            "material.ButtonBar.layoutBehavior",
+            "material.ButtonBarThemeData.buttonAlignedDropdown",
+            "material.ButtonBarThemeData.buttonTextTheme",
+            "material.ButtonBarThemeData.layoutBehavior",
+            "material.ButtonThemeData.alignedDropdown",
+            "material.ButtonThemeData.colorScheme",
+            "material.ButtonThemeData.textTheme",
+            "material.Card.borderOnForeground",
             "material.CarouselView.consumeMaxWeight",
             "material.CarouselView.flexWeights",
             "material.CarouselView.shrinkExtent",
+            "material.ChipThemeData.brightness",
+            "material.ColorScheme.shadow",
+            "material.ColorScheme.surfaceTint",
             "material.DesktopTextSelectionToolbar.anchor",
+            "material.DropdownButton.elevation",
             "material.FlexibleSpaceBar.collapseMode",
+            "material.Material.borderOnForeground",
+            "material.MaterialAccentColor.shade100",
+            "material.MaterialAccentColor.shade200",
+            "material.MaterialAccentColor.shade400",
+            "material.MaterialAccentColor.shade700",
+            "material.MaterialButton.colorBrightness",
+            "material.MaterialButton.textTheme",
+            "material.MaterialButton.visualDensity",
+            "material.MaterialColor.shade100",
+            "material.MaterialColor.shade200",
+            "material.MaterialColor.shade300",
+            "material.MaterialColor.shade400",
+            "material.MaterialColor.shade50",
+            "material.MaterialColor.shade500",
+            "material.MaterialColor.shade600",
+            "material.MaterialColor.shade700",
+            "material.MaterialColor.shade800",
+            "material.MaterialColor.shade900",
+            "material.MenuStyle.visualDensity",
             "material.ModalBottomSheetRoute.useSafeArea",
             "material.NavigationBar.maintainBottomViewPadding",
+            "material.RawMaterialButton.visualDensity",
             "material.RefreshIndicator.edgeOffset",
             "material.ReorderableListView.anchor",
             "material.ReorderableListView.itemExtentBuilder",
@@ -7634,26 +7485,41 @@
             "material.Scaffold.primary",
             "material.Scaffold.resizeToAvoidBottomInset",
             "material.SliverAppBar.centerTitle",
+            "material.SliverAppBar.forceElevated",
             "material.SliverAppBar.primary",
             "material.SnackBar.actionOverflowThreshold",
             "material.SnackBarThemeData.actionOverflowThreshold",
             "material.SpellCheckSuggestionsToolbar.anchor",
             "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
+            "material.TabBar.automaticIndicatorColorAdjustment",
             "material.TabBar.indicatorSize",
             "material.TabBarTheme.indicatorSize",
             "material.TabBarThemeData.indicatorSize",
             "material.TextSelectionToolbar.anchorAbove",
             "material.TextSelectionToolbar.anchorBelow",
+            "material.ThemeData.applyElevationOverlayColor",
+            "material.ThemeData.primaryColor",
+            "material.ThemeData.primaryColorDark",
+            "material.ThemeData.primaryColorLight",
+            "material.ThemeData.secondaryHeaderColor",
+            "material.ThemeData.typography",
+            "material.ThemeData.useMaterial3",
             "material.Tooltip.positionDelegate",
+            "painting.AutomaticNotchedShape.guest",
+            "painting.AutomaticNotchedShape.host",
+            "painting.CircularNotchedRectangle.inverted",
             "painting.DecorationImage.centerSlice",
             "painting.ImageConfiguration.textDirection",
             "painting.ResizeImage.height",
             "painting.ResizeImage.width",
+            "painting.StrutStyle.fontFamilyFallback",
+            "rendering.BackdropFilterLayer.blendMode",
             "rendering.BoxParentData.offset",
             "rendering.ClipPathLayer.clipBehavior",
             "rendering.ClipRRectLayer.clipBehavior",
             "rendering.ClipRSuperellipseLayer.clipBehavior",
             "rendering.RenderAligningShiftedBox.textDirection",
+            "rendering.RenderBackdropFilter.blendMode",
             "rendering.RenderClipOval.clipBehavior",
             "rendering.RenderClipOval.clipper",
             "rendering.RenderClipPath.clipBehavior",
@@ -7667,6 +7533,7 @@
             "rendering.RenderClipRect.clipper",
             "rendering.RenderConstrainedOverflowBox.fit",
             "rendering.RenderConstraintsTransformBox.constraintsTransform",
+            "rendering.RenderEditable.backgroundCursorColor",
             "rendering.RenderFittedBox.textDirection",
             "rendering.RenderFlex.textDirection",
             "rendering.RenderImage.centerSlice",
@@ -7697,6 +7564,11 @@
             "rendering.RenderWrap.textDirection",
             "rendering.ShapeBorderClipper.textDirection",
             "rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent",
+            "services.SystemUiOverlayStyle.statusBarIconBrightness",
+            "services.SystemUiOverlayStyle.systemNavigationBarContrastEnforced",
+            "services.SystemUiOverlayStyle.systemNavigationBarIconBrightness",
+            "services.SystemUiOverlayStyle.systemStatusBarContrastEnforced",
+            "widgets.BackdropFilter.blendMode",
             "widgets.ClipOval.clipper",
             "widgets.ClipPath.clipBehavior",
             "widgets.ClipRRect.clipBehavior",
@@ -7707,12 +7579,18 @@
             "widgets.ConstraintsTransformBox.constraintsTransform",
             "widgets.ConstraintsTransformBox.textDirection",
             "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
+            "widgets.EditableText.backgroundCursorColor",
             "widgets.Flex.textDirection",
             "widgets.Icon.textDirection",
+            "widgets.ImageIcon.useOriginalColors",
             "widgets.IndexedStack.textDirection",
+            "widgets.InteractiveViewer.constrained",
             "widgets.LimitedBox.maxHeight",
             "widgets.LimitedBox.maxWidth",
             "widgets.ListView.itemExtentBuilder",
+            "widgets.MediaQueryData.highContrast",
+            "widgets.MediaQueryData.padding",
+            "widgets.MediaQueryData.viewPadding",
             "widgets.NavigationToolbar.centerMiddle",
             "widgets.OverflowBar.textDirection",
             "widgets.OverflowBox.fit",
@@ -7758,9 +7636,16 @@
             "widgets.Table.textDirection",
             "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
             "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow",
+            "widgets.TooltipPositionContext.overlaySize",
+            "widgets.TooltipPositionContext.preferBelow",
+            "widgets.TooltipPositionContext.target",
+            "widgets.TooltipPositionContext.tooltipSize",
+            "widgets.TooltipPositionContext.verticalOffset",
             "widgets.TreeSliver.indentation",
             "widgets.TreeSliver.treeRowExtentBuilder",
+            "widgets.TwoDimensionalScrollView.mainAxis",
             "widgets.TwoDimensionalViewport.horizontalAxisDirection",
+            "widgets.TwoDimensionalViewport.mainAxis",
             "widgets.UnconstrainedBox.textDirection",
             "widgets.Viewport.anchor",
             "widgets.Viewport.crossAxisDirection",

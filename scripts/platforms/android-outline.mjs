@@ -64,3 +64,20 @@ export function outlined(element, converted, bare) {
   } else if (!outline.clear && !faint) add("elevationUnderBox", "keyword", "band");
   return converted;
 }
+
+const SIDES = ["Top", "End", "Bottom", "Start"];
+
+/// Keeps the content of a view in its place when the view has a dashed stroke. The stroke takes
+/// no room, and the border of a box does: the padding of each side gives it. A side with too
+/// little padding stays, and says so.
+export function besideDashes({ style, unresolvedStyle }, empty) {
+  if (empty || !style.some(({ property }) => property === "borderDashLength")) return;
+  const border = style.findLast(({ property }) => property === "borderWidth");
+  const { value: width, unit } = border.value;
+  for (const side of SIDES) {
+    const padding = style.findLast(({ property }) => property === `padding${side}`);
+    if (padding?.value.unit === unit && padding.value.value >= width)
+      style.push({ ...padding, value: { ...padding.value, value: padding.value.value - width } });
+    else unresolvedStyle.push({ ...border.from, reason: "The dashed stroke covers content, which a border does not" });
+  }
+}

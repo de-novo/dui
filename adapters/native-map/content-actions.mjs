@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
@@ -17,16 +18,20 @@ import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
+import { stepsActions } from "./steps.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
+import { fieldLinesActions } from "./field-lines.mjs";
+import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { selects } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 import { hiddenTextActions } from "./hidden-text.mjs";
+import { movedContentActions } from "./moved-content.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -137,6 +142,11 @@ export const ACTIONS = {
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
   },
+  // A text whose lines the widget may run together, with a sign where each of them ended.
+  paragraph(found, value, { rule, given }) {
+    if (!isText(value)) return false;
+    found.children.push(given[rule.paragraph] === true ? value.replace(/\r\n|[\n\r\u2029]/g, "\u21b5") : value);
+  },
   // Content over the screen or next to the widget, in a control of its own when `draws` says so.
   overlay(found, value, { rule }) {
     const items = value === null ? [] : list(value);
@@ -244,6 +254,9 @@ export const ACTIONS = {
     const keys = acceleratorKeys(value);
     if (!keys) return false;
     put(found, rule.keys, keys);
+    // `word`, `word-2` and so on: the keys with more than a letter, which are wider.
+    const words = keys.flatMap((key, at) => ([...key].length > 1 ? [at] : []));
+    words.forEach((at, index) => (found.numbers[index ? `word-${index + 1}` : "word"] = at));
   },
   // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
   shortcut(found, value, { rule, given }) {
@@ -303,6 +316,11 @@ export const ACTIONS = {
   },
   decorations,
   ...hiddenTextActions,
+  ...movedContentActions,
+  ...barOfTabsActions,
+  ...fieldLinesActions,
+  ...gtkShortcutsActions,
+  ...stepsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
@@ -357,7 +375,9 @@ export const ACTIONS = {
     });
   },
   // Content in a named place of the control.
-  slot(found, value, { rule, given }) {
+  slot(found, written, { rule, given }) {
+    // A title that is too long for its place gives way to a word of the platform.
+    const value = isText(written) && written.length > rule.atMost ? rule.longer : written;
     const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.

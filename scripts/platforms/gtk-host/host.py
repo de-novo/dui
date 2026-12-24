@@ -215,9 +215,16 @@ def system(stage, theme, scale):
     return found
 
 
+def save_facts(path, about, found):
+    """Replaces the file in one step, so that a copy of it is always whole."""
+    with open(f"{path}.part", "w") as file:
+        json.dump({"system": about, "cases": found}, file)
+    os.replace(f"{path}.part", path)
+
+
 def draw_alone(options, name, scene, case):
     """Draws one scene in a process of its own, which prints what it found."""
-    command = [sys.executable, __file__, options.out, "--scale", str(options.scale), "--theme", options.theme, "--case", name, "--scene", scene]
+    command = [sys.executable, __file__, options.out, "--scale", str(options.scale), "--theme", options.theme, "--list", options.list, "--case", name, "--scene", scene]
     done = subprocess.run(command, capture_output=True, text=True, check=False)
     if done.returncode:
         raise RuntimeError(done.stderr[-400:])
@@ -226,8 +233,9 @@ def draw_alone(options, name, scene, case):
     case.update(geometry=drawn["geometry"], parts=drawn["parts"])
 
 
-def draw_all(camera, stage, options, chosen):
-    """The cases by name, and the scenes that failed with the reason."""
+def draw_all(camera, stage, options, chosen, save):
+    """The cases by name, and the scenes that failed with the reason. `save` gets the cases
+    after each picture, so that a run that is cut off keeps what it drew."""
     found = {one.case_id(states): describe(one, states) for one in chosen for states in one.states}
     failed = {}
     for scene in SCENES:
@@ -242,12 +250,13 @@ def draw_all(camera, stage, options, chosen):
                         draw_scene(camera, stage, spec, states, scene, options.out, found[name])
                 except Exception as error:  # noqa: BLE001 - reported, and the run fails at the end
                     failed[f"{name} {scene}"] = repr(error)
+                save(found)
     return found, failed
 
 
 def draw_one(camera, stage, options):
     """Draws the scene of `--case` and `--scene`, and prints the case."""
-    spec, states = next((one, states) for one in cases.SPECS for states in one.states if one.case_id(states) == options.case)
+    spec, states = next((one, states) for one in cases.LISTED[options.list] for states in one.states if one.case_id(states) == options.case)
     case = describe(spec, states)
     stage.scheme(options.scene.startswith("dark"))
     draw_scene(camera, stage, spec, states, options.scene, options.out, case)
@@ -260,6 +269,7 @@ def read_options():
     parser.add_argument("out")
     parser.add_argument("--scale", type=int, default=1)
     parser.add_argument("--theme", default="libadwaita", choices=["libadwaita", "gtk"])
+    parser.add_argument("--list", default="controls", choices=list(cases.LISTED))
     parser.add_argument("--only", default="")
     parser.add_argument("--share", default="0/1", help="draw every nth case, counted from the first number")
     parser.add_argument("--case", help="draw one case only")
@@ -278,12 +288,11 @@ def main():
         return
     only = set(filter(None, options.only.split(",")))
     share, shares = map(int, options.share.split("/"))
-    chosen = [one for one in cases.SPECS if not only or one.kind in only][share::shares]
-    found, failed = draw_all(camera, stage, options, chosen)
+    chosen = [one for one in cases.LISTED[options.list] if not only or one.kind in only][share::shares]
+    about = system(stage, options.theme, options.scale)
+    path = f"{options.out}/facts-{options.scale}-{share}.json"
+    found, failed = draw_all(camera, stage, options, chosen, lambda cases: save_facts(path, about, cases))
     camera.renderer.unrealize()
-    document = {"system": system(stage, options.theme, options.scale), "cases": found}
-    with open(f"{options.out}/facts-{options.scale}-{share}.json", "w") as file:
-        json.dump(document, file)
     print(f"gtk host: {len(found)} cases at {options.scale}x, {len(failed)} failed")
     for name, reason in failed.items():
         print(f"  {name}: {reason}")

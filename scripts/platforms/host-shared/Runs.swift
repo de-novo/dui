@@ -1,4 +1,4 @@
-// The runs of ink down one column of a picture: where a mark such as a question mark is
+// The runs of ink along one row of a picture, and down one column: where a mark such as a question mark is
 // crossed by a vertical line, so that a table can place its parts, a hook, a stem and a dot,
 // from measurement rather than from the symbol itself.
 import CoreGraphics
@@ -32,4 +32,22 @@ func runs(_ rep: some Raster, x: CGFloat, from top: CGFloat, to bottom: CGFloat)
   }
   if let begun = start { found.append(["start": points(begun), "end": points(rows.upperBound)]) }
   return found
+}
+
+/// Along a row, the runs of pixels that differ from the window around the control, each as where
+/// it begins and how long it is, in points.
+func segments(_ rep: some Raster, y: CGFloat) -> [[Double]] {
+  let row = Int(((y + margin) * rep.scale).rounded(.down))
+  let window = rep.pixel(0, 0)
+  var runs: [[Double]] = []
+  var start: Int?
+  for x in 0...rep.width {
+    let isInk = x < rep.width && zip(rep.pixel(x, row), window).contains { abs($0 - $1) > 24 }
+    if isInk, start == nil { start = x }
+    if !isInk, let first = start {
+      runs.append([number(CGFloat(first) / rep.scale - margin), number(CGFloat(x - first) / rep.scale)])
+      start = nil
+    }
+  }
+  return runs
 }

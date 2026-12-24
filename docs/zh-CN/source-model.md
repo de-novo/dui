@@ -1,10 +1,16 @@
 # dui 源码模型
 > 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，`listMarkerFormat` 的起始编号，以及把原生合成运算限制在图形之内的规则和 Apple 的绘图调用。本译文尚未同步。
+> 2026-12-24：英文版的平台控件一节新增了 macOS 应用强调色（`NSAccentColorName`、`tint`、`accentColor`）分别作用于哪些控件的规则。本译文尚未同步。
 > 2026-12-24：英文版的平台控件一节新增了 iOS 应用色调（`tintColor`、`tint`）传到内部控件的规则。本译文尚未同步。
+> 2026-12-24：英文版细化了 `pixelSnapping`（`text-point` 的基线）和 `caretAspectRatio` 的说明。本译文尚未同步。
+> 2026-12-24：英文版更新了 `leadingDistribution`、`textScale`（数字）、`lineHeightMode`（`between`）和 `selectionHighlightHeight` 的说明。本译文尚未同步。
+> 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
+> 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
+> 2026-12-24：英文版的 `edgeConstraint` 新增 `last-baseline`、按规则给定的宽度重新测量高度，以及随子元素增长的父元素。本译文尚未同步。
+> 2026-12-24：英文版新增了遮盖文字的宽度规则与 `contentPrivacy`、填满最后一行的 `truncationPosition: end-filled`，以及样式 `controlSize` 成为平台控件尺寸的规则。本译文尚未同步。
+> 2026-12-24：英文版新增了滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
 > 2026-12-24：英文版的平台控件表新增了 `colors`（按外观的令牌名记录应用主题的颜色）以及填写这些颜色的转换器说明。此译文尚未同步。
 > 2026-12-24：英文版新增了由应用自行放置的文字（TextKit、`TextRenderer`）以及应用预先绘制的图片的 `pixelsPerUnit`。本译文尚未同步。
-> 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
-> 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
 > 2026-12-24：英文版的 `wrapShape` 图片 alpha 现在也从 WebP（未旋转；动画取第一帧）和 GIF（透明逻辑画面上的第一帧）读取。本译文尚未同步。
 > 2026-12-24：英文版的 `wrapShape` 图片 alpha 新增 JPEG（整体不透明），并写明 GIF、WebP、SVG 图片没有 alpha 而被报告的原因。本译文尚未同步。
 > 2026-12-24：英文版说明 `embeddedContentSizing`（frame-sizing）不影响布局：Chrome 161 不会按此值调整框架大小。本译文尚未同步。
@@ -91,6 +97,8 @@
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-24：英文版的绘图（Drawings）新增了在三角形各顶点带颜色的填充 `mesh`，以及 SwiftUI 网格渐变的测量规则。本译文尚未同步。
 > 2026-12-24：英文版的绘图（Drawings）新增了运行应用着色器得到的图片（`execution`、`replacesElement`），以及用编译器的符号在应用代码中查找着色器调用的方法。本译文尚未同步。
+
+> 2026-12-24：英文版新增了运行 `NSCIImageRep` 的 Core Image 滤镜得到的图片（`filter`、`inputs`、`fromOrigin`），以及 Core Graphics 的放大方式（`interpolation` 的 `stepped`）。本译文尚未同步。
 > 2026-12-23：英文版为字体面新增了 `order`、`settings`、`local()` 与 `tech()` 来源、字体集合文件（`ttc`、`otc`）和 `fontPaletteValues`。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了由路径计算出的路径（布尔组合、反向、裁剪、展平、描边轮廓、另一区域内外的线条）的绘制规则，以及矢量图像路径裁剪的规则。本译文尚未同步。
@@ -191,8 +199,10 @@
 
 > 2026-12-24：英文版的 `fontExtentPadding` 说明更新为按屏幕像素向外取整。本译文尚未同步。
 
+> 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与长度值、`tabStops` 的全部对齐方式、`invisibleCharacterMarks` 的空格标记，以及 `edgeAntialiasing` 的取整方向，以及 SF Symbols 的宽度与 multicolor 颜色规则。本译文尚未同步。
 > 2026-12-24：英文版新增条件 `item:has:…`（格内控件所带的数）、值 `item:depth`（随该数变化的长度）、`styled:…`（应用自己给出的样式）以及 `hands` 的位置 `before-chosen`。本译文尚未同步。
 
+> 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与 `edgeAntialiasing` 的取整方向。本译文尚未同步。
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：字体整形输入（`font-feature-settings`、`font-kerning`、`font-variant-*` 长写与简写、`font-variation-settings`、`font-optical-sizing`、`font-width`/`font-stretch`）按 CSS Fonts 4 §6–7 的两个并集概念 `fontFeatures`/`fontVariationAxes` 模型属性逐元素合成（#1583）。特性映射遵循 §7.2 优先级顺序（非零 `letter-spacing` 关闭连字，低级设置最后应用）；轴映射依次为 `font-weight`→`wght`（font-matching）、斜体→`ital`、`font-optical-sizing: auto`→按计算字体大小的 `opsz`（optical-sizing）、显式 `font-variation-settings`（explicit）最后应用。两个模型属性均可继承；无法解析的输入以精确原因和部分映射 refinement 保持 unresolved。归档测量器以解析后的特性与轴整形（`wght` 按 §7.4 钳制，未知轴与浏览器一致地忽略），并更新了针对无特性回退的守卫依据。本译文尚未同步。
 > 2026-12-19：英文版补充规则：容器查询与容器查询单位按未缩放 CSS 像素求值——单位基准与布局证明的查询宽度为缩放空间内容盒除以查询容器的有效 zoom，消费元素的有效 zoom 在其 used length 生成时恰好应用一次（#1575）。本译文尚未同步。

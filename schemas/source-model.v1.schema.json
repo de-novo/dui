@@ -3292,6 +3292,7 @@
         "lastBaselineOffset",
         "concentricCornerMinimum",
         "contentRedaction",
+        "contentPrivacy",
         "backgroundExtension",
         "contentMirroring",
         "spacePriority",
@@ -13072,6 +13073,9 @@
           },
           "minItems": 1
         },
+        "fromOrigin": {
+          "type": "boolean"
+        },
         "contentSha256": {
           "type": "array",
           "items": {
@@ -13106,8 +13110,7 @@
       "additionalProperties": false,
       "required": [
         "effect",
-        "function",
-        "librarySha256"
+        "function"
       ],
       "properties": {
         "effect": {
@@ -13115,7 +13118,8 @@
             "color",
             "distortion",
             "layer",
-            "paint"
+            "paint",
+            "filter"
           ]
         },
         "function": {
@@ -13129,6 +13133,12 @@
         "arguments": {
           "type": "array",
           "items": {
+            "$ref": "#/$defs/programArgument"
+          }
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
             "$ref": "#/$defs/programArgument"
           }
         },
@@ -13268,6 +13278,55 @@
             "sha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "text"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "program"
+          ],
+          "properties": {
+            "kind": {
+              "const": "result"
+            },
+            "program": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "of"
+          ],
+          "properties": {
+            "kind": {
+              "const": "extent"
+            },
+            "of": {
+              "$ref": "#/$defs/programArgument"
             }
           }
         }
@@ -13507,7 +13566,8 @@
         "none",
         "low",
         "medium",
-        "high"
+        "high",
+        "stepped"
       ]
     }
   }

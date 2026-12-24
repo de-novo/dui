@@ -63,7 +63,7 @@ export const appleSizeRules = {
   },
 
   /** The place of the middle of a view in the room its parent offers, all of which it takes. */
-  middleAt({ rule, read: [fact], like }) {
+  centeredAt({ rule, read: [fact], like }) {
     const { x, y, position, _: point = position } = argumentsOf(fact);
     const middle = isObject(point) ? argumentsOf({ value: point }) : { x, y };
     if (![middle.x, middle.y].every(Number.isFinite)) throw new Missing(`${fact.path} names no point`);

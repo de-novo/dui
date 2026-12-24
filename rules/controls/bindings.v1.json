@@ -1119,6 +1119,8 @@
         "material.IconButton.filledTonal": {"variant": "tonal"},
         "material.IconButton.outlined": {"variant": "outlined"},
         "material.OutlinedButton.icon": {},
+        "material.SliverAppBar.large": {"variant": "large", "arguments": {"centerTitle": null}},
+        "material.SliverAppBar.medium": {"variant": "medium", "arguments": {"centerTitle": null}},
         "material.Radio.adaptive": {},
         "material.RadioListTile.adaptive": {},
         "material.RefreshIndicator.adaptive": {},
@@ -1158,7 +1160,20 @@
         "cupertino.CupertinoCheckbox": {"kind": "checkbox", "look": "cupertino"},
         "cupertino.CupertinoContextMenu": {"kind": "menu", "look": "cupertino"},
         "cupertino.CupertinoContextMenuAction": {"kind": "menu-item", "look": "cupertino", "variant": "context"},
-        "cupertino.CupertinoDatePicker": {"kind": "date-picker", "look": "cupertino"},
+        "cupertino.CupertinoDatePicker": {
+          "kind": "date-picker",
+          "look": "cupertino",
+          "arguments": {
+            "dateOrder": {
+              "named": {
+                "mdy": null,
+                "dmy": {"day-at": 0, "month-at": 1},
+                "ymd": {"year-at": 0, "month-at": 1, "day-at": 2},
+                "ydm": {"year-at": 0, "month-at": 2}
+              }
+            }
+          }
+        },
         "cupertino.CupertinoDesktopTextSelectionToolbar": {"kind": "text-selection-toolbar", "look": "cupertino"},
         "cupertino.CupertinoDialogAction": {
           "kind": "dialog-action",
@@ -1257,13 +1272,13 @@
         "material.AlertDialog": {"kind": "alert-dialog", "arguments": {"content": {"slot": "text"}}},
         "material.AnimatedIcon": {"kind": "icon"},
         "material.AdaptiveTextSelectionToolbar": {"kind": "text-selection-toolbar"},
-        "material.AppBar": {"kind": "navigation-bar"},
+        "material.AppBar": {"kind": "navigation-bar", "arguments": {"centerTitle": {"variantWhen": "centered"}}},
         "material.Autocomplete": {"kind": "autocomplete-field"},
         "material.BackButton": {"kind": "back-button"},
-        "material.BackButtonIcon": {"kind": "icon"},
+        "material.BackButtonIcon": {"kind": "icon", "variant": "back"},
         "material.Badge": {"kind": "badge"},
         "material.BottomAppBar": {"kind": "toolbar"},
-        "material.BottomNavigationBar": {"kind": "tab-bar"},
+        "material.BottomNavigationBar": {"kind": "classic-tab-bar"},
         "material.BottomSheet": {"kind": "bottom-sheet"},
         "material.CalendarDatePicker": {"kind": "calendar"},
         "material.Card": {"kind": "card"},
@@ -1284,8 +1299,8 @@
           },
           "absent": {"value": {"state": "indeterminate"}}
         },
-        "material.CloseButton": {"kind": "icon-button"},
-        "material.CloseButtonIcon": {"kind": "icon"},
+        "material.CloseButton": {"kind": "icon-button", "variant": "close"},
+        "material.CloseButtonIcon": {"kind": "icon", "variant": "close"},
         "material.DataTable": {"kind": "table"},
         "material.DatePickerDialog": {"kind": "date-picker"},
         "material.DateRangePickerDialog": {"kind": "date-picker", "variant": "range"},
@@ -1293,15 +1308,17 @@
         "material.Dialog": {"kind": "dialog"},
         "material.Divider": {"kind": "divider"},
         "material.Drawer": {"kind": "navigation-drawer"},
-        "material.DrawerButton": {"kind": "icon-button"},
+        "material.DrawerButton": {"kind": "icon-button", "variant": "menu"},
+        "material.DrawerButtonIcon": {"kind": "icon", "variant": "menu"},
         "material.DrawerHeader": {"kind": "navigation-drawer-header"},
-        "material.DropdownButton": {"kind": "drop-down-list"},
+        "material.DropdownButton": {"kind": "drop-down-button", "arguments": {"isExpanded": {"numberWhen": ["expanded-width", true]}, "underline": {"slot": "underline"}, "icon": {"slot": "trailing-icon"}}},
         "material.DropdownButtonFormField": {"kind": "drop-down-list"},
         "material.DropdownMenu": {"kind": "drop-down-list"},
         "material.DropdownMenuFormField": {"kind": "drop-down-list"},
         "material.DropdownMenuItem": {"kind": "menu-item"},
         "material.ElevatedButton": {"kind": "button", "variant": "elevated"},
-        "material.EndDrawerButton": {"kind": "icon-button"},
+        "material.EndDrawerButton": {"kind": "icon-button", "variant": "menu"},
+        "material.EndDrawerButtonIcon": {"kind": "icon", "variant": "menu"},
         "material.ExpandIcon": {"kind": "icon-button", "variant": "expand", "arguments": {"isExpanded": {"state": "expanded"}}},
         "material.ExpansionPanelList": {"kind": "expander"},
         "material.ExpansionTile": {"kind": "expander"},
@@ -1336,7 +1353,7 @@
         "material.Magnifier": {"kind": "text-magnifier"},
         "material.Material": {"kind": "surface"},
         "material.MaterialBanner": {"kind": "message-bar", "arguments": {"leading": {"slot": "leading"}, "forceActionsBelow": {"numberWhen": ["actions-below", true]}}},
-        "material.MaterialButton": {"kind": "button", "variant": "text"},
+        "material.MaterialButton": {"kind": "button", "variant": "classic"},
         "material.MenuAnchor": {"kind": "menu"},
         "material.MenuBar": {"kind": "menu-bar"},
         "material.MenuItemButton": {"kind": "menu-item"},
@@ -1356,6 +1373,7 @@
         "material.PopupMenuItem": {"kind": "menu-item"},
         "material.Radio": {"kind": "radio-button", "arguments": {"checked": {"state": "checked"}}},
         "material.RadioListTile": {"kind": "list-row"},
+        "material.RawChip": {"kind": "chip", "variant": "raw"},
         "material.RangeSlider": {
           "kind": "range-slider",
           "arguments": {
@@ -1380,6 +1398,7 @@
         "material.SelectableText": {"kind": "text-label"},
         "material.SimpleDialog": {"kind": "dialog"},
         "material.SimpleDialogOption": {"kind": "menu-item"},
+        "material.SliverAppBar": {"kind": "navigation-bar", "arguments": {"centerTitle": {"variantWhen": "centered"}}},
         "material.Slider": {
           "kind": "slider",
           "arguments": {
@@ -1396,19 +1415,7 @@
         "material.SnackBar": {"kind": "snack-bar", "arguments": {"behavior": {"named": {"floating": {"floating": 1}, "fixed": null}}, "showCloseIcon": {"numberWhen": ["close", true]}}},
         "material.SnackBarAction": {"kind": "button", "variant": "snack-bar"},
         "material.SpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "variant": "suggestions"},
-        "material.Step": {
-          "kind": "step",
-          "arguments": {
-            "isActive": {"state": "selected"},
-            "state": {
-              "states": {
-                "indexed": null,
-                "complete": "checked",
-                "error": "error"
-              }
-            }
-          }
-        },
+        "material.Step": {"kind": "step", "arguments": {"isActive": {"state": "selected"}}},
         "material.Stepper": {"kind": "step-list"},
         "material.Switch": {"kind": "switch"},
         "material.SwitchListTile": {"kind": "list-row"},
@@ -1440,8 +1447,22 @@
             }
           }
         },
+        "widgets.BannerPainter": {
+          "kind": "corner-ribbon",
+          "arguments": {
+            "message": {"slot": "label"},
+            "location": {"variant": {"topStart": "top-start", "topEnd": "top-end", "bottomStart": "bottom-start", "bottomEnd": "bottom-end"}}
+          }
+        },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
+        "painting.FlutterLogoDecoration": {
+          "kind": "brand-logo",
+          "arguments": {
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"}
+          }
+        },
         "widgets.FlutterLogo": {
           "kind": "brand-logo",
           "arguments": {
@@ -1541,6 +1562,7 @@
           }
         },
         "GtkCalendar": {"kind": "calendar"},
+        "GtkCellRendererCombo": {"kind": "text-label", "arguments": {"editing": {"kindWhen": "drop-down-list"}}},
         "GtkCellRendererProgress": {
           "kind": "progress-bar",
           "variant": "cell",
@@ -2495,7 +2517,21 @@
         "SwiftUI.Button": {
           "kind": "button",
           "arguments": {
-            "buttonStyle": {"variant": {"automatic": null, "bordered": null, "accessoryBarAction": null, "borderedProminent": "default", "borderless": "borderless", "plain": "undecorated", "link": "link", "accessoryBar": "accessory-bar", "glass": "glass", "glassProminent": "prominent-glass"}, "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}},
+            "buttonStyle": {
+              "variant": {
+                "automatic": "push",
+                "bordered": "push",
+                "borderedProminent": "bordered-prominent",
+                "borderless": "borderless",
+                "plain": "undecorated",
+                "link": "link",
+                "accessoryBar": "accessory-bar",
+                "accessoryBarAction": "accessory-bar-action",
+                "glass": "glass",
+                "glassProminent": "prominent-glass"
+              },
+              "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}
+            },
             "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule", "circle": "circle"}},
             "role": {"variant": {"cancel": null, "destructive": null}}
           }
@@ -2589,6 +2625,7 @@
         },
         "SwiftUI.Toggle": {
           "kind": "checkbox",
+          "absent": {"toggleStyle": {"variant": "swiftui"}},
           "arguments": {
             "toggleStyle": {
               "kindWhen": {
@@ -2596,7 +2633,8 @@
                 "checkbox": "checkbox",
                 "switch": "switch",
                 "button": "toggle-button"
-              }
+              },
+              "variant": {"automatic": "swiftui", "checkbox": "swiftui", "switch": null, "button": "swiftui"}
             }
           }
         }

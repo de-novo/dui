@@ -5,7 +5,7 @@
 // Facts: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/
 // (Apache-2.0): TableLayout, GridLayout, LinearLayout, RelativeLayout, FrameLayout.
 import { Missing } from "./missing-fact.mjs";
-import { sixDecimals } from "./rounding.mjs";
+import { modelFact, plainNumber } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
@@ -121,7 +121,7 @@ export const androidParentRules = {
     if (whole <= 0) return {};
     if (!weights.length) throw new Missing("The facts do not include the weights of the children");
     if (sum(weights.map(({ value }) => value)) > whole) throw new Missing("The weights of the children are more than their sum, so the children leave the row");
-    return { change: (fact) => (fact.path === rule.weight ? { ...fact, platform: "Compose", path: rule.gives, value: sixDecimals(fact.value / whole) } : fact) };
+    return { change: (fact) => (fact.path === rule.weight ? modelFact((path, value, more) => ({ ...fact, unit: undefined, ...more, path, value }), "grow", plainNumber(fact.value / whole)) : fact) };
   },
 
   /** Every child with a weight is at least as long as the longest child. */

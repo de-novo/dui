@@ -45,8 +45,10 @@ function drawableShape(value) {
   if (!hasOnly(given, ["radius", ...Object.values(CORNERS)])) return;
   if (!Object.values(given).every((n) => isLength(n))) return;
   if (stroke !== undefined) {
-    if (!hasOnly(stroke, ["width", "color"]) || !isLength(stroke.width) || !isColor(stroke.color))
-      return;
+    const { width, color, dashWidth, dashGap } = stroke;
+    if (!hasOnly(stroke, ["width", "color", "dashWidth", "dashGap"])) return;
+    if (!isLength(width) || !isColor(color)) return;
+    if (![dashWidth, dashGap].every((n) => n === undefined || isLength(n, ["dp", "px"]))) return;
   }
   // The ring members say nothing about another shape.
   const ring = shape === "ring" ? ringOf(value) : undefined;
@@ -159,6 +161,13 @@ export function drawableImage(value) {
   };
 }
 
+// `GradientDrawable.setStroke`: "a value of zero" of the dash width "will disable dashes".
+const isDashed = (stroke) => Boolean(stroke?.dashWidth?.value);
+
+// The fill ends at the outline, in the middle of the stroke, which shows between dashes. A fill
+// layer counts from the inner edge of the border.
+const toTheStroke = ({ value, unit }) => Array(4).fill({ value: -value / 2, unit });
+
 // The radius of one corner of the bounds. The outline runs through the middle of the stroke.
 function cornerOf({ corners: given, stroke }, name) {
   const { value, unit } = given[CORNERS[name]] ?? given.radius ?? { value: 0, unit: "dp" };
@@ -172,11 +181,14 @@ function shapeParts(d, insets) {
   const corners = Object.fromEntries(Object.keys(CORNERS).map((name) => [name, cornerOf(d, name)]));
   if ((d.gradient && !paint) || Object.values(corners).includes(undefined)) return;
   if (d.stroke && !["dp", "px"].includes(d.stroke.width.unit)) return;
+  // Dashes are those of a border, which follows the bounds and no inner outline.
+  if (isDashed(d.stroke) && insets) return;
   const oval = d.shape === "oval";
-  const layer = paint && (insets ? insetLayer({ paint }, insets) : { paint });
+  const ground = !paint && d.solid && isDashed(d.stroke) ? { kind: "solid", color: hex(d.solid) } : paint;
+  const around = isDashed(d.stroke) ? toTheStroke(d.stroke.width) : insets;
   return {
-    color: d.gradient ? undefined : hex(d.solid ?? [0, 0, 0, 0]),
-    layer,
+    color: d.gradient || ground ? undefined : hex(d.solid ?? [0, 0, 0, 0]),
+    layer: ground && (around ? insetLayer({ paint: ground }, around) : { paint: ground }),
     corners: insets ? undefined : corners,
     oval,
     outline: insets && (oval ? insetOval(insets) : insetBox(insets, corners)),
@@ -189,6 +201,7 @@ function ringParts(d, insets, width) {
   if (d.ring.turn === 0) return nothing;
   const paint = d.gradient && drawableGradient(d.gradient);
   if (d.gradient && !paint) return;
+  if (isDashed(d.stroke)) return;
   // The two ends of an open ring are stroked too, which no path of it says.
   if (d.stroke && (d.ring.turn < 1 || !["dp", "px"].includes(d.stroke.width.unit))) return;
   const bare = ringRadii(d.ring, { width, insets, stroke: d.stroke?.width });
@@ -238,9 +251,19 @@ const DRAWABLE = {
   },
   outline: ({ outline }) => outline ?? NOTHING,
   stroke: ({ stroke }) =>
-    stroke
+    stroke && !isDashed(stroke)
       ? keyword("inset 0px 0px 0px " + stroke.width.value + "px " + hex(stroke.color))
       : NOTHING,
+  dashes: ({ stroke }, { part }) => (isDashed(stroke) ? DASHES[part](stroke) : NOTHING),
+};
+
+// A dashed stroke is a border of the box, whose dashes are not fitted to its sides.
+const DASHES = {
+  style: () => keyword("dashed"),
+  width: ({ width }) => length(width.value, width.unit),
+  color: ({ color }) => ({ kind: "color", value: hex(color) }),
+  length: ({ dashWidth }) => length(dashWidth.value, dashWidth.unit),
+  gap: ({ dashGap = { value: 0, unit: "dp" } }) => length(dashGap.value, dashGap.unit),
 };
 
 // R.attr.foreground: "the drawable to draw over the content", as one fill layer. Only a

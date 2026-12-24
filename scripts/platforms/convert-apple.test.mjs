@@ -86,24 +86,24 @@ test("fonts: system sizes, weights and text styles of the Human Interface Guidel
           undefined,
           light,
         ];
-  for (const [platform, name, size, weight] of [
-    ["iOS", "largeTitle", 34, 400],
-    ["iOS", "title1", 28, 400],
-    ["iOS", "headline", 17, 600],
-    ["iOS", "body", 17, 400],
-    ["iOS", "callout", 16, 400],
-    ["iOS", "footnote", 13, 400],
-    ["iOS", "caption2", 11, 400],
-    ["macOS", "largeTitle", 26, 400],
-    ["macOS", "headline", 13, 700],
-    ["macOS", "body", 13, 400],
-    ["macOS", "caption1", 10, 400],
-  ])
-    assert.deepEqual(
-      drawn([style(platform, name)]),
-      { fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight },
-      platform + " " + name,
-    );
+  for (const [platform, name, size, weight, line] of [
+    ["iOS", "largeTitle", 34, 400, 41],
+    ["iOS", "title1", 28, 400, 34],
+    ["iOS", "headline", 17, 600, 22],
+    ["iOS", "body", 17, 400, 22],
+    ["iOS", "callout", 16, 400, 21],
+    ["iOS", "footnote", 13, 400, 18],
+    ["iOS", "caption2", 11, 400, 13],
+    ["macOS", "largeTitle", 26, 400, 32],
+    ["macOS", "headline", 13, 700, 16],
+    ["macOS", "body", 13, 400, 16],
+    ["macOS", "caption1", 10, 400, 13],
+  ]) {
+    const { fontLeading, ...font } = drawn([style(platform, name)]);
+    assert.deepEqual(font, { fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight }, platform + " " + name);
+    // The gap fills the font, 1.1777 of its size high, up to the line height of the guidelines.
+    assert.ok(Math.abs(Number.parseFloat(fontLeading) + size * 1.177734 - line) < 0.02, `${platform} ${name}: ${fontLeading}`);
+  }
   const system = (name, args) => [U + "UILabel.font", api("UIKit.UIFont." + name, args)];
   assert.equal(
     drawn([
@@ -429,16 +429,13 @@ test("attributed strings and paragraph styles", () => {
     textDecorationStyle: "dashed",
   });
   assert.equal(drawn([[K + "underlineStyle", ["patternDash"]]]).textDecorationLine, "none");
-  // NSAttributedString.h: `byWord` draws the line only under the words.
-  assert.deepEqual(drawn([[K + "underlineStyle", ["single", "byWord"]]]), {
-    textDecorationLine: "underline",
-    textDecorationStyle: "solid",
-    textDecorationSkipSpaces: "all",
-  });
-  assert.equal(
-    drawn([[K + "strikethroughStyle", ["single", "byWord"]]]).textDecorationSkipSpaces,
-    "all",
-  );
+  // NSAttributedString.h: `byWord` draws the line only under the words. A label, a drawn
+  // string and TextKit 2 draw it through the spaces too (measured, `text-underlined-words`).
+  for (const key of ["underlineStyle", "strikethroughStyle"]) {
+    const owned = (owner) => convertElement([{ platform: "iOS", path: `UIKit.NSAttributedString.Key.${key}`, value: ["single", "byWord"], owner, from }]);
+    const skips = (owner) => owned(owner).style.some(({ property }) => property === "textDecorationSkipSpaces");
+    assert.deepEqual([skips("NSLayoutManager"), skips("UILabel"), skips(undefined)], [true, false, false]);
+  }
   // NSFontDescriptor.h: "Glyph advancement"; 0 leaves the advances of the font.
   assert.deepEqual(drawn([[U + "UIFontDescriptor.AttributeName.fixedAdvance", 9, "dp"]]), {
     fixedGlyphAdvance: "9dp",
@@ -459,7 +456,7 @@ test("attributed strings and paragraph styles", () => {
       [P + "minimumLineHeight", 20, "dp"],
       [P + "maximumLineHeight", 0, "dp"],
     ]),
-    { minLineBoxHeight: "20dp", maxLineBoxHeight: "none" },
+    { minLineBoxHeight: "20dp", leadingDistribution: 1, maxLineBoxHeight: "none" },
   );
   assert.deepEqual(
     drawn([
@@ -981,15 +978,16 @@ test("SwiftUI line heights: a multiple of the point size, a fixed total, or the 
 });
 
 test("NSParagraphStyle lineHeightMultiple: a multiple of the font's natural line height, 0 for none", () => {
+  // TextKit adds all of the extra height above the glyphs (measured, `text-line-multiple`).
   for (const on of [
     U + "NSMutableParagraphStyle.",
     U + "NSParagraphStyle.",
     A + "NSParagraphStyle.",
   ]) {
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", 1.5]]), { lineHeightMultiple: 1.5 });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 1.5]]), { lineHeightMultiple: 1.5, leadingDistribution: 1 });
     // "The default value of this property is 0.0": the natural line height.
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", 0]]), { lineHeightMultiple: "none" });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 0]]), { lineHeightMultiple: "none", leadingDistribution: 1 });
     // "(if positive)": another factor leaves it too.
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none" });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none", leadingDistribution: 1 });
   }
 });

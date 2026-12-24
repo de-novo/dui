@@ -13,7 +13,9 @@
 /apps/desktop/target/
 /adapters/render-gpui/tools/*/target/
 /site/demo/
-/site/install
+/site/dist/
+/site/node_modules/
+/site/.astro/
 /adapters/native-map/swift/.build/
 /fixtures/swiftui-map/.build/
 /fixtures/swiftui-map/.swiftpm/

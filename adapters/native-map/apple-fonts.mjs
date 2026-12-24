@@ -3,6 +3,7 @@
 // resolves is measured (`scripts/platforms/apple-values.mjs`, `scripts/platforms/apple-fonts.mjs`).
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
 import resolved from "../../rules/input/native-values/apple-font-traits.v1.json" with { type: "json" };
+import { gapAt, gapWith, styleGap } from "./text-style-gaps.mjs";
 import { problem, typed, typeOf } from "./value-types.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -36,6 +37,9 @@ function font(fields) {
   for (const [name, arg] of Object.entries(fields)) if (arg !== undefined) record[name] = arg;
   return typed("font", record);
 }
+/** The font at another size: the gap between the lines of a text style grows with it. */
+const sized = (base, size) => font({ ...base, size: dp(size), leading: gapAt(base.leading, size / base.size?.value) });
+
 function textStyle(platform, style, environment, fields = {}) {
   const table = measured.platforms[platform].textStyles;
   const alias = { title: "title1", caption: "caption1" }[style] ?? style;
@@ -54,6 +58,7 @@ function textStyle(platform, style, environment, fields = {}) {
     weight: { value: weightName(platform, weight) },
     boldWeight: bold === undefined ? undefined : { value: weightName(platform, bold) },
     textStyle: { value: alias },
+    leading: styleGap(sizes[category], fields.design?.value),
     ...fields,
   });
 }
@@ -189,7 +194,7 @@ function growth(matrix) {
 }
 function withMatrix(base, matrix) {
   const factor = growth(matrix);
-  return factor === undefined ? problem("The model has no matrix for the glyphs of a font") : font({ ...base, size: dp(base.size.value * factor) });
+  return factor === undefined ? problem("The model has no matrix for the glyphs of a font") : sized(base, base.size.value * factor);
 }
 
 // UIKit sizes a font without a size like this, and gives a descriptor without a family this one.
@@ -200,8 +205,11 @@ const ATTRIBUTES = {
   family: (base, { value }) => (base.familyName && typeof value === "string" ? familyFont(value, base.size.value) : { value: base }),
   name: (base, { value }, { environment }) => namedFont(value, base.size.value, environment),
   face: (base, { value }, { environment }) => (base.familyName ? namedFont(`${base.familyName.value} ${value}`, base.size.value, environment) : { value: base }),
-  textStyle: (base, { value }, { platform, environment }) => textStyle(platform, value, environment, { size: base.size }),
-  size: (base, arg) => (lengthOf(arg) > 0 ? font({ ...base, size: dp(lengthOf(arg)) }) : { value: base }),
+  textStyle: (base, { value }, { platform, environment }) => {
+    const made = textStyle(platform, value, environment);
+    return fontOf(made) ? sized(made.value, base.size.value) : made;
+  },
+  size: (base, arg) => (lengthOf(arg) > 0 ? sized(base, lengthOf(arg)) : { value: base }),
   traits: (base, { value }, { platform }) =>
     isRecord(value) ? Object.entries(value).reduce((made, [name, arg]) => (fontOf(made) ? withTrait(platform, made.value, name, arg) : made), { value: base }) : undefined,
   featureSettings: (base, { value }) => {
@@ -277,7 +285,8 @@ export const FONT_RECIPES = {
     if (typeOf(base) !== "font") return;
     if (args.isActive?.value === false) return { value: base };
     // Only text styles come in several leadings; a font of a given size stays as it is.
-    if (set.leading && !base.textStyle) return { value: base };
+    if (set.leading)
+      return base.textStyle ? font({ ...base, leading: gapWith(base.leading, base.textStyle.value, args.leading?.value) }) : { value: base };
     const next = { ...base };
     for (const [field, from] of Object.entries(set)) {
       if (field === "features") {
@@ -303,13 +312,13 @@ export const FONT_RECIPES = {
     const base = args.self?.value;
     const factor = finite(args.factor);
     if (typeOf(base) !== "font" || !(factor > 0) || base.size?.unit !== "dp") return;
-    return font({ ...base, size: dp(base.size.value * factor) });
+    return sized(base, base.size.value * factor);
   },
   // A font for a descriptor. A size of 0 keeps the descriptor's own size (UIFont.h).
   descriptorFont: (args) => {
     const base = args.descriptor?.value;
     if (typeOf(base) !== "font" || args.size?.unit !== "dp" || !(args.size.value >= 0)) return;
-    return font(args.size.value === 0 ? base : { ...base, size: args.size });
+    return args.size.value === 0 ? font(base) : sized(base, args.size.value);
   },
   namedFont: ({ name, size, matrix }, { environment }) => {
     const made = namedFont(name?.value, lengthOf(size) ?? DEFAULT_SIZE, environment);
@@ -325,7 +334,7 @@ export const FONT_RECIPES = {
     const factor = growthOf(styleOf(self), platform, environment);
     if (!base || typeof factor !== "number") return factor && typeof factor !== "number" ? factor : undefined;
     // A font ends at whole points, at the usual text size too.
-    return font({ ...base, size: dp(Math.min(Math.round(base.size.value * factor), lengthOf(most) || Infinity)) });
+    return sized(base, Math.min(Math.round(base.size.value * factor), lengthOf(most) || Infinity));
   },
   scaledValue: ({ self, value }, around) => scaledLength(lengthOf(value), styleOf(self), around),
   scaledMetric: ({ value, style }, around) => scaledLength(lengthOf(value), style?.value ?? "body", around),

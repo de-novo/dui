@@ -153,9 +153,13 @@ TREE = [TREE_HEADER, tree_piece()]
 ORDERS = {"ascending": Gtk.SortType.ASCENDING, "descending": Gtk.SortType.DESCENDING}
 ALIGNS = {"start": (0, 0), "center": (0.5, 0.5), "end": (1, 1)}
 
+# The rows of `list_box` and of `column_view` as the looks hold them.
+LIST_ROWS = [piece("list-row", text("One")), piece("list-row", text("Two"), states=["selected"]), piece("list-row", text("Three"))]
+TABLE = table(None, (True, True))
+TABLE_ROWS = TABLE.content
+
 LISTS = [
-    Spec("list", "Gtk.ListBox", list_box, content=[
-        piece("list-row", text("One")), piece("list-row", text("Two"), states=["selected"]), piece("list-row", text("Three"))], width=WIDTH),
+    Spec("list", "Gtk.ListBox", list_box, content=LIST_ROWS, width=WIDTH),
     Spec("list-row", "Gtk.ListBoxRow", list_row, states=[(), ("hovered",), ("selected",), ("selected", "hovered"), ("disabled",)],
          texts={"content": "Row"}, width=WIDTH, target=find("row"), subject=find("row")),
     Spec("tree", "Gtk.TreeView", lambda _: tree(), content=TREE, width=WIDTH),
@@ -167,7 +171,7 @@ LISTS = [
            name=f"progress-{name}", content=[TREE_HEADER, progress_piece(align)], width=WIDTH) for name, align in ALIGNS.items()],
     Spec("tree", "Gtk.CellRendererProgress", lambda _: tree("Text"), name="progress-natural", content=[TREE_HEADER, progress_piece()], width=WIDTH),
     Spec("tree", "Gtk.TreeViewColumn:sort-column-id", lambda _: tree(sortable=True), name="sortable", content=TREE, width=WIDTH),
-    table(None, (True, True)),
+    TABLE,
     # Contents of other widths, a third column, and columns that keep the width of their content.
     table("three", (True, True, True), ("One", "A much longer name"), 400),
     table("kept", (False, False), width=400),

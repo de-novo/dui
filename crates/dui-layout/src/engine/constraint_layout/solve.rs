@@ -4,7 +4,8 @@
 //! Every child has a left, top, width and height in the content box of the parent. Its
 //! measured size stays unless constraints change it, with the Auto Layout defaults: content
 //! hugging at priority 250 and compression resistance at 750. A size the style fixes is
-//! required. A child no rule places on an axis stays at the start of that axis, where
+//! required, and so are its limits. A side of the parent that nothing gives is as short as
+//! its children allow, as `systemLayoutSizeFitting` finds it. A child no rule places on an axis stays at the start of that axis, where
 //! Android ConstraintLayout draws an unconstrained view, and is reported as ambiguous. A
 //! required rule that cannot hold together with the others is left out and reported. Where
 //! rules leave several layouts equally good, which Auto Layout leaves undefined, the solver
@@ -54,10 +55,24 @@ pub(super) struct Child {
     /// Whether the style fixes the width, then the height.
     pub(super) fixed: [bool; 2],
     pub(super) keeps: Keeps,
-    /// The first baseline below the top of the box.
-    pub(super) baseline: Option<f64>,
+    /// The least and the largest width, then height, that the style allows.
+    pub(super) limits: [[Option<f64>; 2]; 2],
+    /// The first and the last baseline below the top of the box.
+    pub(super) baselines: [Option<f64>; 2],
     pub(super) rules: Vec<Rule>,
 }
+
+/// Where the children lie in a content box of `content` (width, height), and the reasons
+/// per child that something was left out or not decided.
+pub(super) struct Solved {
+    pub(super) frames: Vec<Frame>,
+    pub(super) content: [f64; 2],
+    pub(super) reasons: Vec<(usize, &'static str)>,
+}
+
+/// How strongly a side of the parent that nothing gives shrinks around its children: the
+/// priority of `fittingSizeCompression`.
+const FITTING: f64 = 50.0;
 
 #[derive(Clone, Copy)]
 struct Vars {
@@ -72,18 +87,16 @@ struct System<'a> {
     vars: Vec<Vars>,
     children: &'a [Child],
     index: BTreeMap<&'a str, usize>,
-    content: [f64; 2],
+    /// The width and height of the content box.
+    content: [Expression; 2],
     reasons: Vec<(usize, &'static str)>,
 }
 
-/// The frames of `children` in a content box of `content` (width, height), and the
-/// reasons per child that something was left out or not decided.
-pub(super) fn solve(
-    content: [f64; 2],
-    chains: &[Chain],
-    children: &[Child],
-) -> (Vec<Frame>, Vec<(usize, &'static str)>) {
+/// Places `children` in a content box of `content` (width, height). A side without a length
+/// follows from the children.
+pub(super) fn solve(content: [Option<f64>; 2], chains: &[Chain], children: &[Child]) -> Solved {
     let mut solver = Solver::new();
+    let sides = content.map(|side| (side, solver.variable()));
     let vars = children
         .iter()
         .map(|_| Vars {
@@ -102,9 +115,17 @@ pub(super) fn solve(
             .enumerate()
             .map(|(at, child)| (child.id.as_str(), at))
             .collect(),
-        content,
+        content: sides.map(|(side, variable)| match side {
+            Some(length) => Expression::constant(length),
+            None => Expression::new(vec![var(variable, 1.0)], 0.0),
+        }),
         reasons: Vec::new(),
     };
+    for (side, variable) in sides {
+        if side.is_none() {
+            system.fit(variable);
+        }
+    }
     for at in 0..children.len() {
         system.sizes(at);
     }
@@ -125,7 +146,12 @@ pub(super) fn solve(
             height: system.solver.value(vars.height),
         })
         .collect();
-    (frames, system.reasons)
+    Solved {
+        frames,
+        content: sides
+            .map(|(side, variable)| side.unwrap_or_else(|| system.solver.value(variable))),
+        reasons: system.reasons,
+    }
 }
 
 fn strength(priority: f64) -> Strength {
@@ -140,6 +166,11 @@ fn var(variable: Variable, factor: f64) -> (Variable, f64) {
     (variable, factor)
 }
 
+fn half(side: &Expression) -> Expression {
+    let terms = side.terms.iter().map(|&(at, by)| var(at, by / 2.0));
+    Expression::new(terms.collect(), side.constant / 2.0)
+}
+
 impl System<'_> {
     fn add(&mut self, at: usize, expression: Expression, op: Operator, priority: f64) {
         if self
@@ -151,6 +182,18 @@ impl System<'_> {
         }
     }
 
+    /// Keeps a side of the parent as short as its children allow. Neither rule can fail,
+    /// since nothing else names the variable yet.
+    fn fit(&mut self, side: Variable) {
+        for (op, priority) in [
+            (Operator::GreaterOrEqual, 1000.0),
+            (Operator::Equal, FITTING),
+        ] {
+            let length = Expression::new(vec![var(side, 1.0)], 0.0);
+            self.add(0, length, op, priority);
+        }
+    }
+
     /// The measured size, kept with Auto Layout's hugging and compression priorities.
     fn sizes(&mut self, at: usize) {
         let vars = self.vars[at];
@@ -159,6 +202,13 @@ impl System<'_> {
             let size = child.size[axis];
             let minus = |constant: f64| Expression::new(vec![var(variable, 1.0)], -constant);
             self.add(at, minus(0.0), Operator::GreaterOrEqual, 1000.0);
+            let [least, most] = child.limits[axis];
+            if let Some(least) = least {
+                self.add(at, minus(least), Operator::GreaterOrEqual, 1000.0);
+            }
+            if let Some(most) = most {
+                self.add(at, minus(most), Operator::LessOrEqual, 1000.0);
+            }
             if child.fixed[axis] {
                 self.add(at, minus(size), Operator::Equal, 1000.0);
             } else {
@@ -204,16 +254,19 @@ impl System<'_> {
                 .map(|&(variable, factor)| var(variable, factor))
                 .collect()
         };
+        // The room between a place measured from the left and the right edge of the parent.
+        let from_right = |pairs: &[(Variable, f64)]| {
+            let mut room = self.content[0].clone();
+            room.terms.extend_from_slice(pairs);
+            room
+        };
         Some(match attribute {
             Attribute::Left => Expression::new(terms(&[(vars.left, 1.0)]), 0.0),
             Attribute::Right => Expression::new(terms(&[(vars.left, 1.0), (vars.width, 1.0)]), 0.0),
             // Start and end are measured from the start edge, as Auto Layout's leading and
             // trailing are: in right-to-left text they grow to the left.
-            Attribute::Start if rtl => Expression::new(
-                terms(&[(vars.left, -1.0), (vars.width, -1.0)]),
-                self.content[0],
-            ),
-            Attribute::End if rtl => Expression::new(terms(&[(vars.left, -1.0)]), self.content[0]),
+            Attribute::Start if rtl => from_right(&[(vars.left, -1.0), (vars.width, -1.0)]),
+            Attribute::End if rtl => from_right(&[(vars.left, -1.0)]),
             Attribute::Start => Expression::new(terms(&[(vars.left, 1.0)]), 0.0),
             Attribute::End => Expression::new(terms(&[(vars.left, 1.0), (vars.width, 1.0)]), 0.0),
             Attribute::CenterX => {
@@ -228,7 +281,9 @@ impl System<'_> {
             }
             Attribute::Width => Expression::new(terms(&[(vars.width, 1.0)]), 0.0),
             Attribute::Height => Expression::new(terms(&[(vars.height, 1.0)]), 0.0),
-            Attribute::Baseline => match self.children[of].baseline {
+            Attribute::Baseline | Attribute::LastBaseline => match self.children[of].baselines
+                [usize::from(attribute == Attribute::LastBaseline)]
+            {
                 Some(offset) => Expression::new(terms(&[(vars.top, 1.0)]), offset),
                 None => {
                     self.reasons.push((at, NO_BASELINE));
@@ -241,14 +296,16 @@ impl System<'_> {
     /// The parent's content box, whose start is at 0. Its start and end are measured from
     /// the start edge, as a child's are.
     fn parent(&self, attribute: Attribute) -> Expression {
-        let [width, height] = self.content;
-        Expression::constant(match attribute {
-            Attribute::Left | Attribute::Start | Attribute::Top | Attribute::Baseline => 0.0,
-            Attribute::Right | Attribute::End | Attribute::Width => width,
-            Attribute::CenterX => width / 2.0,
-            Attribute::Bottom | Attribute::Height => height,
-            Attribute::CenterY => height / 2.0,
-        })
+        let [width, height] = &self.content;
+        match attribute {
+            Attribute::Left | Attribute::Start | Attribute::Top | Attribute::Baseline => {
+                Expression::constant(0.0)
+            }
+            Attribute::Right | Attribute::End | Attribute::Width => width.clone(),
+            Attribute::CenterX => half(width),
+            Attribute::Bottom | Attribute::Height | Attribute::LastBaseline => height.clone(),
+            Attribute::CenterY => half(height),
+        }
     }
 
     fn rule(&mut self, at: usize, rule: &Rule) {
@@ -337,10 +394,13 @@ impl System<'_> {
             self.add(pair[1], Expression::new(room, 0.0), Operator::Equal, 1000.0);
         }
         let (last_start, last_size) = start(self.vars[last]);
-        let tail = Expression::new(
+        let mut tail = Expression::new(
             vec![var(last_start, 1.0), var(last_size, 1.0), var(after, 1.0)],
-            -self.content[axis],
+            -self.content[axis].constant,
         );
+        for &(side, factor) in &self.content[axis].terms {
+            tail.terms.push(var(side, -factor));
+        }
         self.add(last, tail, Operator::Equal, 1000.0);
         if chain.style == ChainStyle::SpreadInside {
             let flush = Expression::new(vec![var(outer, 1.0)], 0.0);

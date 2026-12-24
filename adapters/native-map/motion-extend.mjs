@@ -10,6 +10,7 @@ export function extendTracks({ read, size }) {
   const operation = (end) => {
     const length = ([side, along]) => {
       const value = read(end + "Extend" + side[0].toUpperCase() + side.slice(1)) ?? 0;
+      if (isRecord(value) && value.unit) return [side, { value: Math.max(value.value, 0), unit: value.unit }];
       const pixels = isRecord(value) ? value.fraction * (size?.[along] ?? gap("The size of the window is not known")) : value;
       return [side, { value: Math.max(pixels, 0), unit: "px" }];
     };

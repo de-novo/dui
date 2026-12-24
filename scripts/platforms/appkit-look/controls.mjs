@@ -35,6 +35,7 @@ import { suggestion, suggestionList, suggestionSection, withSuggestions } from "
 import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { textArea } from "./text-area.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
+import { circularSlider } from "./circular-slider.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -52,6 +53,7 @@ export const CONTROLS = {
   divider,
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
+  "circular-slider": circularSlider,
   "column-browser": columnBrowser,
   "browser-column": browserColumn,
   "browser-row": browserRow,

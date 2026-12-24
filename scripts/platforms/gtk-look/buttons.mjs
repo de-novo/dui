@@ -85,14 +85,28 @@ export function menuButton(facts) {
 }
 
 export function dropDown(facts) {
+  const [entry, button] = [facts.node("drop-down-list-combo-entry", "entry"), facts.node("drop-down-list-combo-entry", "button")];
+  // The two boxes share one point, which is as dark as both together.
+  const joint = { name: "joint", only: ["has:entry"], style: { position: "absolute", top: 0, bottom: 0, left: button.x, width: entry.width - button.x, background: facts.share("text-field", "fill") } };
   const [label, arrow] = [facts.label("drop-down-list").frame, facts.node("drop-down-list", "arrow")];
   return look({
     name: "button",
     type: "bold",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
-    when: [...fills(facts, "drop-down-list"), focused(facts), disabled],
-    parts: [text("text"), text("content"), text("placeholder"), mark("arrow", "down")],
+    when: [...fills(facts, "drop-down-list"), focused(facts), disabled, ...comboBox(facts)],
+    parts: [joint, text("text"), text("content"), text("placeholder"), mark("arrow", "down")],
   });
+}
+
+/// A combo box shows its row in a cell, which has its own padding. One with an entry is an entry
+/// and a button side by side, and the text looks like that of the entry.
+const CELL = 2;
+export function comboBox(facts, edge = 0) {
+  const [cell, word] = [facts.node("drop-down-list-combo", "cellview"), facts.node("drop-down-list-combo-entry", "text")];
+  return [
+    { if: ["has:cell"], style: { paddingStart: cell.x + CELL - edge } },
+    { if: ["has:entry"], type: "body", style: { paddingStart: word.x - edge } },
+  ];
 }
 
 export function colorButton(facts) {

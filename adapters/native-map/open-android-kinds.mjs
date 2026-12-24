@@ -37,7 +37,7 @@ const EDGES = ["top", "bottom", "start", "end"];
 /** `scrollIndicators`: the edges that show a line while content goes on past them. */
 export function edgeLines(value, unit, { direction }) {
   if (unit !== undefined) return;
-  const names = [value].flat();
+  const names = [value].flat().flatMap((name) => (typeof name === "string" ? name.split("|") : [undefined]));
   if (names.length === 1 && names[0] === "none") return word("none");
   const sides = { ltr: { left: "start", right: "end" }, rtl: { left: "end", right: "start" } };
   const both = names.includes("left") && names.includes("right") ? sides.ltr : {};

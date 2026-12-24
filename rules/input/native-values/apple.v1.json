@@ -2506,6 +2506,71 @@
       "classSymbolic",
       "classTransitionalSerifs"
      ]
+    },
+    {
+     "type": "UIKit.NSLayoutConstraint.Relation",
+     "names": [
+      "equal",
+      "lessThanOrEqual",
+      "greaterThanOrEqual"
+     ]
+    },
+    {
+     "type": "UIKit.NSLayoutConstraint.Attribute",
+     "names": [
+      "left",
+      "right",
+      "top",
+      "bottom",
+      "leading",
+      "trailing",
+      "width",
+      "height",
+      "centerX",
+      "centerY",
+      "lastBaseline",
+      "firstBaseline",
+      "leftMargin",
+      "rightMargin",
+      "topMargin",
+      "bottomMargin",
+      "leadingMargin",
+      "trailingMargin",
+      "centerXWithinMargins",
+      "centerYWithinMargins",
+      "notAnAttribute"
+     ]
+    },
+    {
+     "type": "UIKit.NSLayoutConstraint.FormatOptions",
+     "names": [
+      "alignAllLeft",
+      "alignAllRight",
+      "alignAllTop",
+      "alignAllBottom",
+      "alignAllLeading",
+      "alignAllTrailing",
+      "alignAllCenterX",
+      "alignAllCenterY",
+      "alignAllLastBaseline",
+      "alignAllFirstBaseline",
+      "directionLeadingToTrailing",
+      "directionLeftToRight",
+      "directionRightToLeft",
+      "spacingEdgeToEdge"
+     ]
+    },
+    {
+     "type": "UIKit.UILayoutPriority",
+     "names": [
+      "required",
+      "defaultHigh",
+      "dragThatCanResizeScene",
+      "sceneSizeStayPut",
+      "dragThatCannotResizeScene",
+      "defaultLow",
+      "fittingSizeLevel"
+     ]
     }
    ],
    "constants": [
@@ -3443,6 +3508,181 @@
       "UIKit.UIFontMetrics.scaledValue(for:)",
       "UIKit.UIFontMetrics.scaledValue(for:compatibleWith:)"
      ]
+    },
+    {
+     "make": "record",
+     "type": "layoutAnchor",
+     "args": {
+      "item": "self"
+     },
+     "each": {
+      "UIKit.UIView.leadingAnchor": {
+       "attribute": "leading"
+      },
+      "UIKit.UIView.trailingAnchor": {
+       "attribute": "trailing"
+      },
+      "UIKit.UIView.leftAnchor": {
+       "attribute": "left"
+      },
+      "UIKit.UIView.rightAnchor": {
+       "attribute": "right"
+      },
+      "UIKit.UIView.topAnchor": {
+       "attribute": "top"
+      },
+      "UIKit.UIView.bottomAnchor": {
+       "attribute": "bottom"
+      },
+      "UIKit.UIView.widthAnchor": {
+       "attribute": "width"
+      },
+      "UIKit.UIView.heightAnchor": {
+       "attribute": "height"
+      },
+      "UIKit.UIView.centerXAnchor": {
+       "attribute": "centerX"
+      },
+      "UIKit.UIView.centerYAnchor": {
+       "attribute": "centerY"
+      },
+      "UIKit.UIView.firstBaselineAnchor": {
+       "attribute": "firstBaseline"
+      },
+      "UIKit.UIView.lastBaselineAnchor": {
+       "attribute": "lastBaseline"
+      },
+      "UIKit.UILayoutGuide.leadingAnchor": {
+       "attribute": "leading"
+      },
+      "UIKit.UILayoutGuide.trailingAnchor": {
+       "attribute": "trailing"
+      },
+      "UIKit.UILayoutGuide.leftAnchor": {
+       "attribute": "left"
+      },
+      "UIKit.UILayoutGuide.rightAnchor": {
+       "attribute": "right"
+      },
+      "UIKit.UILayoutGuide.topAnchor": {
+       "attribute": "top"
+      },
+      "UIKit.UILayoutGuide.bottomAnchor": {
+       "attribute": "bottom"
+      },
+      "UIKit.UILayoutGuide.widthAnchor": {
+       "attribute": "width"
+      },
+      "UIKit.UILayoutGuide.heightAnchor": {
+       "attribute": "height"
+      },
+      "UIKit.UILayoutGuide.centerXAnchor": {
+       "attribute": "centerX"
+      },
+      "UIKit.UILayoutGuide.centerYAnchor": {
+       "attribute": "centerY"
+      },
+      "UIKit.UILayoutSupport.topAnchor": {
+       "attribute": "top"
+      },
+      "UIKit.UILayoutSupport.bottomAnchor": {
+       "attribute": "bottom"
+      },
+      "UIKit.UILayoutSupport.heightAnchor": {
+       "attribute": "height"
+      }
+     }
+    },
+    {
+     "make": "record",
+     "type": "layoutConstraint",
+     "each": {
+      "UIKit.NSLayoutAnchor.constraint(equalTo:)": {
+       "relation": "="
+      },
+      "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)": {
+       "relation": "="
+      },
+      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)": {
+       "relation": "="
+      },
+      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)": {
+       "relation": "="
+      },
+      "UIKit.NSLayoutDimension.constraint(equalToConstant:)": {
+       "relation": "=",
+       "secondAnchor": {
+        "value": null
+       }
+      },
+      "UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)": {
+       "relation": "=",
+       "spacing": true
+      },
+      "UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)": {
+       "relation": "=",
+       "spacing": true
+      },
+      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)": {
+       "relation": ">="
+      },
+      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)": {
+       "relation": ">="
+      },
+      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)": {
+       "relation": ">="
+      },
+      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)": {
+       "relation": ">="
+      },
+      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualToConstant:)": {
+       "relation": ">=",
+       "secondAnchor": {
+        "value": null
+       }
+      },
+      "UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)": {
+       "relation": ">=",
+       "spacing": true
+      },
+      "UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)": {
+       "relation": ">=",
+       "spacing": true
+      },
+      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)": {
+       "relation": "<="
+      },
+      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)": {
+       "relation": "<="
+      },
+      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)": {
+       "relation": "<="
+      },
+      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)": {
+       "relation": "<="
+      },
+      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualToConstant:)": {
+       "relation": "<=",
+       "secondAnchor": {
+        "value": null
+       }
+      },
+      "UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)": {
+       "relation": "<=",
+       "spacing": true
+      },
+      "UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)": {
+       "relation": "<=",
+       "spacing": true
+      }
+     }
+    },
+    {
+     "make": "record",
+     "type": "layoutConstraint",
+     "inputs": [
+      "UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)"
+     ]
     }
    ]
   },
@@ -3458,6 +3698,68 @@
       "automaticStyle",
       "hardStyle",
       "softStyle"
+     ]
+    },
+    {
+     "type": "AppKit.NSLayoutConstraint.Relation",
+     "names": [
+      "equal",
+      "lessThanOrEqual",
+      "greaterThanOrEqual"
+     ]
+    },
+    {
+     "type": "AppKit.NSLayoutConstraint.Attribute",
+     "names": [
+      "left",
+      "right",
+      "top",
+      "bottom",
+      "leading",
+      "trailing",
+      "width",
+      "height",
+      "centerX",
+      "centerY",
+      "lastBaseline",
+      "firstBaseline",
+      "notAnAttribute"
+     ]
+    },
+    {
+     "type": "AppKit.NSLayoutConstraint.Priority",
+     "names": [
+      "required",
+      "defaultHigh",
+      "dragThatCanResizeWindow",
+      "windowSizeStayPut",
+      "dragThatCannotResizeWindow",
+      "defaultLow",
+      "fittingSizeCompression"
+     ]
+    },
+    {
+     "type": "AppKit.NSView.AutoresizingMask",
+     "names": [
+      "minXMargin",
+      "width",
+      "maxXMargin",
+      "minYMargin",
+      "height",
+      "maxYMargin"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAConstraintAttribute",
+     "names": [
+      "minX",
+      "midX",
+      "maxX",
+      "width",
+      "minY",
+      "midY",
+      "maxY",
+      "height"
      ]
     }
    ],
@@ -3649,6 +3951,97 @@
      },
      "inputs": [
       "SwiftUI.ButtonBorderShape.roundedRectangle"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "layoutAnchor",
+     "args": {
+      "item": "self"
+     },
+     "each": {
+      "AppKit.NSView.leadingAnchor": {
+       "attribute": "leading"
+      },
+      "AppKit.NSView.trailingAnchor": {
+       "attribute": "trailing"
+      },
+      "AppKit.NSView.leftAnchor": {
+       "attribute": "left"
+      },
+      "AppKit.NSView.rightAnchor": {
+       "attribute": "right"
+      },
+      "AppKit.NSView.topAnchor": {
+       "attribute": "top"
+      },
+      "AppKit.NSView.bottomAnchor": {
+       "attribute": "bottom"
+      },
+      "AppKit.NSView.widthAnchor": {
+       "attribute": "width"
+      },
+      "AppKit.NSView.heightAnchor": {
+       "attribute": "height"
+      },
+      "AppKit.NSView.centerXAnchor": {
+       "attribute": "centerX"
+      },
+      "AppKit.NSView.centerYAnchor": {
+       "attribute": "centerY"
+      },
+      "AppKit.NSView.firstBaselineAnchor": {
+       "attribute": "firstBaseline"
+      },
+      "AppKit.NSView.lastBaselineAnchor": {
+       "attribute": "lastBaseline"
+      },
+      "AppKit.NSLayoutGuide.leadingAnchor": {
+       "attribute": "leading"
+      },
+      "AppKit.NSLayoutGuide.trailingAnchor": {
+       "attribute": "trailing"
+      },
+      "AppKit.NSLayoutGuide.leftAnchor": {
+       "attribute": "left"
+      },
+      "AppKit.NSLayoutGuide.rightAnchor": {
+       "attribute": "right"
+      },
+      "AppKit.NSLayoutGuide.topAnchor": {
+       "attribute": "top"
+      },
+      "AppKit.NSLayoutGuide.bottomAnchor": {
+       "attribute": "bottom"
+      },
+      "AppKit.NSLayoutGuide.widthAnchor": {
+       "attribute": "width"
+      },
+      "AppKit.NSLayoutGuide.heightAnchor": {
+       "attribute": "height"
+      },
+      "AppKit.NSLayoutGuide.centerXAnchor": {
+       "attribute": "centerX"
+      },
+      "AppKit.NSLayoutGuide.centerYAnchor": {
+       "attribute": "centerY"
+      }
+     }
+    },
+    {
+     "make": "record",
+     "type": "layerConstraint",
+     "args": {
+      "sourceName": "srcId",
+      "sourceAttribute": "srcAttr",
+      "attribute": "attr",
+      "scale": "m",
+      "offset": "c"
+     },
+     "inputs": [
+      "QuartzCore.CAConstraint.init(attribute:relativeTo:attribute:)",
+      "QuartzCore.CAConstraint.init(attribute:relativeTo:attribute:offset:)",
+      "QuartzCore.CAConstraint.init(attribute:relativeTo:attribute:scale:offset:)"
      ]
     }
    ]

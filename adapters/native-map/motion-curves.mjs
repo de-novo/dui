@@ -1,4 +1,5 @@
 // Easing curves of the platforms as easings of the model (source model §9).
+import { approximated } from "./motion-approximated.mjs";
 import { catmullRom } from "./motion-splines.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } from "./motion-table.mjs";
 
@@ -11,6 +12,27 @@ export function flipped(easing) {
 }
 const split = (at, first, second) => ({ kind: "split", at, first, second });
 
+/** Android's fling curve as a table that is read in straight lines: at each of `samples` even
+ * shares of the time, the Bézier curve with the handles `handles` and the start `tension`, found
+ * to `near` of that time by halving (AndroidFlingSpline.kt). */
+function splineTable({ samples, handles: [one, two], tension, near }) {
+  const along = (a, b, x, coef) => coef * ((1 - x) * a + x * b) + x ** 3;
+  const points = Array.from({ length: samples }, (_, index) => {
+    const time = index / samples;
+    let [low, high, x, coef] = [0, 1, 0.5, 0.75];
+    for (;;) {
+      x = low + (high - low) / 2;
+      coef = 3 * x * (1 - x);
+      const found = along(one, two, x, coef);
+      if (Math.abs(found - time) < near) break;
+      if (found > time) high = x;
+      else low = x;
+    }
+    return { input: time, output: along(tension, 1, x, coef) };
+  });
+  return { kind: "points", points: [...points, { input: 1, output: 1 }] };
+}
+
 /** A curve given for one end of the way at the end a platform asks for. */
 const ENDS = {
   in: (curve) => curve,
@@ -22,7 +44,8 @@ const ENDS = {
 function written(entry) {
   if (typeof entry === "string") return { kind: entry };
   if (entry.open) gap(entry.open);
-  const [[kind, value]] = Object.entries(entry);
+  if (entry.approximate) return tabled(written({ ...entry, approximate: undefined }), entry.approximate);
+  const [[kind, value]] = Object.entries(entry).filter(([, given]) => given !== undefined);
   switch (kind) {
     case "bezier":
       return bezier(value);
@@ -43,11 +66,19 @@ function written(entry) {
   }
 }
 
+/** A Bézier curve or path of curves as the table of points that the platform reads instead. */
+function tabled(easing, near) {
+  if (easing.kind === "cubicBezier") return approximated([[...easing.points, 1, 1]], near);
+  if (easing.kind === "bezierPath") return approximated(easing.segments, near);
+  return gap("Only a curve of Bézier segments is read from a table", easing.kind);
+}
+
 // `controlPoint1.x` reads the member of an argument, `controlPoints.0` an item of a list.
 const member = (values, path) =>
   path in values ? values[path] : path.split(".").reduce((value, key) => (value == null ? value : value[key]), values);
 
 const CALLS = {
+  spline: ({ rule }) => splineTable(rule),
   bezier({ points, numbers }) {
     return bezier(points.map(numbers));
   },
@@ -72,11 +103,12 @@ const CALLS = {
   cycle: ({ numbers, rule }) => ({ kind: "cycle", count: numbers(rule.count) }),
   // One control point makes a quadratic curve, whose cubic form has both of its points two
   // thirds of the way to it.
-  path({ points, values, numbers }) {
+  path({ points, values, numbers, rule }) {
     const [x1, y1, x2] = points;
     if (values.pathData !== undefined) gap("A curve drawn as path data is not read");
-    if (values[x2] !== undefined) return bezier(points.map(numbers));
+    if (values[x2] !== undefined) return rule.approximate ? tabled(bezier(points.map(numbers)), rule.approximate) : bezier(points.map(numbers));
     const [x, y] = [numbers(x1), numbers(y1)];
+    if (rule.approximate) return approximated([[x, y, 1, 1]], rule.approximate);
     return bezier([(2 * x) / 3, (2 * y) / 3, (2 * x + 1) / 3, (2 * y + 1) / 3]);
   },
   // The factor counts squares: 1 is the square of the time.

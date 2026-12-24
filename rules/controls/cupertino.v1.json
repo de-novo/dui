@@ -554,6 +554,9 @@
     "date-picker": {
       "source": "measured",
       "defaults": {
+        "month-at": 0,
+        "day-at": 1,
+        "year-at": 2,
         "month-row": 0,
         "day-row": 0,
         "year-row": 0,
@@ -569,6 +572,7 @@
         "parts": [
           {
             "name": "month",
+            "place": {"times": "month-at"},
             "only": ["slot:month"],
             "style": {
               "direction": "column",
@@ -580,12 +584,24 @@
               "grow": 1,
               "wheelOffAxis": -0.3
             },
+            "when": [
+              {"if": ["is:month-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
+              {"if": ["is:month-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
+              {"if": ["is:month-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}},
+              {"if": ["!slot:day"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
+              {"if": ["!slot:day", "is:year-at=0"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+            ],
             "parts": [
               {
                 "name": "month-row",
                 "type": "datePicker",
                 "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
                 "when": [
+                  {"if": ["is:month-at=0"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:month-at=1"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:month-at=2"], "style": {"justifyContent": "start"}},
+                  {"if": ["!slot:day"], "style": {"justifyContent": "end"}},
+                  {"if": ["!slot:day", "is:year-at=0"], "style": {"justifyContent": "start"}},
                   {"if": ["!current:month-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "month-row", "by": -32, "plus": 92}}},
                   {
@@ -602,6 +618,13 @@
                   {
                     "name": "cell",
                     "style": {"direction": "column", "alignItems": "start"},
+                    "when": [
+                      {"if": ["is:month-at=0"], "style": {"alignItems": "start"}},
+                      {"if": ["is:month-at=1"], "style": {"alignItems": "end"}},
+                      {"if": ["is:month-at=2"], "style": {"alignItems": "end"}},
+                      {"if": ["!slot:day"], "style": {"alignItems": "start"}},
+                      {"if": ["!slot:day", "is:year-at=0"], "style": {"alignItems": "end"}}
+                    ],
                     "parts": [
                       {
                         "name": "room",
@@ -618,6 +641,7 @@
           },
           {
             "name": "day",
+            "place": {"times": "day-at"},
             "only": ["slot:day"],
             "style": {
               "direction": "column",
@@ -627,12 +651,20 @@
               "wheelCompactness": 1.25,
               "lensMagnification": 1.119
             },
+            "when": [
+              {"if": ["is:day-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
+              {"if": ["is:day-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
+              {"if": ["is:day-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+            ],
             "parts": [
               {
                 "name": "day-row",
                 "type": "datePicker",
                 "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
                 "when": [
+                  {"if": ["is:day-at=0"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:day-at=1"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:day-at=2"], "style": {"justifyContent": "start"}},
                   {"if": ["!current:day-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "day-row", "by": -32, "plus": 92}}},
                   {
@@ -649,11 +681,16 @@
                   {
                     "name": "cell",
                     "style": {"direction": "column", "alignItems": "end"},
+                    "when": [
+                      {"if": ["is:day-at=0"], "style": {"alignItems": "start"}},
+                      {"if": ["is:day-at=1"], "style": {"alignItems": "end"}},
+                      {"if": ["is:day-at=2"], "style": {"alignItems": "end"}}
+                    ],
                     "parts": [
                       {
                         "name": "room",
                         "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:day-row"],
+                        "only": ["current:day-row or !is:day-at=1"],
                         "text": "10"
                       },
                       {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
@@ -665,6 +702,7 @@
           },
           {
             "name": "year",
+            "place": {"times": "year-at"},
             "only": ["slot:year"],
             "style": {
               "direction": "column",
@@ -676,13 +714,21 @@
               "grow": 1,
               "wheelOffAxis": 0.3
             },
-            "when": [{"if": ["!slot:day"], "style": {"wheelCompactness": 1.45}}],
+            "when": [
+              {"if": ["!slot:day"], "style": {"wheelCompactness": 1.45}},
+              {"if": ["is:year-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
+              {"if": ["is:year-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
+              {"if": ["is:year-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+            ],
             "parts": [
               {
                 "name": "year-row",
                 "type": "datePicker",
                 "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
                 "when": [
+                  {"if": ["is:year-at=0"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:year-at=1"], "style": {"justifyContent": "end"}},
+                  {"if": ["is:year-at=2"], "style": {"justifyContent": "start"}},
                   {"if": ["!current:year-row"], "style": {"opacity": 0.447}},
                   {"if": ["first"], "style": {"marginTop": {"times": "year-row", "by": -32, "plus": 92}}},
                   {
@@ -699,6 +745,11 @@
                   {
                     "name": "cell",
                     "style": {"direction": "column", "alignItems": "start"},
+                    "when": [
+                      {"if": ["is:year-at=0"], "style": {"alignItems": "start"}},
+                      {"if": ["is:year-at=1"], "style": {"alignItems": "end"}},
+                      {"if": ["is:year-at=2"], "style": {"alignItems": "end"}}
+                    ],
                     "parts": [
                       {
                         "name": "room",
@@ -901,6 +952,7 @@
           },
           {
             "name": "overlay",
+            "place": 3,
             "only": ["!slot:selection"],
             "style": {
               "position": "absolute",
@@ -1477,7 +1529,8 @@
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
             "when": [{"if": ["!styled:textMask"], "style": {"textMask": "disc"}}],
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2121,7 +2174,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": [8, 5.5, 8, 5.5]},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2514,7 +2568,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",
@@ -2583,7 +2638,8 @@
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "padding": 7},
-            "slot": "text"
+            "slot": "text",
+            "selection": {"background": "$tint/0.2"}
           },
           {
             "name": "content",

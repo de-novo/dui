@@ -3,6 +3,7 @@ package dui.host;
 import android.view.View;
 import com.android.ide.common.rendering.api.RenderSession;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,9 +21,11 @@ import java.util.stream.Stream;
  * and resources, the folder to write, {@code i/n} for every n-th case from the i-th on, and
  * optionally the kinds to draw, separated by commas. With {@code dui.library}, the folder of
  * material.mjs, it draws the views of Material Components instead, in the theme of {@code dui.design}.
+ * With {@code dui.app}, the resources of an application, each of its layouts is a case.
  */
 public final class Host {
   private static final String LIBRARY = System.getProperty("dui.library");
+  private static final String APP = System.getProperty("dui.app");
   /** The scale whose facts are recorded, first: no device of today has one pixel for a dp. */
   private static final int RECORDED = 2;
   private static final int[] SCALES = {RECORDED, 1};
@@ -40,8 +43,13 @@ public final class Host {
     return specs().flatMap(spec -> spec.states.stream().map(states -> new Case(spec, states))).toList();
   }
 
+  private static Library library() throws IOException {
+    return APP != null ? Library.app(new File(APP)) : LIBRARY != null ? Library.of(new File(LIBRARY)) : null;
+  }
+
   /** The library's cases are compiled only where the library is. */
   private static Stream<Spec> specs() throws ReflectiveOperationException {
+    if (APP != null) return LayoutCases.of(new File(APP)).stream();
     if (LIBRARY != null) return ((List<Spec>) Class.forName("dui.host.MaterialCases").getDeclaredMethod("all").invoke(null)).stream();
     return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
         .flatMap(List::stream);
@@ -126,7 +134,7 @@ public final class Host {
       if (!kinds.isEmpty() && !kinds.contains(one.spec.kind)) continue;
       if (at++ % Integer.parseInt(share[1]) == Integer.parseInt(share[0])) mine.add(one);
     }
-    Studio studio = new Studio(new File(arguments[0]), LIBRARY == null ? null : new Library(new File(LIBRARY)));
+    Studio studio = new Studio(new File(arguments[0]), library());
     Host host = new Host(studio, pictures);
     for (int scale : SCALES) for (boolean dark : new boolean[] {false, true}) host.draw(mine, new Screen(dark, scale));
     Files.writeString(new File(out, "facts-" + share[0] + ".json").toPath(), Json.write(host.document()));

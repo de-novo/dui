@@ -37,7 +37,7 @@ export const androidWindowRules = {
     });
     if (given(rule.translucent) === true) return back(half());
     if ((given("windowDrawsSystemBarBackgrounds") ?? near("windowDrawsSystemBarBackgrounds")) === false) return back(BLACK);
-    if (given(rule.contrast) === true && color[3] === 0) return back(given(rule.light) === true ? LIGHT_SCRIM : half());
+    if (given(rule.contrast) === true && color[3] === 0) return back(given(rule.light) === (rule.lightWhen ?? true) ? LIGHT_SCRIM : half());
     return {};
   },
 

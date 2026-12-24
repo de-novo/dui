@@ -24,7 +24,7 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     Some(match property {
         // Layout applies these two.
         "subtreeFit" | "spacePriority" => Ok(()),
-        "contentRedaction" | "concentricCornerMinimum" => Ok(()),
+        "contentRedaction" | "contentPrivacy" | "concentricCornerMinimum" => Ok(()),
         "textLetterpress" if keyword(values, property) == Some("letterpress") => Err(LETTERPRESS),
         "textLetterpress" => Ok(()),
         _ => return None,
@@ -35,10 +35,11 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
 const REDACTED: f32 = 0.16;
 
 pub(super) fn redacted(values: &Values) -> bool {
-    matches!(
-        keyword(values, "contentRedaction"),
-        Some("placeholder" | "privacy")
-    )
+    match keyword(values, "contentRedaction") {
+        Some("placeholder") => true,
+        Some("privacy") => keyword(values, "contentPrivacy") == Some("sensitive"),
+        Some(_) | None => false,
+    }
 }
 
 /// The bar for a line of text: from the baseline up to the height of the capitals.

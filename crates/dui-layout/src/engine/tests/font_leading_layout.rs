@@ -86,6 +86,14 @@ fn a_tight_and_a_loose_font_move_lines_by_two_pixels() {
 }
 
 #[test]
+fn a_length_is_the_gap_between_two_lines() {
+    let gap = |lines| height(lines, &[(P::FontLeading, px(1.5))]);
+    // The gap of the font itself, .45 a line, is not kept as well.
+    assert!(close(gap("one"), 18.0));
+    assert!(close(gap("one\ntwo\nthree"), 3.0 * 18.0 + 2.0 * 1.5));
+}
+
+#[test]
 fn a_tall_glyph_of_another_font_does_not_make_the_line_higher() {
     assert!(close(height("漢", &[]), 30.0));
     let none = [(P::FallbackFontSpacing, keyword("none"))];
@@ -126,4 +134,29 @@ fn secondary_text_is_smaller_on_the_same_line() {
     assert_eq!(main.0, 1.0);
     assert_eq!(text("system-ui", "secondary"), (0.8, 500.0, main.2));
     assert_eq!(text("Georgia", "secondary"), text("Georgia", "auto"));
+}
+
+/// Flutter `Text(textScaler: TextScaler.linear(1.5))`: the text and its line grow, the padding
+/// in `em` does not.
+#[test]
+fn a_text_scale_multiplies_the_used_font_size() {
+    let text = |scale: Option<f64>| {
+        let value = |value| sm::StyleValue::Number { value };
+        let em = sm::StyleValue::Length {
+            value: 1.0,
+            unit: sm::LengthUnit::Em,
+        };
+        let mut root = sized_text_root("root", "HH", 200.0);
+        root.style.push(declaration(P::FontSize, px(20.0)));
+        root.style.push(declaration(P::LineHeight, value(1.25)));
+        root.style.push(declaration(P::PaddingTop, em));
+        root.style
+            .extend(scale.map(|scale| declaration(P::TextScale, value(scale))));
+        let tree = layout_test_tree(root);
+        let node = box_by_id(&tree, "root");
+        let line = &node.text_lines[0];
+        (line.style.font.size, line.height, node.padding.top)
+    };
+    assert_eq!(text(None), (20.0, 25.0, 20.0));
+    assert_eq!(text(Some(1.5)), (30.0, 37.5, 20.0));
 }

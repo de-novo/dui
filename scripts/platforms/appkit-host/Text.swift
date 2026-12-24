@@ -68,10 +68,9 @@ func titlePlacement(_ box: NSBox, in rep: NSBitmapImageRep, scale: CGFloat) -> F
 }
 
 /// The ink of `string` drawn alone in black on white, and where the top left of its line lies in
-/// that picture, in points.
-func drawnAlone(_ string: NSAttributedString, scale: CGFloat) -> (ink: (Double, Double, Double)?, origin: NSPoint)? {
+/// that picture, in points. `pad` is the room around it.
+func drawnAlone(_ string: NSAttributedString, scale: CGFloat, pad: CGFloat = 4) -> (ink: (Double, Double, Double)?, origin: NSPoint, picture: NSBitmapImageRep)? {
   let size = string.size()
-  let pad: CGFloat = 4
   let width = Int(((size.width + 2 * pad) * scale).rounded(.up))
   let height = Int(((size.height + 2 * pad) * scale).rounded(.up))
   guard let alone = NSBitmapImageRep(
@@ -92,7 +91,7 @@ func drawnAlone(_ string: NSAttributedString, scale: CGFloat) -> (ink: (Double, 
   black.draw(at: NSPoint(x: pad, y: pad))
   NSGraphicsContext.restoreGraphicsState()
   let ink = inkCentre(alone, in: (0, 0, width, height), background: [255, 255, 255, 255])
-  return (ink, NSPoint(x: pad, y: alone.size.height - pad - size.height))
+  return (ink, NSPoint(x: pad, y: alone.size.height - pad - size.height), alone)
 }
 
 /// Where `string` starts and where its baseline lies, found by its ink inside `title`.
@@ -111,4 +110,19 @@ func placement(
   let lineTop = Double(alone.origin.y)
   let top = (shown.1 - reference.1) / Double(scale) + lineTop - Double(margin)
   return ["x": number(CGFloat(x)), "baseline": number(CGFloat(top) + ascender)]
+}
+
+typealias SystemFont = NSFont
+
+/// The sizes of the system's text styles.
+let textSizes: [CGFloat] = [10, 11, 12, 13, 15, 17, 22, 26]
+
+func lineHeight(_ size: CGFloat, _ weight: NSFont.Weight) -> CGFloat {
+  NSLayoutManager().defaultLineHeight(for: .systemFont(ofSize: size, weight: weight))
+}
+
+/// `text` drawn alone in the system font, with the margin of the pictures around it.
+func drawnAlone(_ text: String, size: CGFloat, weight: NSFont.Weight, scale: CGFloat) -> Bitmap {
+  let string = NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: size, weight: weight)])
+  return Bitmap(rep: drawnAlone(string, scale: scale, pad: margin)!.picture, scale: scale)
 }

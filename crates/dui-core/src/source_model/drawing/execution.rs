@@ -8,6 +8,7 @@
 
 use super::check::rgba;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The run that made a picture.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,8 +24,13 @@ pub struct PictureExecution {
     /// platform and nobody compared the two. Absent when they are the same or were compared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unverified: Option<String>,
-    /// The programs in the order they ran, each on the picture of the one before.
+    /// The programs in the order they ran, each on the picture of the one before. A `filter`
+    /// names the pictures it reads instead, so that the filters can be any graph.
     pub programs: Vec<ExecutedProgram>,
+    /// Whether the picture starts at the origin of the filters' space instead of where their
+    /// result starts, as AppKit draws an `NSImage` of a Core Image recipe.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_origin: bool,
     /// The pictures the first program read, in painting order: one for each thing the content
     /// paints when the platform runs the program on each alone, as SwiftUI does, or one for
     /// all of it. None when no program reads content.
@@ -54,10 +60,15 @@ pub struct ExecutionTool {
 pub struct ExecutedProgram {
     pub effect: ProgramEffect,
     pub function: String,
-    /// The source or library file that holds the function.
-    pub library_sha256: String,
+    /// The source or library file that holds the function. A `filter` is part of the system,
+    /// whose version the tools say, and has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library_sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub arguments: Vec<ProgramArgument>,
+    /// The inputs of a `filter` that the app sets, by their keys.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub inputs: BTreeMap<String, ProgramArgument>,
     /// How far from its own place the program may read, in points across and down.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_sample_offset: Option<[f64; 2]>,
@@ -69,7 +80,8 @@ pub struct ExecutedProgram {
 
 /// What a program gives for each point: a color from the one there (`color`), the place to
 /// read from (`distortion`), a color from any part of the content (`layer`), or a color
-/// without any content (`paint`).
+/// without any content (`paint`). A `filter` is one of the system's own, such as Core Image's
+/// `CIGaussianBlur`, and gives a picture from its `inputs`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ProgramEffect {
@@ -77,6 +89,7 @@ pub enum ProgramEffect {
     Distortion,
     Layer,
     Paint,
+    Filter,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -105,6 +118,17 @@ pub enum ProgramArgument {
     Data {
         sha256: String,
     },
+    Text {
+        text: String,
+    },
+    /// The picture of an earlier program, by its place in the list.
+    Result {
+        program: usize,
+    },
+    /// The rectangle `x y width height` that a picture takes, one of a file or a result.
+    Extent {
+        of: Box<ProgramArgument>,
+    },
 }
 
 impl ProgramArgument {
@@ -116,6 +140,34 @@ impl ProgramArgument {
             Self::Color { color } => rgba(color),
             Self::ColorArray { colors } => colors.iter().find_map(|color| rgba(color)),
             Self::Image { sha256: hash } | Self::Data { sha256: hash } => sha256(hash),
+            Self::Text { .. } | Self::Result { .. } => None,
+            Self::Extent { of } => match **of {
+                Self::Image { .. } | Self::Result { .. } => of.first_invalid(),
+                Self::Float { .. }
+                | Self::FloatArray { .. }
+                | Self::Color { .. }
+                | Self::ColorArray { .. }
+                | Self::BoundingRect
+                | Self::Data { .. }
+                | Self::Text { .. }
+                | Self::Extent { .. } => Some("an extent is one of a picture"),
+            },
+        }
+    }
+
+    /// The program whose picture the argument reads.
+    fn result(&self) -> Option<usize> {
+        match self {
+            Self::Result { program } => Some(*program),
+            Self::Extent { of } => of.result(),
+            Self::Float { .. }
+            | Self::FloatArray { .. }
+            | Self::Color { .. }
+            | Self::ColorArray { .. }
+            | Self::BoundingRect
+            | Self::Image { .. }
+            | Self::Data { .. }
+            | Self::Text { .. } => None,
         }
     }
 }
@@ -154,18 +206,32 @@ impl PictureExecution {
             .or_else(|| {
                 self.programs
                     .iter()
-                    .find_map(ExecutedProgram::first_invalid)
+                    .enumerate()
+                    .find_map(|(at, program)| program.first_invalid(at))
             })
             .or_else(|| {
-                let reads = |program: &ExecutedProgram| program.effect != ProgramEffect::Paint;
-                (self.content_sha256.is_empty() && self.programs.first().is_some_and(reads))
-                    .then_some("a program that reads content needs the hash of that content")
+                (self.content_sha256.is_empty()
+                    && self
+                        .programs
+                        .first()
+                        .is_some_and(|one| one.effect.reads_content()))
+                .then_some("a program that reads content needs the hash of that content")
             })
     }
 }
 
+impl ProgramEffect {
+    fn reads_content(self) -> bool {
+        match self {
+            Self::Color | Self::Distortion | Self::Layer => true,
+            Self::Paint | Self::Filter => false,
+        }
+    }
+}
+
 impl ExecutedProgram {
-    fn first_invalid(&self) -> Option<&'static str> {
+    /// The first problem of the program at `place` in the list.
+    fn first_invalid(&self, place: usize) -> Option<&'static str> {
         if self.function.trim().is_empty() {
             return Some("an executed program names its function");
         }
@@ -175,11 +241,25 @@ impl ExecutedProgram {
         {
             return Some("a sample offset cannot be negative");
         }
-        sha256(&self.library_sha256).or_else(|| {
-            self.arguments
-                .iter()
-                .find_map(ProgramArgument::first_invalid)
-        })
+        let is_filter = self.effect == ProgramEffect::Filter;
+        if is_filter == self.library_sha256.is_some() {
+            return Some("a program names its library, and a filter of the system has none");
+        }
+        if is_filter && !self.arguments.is_empty() || !is_filter && !self.inputs.is_empty() {
+            return Some("a filter has inputs and any other program arguments");
+        }
+        let mut given = self.arguments.iter().chain(self.inputs.values());
+        if given
+            .clone()
+            .filter_map(ProgramArgument::result)
+            .any(|program| !is_filter || program >= place)
+        {
+            return Some("a filter reads the result of an earlier program");
+        }
+        self.library_sha256
+            .as_deref()
+            .and_then(sha256)
+            .or_else(|| given.find_map(ProgramArgument::first_invalid))
     }
 }
 
@@ -256,6 +336,61 @@ mod tests {
         assert_eq!(cases.len(), 13);
         for (name, case) in cases {
             assert_eq!(problem(case.clone()), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_pictures_of_the_core_image_host_are_valid_drawings() {
+        let text = include_str!("../../../../../fixtures/native-core-image/drawings.json");
+        let recorded: Value = serde_json::from_str(text).expect("fixture");
+        let cases = recorded["cases"].as_object().expect("cases");
+        assert_eq!(cases.len(), 11);
+        for (name, case) in cases {
+            assert_eq!(problem(case.clone()), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_filter_reads_only_what_was_made_before_it() {
+        let hash = "a".repeat(64);
+        let filters = |second: Value| {
+            let mut made = drawing();
+            let record = &mut made["commands"][0]["image"]["execution"];
+            record["contentSha256"] = json!([]);
+            record["programs"] = json!([
+                {"effect": "filter", "function": "CIGaussianBlur", "inputs": {
+                    "inputImage": {"kind": "image", "sha256": hash},
+                    "inputRadius": {"kind": "float", "values": [2.0]}}},
+                second
+            ]);
+            made
+        };
+        let crop = |of: Value| {
+            json!({"effect": "filter", "function": "CICrop", "inputs": {
+                "inputImage": {"kind": "result", "program": 0},
+                "inputRectangle": {"kind": "extent", "of": of}}})
+        };
+        let earlier = json!({"kind": "result", "program": 0});
+        let mut good = filters(crop(earlier.clone()));
+        good["commands"][0]["image"]["execution"]["fromOrigin"] = json!(true);
+        assert_eq!(problem(good.clone()), None);
+        good["commands"][0]["image"]["execution"]
+            .as_object_mut()
+            .expect("record")
+            .remove("contentSha256");
+        let read: Drawing = serde_json::from_value(good.clone()).expect("drawing");
+        assert_eq!(serde_json::to_value(&read).expect("json"), good);
+        let mut library = crop(earlier.clone());
+        library["librarySha256"] = json!(hash);
+        let mut arguments = crop(earlier);
+        arguments["arguments"] = json!([{"kind": "boundingRect"}]);
+        for bad in [
+            crop(json!({"kind": "result", "program": 1})),
+            crop(json!({"kind": "text", "text": "Q"})),
+            library,
+            arguments,
+        ] {
+            assert_eq!(problem(filters(bad)).as_deref(), Some("/commands/0"));
         }
     }
 

@@ -15,7 +15,7 @@ import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
-import { shadesOfTint } from "./uikit-look/tint.mjs";
+import { shadesOfTint } from "./look-tints.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/uikit.v1.json");
@@ -150,7 +150,7 @@ export function table(measured, measuredPanels, tints) {
   for (const [token, entry] of Object.entries(facts.tokens)) {
     colors[token] = { ...entry, source: token.endsWith("Inactive") ? "catalyst" : entry.source };
   }
-  if (tints) shadesOfTint(colors, tints.cases);
+  if (tints) shadesOfTint(colors, tints.cases, { bases: ["tint", "tintInactive"], window: "systemBackground" });
   return {
     schemaVersion: 1,
     look: "uikit",

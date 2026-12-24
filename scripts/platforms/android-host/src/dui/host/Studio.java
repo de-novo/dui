@@ -71,7 +71,7 @@ final class Studio {
     params.setUiMode(0x01 | (screen.dark() ? 0x20 : 0x10));
     RenderSession session = bridge.createSession(params);
     // The springs of the libraries would wait for the frames of the first page.
-    if (library != null) Hidden.forget("androidx.dynamicanimation.animation.AnimationHandler", "sAnimatorHandler");
+    if (library != null && library.compiled()) Hidden.forget("androidx.dynamicanimation.animation.AnimationHandler", "sAnimatorHandler");
     require(session.getResult());
     session.execute(() -> accelerate((View) session.getRootViews().get(0).getViewObject()));
     return session;

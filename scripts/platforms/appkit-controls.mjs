@@ -28,11 +28,16 @@ export function swiftSources(host) {
   );
 }
 
-async function measure() {
+/// Builds the host and returns its executable.
+export function buildHost() {
   mkdirSync(TARGET, { recursive: true });
-  const sources = swiftSources(HOST);
   const binary = TARGET + "appkit-host";
-  run("xcrun", ["--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-macos26.0", ...sources, "-o", binary]);
+  run("xcrun", ["--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-macos26.0", ...swiftSources(HOST), "-o", binary]);
+  return binary;
+}
+
+async function measure() {
+  const binary = buildHost();
   const parts = await Promise.all(Array.from({ length: PARTS }, (_, index) => measurePart(binary, index)));
   const facts = joined(parts);
   writeFileSync(TARGET + "facts.json", JSON.stringify(facts, null, 2));
