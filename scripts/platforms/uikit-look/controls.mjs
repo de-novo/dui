@@ -17,9 +17,10 @@ import { gauge } from "./meters.mjs";
 import { expander } from "./outline.mjs";
 import { pageDot, pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
+import { passwordField } from "./secret-fields.mjs";
 import { plainButton } from "./plain-buttons.mjs";
 import { progressRing } from "./ring.mjs";
-import { textLabel } from "./plain.mjs";
+import { divider, link, textLabel } from "./plain.mjs";
 import { search, token } from "./search.mjs";
 import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
@@ -44,6 +45,7 @@ export const CONTROLS = {
   chip: token,
   "color-button": colorButton,
   "date-picker": datePicker,
+  divider,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
   expander,
@@ -52,6 +54,7 @@ export const CONTROLS = {
   "group-box": groupBox,
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
+  link,
   list,
   "list-row": listRow,
   "list-section": listSection,
@@ -60,6 +63,7 @@ export const CONTROLS = {
   page,
   "page-dot": pageDot,
   "page-indicator": pageIndicator,
+  "password-field": passwordField,
   "picker-wheel": pickerWheel,
   "plain-button": plainButton,
   "progress-bar": progress,

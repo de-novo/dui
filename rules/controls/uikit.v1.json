@@ -30,6 +30,9 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
+    "secretField": "https://developer.apple.com/documentation/uikit/uitextinputtraits/issecuretextentry",
+    "swiftLink": "https://developer.apple.com/documentation/swiftui/link",
+    "divider": "https://developer.apple.com/documentation/swiftui/divider",
     "textView": "https://developer.apple.com/documentation/uikit/uitextview",
     "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
@@ -593,6 +596,11 @@
     "dictionarySheet": {
       "light": "#ffffff",
       "dark": "#1c1c1e",
+      "source": "measured"
+    },
+    "dividerLine": {
+      "light": "#3b3b414a",
+      "dark": "#53535899",
       "source": "measured"
     },
     "editSign": {
@@ -6133,6 +6141,38 @@
         ]
       }
     },
+    "divider": {
+      "source": "divider",
+      "root": {
+        "name": "line",
+        "source": "measured",
+        "style": {
+          "alignItems": "stretch",
+          "height": 0.3333,
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:vertical"
+            ],
+            "style": {
+              "width": 0.3333,
+              "height": "fill"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "ink",
+            "style": {
+              "grow": 1,
+              "background": "$dividerLine"
+            }
+          }
+        ]
+      }
+    },
     "drop-down-list": {
       "source": "picker",
       "open": [
@@ -8014,6 +8054,41 @@
               "color": "$secondaryLabel"
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "link": {
+      "source": "swiftLink",
+      "root": {
+        "name": "text",
+        "style": {
+          "color": "$tint"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "color": "$tintInactive"
+            }
           }
         ]
       }
@@ -11852,6 +11927,288 @@
               }
             ],
             "slot": "item"
+          }
+        ]
+      }
+    },
+    "password-field": {
+      "source": "secretField",
+      "open": [
+        {
+          "if": [
+            "focused"
+          ],
+          "what": "The focus ring, the text cursor and the handles at the ends of a selection"
+        },
+        {
+          "if": [
+            "variant:borderless",
+            "slot:leading-icon"
+          ],
+          "what": "The space between a picture and the words without a border, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "styled:fontSize"
+          ],
+          "what": "How large the discs are in a font size that the application sets, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "field",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.196076
+          },
+          "position": "relative",
+          "alignItems": "center",
+          "width": "fill",
+          "height": 34,
+          "fontSize": 17,
+          "paddingStart": 7,
+          "paddingEnd": 7,
+          "borderRadius": 6.45,
+          "boxShadow": "inset 0px 0px 0px 0.33px $fieldBorder",
+          "background": "$systemBackground",
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$fieldFillDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "height": 23,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "borderRadius": 0,
+              "boxShadow": "none",
+              "background": "#00000000"
+            }
+          },
+          {
+            "if": [
+              "variant:line"
+            ],
+            "style": {
+              "height": 31,
+              "paddingStart": 2,
+              "paddingEnd": 2,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $label"
+            }
+          },
+          {
+            "if": [
+              "variant:line",
+              "disabled"
+            ],
+            "style": {
+              "boxShadow": "inset 0px 0px 0px 1px $fieldLineOff"
+            }
+          },
+          {
+            "if": [
+              "variant:bezel"
+            ],
+            "style": {
+              "height": 33,
+              "paddingStart": 7,
+              "paddingEnd": 7,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $fieldBezel, inset 1px 1px 0px 1px $label/0.33",
+              "paddingTop": 3
+            }
+          },
+          {
+            "if": [
+              "slot:background",
+              "!variant:borderless|line|bezel"
+            ],
+            "style": {
+              "borderRadius": 0,
+              "boxShadow": "inset 0px 0px 0px 0.3333px $fieldBorder"
+            }
+          },
+          {
+            "if": [
+              "has:grows"
+            ],
+            "style": {
+              "height": "auto",
+              "alignItems": "start",
+              "paddingTop": 4.5,
+              "paddingBottom": 4.5,
+              "lineHeight": 22,
+              "paddingStart": 6,
+              "paddingEnd": 6
+            }
+          },
+          {
+            "if": [
+              "has:grows",
+              "variant:borderless"
+            ],
+            "style": {
+              "height": "auto",
+              "alignItems": "start",
+              "paddingTop": 0.5,
+              "paddingBottom": 0.5,
+              "lineHeight": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0
+            }
+          },
+          {
+            "if": [
+              "slot:leading-icon"
+            ],
+            "style": {
+              "paddingStart": 0
+            }
+          },
+          {
+            "if": [
+              "slot:trailing-icon"
+            ],
+            "style": {
+              "paddingEnd": 0
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "height": 21
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "background",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "!disabled or !slot:background-disabled"
+            ],
+            "slot": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "background-disabled",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "slot:background-disabled",
+              "disabled"
+            ],
+            "slot": "background-disabled",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "leading-icon",
+            "style": {
+              "marginEnd": 7,
+              "color": "$fieldIcon"
+            },
+            "slot": "leading-icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "text",
+                "style": {
+                  "letterSpacing": -6.25,
+                  "lineHeight": 34,
+                  "whiteSpace": "nowrap",
+                  "position": "relative",
+                  "fontSize": 37.62,
+                  "marginStart": -2.74,
+                  "top": -2.62,
+                  "textMask": "disc"
+                },
+                "slot": "text",
+                "when": [
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "selection": {
+                      "background": "$selectedText"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:grows"
+                    ],
+                    "style": {
+                      "whiteSpace": "pre-wrap",
+                      "grow": 1,
+                      "shrink": 1,
+                      "minWidth": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "placeholder",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$placeholderText"
+                },
+                "slot": "placeholder"
+              },
+              {
+                "name": "content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "trailing-icon",
+            "style": {
+              "color": "$fieldIcon"
+            },
+            "slot": "trailing-icon"
           }
         ]
       }

@@ -65,12 +65,9 @@
     "toolbar"
   ],
   "uikit": [
-    "divider",
-    "link",
     "menu",
     "menu-button",
     "menu-item",
-    "password-field",
     "paste-button",
     "refresh-indicator",
     "scrollbar",
