@@ -21,6 +21,13 @@ const up = { from: 0, to: 100 };
 /** How far Compose's flings may be off: it computes them in 32-bit floats. */
 const FLOATS = 0.03;
 
+/** How far a scroll position may be off: Compose keeps it in whole pixels. */
+const WHOLE = 0.501;
+
+/** How far a sum of changes may be off: the host adds up each frame's change in 32-bit floats. */
+const SUMS = 0.002;
+const low = (to) => ({ from: 0, to });
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -122,6 +129,17 @@ export const CASES = {
   },
   "ScrollableDefaults.flingBehavior": { call: "ScrollableDefaults.flingBehavior", values: { from: 0 }, velocity: 2000, tolerance: FLOATS },
   "TopAppBarDefaults.flingAnimationSpec": { call: "Animatable.animateDecay", values: { from: 0 }, velocity: -1500, arguments: { animationSpec: "TopAppBarDefaults.flingAnimationSpec" }, tolerance: FLOATS },
+  "ScrollState.animateScrollTo": { call: "ScrollState.animateScrollTo", values: low(300), tolerance: WHOLE },
+  "ScrollExtensionsKt.animateScrollBy": { call: "ScrollExtensionsKt.animateScrollBy", values: low(300), tolerance: SUMS },
+  "LazyListState.animateScrollToItem": { call: "LazyListState.animateScrollToItem", values: low(200), inView: true, framesLate: 1, tolerance: WHOLE },
+  "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
+  "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
+  "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },
+  "TransformableStateKt.animateZoomBy": { call: "TransformableStateKt.animateZoomBy", values: { from: 1, to: 3 }, scale: 100 },
+  "TransformableStateKt.animateRotateBy": { call: "TransformableStateKt.animateRotateBy", values: low(90) },
+  "TransformableStateKt.animateBy.zoom": { call: "TransformableStateKt.animateBy", values: { from: 1, to: 2 }, together: [1, 300, 0, 45], scale: 100 },
+  "TransformableStateKt.animateBy.pan": { call: "TransformableStateKt.animateBy", values: low(300), together: [1, 300, 0, 45], tolerance: SUMS },
+  "TransformableStateKt.animateBy.turn": { call: "TransformableStateKt.animateBy", values: low(45), together: [1, 300, 0, 45] },
   "AnchoredDraggableKt.animateTo": { call: "AnchoredDraggableKt.animateTo", values: up },
   "AnchoredDraggableKt.animateTo.tween": {
     call: "AnchoredDraggableKt.animateTo",
