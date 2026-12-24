@@ -1,0 +1,210 @@
+//! A model with every repeated style declaration written once. An expanded page repeats the same
+//! declarations on nearly all of its elements, with the place each comes from. Nothing is left
+//! out: [`unshare_styles`] gives back the model that [`share_styles`] was given.
+
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+const TABLES: &str = "sharedStyles";
+const MODEL: &str = "model";
+/// Stands in a node for its `style`: the position of the list in the table.
+const LIST: &str = "styleList";
+const STYLE: &str = "style";
+
+/// Values by the position at which each was seen first.
+#[derive(Default)]
+struct Table {
+    positions: BTreeMap<String, usize>,
+    values: Vec<Value>,
+}
+
+impl Table {
+    fn position(&mut self, value: Value) -> usize {
+        let next = self.values.len();
+        let position = *self.positions.entry(value.to_string()).or_insert(next);
+        if position == next {
+            self.values.push(value);
+        }
+        position
+    }
+}
+
+#[derive(Default)]
+struct Shared {
+    declarations: Table,
+    lists: Table,
+}
+
+/// `model` as it is sent and kept: the declarations and their lists stand in tables.
+pub fn share_styles(mut model: Value) -> Value {
+    let mut shared = Shared::default();
+    shared.take_from(&mut model);
+    let tables = Value::Object(Map::from_iter([
+        (
+            "declarations".to_owned(),
+            Value::Array(shared.declarations.values),
+        ),
+        ("lists".to_owned(), Value::Array(shared.lists.values)),
+    ]));
+    Value::Object(Map::from_iter([
+        (TABLES.to_owned(), tables),
+        (MODEL.to_owned(), model),
+    ]))
+}
+
+impl Shared {
+    fn take_from(&mut self, value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                if is_node(fields)
+                    && let Some(Value::Array(style)) = fields.remove(STYLE)
+                {
+                    let list = style
+                        .into_iter()
+                        .map(|declaration| Value::from(self.declarations.position(declaration)));
+                    let list = Value::Array(list.collect());
+                    fields.insert(LIST.to_owned(), self.lists.position(list).into());
+                }
+                fields.values_mut().for_each(|field| self.take_from(field));
+            }
+            Value::Array(items) => items.iter_mut().for_each(|item| self.take_from(item)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+}
+
+/// Data of an app may have a field `style` as well; only nodes of the tree have all of these,
+/// and none of them has a field of the tables' name.
+fn is_node(fields: &Map<String, Value>) -> bool {
+    ["kind", "id", "location"]
+        .iter()
+        .all(|name| fields.contains_key(*name))
+        && fields.get(STYLE).is_some_and(Value::is_array)
+        && !fields.contains_key(LIST)
+}
+
+/// The model of a document that [`share_styles`] wrote. A plain model comes back as it is.
+pub fn unshare_styles(document: Value) -> Result<Value, String> {
+    let mut fields = match document {
+        Value::Object(fields) if fields.contains_key(TABLES) => fields,
+        plain => return Ok(plain),
+    };
+    let mut lists = Vec::new();
+    {
+        let tables = &fields[TABLES];
+        let declarations = tables["declarations"]
+            .as_array()
+            .ok_or("the shared styles have no declarations")?;
+        for list in tables["lists"]
+            .as_array()
+            .ok_or("the shared styles have no lists")?
+        {
+            let positions = list.as_array().ok_or("a shared style list is no list")?;
+            let style = positions
+                .iter()
+                .map(|position| at(declarations, position).cloned());
+            lists.push(Value::Array(style.collect::<Result<_, _>>()?));
+        }
+    }
+    let mut model = fields
+        .remove(MODEL)
+        .ok_or("the shared styles have no model")?;
+    give_back(&mut model, &lists)?;
+    Ok(model)
+}
+
+fn give_back(value: &mut Value, lists: &[Value]) -> Result<(), String> {
+    match value {
+        Value::Object(fields) => {
+            let in_tree = fields.contains_key("kind") && fields.contains_key("location");
+            let list = in_tree.then(|| fields.remove(LIST)).flatten();
+            fields
+                .values_mut()
+                .try_for_each(|field| give_back(field, lists))?;
+            if let Some(position) = list {
+                fields.insert(STYLE.to_owned(), at(lists, &position)?.clone());
+            }
+            Ok(())
+        }
+        Value::Array(items) => items.iter_mut().try_for_each(|item| give_back(item, lists)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+    }
+}
+
+fn at<'a>(table: &'a [Value], position: &Value) -> Result<&'a Value, String> {
+    position
+        .as_u64()
+        .and_then(|position| table.get(usize::try_from(position).ok()?))
+        .ok_or_else(|| format!("the shared styles have no entry {position}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn declaration(property: &str, text: &str) -> Value {
+        json!({"property": property, "value": {"kind": "keyword", "value": text},
+            "from": {"syntax": "stylesheet", "text": format!("{property}: {text}")}})
+    }
+
+    fn node(id: &str, style: &[Value], children: &[Value]) -> Value {
+        json!({"kind": "element", "id": id, "location": {"line": 1},
+            "style": style, "children": children})
+    }
+
+    fn page(rows: usize) -> Value {
+        let style: Vec<_> = (0..40)
+            .map(|number| declaration(&format!("property{number}"), "none"))
+            .collect();
+        let rows: Vec<_> = (0..rows)
+            .map(|row| node(&format!("row{row}"), &style, &[]))
+            .collect();
+        json!({"schemaVersion": 1, "components": [{"id": "page", "root":
+            node("root", &[declaration("display", "flex")], &rows)}]})
+    }
+
+    #[test]
+    fn a_model_comes_back_whole_and_its_repeated_styles_are_written_once() {
+        let model = page(200);
+        let sent = share_styles(model.clone());
+        assert_eq!(
+            sent["sharedStyles"]["declarations"]
+                .as_array()
+                .map(Vec::len),
+            Some(41)
+        );
+        assert_eq!(
+            sent["sharedStyles"]["lists"].as_array().map(Vec::len),
+            Some(2)
+        );
+        assert!(sent.to_string().len() * 20 < model.to_string().len());
+        assert_eq!(unshare_styles(sent), Ok(model));
+    }
+
+    #[test]
+    fn the_data_of_an_app_may_use_the_same_names() {
+        let mut model = page(1);
+        model["components"][0]["root"]["props"] = json!({"rows": {"kind": "literal", "value": [
+            {"style": [1, 2], "styleList": 7}, {"style": 3}, {"id": "a", "kind": "b", "style": []},
+            {"style": [{"id": "a", "kind": "b", "location": 1, "style": [4]}]},
+        ]}});
+        model["components"][0]["root"]["style"] = json!([]);
+        assert_eq!(unshare_styles(share_styles(model.clone())), Ok(model));
+    }
+
+    #[test]
+    fn a_plain_model_stays_as_it_is() {
+        assert_eq!(unshare_styles(page(2)), Ok(page(2)));
+    }
+
+    #[test]
+    fn a_missing_entry_is_an_error() {
+        let mut sent = share_styles(page(1));
+        sent["sharedStyles"]["lists"] = json!([[90]]);
+        assert_eq!(
+            unshare_styles(sent),
+            Err("the shared styles have no entry 90".to_owned())
+        );
+    }
+}

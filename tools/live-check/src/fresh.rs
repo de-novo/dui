@@ -83,7 +83,7 @@ pub fn like_fresh(plan: &Plan, live: &mut Live) -> Found {
         let (Some(followed), Some(new)) = (live.model(screen)?, other.model(screen)?) else {
             return Err(format!("{screen} has no picture").into());
         };
-        for part in ["components", "builtCssCascade", "documentStyle"] {
+        for part in ["components", "documentStyle"] {
             if let Some(place) = difference(&followed[part], &new[part]) {
                 return Err(format!("{screen} differs at {part}{place}").into());
             }

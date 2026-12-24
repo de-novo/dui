@@ -400,6 +400,7 @@ dependencies = [
 name = "dui-live-check"
 version = "0.2.1"
 dependencies = [
+ "dui-core",
  "serde",
  "serde_json",
  "ureq",

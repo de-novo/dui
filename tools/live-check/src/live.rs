@@ -1,6 +1,7 @@
 //! What `dui serve` says about the screens, as its viewer hears it.
 
 use crate::plan::Plan;
+use dui_core::source_model::unshare_styles;
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -152,7 +153,7 @@ impl Live {
             return Ok(None);
         };
         match self.read(&format!("/api/live/model?number={number}&")) {
-            Ok(model) => Ok(Some(serde_json::from_str(&model)?)),
+            Ok(model) => Ok(Some(unshare_styles(serde_json::from_str(&model)?)?)),
             Err(error) => match error.downcast_ref::<ureq::Error>() {
                 Some(ureq::Error::StatusCode(404)) => Ok(None),
                 Some(_) | None => Err(error),

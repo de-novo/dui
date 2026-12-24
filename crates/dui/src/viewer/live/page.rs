@@ -11,7 +11,7 @@ use crate::{
         execution::ExecutionWork,
     },
 };
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
 use dui_ports::FollowEnd;
 use serde_json::{Value, json};
@@ -198,7 +198,7 @@ impl Page {
                     &self.work.asset_root,
                     &self.expand,
                 )
-                .and_then(|card| serde_json::to_vec(&card.model).map_err(|error| error.to_string()))
+                .and_then(|card| sent_model(card.model))
                 .map(|model| {
                     times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
                     times["atMs"] = json!(epoch_ms());
@@ -214,6 +214,15 @@ impl Page {
         };
         Some((outcome, served.sheets))
     }
+}
+
+/// The model as the viewers get it and as it is kept here for each screen.
+fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
+    // The rules of all sheets are what the styles were made of; a picture needs only the styles.
+    if let Some(fields) = model.as_object_mut() {
+        fields.remove("builtCssCascade");
+    }
+    serde_json::to_vec(&share_styles(model)).map_err(|error| error.to_string())
 }
 
 fn epoch_ms() -> f64 {
