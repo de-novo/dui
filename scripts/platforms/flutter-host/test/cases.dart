@@ -32,6 +32,7 @@ class Spec {
     this.window = const Size(800, 600),
     this.describes = false,
     this.raised = false,
+    this.tree,
   });
 
   final String kind;
@@ -69,6 +70,10 @@ class Spec {
   /// Whether the case is the raised surface in the widget, such as a dialog without the room
   /// it keeps from the edges of the window.
   final bool raised;
+
+  /// The elements of the model that stand for the widget, of a case that sets style values
+  /// instead of drawing one control (styles.dart).
+  final Piece Function()? tree;
 }
 
 void noop() {}
