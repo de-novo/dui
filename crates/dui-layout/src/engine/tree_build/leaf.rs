@@ -285,6 +285,7 @@ impl Builder<'_> {
                 });
             strut.trim.limit = max_lines;
         }
+        super::super::line_height_mode::apply(&mut strut, style, text, share, self.measurer);
         let font_padding = text_rules::font_padding(style, text, self.measurer);
         strut.trim.padding = font_padding.unwrap_or_default();
         reasons.extend(font_padding.err());

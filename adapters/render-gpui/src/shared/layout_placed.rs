@@ -131,6 +131,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "minLineBoxHeight",
     "maxLineBoxHeight",
     "lineHeightMultiple",
+    "lineHeightMode",
     "lineStrutFontFamily",
     "lineStrutFontSize",
     "lineStrutFontWeight",

@@ -8,7 +8,7 @@ use super::{
     clips::with_clip,
     control_value, native_controls,
     painter::SharedPainter,
-    style_values::{Values, frame, keyword},
+    style_values::{Values, frame, keyword, number},
     text_font,
     text_paint::TextInk,
     text_runs::{line_glyphs, styled_runs, tracked_width},
@@ -231,6 +231,25 @@ impl Setting {
         }
     }
 
+    /// The line as a `lineHeightMode` measures it.
+    fn by_mode(mut self, values: &Values, window: &Window) -> Self {
+        let mode = keyword(values, "lineHeightMode").unwrap_or("auto");
+        let share = match keyword(values, "leadingDistribution") {
+            Some("proportional") => None,
+            _ => Some(number(values, "leadingDistribution").unwrap_or(0.5)),
+        };
+        let font = text_font::first_metrics(&self.system, &self.style, self.web);
+        let line = self.style.line_height.and_then(|height| {
+            let device = f64::from(window.scale_factor());
+            dui_layout::field_line(mode, share, (font.ascent, font.descent), height, device)
+        });
+        if let Some((above, below)) = line {
+            self.leading = above - self.ascent;
+            self.line_height = above + below;
+        }
+        self
+    }
+
     /// The same text with `line-height: normal`, which a button inside a control and the
     /// options of a menu have whatever the page says.
     pub fn normal(window: &Window, web: bool, mut style: TextStyle) -> Self {
@@ -387,11 +406,11 @@ impl SharedPainter<'_> {
             "",
         );
         let mut content = content;
-        let number = matches!(
+        let numeric = matches!(
             native_controls::kind(entry),
             Some(native_controls::Kind::Input(InputKind::Number))
         );
-        if number {
+        if numeric {
             // The two arrows of a number field keep their room with any look, shown or not.
             let arrows = px(NUMBER_ARROWS * self.css_pixel(&node.id)).min(content.size.width);
             content.size.width -= arrows;
@@ -407,7 +426,7 @@ impl SharedPainter<'_> {
             Some(native_controls::Kind::Input(InputKind::Button)) => {
                 Setting::normal(window, web, style)
             }
-            _ => Setting::new(window, web, style),
+            _ => Setting::new(window, web, style).by_mode(values, window),
         };
         let (width, height) = (
             f64::from(f32::from(content.size.width)),

@@ -88,7 +88,9 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
     if let (Some(ratio), None, false) = (own.ratio, own.width, wide) {
         return in_proportion(line, height, own.height.is_some(), ratio, pixel);
     }
-    let width = own.width.unwrap_or(if wide { line.character } else { pixel });
+    let width = own
+        .width
+        .unwrap_or(if wide { line.character } else { pixel });
     Caret {
         x: line.start.min(line.limit - width),
         y: match shape {
