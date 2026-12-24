@@ -79,7 +79,7 @@
 > 2026-12-24: 영어판에 서로 교차하는 3D 평면의 규칙(아무것도 그리지 않는 상자는 자르지 않음, 잘린 평면의 가장자리는 다듬지 않음)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 <!-- gpui-column:status:start -->
-> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(8893개 셀 중 6991개가 증명됨: dui가 그중 5816개의 모델을 Chrome과 같게, 1175개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 1343개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 559개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(8906개 셀 중 6991개가 증명됨: dui가 그중 5816개의 모델을 Chrome과 같게, 1175개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 1354개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 561개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -212,18 +212,18 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 ## 현재 셀 결과
 
 <!-- gpui-column:results:start -->
-인벤토리는 웹 column과 같습니다. **8893개 셀**이며, [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts)가 모델 validator에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
+인벤토리는 웹 column과 같습니다. **8906개 셀**이며, [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts)가 모델 validator에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
 
 | 결과 | 셀 |
 |---|---:|
 | 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5816 |
 | 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | 1175 |
 | Chrome 그림과 다름 (`assertion-failed`) | 0 |
-| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 1292 |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 1303 |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 0 |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 51 |
-| 미해결 값, placeholder로 그림 (`placeholder-only`) | 559 |
-| **합계** | **8893** |
+| 미해결 값, placeholder로 그림 (`placeholder-only`) | 561 |
+| **합계** | **8906** |
 
 웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때 셀이 증명됩니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`compare-platform-pictures.mjs --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
