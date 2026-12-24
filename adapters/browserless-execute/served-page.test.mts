@@ -1,0 +1,90 @@
+// The page of a running local server: what the runtime asks that server for, and what it does
+// with the changes the server sends. The server here is no tool, only the web's own standards.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { open, serve } from './test-support/served-page.mts';
+
+test('a server is asked for parts of the page, never for the data the page fetches', async (context) => {
+  const server = await serve(context, {
+    '/': ['text/html', `<!doctype html><link rel="stylesheet" href="/page.css">
+      <p></p><script type="module" src="/main.js"></script>`],
+    '/main.js': ['text/javascript', `import { word } from '/word.js';
+      const lazy = await import('/lazy.js');
+      document.querySelector('p').textContent = word + lazy.word;
+      fetch('/api/plain');
+      const request = new XMLHttpRequest(); request.open('GET', '/api/xhr'); request.send();
+      const data = document.createElement('link'); data.rel = 'preload'; data.as = 'fetch';
+      data.href = '/api/preload'; document.head.append(data);`],
+    '/word.js': ['text/javascript', 'export const word = "one";'],
+    '/lazy.js': ['text/javascript', 'export const word = "two";'],
+    '/page.css': ['text/css', 'p { color: red }'],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const result = page.result();
+  assert.match(result.html, /<p>onetwo<\/p>/);
+  assert.deepEqual([...server.asked].sort(), ['/', '/lazy.js', '/main.js', '/page.css', '/word.js']);
+  const pending = result.network.pending.map((request: { url: string }) => new URL(request.url).pathname);
+  assert.deepEqual(pending.sort(), ['/api/plain', '/api/preload', '/api/xhr']);
+});
+
+test('what the server sends reaches the open page, and each settled change is a new result', async (context) => {
+  const server = await serve(context, {
+    '/': ['text/html', '<!doctype html><p>first</p><script type="module" src="/main.js"></script>'],
+    '/main.js': ['text/javascript', `new EventSource('/events').onmessage = ({ data }) => {
+      if (data === 'reload') location.reload();
+      else document.querySelector('p').textContent = data;
+    };`],
+  });
+  const page = open(context, server.origin, true);
+  const opened = await page.next();
+  assert.equal(opened.follow, 'opened');
+  assert.match(page.result(opened.result).html, /<p>first<\/p>/);
+  let fact = await page.next();
+  assert.equal(fact.follow, 'unchanged', 'the stream opened');
+  server.send('second');
+  fact = await page.next();
+  assert.equal(fact.follow, 'changed');
+  assert.match(page.result(fact.result).html, /<p>second<\/p>/);
+  server.send('reload');
+  assert.equal((await page.next()).follow, 'reload');
+});
+
+test('a message that the update client puts over the page is its reason, not a picture', async (context) => {
+  const server = await serve(context, {
+    '/': ['text/html', `<!doctype html><p>first</p><script type="module" src="/client.js"></script>
+      <script type="module" src="/main.js"></script>`],
+    '/client.js': ['text/javascript', `
+      class Message extends HTMLElement {
+        constructor(text) {
+          super();
+          const line = document.createElement('pre');
+          line.textContent = text;
+          this.attachShadow({ mode: 'open' }).append(line);
+        }
+      }
+      customElements.define('some-message', Message);
+      new EventSource('/events').onmessage = ({ data }) => {
+        document.querySelector('some-message')?.remove();
+        if (data.startsWith('error ')) document.body.append(new Message(data.slice(6)));
+        else dispatchEvent(new CustomEvent('text', { detail: data }));
+      };`],
+    '/main.js': ['text/javascript', `addEventListener('text', ({ detail }) => {
+      const note = document.createElement('aside');
+      note.textContent = detail;
+      document.body.append(note);
+    });`],
+  });
+  const page = open(context, server.origin, true);
+  assert.equal((await page.next()).follow, 'opened');
+  assert.equal((await page.next()).follow, 'unchanged');
+  server.send('error src/main.js:3:7 missing bracket');
+  const broken = await page.next();
+  assert.equal(broken.follow, 'broken');
+  assert.equal(broken.result, undefined);
+  assert.equal(broken.reason, 'src/main.js:3:7 missing bracket');
+  server.send('repaired');
+  const repaired = await page.next();
+  assert.equal(repaired.follow, 'changed', 'what the application adds itself is part of the picture');
+  assert.match(page.result(repaired.result).html, /<aside>repaired<\/aside>/);
+});

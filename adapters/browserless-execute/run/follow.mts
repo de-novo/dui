@@ -10,6 +10,7 @@ import { servedStatistics } from '../network/served-origin.mts';
 import { noteStyleInputChange } from '../time/clock.mjs';
 import { settleAgain } from '../time/time-states.mjs';
 import { settleDocument } from './settle.mjs';
+import { serverMessage } from './update-client.mts';
 
 let reloadRequested = false;
 export function installReload() {
@@ -25,7 +26,10 @@ export async function followServer(progress: object, write: Write) {
   const observer = new window.MutationObserver(() => { changed = true; });
   observer.observe(window.document, { subtree: true, childList: true, attributes: true, characterData: true });
   const say = (fact: object) => process.stdout.write(`${JSON.stringify(fact)}\n`);
+  // A message of the server covers the page: what is below it is not what the source says.
   const publish = async (facts: object) => {
+    const reason = serverMessage();
+    if (reason !== null) return say({ ...facts, follow: 'broken', reason });
     const file = `${out}.${number++}`;
     const started = wallClockNow();
     await write(file);

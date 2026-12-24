@@ -3,6 +3,7 @@
 import http from 'node:http';
 import { servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
+import { noteUpdateClient } from '../run/update-client.mts';
 import { EventStreamParser, type StreamEvent } from './event-stream.mts';
 import { network } from './ledger.mjs';
 import { servedOrigin } from './served-origin.mts';
@@ -79,6 +80,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       if (!sameHost(target)) return new PendingWebSocket(url);
       target.hostname = new URL(servedOrigin!).hostname;
       connections.opened += 1;
+      noteUpdateClient();
       network.answered.push({ url: target.href, type: 'WebSocket', source: 'local-server' });
       this.#socket = new (globalThis as any).WebSocket(target.href, { protocols: protocols ?? [], headers: { origin: servedOrigin } });
       this.#socket.binaryType = 'arraybuffer';
@@ -133,6 +135,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.url = target.href;
       if (!sameHost(target)) return new PendingEventSource(url);
       connections.opened += 1;
+      noteUpdateClient();
       network.answered.push({ url: target.href, type: 'EventSource', source: 'local-server' });
       this.#connect(target);
     }
