@@ -29,13 +29,15 @@ pub struct TextPoint {
 }
 
 /// The part of an element's text a declaration styles instead of the element itself: CSS
-/// highlight pseudo-elements (CSS Pseudo-Elements 4 §3). A declaration with this condition never
-/// styles the element's own box or text.
+/// highlight pseudo-elements (CSS Pseudo-Elements 4 §3) and the placeholder of a field (§4.2).
+/// A declaration with this condition never styles the element's own box or text.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Highlight {
     /// The selected text (`::selection`).
     Selection,
+    /// The text an empty field shows in place of a value (`::placeholder`).
+    Placeholder,
 }
 
 impl Highlight {
@@ -58,6 +60,25 @@ impl Highlight {
                 | P::TextStrokeColor
                 | P::TextStrokeWidth
         )
+    }
+
+    /// Whether `property` applies to a placeholder (CSS Pseudo-Elements 4 §4.2 names the
+    /// properties of `::first-line`, §2.1) and changes no more than its text.
+    pub fn styles_placeholder(property: StyleProperty) -> bool {
+        use StyleProperty as P;
+        Self::styles(property)
+            || matches!(
+                property,
+                P::Opacity
+                    | P::FontFamily
+                    | P::FontSize
+                    | P::FontStyle
+                    | P::FontWeight
+                    | P::LetterSpacing
+                    | P::WordSpacing
+                    | P::LineHeight
+                    | P::TextTransform
+            )
     }
 }
 

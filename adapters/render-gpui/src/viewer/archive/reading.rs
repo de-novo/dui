@@ -1,6 +1,12 @@
 //! Reads the source model of an archive into one card per screen.
 
-use super::{Archive, card::Card, controls::Choice, kept_model::KeptModel, node_facts::NodeFacts};
+use super::{
+    Archive,
+    card::{Card, place},
+    controls::Choice,
+    kept_model::KeptModel,
+    node_facts::NodeFacts,
+};
 use dui_core::source_model::{
     Component, EdgeKind, EdgeTarget, ItemSchema, ModelError, Screen, SourceModel, shares_styles,
     unshare_styles,
@@ -176,7 +182,10 @@ impl Document {
             })
             .collect();
         let route = screen.route.as_ref().or(screen.route_template.as_ref());
-        let at = &screen.location;
+        // The file of the page itself says more than the route that names it.
+        let source = [&component.location, &screen.location]
+            .into_iter()
+            .find_map(|at| place(&at.file, at.line.into(), at.column.into()));
         Ok(Card {
             metadata: self.metadata.clone(),
             item_schemas: self.item_schemas.clone(),
@@ -197,7 +206,7 @@ impl Document {
                 screen.id.clone(),
                 screen.name.clone(),
                 route.unwrap_or(&screen.name).clone(),
-                format!("{}:{}:{}", at.file, at.line, at.column),
+                source,
                 "Awaiting layout".into(),
             )
         })
@@ -249,5 +258,36 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_screen_names_the_developers_file_or_none() {
+        let text = include_str!("../../../fixtures/basic.json");
+        let mut model: Value = serde_json::from_str(text).expect("a model");
+        let known = Archive::read(text).expect("cards").cards[0].source.clone();
+        assert!(known.is_some_and(|place| place.contains(':')));
+        // Regression: the inspector named the record of the executed page, which is dui's own.
+        let record = "browserless-dom.json";
+        let mut file = model["files"][0].clone();
+        file["path"] = json!(record);
+        model["files"] = json!([file]);
+        let renamed = |at: &mut Value| at["file"] = json!(record);
+        fn places(value: &mut Value, change: &impl Fn(&mut Value)) {
+            match value {
+                Value::Object(fields) => {
+                    for (name, field) in fields {
+                        if name == "location" && field.is_object() {
+                            change(field);
+                        }
+                        places(field, change);
+                    }
+                }
+                Value::Array(items) => items.iter_mut().for_each(|item| places(item, change)),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            }
+        }
+        places(&mut model, &renamed);
+        let cards = Archive::read(&model.to_string()).expect("cards").cards;
+        assert_eq!(cards[0].source, None);
     }
 }

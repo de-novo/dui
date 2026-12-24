@@ -4,6 +4,7 @@
 > 2026-12-25：英文版新增了由应用自己的登录表单生成会话的规则，以及保存之后重新打开画面的规则。本译文尚未同步。
 > 2026-12-25：英文版新增了书写响应的字段（`status`、`headers` 等）、无人应答的请求的规则，以及画面的加载中、出错和空状态（`execution.requests`、`<state>@loading` 等）。本译文尚未同步。
 > 2026-12-25：英文版改为不再为内容未知的存储键填入虚构文本，而是以 `needsSession` 报告，并新增用示例会话显示登录后画面的 `<state>@session` 状态。本译文尚未同步。
+> 2026-12-25：英文版的 `highlight` 新增了 `placeholder`（CSS `::placeholder`），用于空输入框的占位文字。本译文尚未同步。
 > 2026-12-24：英文版外观表的部件新增 `fills`，按比例把插槽中的图片放进一个框；`times` 可为多个数的列表并取其乘积；`hands` 也传给普通视图内的控件。本译文尚未同步。
 > 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
 > 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
@@ -333,6 +334,7 @@
 > 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
+> 2026-12-25：英文版新增了从 `remoteResources` 取得跨源图片（`data-dui-image-url`）字节的规则，以及嵌套行内尺寸隔离的规则。本译文尚未同步。
 
 > 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
 > 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。

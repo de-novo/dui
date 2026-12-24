@@ -61,6 +61,10 @@ pub(crate) fn rewrite(model: &mut Value, page: &Page) {
                 rename_stack(value, page);
                 return;
             }
+            // The font of a list marker names its families without a declaration around them.
+            if let Some(family) = object.get_mut("family").filter(|family| family.is_object()) {
+                rename_stack(family, page);
+            }
             for child in object.values_mut() {
                 rewrite(child, page);
             }
@@ -192,12 +196,14 @@ mod tests {
             {"property": "fontFamily", "value": {"kind": "token", "token": "t",
                 "resolved": {"kind": "keyword", "value": "'Brand Sans'"}}},
             {"property": "lineStrutFontFamily", "value": {"kind": "keyword", "value": "\"Brand Sans\""}},
-        ]}}]});
+        ], "marker": {"font": {"family": {"kind": "keyword", "value": "Brand Sans"}}}}}]});
         rewrite(&mut model, &page(&["Brand Sans"]));
         let style = &model["components"][0]["root"]["style"];
         assert_eq!(style[0]["value"]["value"], "dui-page-abc-0, serif");
         assert_eq!(style[1]["value"]["value"], "Brand Sans");
         assert_eq!(style[2]["value"]["resolved"]["value"], "dui-page-abc-0");
         assert_eq!(style[3]["value"]["value"], "dui-page-abc-0");
+        let marker = &model["components"][0]["root"]["marker"];
+        assert_eq!(marker["font"]["family"]["value"], "dui-page-abc-0");
     }
 }

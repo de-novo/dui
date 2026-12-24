@@ -13,6 +13,7 @@ use super::{
     constraint_layout,
     container_units::resolution::resolve_container_query_lengths,
     content_box::layout_content_height,
+    content_rows,
     document_scope::document_scope,
     facts::layout_facts,
     fitting_alternative, flex_shares, flexible_rows,
@@ -313,6 +314,7 @@ fn solve_sizes(
     builder.prepare_containment(pass.ids)?;
     builder.prepare_size_containment(root)?;
     table::prepare(builder)?;
+    content_rows::apply(builder)?;
     builder.compute_layout(root, available)?;
     if margin_trim::apply(builder)? {
         builder.compute_layout(root, available)?;

@@ -6,16 +6,14 @@
 //! and metric from the same prepared face.
 
 mod aliases;
-mod descriptors;
 mod hidden;
-mod matching;
 mod palettes;
 mod plan;
 mod registry;
 mod resolve;
 mod system_font;
 
-pub(crate) use registry::formula_face;
+pub(crate) use registry::{formula_face, prepared_face, prepared_file};
 pub(crate) use resolve::{Choice, Request, choose, is_alias, is_hidden};
 pub(crate) use system_font::{untracked as untracked_font, varied as varied_system_font};
 

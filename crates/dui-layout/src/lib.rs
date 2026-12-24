@@ -12,6 +12,7 @@ pub mod drawing_text;
 mod edge_cutout;
 mod effects;
 mod engine;
+pub mod font_matching;
 mod gap_cells;
 mod gaps;
 mod length_sum;

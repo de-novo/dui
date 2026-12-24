@@ -171,7 +171,7 @@ impl Screen {
         }
         match pictured? {
             Reach::Same | Reach::Changed => Some(Condition::Loading),
-            Reach::Refused(url) => Some(Condition::Failed(format!("The server refuses {url}"))),
+            Reach::Refused(url) => Some(Condition::Failed(refusal(&url))),
         }
     }
 
@@ -325,7 +325,7 @@ impl Screens {
             Some(script) => outcome.picture.and(Err(match &screen.condition {
                 // It says what is wrong with the script.
                 Condition::Failed(reason) => reason.clone(),
-                Condition::Loading | Condition::Current => refusal(script),
+                Condition::Loading | Condition::Current => refusal(&script.url),
             })),
             None => outcome.picture,
         };

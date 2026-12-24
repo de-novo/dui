@@ -1,0 +1,132 @@
+use super::PageReferences;
+use serde_json::{Value, json};
+
+fn el(id: &str, tag: &str, props: Value, children: Vec<Value>) -> Value {
+    let props = props
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| (name.clone(), json!({"kind":"literal","value":value})))
+        .collect::<serde_json::Map<_, _>>();
+    json!({"kind":"element","id":id,"tag":tag,"props":props,"style":[],"children":children})
+}
+
+fn svg(id: &str, children: Vec<Value>) -> Value {
+    el(
+        id,
+        "svg",
+        json!({"width":16,"height":16,"viewBox":"0 0 16 16"}),
+        children,
+    )
+}
+
+/// `<symbol id="i">` with a red square, filled from a gradient of the drawing `paints`.
+fn symbol(fill: &str) -> Value {
+    let square = el(
+        "square",
+        "rect",
+        json!({"width":16,"height":16,"fill":fill}),
+        vec![],
+    );
+    el(
+        "symbol",
+        "symbol",
+        json!({"id":"i","viewBox":"0 0 16 16"}),
+        vec![square],
+    )
+}
+
+fn icon(id: &str) -> Value {
+    svg(id, vec![el("use", "use", json!({"href":"#i"}), vec![])])
+}
+
+fn page(children: Vec<Value>) -> Value {
+    el("page", "div", json!({}), children)
+}
+
+/// The colour in the middle of the drawing `id` of `page`, and what the report says.
+fn middle(page: &Value, id: &str) -> ([u8; 4], usize) {
+    let node = page["children"]
+        .as_array()
+        .and_then(|children| children.iter().find(|child| child["id"] == id))
+        .expect("drawing");
+    let env = crate::RenderEnv {
+        page_references: PageReferences::of(Some(page)),
+        ..crate::RenderEnv::default()
+    };
+    let text = crate::serialized_inline_svg(node, None, &env).expect("serialize");
+    let tree = usvg::Tree::from_str(&text, &crate::svg_options(&text)).expect("parse");
+    let mut pixels = resvg::tiny_skia::Pixmap::new(16, 16).expect("pixmap");
+    let still = resvg::tiny_skia::Transform::identity();
+    resvg::render(&tree, still, &mut pixels.as_mut());
+    let mut report = crate::RenderReport::default();
+    super::report(page, &mut report);
+    let pixel = pixels.pixel(8, 8).expect("pixel");
+    (
+        [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()],
+        report.unrenderable.len(),
+    )
+}
+
+const RED: [u8; 4] = [255, 0, 0, 255];
+const CLEAR: [u8; 4] = [0; 4];
+
+#[test]
+fn a_symbol_is_drawn_wherever_the_page_uses_it() {
+    let page = page(vec![
+        icon("before"),
+        svg(
+            "sprite",
+            vec![
+                symbol("#ff0000"),
+                el("use", "use", json!({"href":"#i"}), vec![]),
+            ],
+        ),
+        icon("after"),
+    ]);
+    for id in ["before", "sprite", "after"] {
+        assert_eq!(middle(&page, id), (RED, 0), "{id}");
+    }
+}
+
+#[test]
+fn a_symbol_brings_the_gradient_of_a_third_drawing() {
+    let stop = |offset: u32| {
+        el(
+            &format!("stop{offset}"),
+            "stop",
+            json!({"offset":offset,"stop-color":"#ff0000"}),
+            vec![],
+        )
+    };
+    let gradient = el(
+        "gradient",
+        "linearGradient",
+        json!({"id":"red"}),
+        vec![stop(0), stop(1)],
+    );
+    let page = |hidden: bool| {
+        let mut paints = svg("paints", vec![gradient.clone()]);
+        if hidden {
+            paints["style"] =
+                json!([{"property":"display","value":{"kind":"keyword","value":"none"}}]);
+        }
+        page(vec![
+            paints,
+            svg("sprite", vec![symbol("url(#red)")]),
+            icon("icon"),
+        ])
+    };
+    assert_eq!(middle(&page(false), "icon"), (RED, 0));
+    // Chrome finds no gradient in a drawing that is not displayed.
+    assert_eq!(middle(&page(true), "icon"), (CLEAR, 0));
+}
+
+#[test]
+fn an_element_that_is_no_drawing_is_reported() {
+    let page = page(vec![
+        el("block", "div", json!({"id":"i"}), vec![]),
+        icon("icon"),
+    ]);
+    assert_eq!(middle(&page, "icon"), (CLEAR, 1));
+}

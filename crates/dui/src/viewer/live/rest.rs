@@ -4,12 +4,16 @@ use super::{Cancel, Inner, LiveState, ended, page, screens::Job};
 use crate::{served_changes::ServedChanges, served_inputs::ServedInputs};
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex, MutexGuard, atomic::AtomicBool},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::Duration,
 };
 
-/// Each loading page takes up to 0.4 GB, beside the 0.5 GB of the one that stays open.
+/// Each loading page takes up to 0.4 GB, beside the 0.5 GB of the one that stays open. The sizes
+/// share them, and each has one at least.
 const LOADERS: usize = 2;
 /// How soon ended work is noticed.
 const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
@@ -19,9 +23,9 @@ type Taken = Mutex<BTreeMap<String, Cancel>>;
 
 pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
     let taken = Arc::new(Taken::default());
-    for _ in 0..LOADERS {
+    for loader in 0..LOADERS {
         let (inner, cancel, taken) = (Arc::clone(inner), Arc::clone(cancel), Arc::clone(&taken));
-        thread::spawn(move || while load_next(&inner, &cancel, &taken) {});
+        thread::spawn(move || while load_next(&inner, loader, &cancel, &taken) {});
     }
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
@@ -68,13 +72,13 @@ fn next_word(inner: &Inner, cancel: &AtomicBool, heard: u64) -> Option<u64> {
 
 /// Finds out which screens the server answers differently for by now.
 fn look_at_all(inner: &Inner, cancel: &AtomicBool, taken: &Taken, changes: &mut ServedChanges) {
-    let Some((shown, recorded, sheets)) = inner.lock().and_then(|state| {
-        let shown = state.shown.as_ref()?.screen.clone();
-        Some((shown, state.screens.recorded(), state.sheets.clone()))
+    let Some((shown, recorded, sheets)) = inner.lock().map(|state| {
+        let recorded = state.screens.recorded();
+        (state.shown.clone(), recorded, state.sheets.clone())
     }) else {
         return;
     };
-    let Some(answers) = changes.look(&inner.origin, &recorded, &sheets) else {
+    let Some(answers) = changes.look(&inner.common.origin, &recorded, &sheets) else {
         inner.change(cancel, |state| state.screens.server_gone(state.revision));
         return;
     };
@@ -96,37 +100,33 @@ fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
 }
 
+/// How many screens may load at once in each of so many sizes.
+fn loaders(sizes: usize) -> usize {
+    (LOADERS / sizes.max(1)).max(1)
+}
+
 /// Draws the next waiting screen, after the shown one had its turn. False when the work ended.
-fn load_next(inner: &Inner, cancel: &AtomicBool, taken: &Taken) -> bool {
+fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -> bool {
     let next = wait_for(inner, cancel, |state| {
-        let shown = state.shown.as_ref()?;
-        if state.screens.is_loading(&shown.screen) {
+        let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
+        if waits || state.screens.is_loading(&state.shown) {
             return None;
         }
         let mut taken = taken.lock().ok()?;
-        let (screen, job) = state.screens.next(&shown.screen, &state.answers, &taken)?;
+        let (screen, job) = state.screens.next(&state.shown, &state.answers, &taken)?;
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         taken.insert(screen.clone(), mine);
-        Some((
-            screen,
-            job,
-            flag,
-            shown.frame.clone(),
-            Arc::clone(&shown.source),
-        ))
+        Some((screen, job, flag))
     });
-    let Some((screen, job, flag, frame, source)) = next else {
+    let Some((screen, job, flag)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Ok(mut taken) = taken.lock() {
             taken.clear();
         }
         return false;
     };
-    let is_shown = |state: &LiveState| {
-        let shown = state.shown.as_ref();
-        shown.is_some_and(|shown| shown.screen == screen)
-    };
+    let is_shown = |state: &LiveState| state.shown == screen;
     let forget = || {
         if let Ok(mut taken) = taken.lock() {
             taken.remove(&screen);
@@ -144,7 +144,7 @@ fn load_next(inner: &Inner, cancel: &AtomicBool, taken: &Taken) -> bool {
             });
         }
         Job::Load => {
-            let outcome = page::load(&inner.origin, &source, &frame, &screen, &flag);
+            let outcome = page::load(inner, &screen, &flag);
             inner.change(&flag, |state| {
                 forget();
                 if is_shown(state) {
@@ -162,4 +162,16 @@ fn load_next(inner: &Inner, cancel: &AtomicBool, taken: &Taken) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sizes_share_the_loaders_and_each_has_one() {
+        assert_eq!([1, 2, 3].map(loaders), [LOADERS, 1, 1]);
+        // No size is counted while the first one starts.
+        assert_eq!(loaders(0), LOADERS);
+    }
 }

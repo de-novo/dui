@@ -89,7 +89,7 @@ fn conditions(model: &[u8], reason: Option<&str>) -> Option<Vec<Value>> {
 mod tests {
     use crate::viewer::{
         assets::ViewerAssets,
-        run_list::sha256_hex,
+        run_list::{list_archives, sha256_hex},
         test_support::{get, state},
     };
     use serde_json::{Value, json};
@@ -146,5 +146,25 @@ mod tests {
             second["screens"][1],
             json!({"screen": "/about", "condition": "unbuilt", "reason": reason})
         );
+    }
+
+    #[test]
+    fn only_a_run_that_this_can_answer_is_named_as_followed() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path().canonicalize().expect("root");
+        let (app, run) = (root.join("app"), root.join("run"));
+        write(&app.join("package.json"), "{}", 90);
+        let meta = json!({"worktree": app, "timestampMs": 1});
+        write(&run.join("snapshot.json"), &meta.to_string(), 70);
+        write(&run.join("graph.json"), "{}", 70);
+        let state = state(vec![run.clone()]);
+        let listed = || {
+            let entries = list_archives(&state.lock().expect("state"));
+            entries[0].run["followsServer"] == true
+        };
+        // A run of captures alone has no model whose sources could be newer.
+        assert!(!listed());
+        write(&run.join("source-model.json"), r#"{"screens": []}"#, 70);
+        assert!(listed());
     }
 }
