@@ -59,7 +59,7 @@ impl Picture {
             for column in 0..columns as i32 {
                 let u = left + (f64::from(column) + 0.5) * step.0;
                 let v = top + (f64::from(row) + 0.5) * step.1;
-                pixels.push(reader.bilinear(&self, u, v));
+                pixels.push(reader.between(&self, (u, v), |t| t));
             }
         }
         Self {
@@ -107,7 +107,7 @@ impl Picture {
     pub(super) fn level(self, interpolation: DrawInterpolation, shrink: f64) -> Self {
         let halvings = match interpolation {
             DrawInterpolation::None | DrawInterpolation::Low => 0,
-            DrawInterpolation::Medium | DrawInterpolation::High => {
+            DrawInterpolation::Medium | DrawInterpolation::High | DrawInterpolation::Stepped => {
                 shrink.max(1.0).log2().round() as u32
             }
         };
@@ -155,6 +155,13 @@ fn cubic(t: f64) -> [f32; 4] {
     [far(1.0 + t), near(t), near(1.0 - t), far(2.0 - t)].map(|weight| weight as f32)
 }
 
+/// What Core Graphics lets the second of two pixels count at `t` between them, measured on
+/// macOS 26.5 by `scripts/platforms/core-image-proof.mjs` and at sizes from 1.25 to 64 times.
+fn stepped(t: f64) -> f64 {
+    const SHARES: [f64; 9] = [0.0, 0.0625, 0.125, 0.25, 0.5, 0.75, 0.875, 0.9375, 1.0];
+    SHARES[(t.clamp(0.0, 1.0) * 8.0).round() as usize]
+}
+
 impl Reader {
     fn texel(&self, picture: &Picture, column: i32, row: i32) -> Pixel {
         let at = tiled(self.tiles[0], column, picture.width).zip(tiled(
@@ -173,15 +180,19 @@ impl Reader {
         match self.interpolation {
             DrawInterpolation::None => self.texel(picture, u.floor() as i32, v.floor() as i32),
             DrawInterpolation::High if grows => self.bicubic(picture, u, v),
-            DrawInterpolation::Low | DrawInterpolation::Medium | DrawInterpolation::High => {
-                self.bilinear(picture, u, v)
-            }
+            DrawInterpolation::Stepped if grows => self.between(picture, (u, v), stepped),
+            DrawInterpolation::Low
+            | DrawInterpolation::Medium
+            | DrawInterpolation::High
+            | DrawInterpolation::Stepped => self.between(picture, (u, v), |t| t),
         }
     }
 
-    fn bilinear(&self, picture: &Picture, u: f64, v: f64) -> Pixel {
+    /// Mixes the nearest four pixels; `share` is what the second of two counts at a place
+    /// between them.
+    fn between(&self, picture: &Picture, (u, v): (f64, f64), share: fn(f64) -> f64) -> Pixel {
         let (across, down) = ((u - 0.5).fract_floor(), (v - 0.5).fract_floor());
-        let weights = |t: f64| [(1.0 - t) as f32, t as f32];
+        let weights = |t: f64| [(1.0 - share(t)) as f32, share(t) as f32];
         self.weighed(
             picture,
             (across.0, down.0),
@@ -279,6 +290,9 @@ mod tests {
         let at = |interpolation, u| reads(DrawTile::Pad, interpolation, u)[0];
         assert_eq!(at(DrawInterpolation::Low, 1.5), 0.4);
         assert!((at(DrawInterpolation::Low, 1.0) - 0.3).abs() < 1e-6);
+        // The first pixel of three times the size: a third is nearest to three eighths.
+        assert!((at(DrawInterpolation::Stepped, 0.5 + 1.0 / 3.0) - 0.25).abs() < 1e-6);
+        assert!((at(DrawInterpolation::Stepped, 1.0) - 0.3).abs() < 1e-6);
         // The weights of a cubic add up to one, whatever the place.
         for t in [0.0, 0.3, 0.5, 0.9] {
             assert!((cubic(t).iter().sum::<f32>() - 1.0).abs() < 1e-6);

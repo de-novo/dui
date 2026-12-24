@@ -381,6 +381,7 @@ mod tests {
             pixels.pixels().filter(|pixel| pixel.0[3] > 240).count()
         };
         // AppKit leaves out a part of the circle, or none of it.
-        assert!(covered("draw") * 2 < covered("color"));
+        let (drawn, colored) = (covered("draw"), covered("color"));
+        assert!(drawn * 2 < colored, "{drawn} of {colored}");
     }
 }
