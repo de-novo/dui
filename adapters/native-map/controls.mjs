@@ -242,6 +242,12 @@ function withFacts(control, ...found) {
   };
 }
 
+/** The arguments that hold one value of a calendar. */
+const argumentsFor = (platform, type, kind, value) => {
+  const { exact, any } = contentRules(platform, type, kind);
+  return Object.entries({ ...any, ...exact }).filter(([, rule]) => rule?.calendar === value).map(([name]) => name);
+};
+
 // What the date arguments of a control show. A text the application gives for a slot stays.
 // `$calendar` of a class says what it shows without the application's word.
 function withCalendar(control, { platform, type, speaker, environment: { today } = {} }, filled, ...found) {
@@ -250,6 +256,8 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   const usual = contentRules(platform, type).exact?.$calendar;
   const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
+  // Code of the app that was not run for every day on show.
+  for (const name of (shown.open ?? []).flatMap((value) => argumentsFor(platform, type, control.kind, value))) for (const list of [found[0].unresolved, found[0].uncalled]) list.push(name);
   // The dialogs of Flutter that open with a field select the date in it.
   if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;

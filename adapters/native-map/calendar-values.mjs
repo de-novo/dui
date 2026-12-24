@@ -12,6 +12,7 @@ import {
   weekStartOf,
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
+import { allowedDays, closedDays } from "./closed-days.mjs";
 import { dateWheels } from "./date-wheels.mjs";
 import { dayNumbers, dialNumbers, inDigits } from "./number-digits.mjs";
 import { placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
@@ -280,9 +281,19 @@ function ownDigits(rule, { words, is24Hour }, { slots, numbers }) {
   return { ...(rule.grid && dayNumbers(numbers.days, zero)), ...clock, ...(numbers.hour !== undefined && dialNumbers(is24Hour, zero)) };
 }
 
+/** The numbers of the days that the app does not allow, in the month on show and, under names of
+ * their own, in the one after it. `undefined` when its code was not run for all of them. */
+function closedNumbers(values, months) {
+  const numbers = months.map(([shown, prefix]) => {
+    const closed = closedDays({ ...values, shown });
+    return closed && Object.fromEntries(Object.entries(closed).map(([name, day]) => [`${prefix}${name}`, day]));
+  });
+  return numbers.includes(undefined) ? undefined : Object.assign({}, ...numbers);
+}
+
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
- * A mode can be another kind of control. `undefined` when the control has no such format or a needed value is missing. */
+ * A mode can be another kind of control. `open` names the values that do not say enough. `undefined` when the control has no such format or a needed value is missing. */
 export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, given) {
   const usual = own(own(controls, `${platform}/${look}`), kind);
   const rule = ruleOf(own(usual?.variants, variant) ?? usual, given.mode);
@@ -315,13 +326,20 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
       found.numbers,
       daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }),
     );
+  const months = [[shown, ""]];
   // A calendar that goes on with the next month under this one.
   if (rule.following?.includes(variant) && shown) {
     const next = following({ ...values, shown });
+    months.push([next.shown, "next-"]);
     Object.assign(found.numbers, next.numbers);
     found.slots["next-month"] = [
       textOf(rule.texts.month, { ...values, shown: next.shown }, locale),
     ];
+  }
+  if (rule.grid && shown && values.allowed) {
+    const closed = closedNumbers(values, months);
+    if (closed) Object.assign(found.numbers, closed);
+    else found.open = ["allowed"];
   }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed)
@@ -401,6 +419,7 @@ const READ = {
   today: dates,
   first: dates,
   last: dates,
+  allowed: allowedDays,
   year: whole,
   month: whole,
   day: whole,
