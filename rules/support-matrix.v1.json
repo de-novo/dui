@@ -34453,7 +34453,7 @@
         },
         "gpui": {
           "supported": 3,
-          "total": 9
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -34473,7 +34473,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 9
+          "total": 11
         }
       },
       "viewerCssProperty": null
@@ -43018,7 +43018,7 @@
       },
       "gpui": {
         "supported": 6964,
-        "total": 8862
+        "total": 8864
       },
       "gtk": {
         "supported": 448,
@@ -43038,7 +43038,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8862
+        "total": 8864
       }
     },
     "unmappedChromeProperties": 134

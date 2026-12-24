@@ -45373,12 +45373,22 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.pixelSnapping=round-half-down",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.pixelSnapping=half-down",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.pixelSnapping=text-point",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.pixelSnapping=text-nearest-point",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },

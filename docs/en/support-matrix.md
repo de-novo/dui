@@ -29,12 +29,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6964/8862 |
+| `gpui` | 6964/8864 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8862 |
+| `web` | 5791/8864 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -457,7 +457,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `opticalInsetBottom` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `opticalInsetStart` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
 | `opticalInsetEnd` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `pixelSnapping` | — | — | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 3/9 |
+| `pixelSnapping` | — | — | yes | yes | 0/0 | 3/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 3/11 |
 | `popoverArrowEdge` | — | — | no | no | 0/0 | 6/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 6/11 |
 | `wheelCurvature` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `wheelOffAxis` | — | — | no | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |
