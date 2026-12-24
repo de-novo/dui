@@ -228,6 +228,7 @@ export function popover(facts) {
       name: "popover",
       source: "measured",
       style: { position: "relative", direction: "column", padding: body.x, color: "$label" },
+      when: [{ if: ["has:full-size"], style: { padding: 0 } }],
       parts: [
         { name: "body", source: "measured", style: { position: "absolute", inset: body.x, background: fill, ...continuous(facts.case("popover").parts.corners[0].radius) } },
         ...arrows,

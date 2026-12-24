@@ -7171,6 +7171,27 @@
             "style": {
               "borderRadius": 18
             }
+          },
+          {
+            "if": [
+              "has:hover-border",
+              "!pressed",
+              "!hovered"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$secondaryLabel"
+            }
+          },
+          {
+            "if": [
+              "has:hover-border",
+              "disabled"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$tertiaryLabel"
+            }
           }
         ],
         "parts": [
@@ -7279,6 +7300,16 @@
                   "left": 0.25,
                   "pixelSnapping": "none"
                 }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "has:hugging"
+                ],
+                "style": {
+                  "left": 0.75,
+                  "pixelSnapping": "none"
+                }
               }
             ],
             "slot": "icon"
@@ -7292,11 +7323,22 @@
             "when": [
               {
                 "if": [
-                  "slot:icon"
+                  "slot:icon",
+                  "!has:hugging"
                 ],
                 "style": {
                   "grow": 1,
                   "justifyContent": "center"
+                }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "has:hugging"
+                ],
+                "style": {
+                  "left": 0.25,
+                  "pixelSnapping": "none"
                 }
               }
             ]
@@ -7310,11 +7352,22 @@
             "when": [
               {
                 "if": [
-                  "slot:icon"
+                  "slot:icon",
+                  "!has:hugging"
                 ],
                 "style": {
                   "grow": 1,
                   "justifyContent": "center"
+                }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "has:hugging"
+                ],
+                "style": {
+                  "left": 0.25,
+                  "pixelSnapping": "none"
                 }
               }
             ]
@@ -19718,6 +19771,16 @@
           "padding": 13,
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "has:full-size"
+            ],
+            "style": {
+              "padding": 0
+            }
+          }
+        ],
         "parts": [
           {
             "name": "body",

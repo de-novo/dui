@@ -74,7 +74,7 @@ private func shapeProbes(_ view: NSView) -> [String: Probe] {
 }
 
 func hostedSpecs(_ one: HostedCase) -> [Spec] {
-  let isGlass = one.variant?.hasPrefix("glass") ?? false
+  let isGlass = one.variant?.contains("glass") ?? false
   return one.said.map { said in
     var spec = Spec(
       kind: one.kind, variant: one.variant, source: one.source, sizes: one.sizes, states: one.states,

@@ -1,7 +1,7 @@
 // Buttons: a flat bezel around a title.
 import { round, SIZES, sized } from "./facts.mjs";
 import { castShadow, glassEdge, wordColor } from "./paint.mjs";
-import { arrowless, capsule, tinted } from "./button-options.mjs";
+import { arrowless, capsule, hoverBorder, tinted } from "./button-options.mjs";
 import { bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
 import { SWIFTUI } from "./swiftui-choices.mjs";
 import { plain, text, without } from "./shared.mjs";
@@ -269,9 +269,14 @@ function pictured(facts) {
     return { top: round(image.y - paddingTop - (height - paddingTop - paddingBottom - image.height) / 2), left: round((width - cellSize.width) / 2) };
   };
   const shifted = SIZES.filter((size) => facts.cell(`button-picture-${size}`).imageRect.y % 1).map((size) => ({ if: [beside, only(size)], style: { ...shift(size), pixelSnapping: "none" } }));
-  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
+  // Side by side in the middle of a wider button, each of them goes to its own whole point.
+  const hugging = "has:hugging";
+  const [close, { width }] = [facts.cell("button-hugging"), facts.frame("button-hugging")];
+  const start = (width - close.imageRect.width - gap - Math.ceil(close.titleRect.width)) / 2;
+  const nudged = (rect, before) => ({ if: ["slot:icon", hugging], style: { left: round(rect.x - start - before), pixelSnapping: "none" } });
+  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon", `!${hugging}`], style: { grow: 1, justifyContent: "center" } }, nudged(close.titleRect, close.imageRect.width + gap)] });
   return [
-    { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted], slot: "icon" },
+    { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted, nudged(close.imageRect, 0)], slot: "icon" },
     title("content"),
     title("label"),
   ];
@@ -353,6 +358,7 @@ export function button(facts) {
         ...glassVariant(facts),
         ...tinted(facts),
         ...capsule(facts),
+        ...hoverBorder,
       ],
       parts: [
         ...outlined.map((one) => one.part),

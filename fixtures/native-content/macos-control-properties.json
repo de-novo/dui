@@ -451,6 +451,36 @@
       "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"alignmentGuide","arguments":{"_":"listRowSeparatorTrailing","result":60}}]}]}},
       "proves": {"arguments/content/0/modifiers/0/arguments/_":["SwiftUICore.HorizontalAlignment.listRowSeparatorTrailing"]},
       "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row","numbers":{"line-end":60}},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSButton","arguments":{"title":"Save","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}},"imageHugsTitle":true}},
+      "proves": {"arguments/imageHugsTitle":["AppKit.NSButton.imageHugsTitle"]},
+      "instead": {"arguments/imageHugsTitle":false},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"button","look":"appkit","numbers":{"hugging":1}},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"star"}],"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSButton","arguments":{"title":"Save","showsBorderOnlyWhileMouseInside":true}},
+      "proves": {"arguments/showsBorderOnlyWhileMouseInside":["AppKit.NSButton.showsBorderOnlyWhileMouseInside"]},
+      "instead": {"arguments/showsBorderOnlyWhileMouseInside":false},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"button","look":"appkit","numbers":{"hover-border":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSButtonCell","arguments":{"title":"Save","showsBorderOnlyWhileMouseInside":true}},
+      "proves": {"arguments/showsBorderOnlyWhileMouseInside":["AppKit.NSButtonCell.showsBorderOnlyWhileMouseInside"]},
+      "instead": {"arguments/showsBorderOnlyWhileMouseInside":false},
+      "gives": {"tag":"AppKit.NSButtonCell","control":{"kind":"button","look":"appkit","numbers":{"hover-border":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStatusBarButton","arguments":{"title":"Sync","appearsDisabled":true}},
+      "proves": {"arguments/appearsDisabled":["AppKit.NSStatusBarButton.appearsDisabled"]},
+      "instead": {"arguments/appearsDisabled":false},
+      "gives": {"tag":"AppKit.NSStatusBarButton","control":{"kind":"status-item","look":"appkit","state":["disabled"]},"slots":{"label":["Sync"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSPopover","arguments":{"contentViewController":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"More"}},"hasFullSizeContent":true}},
+      "proves": {"arguments/hasFullSizeContent":["AppKit.NSPopover.hasFullSizeContent"]},
+      "instead": {"arguments/hasFullSizeContent":false},
+      "gives": {"tag":"AppKit.NSPopover","control":{"kind":"popover","look":"appkit","variant":"below","numbers":{"full-size":1}},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["More"]}]}
     }
   ]
 }
