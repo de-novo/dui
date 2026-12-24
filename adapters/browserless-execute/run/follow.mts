@@ -1,5 +1,6 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
+// @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { out } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';

@@ -60,7 +60,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
     readyState = 0;
     binaryType = 'blob';
-    #socket: WebSocket;
+    #socket!: WebSocket;
     constructor(url: string, protocols?: string | string[]) {
       super();
       const target = new URL(String(url), window.document.baseURI);
@@ -104,7 +104,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     static CONNECTING = 0; static OPEN = 1; static CLOSED = 2;
     readyState = 0;
     url: string;
-    #request: http.ClientRequest;
+    #request!: http.ClientRequest;
     constructor(url: string) {
       super();
       const target = new URL(String(url), window.document.baseURI);
