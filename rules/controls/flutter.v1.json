@@ -1491,9 +1491,10 @@
                             },
                             "parts": [
                               {
-                                "name": "text",
-                                "type": "bodyLarge",
+                                "name": "typed",
+                                "only": ["slot:text"],
                                 "style": {
+                                  "display": "block",
                                   "gridRowStart": 1,
                                   "gridColumnStart": 1,
                                   "maxHeight": {"times": "most-lines", "dp": 24},
@@ -1501,11 +1502,30 @@
                                 },
                                 "when": [
                                   {"if": ["is:most-lines=0"], "style": {"maxHeight": "none"}},
-                                  {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}},
-                                  {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
+                                  {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}}
                                 ],
-                                "slot": "text",
-                                "selection": {"background": "$primary/0.4"}
+                                "parts": [
+                                  {
+                                    "name": "text",
+                                    "type": "bodyLarge",
+                                    "style": {"display": "inline"},
+                                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
+                                    "slot": "text",
+                                    "selection": {"background": "$primary/0.4"}
+                                  },
+                                  {
+                                    "name": "caret-place",
+                                    "only": ["focused", "!is:selecting=1"],
+                                    "style": {"display": "inline-block", "verticalAlign": "top", "width": 0, "height": 0},
+                                    "parts": [
+                                      {
+                                        "name": "caret",
+                                        "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                        "when": [{"if": ["error"], "style": {"background": "$error"}}]
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
                                 "name": "placeholder",
@@ -1535,6 +1555,18 @@
                                   {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "placeholder"
+                              },
+                              {
+                                "name": "caret-place",
+                                "only": ["focused", "!slot:text"],
+                                "style": {"gridRowStart": 1, "gridColumnStart": 1, "width": 0, "height": 0},
+                                "parts": [
+                                  {
+                                    "name": "caret",
+                                    "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                    "when": [{"if": ["error"], "style": {"background": "$error"}}]
+                                  }
+                                ]
                               },
                               {
                                 "name": "content",
@@ -1890,6 +1922,7 @@
                         }
                       }
                     ],
+                    "slot": "day-{n}",
                     "text": "{n}"
                   }
                 ]
@@ -2359,7 +2392,15 @@
               ],
               "slots": {
                 "month": "month",
-                "weekdays": "weekdays"
+                "weekdays": "weekdays",
+                "day-1": "day-1", "day-2": "day-2", "day-3": "day-3", "day-4": "day-4",
+                "day-5": "day-5", "day-6": "day-6", "day-7": "day-7", "day-8": "day-8",
+                "day-9": "day-9", "day-10": "day-10", "day-11": "day-11", "day-12": "day-12",
+                "day-13": "day-13", "day-14": "day-14", "day-15": "day-15", "day-16": "day-16",
+                "day-17": "day-17", "day-18": "day-18", "day-19": "day-19", "day-20": "day-20",
+                "day-21": "day-21", "day-22": "day-22", "day-23": "day-23", "day-24": "day-24",
+                "day-25": "day-25", "day-26": "day-26", "day-27": "day-27", "day-28": "day-28",
+                "day-29": "day-29", "day-30": "day-30", "day-31": "day-31"
               }
             }
           },
@@ -2606,6 +2647,7 @@
                         }
                       }
                     ],
+                    "slot": "day-{n}",
                     "text": "{n}"
                   }
                 ]
@@ -2642,6 +2684,7 @@
                     "label": "Enter Date",
                     "placeholder": "mm/dd/yyyy"
                   },
+                  "shared": ["selecting"],
                   "state": [
                     "focused"
                   ]
@@ -2680,6 +2723,7 @@
                     "label": "Start Date",
                     "placeholder": "mm/dd/yyyy"
                   },
+                  "shared": ["selecting"],
                   "state": [
                     "focused"
                   ]
@@ -2915,6 +2959,7 @@
                   "top": 4.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}],
+                "slot": "dial-00",
                 "text": "00"
               },
               {
@@ -2932,6 +2977,7 @@
                   "top": 17.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}}],
+                "slot": "dial-1",
                 "text": "1"
               },
               {
@@ -2949,6 +2995,7 @@
                   "top": 54.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}}],
+                "slot": "dial-2",
                 "text": "2"
               },
               {
@@ -2966,6 +3013,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}}],
+                "slot": "dial-3",
                 "text": "3"
               },
               {
@@ -2983,6 +3031,7 @@
                   "top": 154.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}}],
+                "slot": "dial-4",
                 "text": "4"
               },
               {
@@ -3000,6 +3049,7 @@
                   "top": 190.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}}],
+                "slot": "dial-5",
                 "text": "5"
               },
               {
@@ -3017,6 +3067,7 @@
                   "top": 204.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}}],
+                "slot": "dial-6",
                 "text": "6"
               },
               {
@@ -3034,6 +3085,7 @@
                   "top": 190.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}}],
+                "slot": "dial-7",
                 "text": "7"
               },
               {
@@ -3051,6 +3103,7 @@
                   "top": 154.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}}],
+                "slot": "dial-8",
                 "text": "8"
               },
               {
@@ -3068,6 +3121,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}}],
+                "slot": "dial-9",
                 "text": "9"
               },
               {
@@ -3085,6 +3139,7 @@
                   "top": 54.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}}],
+                "slot": "dial-10",
                 "text": "10"
               },
               {
@@ -3102,6 +3157,7 @@
                   "top": 17.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}}],
+                "slot": "dial-11",
                 "text": "11"
               },
               {
@@ -3119,6 +3175,7 @@
                   "top": 32.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 32.0}}],
+                "slot": "dial-12",
                 "text": "12"
               },
               {
@@ -3136,6 +3193,7 @@
                   "top": 41.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 40.8}}],
+                "slot": "dial-13",
                 "text": "13"
               },
               {
@@ -3153,6 +3211,7 @@
                   "top": 68.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 65.0}}],
+                "slot": "dial-14",
                 "text": "14"
               },
               {
@@ -3170,6 +3229,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 164.0, "top": 98.0}}],
+                "slot": "dial-15",
                 "text": "15"
               },
               {
@@ -3187,6 +3247,7 @@
                   "top": 140.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 131.0}}],
+                "slot": "dial-16",
                 "text": "16"
               },
               {
@@ -3204,6 +3265,7 @@
                   "top": 166.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 155.2}}],
+                "slot": "dial-17",
                 "text": "17"
               },
               {
@@ -3221,6 +3283,7 @@
                   "top": 176.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 164.0}}],
+                "slot": "dial-18",
                 "text": "18"
               },
               {
@@ -3238,6 +3301,7 @@
                   "top": 166.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 155.2}}],
+                "slot": "dial-19",
                 "text": "19"
               },
               {
@@ -3255,6 +3319,7 @@
                   "top": 140.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 131.0}}],
+                "slot": "dial-20",
                 "text": "20"
               },
               {
@@ -3272,6 +3337,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 32.0, "top": 98.0}}],
+                "slot": "dial-21",
                 "text": "21"
               },
               {
@@ -3289,6 +3355,7 @@
                   "top": 68.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 65.0}}],
+                "slot": "dial-22",
                 "text": "22"
               },
               {
@@ -3306,6 +3373,7 @@
                   "top": 41.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 40.8}}],
+                "slot": "dial-23",
                 "text": "23"
               },
               {
@@ -3350,6 +3418,7 @@
                   {"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}},
                   {"if": ["is:hour=1"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-1",
                 "text": "1",
                 "only": ["!variant:twenty-four"]
               },
@@ -3370,6 +3439,7 @@
                   {"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}},
                   {"if": ["is:hour=2"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-2",
                 "text": "2",
                 "only": ["!variant:twenty-four"]
               },
@@ -3390,6 +3460,7 @@
                   {"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}},
                   {"if": ["is:hour=3"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-3",
                 "text": "3",
                 "only": ["!variant:twenty-four"]
               },
@@ -3410,6 +3481,7 @@
                   {"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}},
                   {"if": ["is:hour=4"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-4",
                 "text": "4",
                 "only": ["!variant:twenty-four"]
               },
@@ -3430,6 +3502,7 @@
                   {"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}},
                   {"if": ["is:hour=5"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-5",
                 "text": "5",
                 "only": ["!variant:twenty-four"]
               },
@@ -3450,6 +3523,7 @@
                   {"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}},
                   {"if": ["is:hour=6"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-6",
                 "text": "6",
                 "only": ["!variant:twenty-four"]
               },
@@ -3470,6 +3544,7 @@
                   {"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}},
                   {"if": ["is:hour=7"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-7",
                 "text": "7",
                 "only": ["!variant:twenty-four"]
               },
@@ -3490,6 +3565,7 @@
                   {"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}},
                   {"if": ["is:hour=8"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-8",
                 "text": "8",
                 "only": ["!variant:twenty-four"]
               },
@@ -3510,6 +3586,7 @@
                   {"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}},
                   {"if": ["is:hour=9"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-9",
                 "text": "9",
                 "only": ["!variant:twenty-four"]
               },
@@ -3530,6 +3607,7 @@
                   {"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}},
                   {"if": ["is:hour=10"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-10",
                 "text": "10",
                 "only": ["!variant:twenty-four"]
               },
@@ -3550,6 +3628,7 @@
                   {"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}},
                   {"if": ["is:hour=11"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-11",
                 "text": "11",
                 "only": ["!variant:twenty-four"]
               },
@@ -3570,6 +3649,7 @@
                   {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}},
                   {"if": ["is:hour=12"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "slot": "dial-12",
                 "text": "12",
                 "only": ["!variant:twenty-four"]
               },
@@ -3589,6 +3669,7 @@
                   "top": 4.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}],
+                "slot": "dial-00",
                 "text": "00"
               },
               {
@@ -3607,6 +3688,7 @@
                   "top": 17.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}}],
+                "slot": "dial-1",
                 "text": "1"
               },
               {
@@ -3625,6 +3707,7 @@
                   "top": 54.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}}],
+                "slot": "dial-2",
                 "text": "2"
               },
               {
@@ -3643,6 +3726,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}}],
+                "slot": "dial-3",
                 "text": "3"
               },
               {
@@ -3661,6 +3745,7 @@
                   "top": 154.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}}],
+                "slot": "dial-4",
                 "text": "4"
               },
               {
@@ -3679,6 +3764,7 @@
                   "top": 190.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}}],
+                "slot": "dial-5",
                 "text": "5"
               },
               {
@@ -3697,6 +3783,7 @@
                   "top": 204.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}}],
+                "slot": "dial-6",
                 "text": "6"
               },
               {
@@ -3715,6 +3802,7 @@
                   "top": 190.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}}],
+                "slot": "dial-7",
                 "text": "7"
               },
               {
@@ -3733,6 +3821,7 @@
                   "top": 154.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}}],
+                "slot": "dial-8",
                 "text": "8"
               },
               {
@@ -3751,6 +3840,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}}],
+                "slot": "dial-9",
                 "text": "9"
               },
               {
@@ -3769,6 +3859,7 @@
                   "top": 54.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}}],
+                "slot": "dial-10",
                 "text": "10"
               },
               {
@@ -3787,6 +3878,7 @@
                   "top": 17.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}}],
+                "slot": "dial-11",
                 "text": "11"
               },
               {
@@ -3805,6 +3897,7 @@
                   "top": 32.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 32.0}}],
+                "slot": "dial-12",
                 "text": "12"
               },
               {
@@ -3823,6 +3916,7 @@
                   "top": 41.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 40.8}}],
+                "slot": "dial-13",
                 "text": "13"
               },
               {
@@ -3841,6 +3935,7 @@
                   "top": 68.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 65.0}}],
+                "slot": "dial-14",
                 "text": "14"
               },
               {
@@ -3859,6 +3954,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 164.0, "top": 98.0}}],
+                "slot": "dial-15",
                 "text": "15"
               },
               {
@@ -3877,6 +3973,7 @@
                   "top": 140.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 131.0}}],
+                "slot": "dial-16",
                 "text": "16"
               },
               {
@@ -3895,6 +3992,7 @@
                   "top": 166.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 155.2}}],
+                "slot": "dial-17",
                 "text": "17"
               },
               {
@@ -3913,6 +4011,7 @@
                   "top": 176.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 164.0}}],
+                "slot": "dial-18",
                 "text": "18"
               },
               {
@@ -3931,6 +4030,7 @@
                   "top": 166.4
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 155.2}}],
+                "slot": "dial-19",
                 "text": "19"
               },
               {
@@ -3949,6 +4049,7 @@
                   "top": 140.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 131.0}}],
+                "slot": "dial-20",
                 "text": "20"
               },
               {
@@ -3967,6 +4068,7 @@
                   "top": 104.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 32.0, "top": 98.0}}],
+                "slot": "dial-21",
                 "text": "21"
               },
               {
@@ -3985,6 +4087,7 @@
                   "top": 68.0
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 65.0}}],
+                "slot": "dial-22",
                 "text": "22"
               },
               {
@@ -4003,6 +4106,7 @@
                   "top": 41.6
                 },
                 "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 40.8}}],
+                "slot": "dial-23",
                 "text": "23"
               }
             ],

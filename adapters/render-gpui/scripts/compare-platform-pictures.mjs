@@ -21,11 +21,11 @@
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
-// fails the run once it is equal, because the list is then out of date. A text whose
-// strongest ink differs by more than N is reported per kind as a text color difference.
+// fails the run once it is equal, because the list is then out of date.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
-// another color is `textColor`, whatever the pixels around it say.
+// another color is `textColor`, whatever the pixels around it say. Two rasterizers may put the
+// same ink on more or fewer pixels; that is no other color.
 // The shift of each text that stands elsewhere than in the host's picture is reported too
 // (picture-shifts.mjs), as a number of its own that changes no verdict.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
@@ -458,26 +458,6 @@ function faintEdges(job, dui, platform, limit) {
   return found;
 }
 
-/// The color of the strongest ink in a rect: the pixel that differs most from the window.
-function ink(picture, rect, window) {
-  let best = { spread: -1, color: window };
-  for (let y = Math.max(rect.top, 0); y < Math.min(rect.bottom, picture.height); y += 1) {
-    for (let x = Math.max(rect.left, 0); x < Math.min(rect.right, picture.width); x += 1) {
-      const color = colorAt(picture, x, y);
-      const away = spread(color, window);
-      if (away > best.spread) best = { spread: away, color };
-    }
-  }
-  return best.color;
-}
-
-/// Whether the texts are drawn in another color: their glyphs rasterize apart, so their
-/// pixels count apart, but the strongest ink of each text must agree within the limit.
-function textColorDiffers(job, dui, platform, rects, limit) {
-  const window = rgb(windowOf(job.case, job.scene.startsWith("dark")));
-  return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
-}
-
 /// The part of a picture the host's picture shows: its top left corner.
 function cropped(picture, { width, height }) {
   if (picture.width === width && picture.height === height) return picture;
@@ -533,10 +513,9 @@ function compare(job, limit) {
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
-  const textColor = textColorDiffers(job, dui, platform, rects, limit);
-  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
+  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale, limit });
   const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
-  return { pixels, text, skipped, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -595,11 +574,10 @@ const rows = jobs.map((job) => {
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, inkDiffers: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
-  entry.inkDiffers += row.textColor && row.verdict !== "limited" ? 1 : 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
@@ -607,7 +585,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);

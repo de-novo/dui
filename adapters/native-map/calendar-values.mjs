@@ -13,7 +13,8 @@ import {
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
 import { dateWheels } from "./date-wheels.mjs";
-import { numbersAround, placesOf, wheelsOf } from "./wheel-rows.mjs";
+import { dayNumbers, dialNumbers, inDigits } from "./number-digits.mjs";
+import { numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -270,6 +271,15 @@ const endOf = ({ end, choice, selected, interval }) =>
 const weekStartFor = (rule, { weekLocale }, locale) =>
   weekLocale ? weekStartOf(weekLocale) : rule?.localWeeks ? weekStartOf(locale) : undefined;
 
+/** The slots of the numbers that a control writes by itself, for a language whose digits (`zero`
+ * is the first one) are not those of the look. */
+function ownDigits(rule, { words, is24Hour }, { slots, numbers }) {
+  const zero = words?.zero;
+  if (!zero) return {};
+  const clock = rule.clock && Object.fromEntries(["hour", "minute"].filter((name) => slots[name]).map((name) => [name, slots[name].map((text) => inDigits(text, zero))]));
+  return { ...(rule.grid && dayNumbers(numbers.days, zero)), ...clock, ...(numbers.hour !== undefined && dialNumbers(is24Hour, zero)) };
+}
+
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
  * A mode can be another kind of control. `undefined` when the control has no such format or a needed value is missing. */
@@ -298,7 +308,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (written === undefined) continue;
     found.slots[slot] = [written].flat();
     if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected) found.selected = { ranges: [[0, written.length]], while: "always" };
+    if (text.isSelected) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
   }
   if (rule.grid && shown)
     Object.assign(
@@ -331,7 +341,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
       ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() }
       : values;
   const parts = [];
-  if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
+  if (rule.years) parts.push(yearsOf(rule.years, values, writerFor({ forms: values.words?.dates }, locale).year) ?? {});
   if (rule.clock && time.hour !== undefined) {
     parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
     const { separator = ":", isPeriodFirst } = values.words?.clock ?? {};
@@ -361,6 +371,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     Object.assign(found.numbers, numbers);
     if (variant) found.variant = variant;
   }
+  Object.assign(found.slots, ownDigits(rule, values, found));
   return found;
 }
 
@@ -427,7 +438,8 @@ const READ = {
   interval: secondsOf,
   columns: (value) => lastName(value),
   locale: localeOf,
-  // What the app's language writes itself: `periods`, `today`, `weekdays`, `wheels`, `timer`, `clock`, `unset`.
+  // What the app's language writes itself: `periods`, `today`, `weekdays`, `wheels`, `timer`, `clock`, `unset`,
+  // the forms of its `dates` and the first digit of its numbers (`zero`).
   words: (value) => value,
   weekLocale: localeOf,
   zone: (value) => (typeof value === "string" ? value : undefined),

@@ -1,5 +1,5 @@
 {
-  "description": "The words that Flutter's controls write themselves in the language of the app. `holders`: the widgets that name the language of what is in them, with the arguments that hold it (`locale`), the languages of the app (`supported`, with those of an app that names none in `usual`) and the app's own words (`delegates`). `slots`: the label that a slot of a control has when the app leaves it empty, by look and kind, and by variant. `arguments`: the word that a class writes for an argument that the app leaves out: `word` one label, `by` and `of` the label that another argument chooses, `upper` those in capital letters, `with` the arguments that stand in the word, `unless` those that take its place, `inside` the library for an object with words of its own. A label is the name of a member of `MaterialLocalizations`, `CupertinoLocalizations` or `WidgetsLocalizations`; rules/input/flutter-words.v1.json has its word in each language.",
+  "description": "The words that Flutter's controls write themselves in the language of the app. `holders`: the widgets that name the language of what is in them, with the arguments that hold it (`locale`), the languages of the app (`supported`, with those of an app that names none in `usual`) and the app's own words (`delegates`). `slots`: the label that a slot of a control has when the app leaves it empty, by look and kind, and by variant. `arguments`: the word that a class writes for an argument that the app leaves out: `word` one label, `by` and `of` the label that another argument chooses, `upper` those in capital letters, `with` the arguments that stand in the word, `unless` those that take its place, `inside` the library for an object with words of its own. `digits`: the first digit (`zero`) of the numbers that a calendar and a clock write, for the languages whose digits are not Latin. A label is the name of a member of `MaterialLocalizations`, `CupertinoLocalizations` or `WidgetsLocalizations`; rules/input/flutter-words.v1.json has its word in each language.",
   "sources": [
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/MaterialLocalizations-class.html", "facts": "which label stands where"},
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html", "facts": "the language of an app from those that it supports"}
@@ -25,6 +25,10 @@
           "flutter/about-dialog": {"licenses": "material.viewLicensesButtonLabel", "close": "material.closeButtonLabel"},
           "flutter/license-page": {"bar-title": "material.licensesPageTitle"},
           "cupertino/search-field": {"placeholder": "cupertino.searchTextFieldPlaceholderLabel"}
+        },
+        "digits": {
+          "source": "https://pub.dev/packages/intl/versions/0.20.3 (lib/number_symbols_data.dart, ZERO_DIGIT)",
+          "zero": {"ar_EG": "٠", "as": "০", "bn": "০", "fa": "۰", "mr": "०", "my": "၀", "ne": "०", "ps": "۰"}
         },
         "dates": {
           "flutter/date-picker": {"weeks": true, "unset": {"each": ["material.dateRangeStartLabel", "material.dateRangeEndLabel"], "whole": ["material.unspecifiedDateRange"]}},

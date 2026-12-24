@@ -298,5 +298,5 @@ const _placeholder = [{'text': 'Placeholder', 'slot': 'placeholder'}];
 
 Widget _field(bool outlined, InputDecoration decoration, {bool hasFocus = false}) => _wide(
       160,
-      TextField(key: UniqueKey(), autofocus: hasFocus, showCursor: false, decoration: decoration.copyWith(border: outlined ? const OutlineInputBorder() : null)),
+      TextField(key: UniqueKey(), autofocus: hasFocus, decoration: decoration.copyWith(border: outlined ? const OutlineInputBorder() : null)),
     );
