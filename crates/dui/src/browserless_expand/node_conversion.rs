@@ -178,13 +178,18 @@ impl<'a> NodeConverter<'a> {
             insert_scroll_state_props(&mut props, scroll);
         }
         insert_provenance_props(&mut props, provenance, self.project);
-        let children: Vec<Value> = node
+        let location = location_for(provenance, self.project, self.model_files);
+        let mut children: Vec<Value> = node
             .get("children")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
             .filter_map(|child| self.convert(child))
             .collect();
+        // Nobody records who wrote a text; it is somewhere inside its element.
+        for text in children.iter_mut().filter(|child| child["kind"] == "text") {
+            text["location"] = location.clone();
+        }
         let mut element = json!({
             "kind":"element",
             "id":id,
@@ -193,7 +198,7 @@ impl<'a> NodeConverter<'a> {
             "propSources":json!([]),
             "classEvidence":json!(null),
             "children":children,
-            "location":location_for(provenance, self.project, self.model_files),
+            "location":location,
         });
         if let Some(drawing) = drawing {
             element["drawing"] = drawing;
@@ -602,6 +607,24 @@ mod tests {
             )["file"],
             "browserless-dom.json"
         );
+    }
+
+    #[test]
+    fn a_text_is_where_its_element_was_written() {
+        let node = json!({"kind":"element","tag":"p","provenance":{
+                "original":{"file":"/project/src/App.tsx","line":12,"column":4}},
+            "children":[{"kind":"text","value":"a"},{"kind":"element","tag":"b","children":[
+                {"kind":"text","value":"b"}]}]});
+        let files = std::collections::BTreeSet::from(["src/App.tsx"]);
+        let project = Some(Path::new("/project"));
+        let converted = NodeConverter::new(&Value::Null, project, "https://dui.local/", &files)
+            .convert(&node)
+            .expect("element");
+        let children = &converted["children"];
+        assert_eq!(children[0]["location"], converted["location"]);
+        assert_eq!(children[0]["location"]["line"], 12);
+        let inner = &children[1]["children"][0]["location"];
+        assert_eq!(inner["file"], "browserless-dom.json");
     }
 
     #[test]
