@@ -743,3 +743,31 @@ fn justify_items_and_self_baseline_unknown_and_unresolved_stay_explicitly_report
         );
     }
 }
+
+#[test]
+fn a_page_that_asks_for_no_text_inflation_has_no_limit() {
+    // Regression: `text-size-adjust: 100%`, which many style resets set, was called
+    // unrenderable, though a browser draws the same page without it.
+    let wide = RenderEnv {
+        width: 1440.0,
+        height: 920.0,
+        ..env()
+    };
+    let limits = |value: Value, env: &RenderEnv| {
+        analyze_model(&proven_model(json!([decl("textSizeAdjust", value)])), env).unrenderable
+    };
+    let percentage = |factor: f64| json!({"kind":"number","value":factor});
+    for size in [&env(), &wide] {
+        for value in [
+            percentage(1.0),
+            keyword_value("none"),
+            keyword_value("auto"),
+        ] {
+            assert_eq!(limits(value.clone(), size), [], "{value}");
+        }
+    }
+    // Only a phone changes the text by another percentage.
+    assert_eq!(limits(percentage(0.8), &wide), []);
+    let phone = limits(percentage(0.8), &env());
+    assert_eq!(phone.len(), 1, "{phone:?}");
+}
