@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { appResources } from "../../../scripts/platforms/android-app.mjs";
 import { androidLayout } from "../../../scripts/platforms/android.mjs";
+import { controlTree } from "../../../adapters/native-map/controls.mjs";
 import { convertElement } from "../../../scripts/platforms/convert.mjs";
 import { repoRoot } from "./chrome-models.mjs";
 import { location, textNode } from "./picture-content.mjs";
@@ -187,5 +188,11 @@ export function factSelection({ tree }) {
 export const factEnvironment = ({ tree }) =>
   pieces(tree).some(({ scrollbar }) => scrollbar) ? { language: "en-US", languageSource: "state", scrollbar: { type: "classic" } } : undefined;
 
+/// A control that an app gave a style, whose `type` and arguments the converter reads.
+function widgetTree(platform, { type, arguments: given, facts }) {
+  const from = { syntax: "inline", text: type, location };
+  return controlTree({ platform: platform.toLowerCase(), type, arguments: given, facts: facts.map((fact) => ({ platform, direction: "ltr", ...fact, from: { ...from, text: fact.path } })), location, id: "case" }, convertElement);
+}
+
 /// The model of a case whose `tree` holds the widgets and what they were given.
-export const factTree = (platform) => (one) => factNode(one.tree, platform, "case");
+export const factTree = (platform) => (one) => (one.tree.type ? widgetTree(platform, one.tree) : factNode(one.tree, platform, "case"));
