@@ -54,6 +54,7 @@ export const SOURCES = {
   group: `${DOCS}swiftui/controlgroup`,
   split: `${DOCS}uikit/uisplitviewcontroller`,
   alert: `${DOCS}uikit/uialertcontroller`,
+  sheet: `${DOCS}uikit/uisheetpresentationcontroller`,
   colorWell: `${DOCS}uikit/uicolorwell`,
   gauge: `${DOCS}swiftui/gauge`,
   groupBox: `${DOCS}swiftui/groupbox`,
@@ -140,7 +141,7 @@ export const measuredFiles = () => Object.fromEntries(Object.entries(MEASURED).m
 /// The table; without `tints`, every color as the pictures show it. Without `phone` it is the look
 /// of UIKit under Mac Catalyst, for the kinds that have one shape on both.
 export function table({ mac, phone, panels: measuredPanels, tints }) {
-  const measured = phone ? onPhone(mac, phone) : mac;
+  const measured = phone ? onPhone(mac, phone, measuredPanels) : mac;
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};

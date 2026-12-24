@@ -8,7 +8,6 @@ const always = () => true;
 /// The cases that stay those of Mac Catalyst, by the reason.
 const OF_MAC = {
   "glass, which the bare runtime of an iPhone leaves out of its pictures": {
-    "alert-dialog": always,
     button: ({ variant }) => ["glass", "prominent-glass", "touch"].includes(variant),
     "find-bar": always,
     "navigation-bar": always,
@@ -30,8 +29,9 @@ const OF_MAC = {
 /// Why the look takes a case from Mac Catalyst, or nothing when the iPhone answers for it.
 export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[reason][one.kind]?.(one));
 
-/// The knobs of glass that the same runtime leaves out, by the probe that reads them: the rest of the
-/// control is the iPhone's.
+/// The knobs of glass that the same runtime leaves out, by the probe that reads them: their place is
+/// the Mac's, and their color that of the control on the page of a started iPhone (`stands` in
+/// ios-knob-places.mjs), where it is there.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
 const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields"];
 /// Why a picture of the iPhone does not show all of a case.
@@ -39,7 +39,7 @@ export const limitOfPhone = (id, { kind }) => (kind in KNOBS || WITH_KNOBS.inclu
 
 /// The kinds that an iPhone gives another shape than Mac Catalyst does: nothing of the Mac's says how
 /// they look.
-export const SHAPED_BY_PHONE = ["color-button"];
+export const SHAPED_BY_PHONE = ["color-button", "alert-dialog"];
 
 const SCHEMES = ["light", "dark"];
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -60,20 +60,26 @@ function inactiveScene(scheme, phone, mac) {
   return { ...own, measured: Object.fromEntries(probes) };
 }
 
-function withKnobs(phone, mac) {
+/// The color of a knob on the page of a started iPhone.
+const colorOn = (page, scheme, name) => page?.scenes[scheme]?.measured[name];
+
+function withKnobs(phone, mac, page) {
   const probes = KNOBS[phone.kind];
   // A case without probes only says where its parts stand.
   if (!probes || !SCHEMES.every((scheme) => phone.scenes[scheme]?.measured && mac?.scenes[scheme]?.measured)) return phone;
   const scenes = SCHEMES.map((scheme) => {
     const { measured, ...rest } = phone.scenes[scheme];
-    const knobs = probes.map((name) => [name, mac.scenes[scheme].measured[name]]).filter(([, value]) => value !== undefined);
+    const knobs = probes
+      .map((name) => [name, mac.scenes[scheme].measured[name]])
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => [name, { ...value, color: colorOn(page, scheme, name) ?? value.color }]);
     return [scheme, { ...rest, measured: { ...measured, ...Object.fromEntries(knobs) } }];
   });
   return { ...phone, scenes: Object.fromEntries(scenes) };
 }
 
-function merged(answered, mac) {
-  const phone = withKnobs(answered, mac);
+function merged(answered, mac, page) {
+  const phone = withKnobs(answered, mac, page);
   const scenes = Object.fromEntries(["light", "dark"].flatMap((scheme) => [[scheme, phone.scenes[scheme]], [`${scheme}-inactive`, inactiveScene(scheme, phone, mac)]]));
   return { ...phone, scenes };
 }
@@ -122,11 +128,13 @@ function recolored(one, pairs) {
   return { ...one, scenes, ...(labels ? { parts: { ...one.parts, labels } } : {}) };
 }
 
-/// The measured document that the look is made from.
-export function onPhone(mac, phone) {
+/// The measured document that the look is made from. `panels` holds the controls that a started
+/// iPhone showed.
+export function onPhone(mac, phone, panels) {
+  const pages = new Map(Object.values(panels.cases).filter(({ stands }) => stands).map((one) => [one.stands, one]));
   const pairs = systemPairs(mac, phone);
   const ofMac = Object.entries(mac.cases).map(([id, one]) => [id, recolored(one, pairs)]);
   const answered = Object.entries(phone.cases).filter(([, one]) => !reasonOfMac(one));
-  const cases = Object.fromEntries(answered.map(([id, one]) => [id, merged(one, mac.cases[id])]));
+  const cases = Object.fromEntries(answered.map(([id, one]) => [id, merged(one, mac.cases[id], pages.get(id))]));
   return { ...mac, system: phone.system, colors: phone.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
 }

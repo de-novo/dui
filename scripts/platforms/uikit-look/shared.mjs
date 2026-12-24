@@ -59,7 +59,7 @@ export const unmeasured = (what, ...conditions) => ({
 export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
+export const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
 const total = (values) => values.reduce((all, value) => all + value, 0);
 
 /// The translucent color that turns two grounds into two seen colors: what is left of their

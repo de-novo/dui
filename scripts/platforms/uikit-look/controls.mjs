@@ -1,7 +1,6 @@
 // One builder per control kind the UIKit host measured. Each reads its measured cases and
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
-import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button, buttonToggle } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
@@ -34,7 +33,6 @@ import { progress, toggle } from "./values.mjs";
 import { pickerWheel } from "./wheels.mjs";
 
 export const CONTROLS = {
-  "alert-dialog": alertDialog,
   "back-button": backButton,
   button,
   "button-group": controlGroup,
@@ -43,7 +41,6 @@ export const CONTROLS = {
   chip: token,
   "color-button": colorButton,
   "date-picker": datePicker,
-  "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
   expander,
