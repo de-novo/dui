@@ -15,11 +15,14 @@ import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
+import { shadesOfTint } from "./uikit-look/tint.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/uikit.v1.json");
 /// The panels that iOS itself lays out, from pictures of a simulated iPhone.
 const PANELS_MEASURED = path("rules/controls/measured/ios-panels.v1.json");
+/// How the colors change in an app with a tint of its own (uikit-tints.mjs).
+const TINTS_MEASURED = path("rules/controls/measured/uikit-tints.v1.json");
 const OUTPUT = path("rules/controls/uikit.v1.json");
 const DOCS = "https://developer.apple.com/documentation/";
 
@@ -91,7 +94,7 @@ const SYSTEM_COLORS = {
   systemGray: ["systemGray", "colors"],
 };
 /// The style property with which an app replaces a color on one control.
-const AUTHOR = { tint: "accentColor" };
+const AUTHOR = { tint: "accentColor", tintInactive: "accentColor" };
 
 /// The values the HIG documents for iOS 26 (Color, "System colors"). A measured value that
 /// differs is what Mac Catalyst draws.
@@ -127,7 +130,8 @@ function panelFacts(facts, measured) {
   return panels;
 }
 
-export function table(measured, measuredPanels) {
+/// The table; without `tints`, every color as the pictures show it.
+export function table(measured, measuredPanels, tints) {
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};
@@ -144,6 +148,7 @@ export function table(measured, measuredPanels) {
   for (const [token, entry] of Object.entries(facts.tokens)) {
     colors[token] = { ...entry, source: token.endsWith("Inactive") ? "catalyst" : entry.source };
   }
+  if (tints) shadesOfTint(colors, tints.cases);
   return {
     schemaVersion: 1,
     look: "uikit",
@@ -158,7 +163,7 @@ export function table(measured, measuredPanels) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = `${JSON.stringify(table(...[MEASURED, PANELS_MEASURED].map((file) => JSON.parse(readFileSync(file, "utf8")))), null, 2)}\n`;
+  const text = `${JSON.stringify(table(...[MEASURED, PANELS_MEASURED, TINTS_MEASURED].map((file) => JSON.parse(readFileSync(file, "utf8")))), null, 2)}\n`;
   if (process.argv.includes("--write")) {
     writeFileSync(OUTPUT, text);
     console.log("wrote rules/controls/uikit.v1.json");

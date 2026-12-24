@@ -1,6 +1,7 @@
 {
   "inputConverters": {
     "entries": [
+      "rules/input/app-tint.v1.json",
       "rules/input/calendar-formats.v1.json",
       "rules/input/content.v1.json",
       "rules/input/drawing.v1.json",
@@ -42740,7 +42741,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 9,
+    "inputConverterRegistryEntries": 10,
     "modelProperties": 541,
     "modelPropertiesWithoutRendererSupport": 169,
     "renderers": {

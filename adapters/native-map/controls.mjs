@@ -2,6 +2,7 @@
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
+import { tintAt } from "./app-tint.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
@@ -255,7 +256,8 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const theme = tintAt(parent.platform, item, parent.theme);
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
     const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.

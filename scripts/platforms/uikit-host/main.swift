@@ -3,7 +3,7 @@
 // and what UIKit answers about each one. It runs as a background-only app: no window is
 // attached to a scene, nothing takes focus, and it asks for no permission.
 //
-//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--only a,b]
+//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--only a,b] [--tint #RRGGBB]
 import UIKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -18,6 +18,15 @@ let scales: [CGFloat] = {
 let only: [String] = {
   guard let index = arguments.firstIndex(of: "--only"), index + 1 < arguments.count else { return [] }
   return arguments[index + 1].split(separator: ",").map(String.init)
+}()
+
+/// The color of an app that tints everything: `--tint #2e7d32` gives it to the window of each case
+/// (`UIView.tintColor`) and to the SwiftUI views in it (`View.tint(_:)`).
+let appTint: CGColor? = {
+  guard let index = arguments.firstIndex(of: "--tint"), index + 1 < arguments.count else { return nil }
+  guard let value = UInt32(arguments[index + 1].dropFirst(), radix: 16) else { return nil }
+  let part = { (shift: UInt32) in CGFloat((value >> shift) & 255) / 255 }
+  return CGColor(srgbRed: part(16), green: part(8), blue: part(0), alpha: 1)
 }()
 
 func build(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String]) -> UIView? {
@@ -47,6 +56,7 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
     drawnScene = scene
     guard let view = build(spec, size: size, states: states) else { return nil }
     let window = host(view, in: scene) { frameSize($0, spec) }
+    if spec.moves > 0 { RunLoop.main.run(until: .now + spec.moves) }
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
       facts["parts"] = spec.slots.isEmpty ? parts(view) : parts(view).merging(contentFacts(view)) { $1 }
