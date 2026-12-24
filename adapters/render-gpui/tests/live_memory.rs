@@ -127,7 +127,8 @@ fn stays_within(elements: usize) {
     archive.lay_out(&env, &surface, None);
     archive.show((0..IN_VIEW).collect());
 
-    // One picture shows how much this machine needs while it draws and what it keeps.
+    // The second picture shows how much this machine needs while it draws and what it keeps;
+    // the first one also loads what all of them share.
     let take = |archive: &mut Archive, screen: usize| {
         let sent = sent.replace(&names[0], &names[screen]);
         let picture = Archive::read(&sent).expect("picture");
@@ -135,15 +136,16 @@ fn stays_within(elements: usize) {
             .draw_anew(&names[screen], picture, &env, &surface)
             .expect("the screen of the run");
     };
+    take(&mut archive, 0);
     let empty = held();
     MOST.store(empty, Relaxed);
-    take(&mut archive, 0);
+    take(&mut archive, 1);
     let (kept, needed) = (held() - empty, MOST.load(Relaxed) - empty);
-    let limit = empty + 10 * kept;
+    let limit = empty + 9 * kept;
     archive.limit_memory(limit);
     println!("{size} bytes of model: {kept} kept, {needed} needed to draw");
 
-    for screen in 1..SCREENS {
+    for screen in 2..SCREENS {
         take(&mut archive, screen);
     }
     let drawn = |archive: &Archive| -> Vec<usize> {
