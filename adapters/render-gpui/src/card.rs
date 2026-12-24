@@ -46,6 +46,7 @@ pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBu
             color_scheme_unproven,
             unresolved_labels: false,
             asset_dir,
+            page_references: Default::default(),
         },
     )
 }

@@ -206,6 +206,10 @@ pub(crate) fn serialize_svg_node(
     }
     write_start_tag(node, (tag, depth), attrs, walk, out)?;
     let children = child_nodes(node);
+    let elsewhere = match depth {
+        0 => env.page_references.used_by(node),
+        _ => &[],
+    };
     if children.is_empty() {
         out.push_str("/>");
     } else {
@@ -219,6 +223,7 @@ pub(crate) fn serialize_svg_node(
         if depth == 0 && svg_viewbox(node).is_none() {
             child_scope.viewport = walk.root_box;
         }
+        copies(elsewhere, (env, color), walk, child_scope, out);
         serialize_children(children, (tag, depth), (env, color), walk, child_scope, out)?;
         inline_svg::linear_light::finish(stops, out, walk);
         out.push_str("</");
@@ -509,6 +514,32 @@ fn write_start_tag(
         out.push('"');
     }
     Ok(())
+}
+
+/// Copies of the elements this drawing uses from others, which only show where it names them.
+/// One that cannot be written leaves its reference without a target, as a missing element.
+fn copies(
+    elements: &[Value],
+    (env, color): (&RenderEnv, Option<u32>),
+    walk: &mut inline_svg::SvgWalk,
+    mut scope: inline_svg::SvgScope,
+    out: &mut String,
+) {
+    if elements.is_empty() {
+        return;
+    }
+    scope.droppable = false;
+    out.push_str("<defs>");
+    for element in elements {
+        let mut part = String::new();
+        match serialize_svg_node(element, &mut part, 1, env, false, color, walk, scope) {
+            Ok(()) => out.push_str(&part),
+            Err(error) => walk
+                .dropped
+                .push(format!("an element of another drawing: {error}")),
+        }
+    }
+    out.push_str("</defs>");
 }
 
 /// The children in order; a child that fails is left out when nothing else depends on it.

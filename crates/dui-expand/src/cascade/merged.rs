@@ -19,6 +19,7 @@ use super::identity::{
 };
 use super::inline_competition::apply_inline_cascade_competition;
 use super::line_widths::{compute_border_widths_node, compute_outline_widths_node};
+use super::page_initial::PageInitials;
 use super::presentation::tree_presentation_properties;
 use super::property_names::{cascade_model_properties, style_css_property};
 use super::rendered_state::compute_rendered_states;
@@ -107,7 +108,12 @@ pub(super) fn decide_with_merged_table(
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
     line_clamp::apply(root, false);
-    composed::apply(root);
+    let page_initials = if complete_web_input && table.unknown_sheets.is_empty() {
+        PageInitials::of(root, table, source_model.document_style.as_ref())
+    } else {
+        PageInitials::default()
+    };
+    composed::apply(root, &page_initials);
     // Completion can omit both absent and undecidable properties. Ask the
     // merged author + user-agent cascade which it was, only on demand.
     let proven_default = |id: &str, property: sm::StyleProperty| {

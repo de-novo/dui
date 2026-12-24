@@ -71,7 +71,14 @@ pub(in crate::cascade) fn user_agent_inherited_uncertainty(
         ),
         P::Color => matches!(
             tag,
-            "a" | "button" | "dialog" | "hr" | "input" | "mark" | "select" | "textarea"
+            "a" | "button"
+                | "dialog"
+                | "hr"
+                | "input"
+                | "mark"
+                | "select"
+                | "textarea"
+                | crate::cascade::selection_box::PLACEHOLDER_TAG
         ),
         P::LineHeight => matches!(
             tag,

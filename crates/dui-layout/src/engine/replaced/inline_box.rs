@@ -21,6 +21,7 @@ use crate::{
         },
         inline_align,
         reasons::push_unresolved_once,
+        relative_offset,
         style_values::{keyword, physical_float_side},
         text_style::{specified_font_size_of, text_style},
         zoom::positive_zoom,
@@ -292,6 +293,7 @@ pub(in crate::engine) fn append_replaced(
     let image_view_box = image_crop::of_image(element, style, env, &mut unresolved);
     image_resolution::check(element, style, &mut unresolved);
     let container = boxed.container();
+    let relative = relative_offset::of_inline(style, env, font_size, &mut unresolved);
     items.push(InlineItem {
         id: element.id.clone(),
         tag: Some(element.tag.clone()),
@@ -313,6 +315,7 @@ pub(in crate::engine) fn append_replaced(
         position: boxed
             .style_keyword(sm::StyleProperty::Position)
             .map(str::to_owned),
+        relative,
         horizontal_start: extras.start,
         horizontal_end: extras.end,
         vertical_start: extras.top,
