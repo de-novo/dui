@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "description": "The pictures of a page control in place of its dots.",
+  "platforms": {
+    "ios": {
+      "calls": {
+        "setIndicatorImage(_:forPage:)": {"list":"indicatorImages","value":"_","keyed":"forPage"},
+        "setCurrentPageIndicatorImage(_:forPage:)": {"list":"currentPageIndicatorImages","value":"_","keyed":"forPage"}
+      },
+      "types": {
+        "UIKit.UIPageControl": {"preferredIndicatorImage":{"pagePictures":{"count":"numberOfPages","index":"currentPage"}},"indicatorImages":{"pagePictures":{"count":"numberOfPages","index":"currentPage"}},"preferredCurrentPageIndicatorImage":{"pagePictures":{"count":"numberOfPages","index":"currentPage"}},"currentPageIndicatorImages":{"pagePictures":{"count":"numberOfPages","index":"currentPage"}}}
+      }
+    }
+  }
+}

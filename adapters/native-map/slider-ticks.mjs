@@ -20,8 +20,11 @@ function marked(found, name, count, { shownAs }) {
 }
 
 /** `stepTicks`: SwiftUI marks every step of a slider on macOS. How it places steps that do not
- * end at the end of the range is not known. */
-export function stepTicks(found, step, { rule, given }) {
+ * end at the end of the range is not known. `by` names the argument with the step where another one
+ * asks for the marks: on iOS a closure for the label of each mark, which marks every step whatever
+ * it returns. */
+export function stepTicks(found, value, { rule, given }) {
+  const step = rule.by ? given[rule.by] : value;
   const [lowest, highest] = given[rule.within] ?? [0, 1];
   const steps = (highest - lowest) / step;
   if (!(step > 0) || !isNear(steps, Math.round(steps), steps)) return false;

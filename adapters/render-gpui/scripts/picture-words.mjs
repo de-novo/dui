@@ -32,21 +32,39 @@ const isShared = (lines, places) =>
     return inside.length > 1 && line.text === inside.map(({ text }) => letters(text)).join("");
   });
 
+/** Whether a text has the paragraphs of the wanted one in their order with a marker before each, which is
+ * no longer than a few letters. */
+function hasMarkers(text, paragraphs) {
+  let end = 0;
+  return paragraphs.every((one) => {
+    const start = text.indexOf(one, end);
+    const isNear = start > end && start - end <= LONGEST_MARKER;
+    end = start + one.length;
+    return isNear;
+  }) && end === text.length;
+}
+const LONGEST_MARKER = 6;
+
 /** Whether a text is the wanted one in each way that a model writes a text otherwise than the
  * application gave it, which is what the host records. */
 const WAYS = {
-  marks: (text, wanted) => text.length === wanted.length && new Set(text).size === 1,
+  marks: (text, wanted) => [...text].length === [...wanted].length && new Set(text).size === 1,
   uppercase: (text, wanted) => says(text, wanted.toUpperCase()),
   lowercase: (text, wanted) => says(text, wanted.toLowerCase()),
+  spaces: (text, wanted) => says(text.replaceAll("\u2423", ""), wanted),
+  markers: (text, _wanted, paragraphs) => hasMarkers(text, paragraphs),
 };
+/** The properties that make a model write its texts in one of these ways. */
+const WRITES = { textMask: () => "marks", contentRedaction: () => "marks", invisibleCharacterMarks: () => "spaces", listMarkerFormat: () => "markers", textTransform: (value) => value };
 
-/** How a model writes its texts: with a mark for each letter, or in another case. */
+/** How a model writes its texts: with a mark for each letter or space, a marker before each paragraph, or
+ * in another case. */
 export function waysToWrite(root) {
   const ways = new Set();
   const visit = ({ style = [], children = [] }) => {
     for (const { property, value } of style) {
-      if (property === "textMask" && value.value !== "none") ways.add("marks");
-      if (property === "textTransform" && Object.hasOwn(WAYS, value.value)) ways.add(value.value);
+      const way = Object.hasOwn(WRITES, property) && value.value !== "none" ? WRITES[property](value.value) : "";
+      if (Object.hasOwn(WAYS, way)) ways.add(way);
     }
     children.forEach(visit);
   };
@@ -65,9 +83,10 @@ export function compareWords(places, painted, written = []) {
   for (const place of places) {
     const { text, frame } = place;
     const wanted = letters(text);
+    const paragraphs = text.split("\n").map(letters).filter(Boolean);
     if (!wanted) continue;
     const inside = lines.filter((line) => isIn(line, frame));
-    const isRight = (found) => says(found, wanted) || written.some((way) => WAYS[way](found, wanted));
+    const isRight = (found) => says(found, wanted) || written.some((way) => WAYS[way](found, wanted, paragraphs));
     // A text that is longer than its place goes on outside of it.
     const nodes = new Set(inside.map(({ node }) => node));
     if (!inside.length) unread.push(place);

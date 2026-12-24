@@ -18,7 +18,7 @@ export function step(facts) {
 }
 
 /// The room before a row that others hold, or that the application moves in by `indent` points.
-export const indentation = (facts) => ({ name: "indentation", only: ["has:depth|indent"], style: { width: { times: "depth", dp: step(facts) }, shrink: 0 }, when: [{ if: ["has:indent"], style: { width: { times: "indent", dp: 1 } } }] });
+export const indentation = (facts) => ({ name: "indentation", only: ["has:depth|indent"], style: { shrink: 0 }, when: [{ if: ["has:depth", "!has:indent"], style: { width: { times: "depth", dp: step(facts) } } }, { if: ["has:indent"], style: { width: { times: "indent", dp: 1 } } }] });
 
 /// The two arrows. `right` is where the content ends, and `centre` the middle of the row.
 function arrows(facts, { closed, opened, glyphs, only = [], right, centre }) {
@@ -60,7 +60,7 @@ export function expander(facts) {
       parts: [
         {
           name: "header",
-          style: { alignItems: "center", height, color: tinted(facts, "outlineTitle", GROUP, "title", "color") },
+          style: { alignItems: "center", height, color: tinted(facts, "outlineTitle", GROUP, "words.title", "color") },
           parts: [{ name: "title", style: { grow: 1, shrink: 1, minWidth: 0, lineHeight: words.frame.height }, slot: "title" }, ...arrows(facts, { closed: [GROUP, "arrow"], opened: [OPEN_GROUP, "arrow"], glyphs: "group", right: width, centre: height / 2 })],
         },
         { name: "body", only: ["expanded"], style: { direction: "column", alignItems: "center", marginTop: round(under), lineHeight: words.frame.height }, slot: "content" },

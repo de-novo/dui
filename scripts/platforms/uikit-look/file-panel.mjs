@@ -4,7 +4,7 @@ import { DRAWN } from "../appkit-look/marks.mjs";
 import { round } from "../look-facts.mjs";
 import { cross, magnifier, plus } from "../shapes.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 import { bent, floats, wide, words } from "./sheets.mjs";
 
 const [PANEL, BROWSER] = ["file-picker", "file-browser"];
@@ -61,7 +61,7 @@ function field(facts, top, id, fill) {
 }
 
 export function filePanel(facts) {
-  const color = (...probe) => facts.named(...probe);
+  const color = (...probe) => apart(facts, ...probe);
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");
@@ -73,6 +73,7 @@ export function filePanel(facts) {
       FILES_OPEN,
       { if: [IS_BROWSER, "!slot:title"], what: "The name of the application, which iOS writes before the title" },
       DRAWN("Every mark"),
+      { if: ["slot:leading"], what: "Several buttons at the start of the screen of files, which would share their glass; one is measured" },
       { what: "The glass material: its blur and its shadow; one measured fill is drawn" },
     ],
     root: {

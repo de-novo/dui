@@ -31122,7 +31122,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 12
+          "total": 13
         }
       },
       "viewerCssProperty": null
@@ -39100,7 +39100,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 7
+          "total": 8
         }
       },
       "viewerCssProperty": null

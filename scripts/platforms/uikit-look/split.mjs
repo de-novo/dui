@@ -16,14 +16,23 @@ function box(x, y, width, height, radius, isCut = false) {
   return `${sides.join("")}Z`;
 }
 
-/// A window with a narrow part that has three short lines, from plain boxes in the measured one.
-function columns({ width, height }) {
-  const [line, outer, inner] = [1.75, 5, 3.4];
-  const wall = width * 0.36;
-  const inside = box(line, line, width - 2 * line, height - 2 * line, inner, true);
-  const divider = `M${at(wall - line / 2, line)}h${at(line)}v${at(height - 2 * line)}h${at(-line)}Z`;
-  const lines = [5.4, 8.25, 11.15].map((y) => box(3.2, y - 0.6, 3.7, 1.2, 0.6)).join("");
-  return { viewBox: `0 0 ${at(width, height)}`, d: box(0, 0, width, height, outer) + inside + divider + lines, source: "drawn" };
+/// The mark of a sidebar in its two sizes, read from the coverage of the pixels of an iPad
+/// (`columns` and `tabs-top-sidebar` of ipad-panels), in points: where the outline starts in the box
+/// of the ink, its size, line and corner; the middle and the line of the wall between the two parts;
+/// and the short lines in the narrow part.
+const MARKS = {
+  bar: { x: 0, y: 0.22, width: 25.25, height: 19.78, line: 1.82, corner: 5, wall: { x: 9.2, line: 1.74 }, rows: { x: 3.83, width: 3.49, line: 1.2, at: [5.37, 8.26, 11.16] } },
+  tabs: { x: 0.27, y: 0.03, width: 19.64, height: 14.94, line: 1.61, corner: 3.4, wall: { x: 7.62, line: 1.53 }, rows: { x: 2.88, width: 2.67, line: 1.05, at: [4.16, 6.37, 8.6] } },
+};
+
+/// A window with a narrow part that has three short lines, from plain boxes.
+export function sidebarMark({ width, height }, size = "bar") {
+  const { x, y, line, corner, wall, rows, ...outer } = MARKS[size];
+  const [across, down] = [outer.width - 2 * line, outer.height - 2 * line];
+  const inside = box(x + line, y + line, across, down, corner - line, true);
+  const divider = `M${at(wall.x - wall.line / 2, y + line)}h${at(wall.line)}v${at(down)}h${at(-wall.line)}Z`;
+  const lines = rows.at.map((middle) => box(rows.x, middle - rows.line / 2, rows.width, rows.line, rows.line / 2)).join("");
+  return { viewBox: `0 0 ${at(width, height)}`, d: box(x, y, outer.width, outer.height, corner) + inside + divider + lines, source: "drawn" };
 }
 
 /// The button that brings a hidden sidebar back, on glass over the start of the page.
@@ -38,7 +47,7 @@ function sidebarButton(facts) {
     source: "catalyst",
     only: ["has:hiddenSidebar"],
     style: { position: "absolute", left, top: left, width: size, color: "$barButton", ...surface },
-    parts: [placed(facts, "sidebar-columns", mark, columns(mark), { x: left, y: left })],
+    parts: [placed(facts, "sidebar-columns", mark, sidebarMark(mark), { x: left, y: left })],
   };
 }
 

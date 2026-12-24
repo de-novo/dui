@@ -178,6 +178,11 @@ test("colors: appearance variants, color spaces, mixing and alpha", () => {
     ),
     "#ff000080",
   );
+  // Asked of an iPhone with iOS 26.5: a share of the color's own alpha, and for a color of a label
+  // another one of a label.
+  const prominence = (color, step) => text(api("UIKit.UIColor.withProminence(_:)", { self: v(api(color)), prominence: v(api(`UIKit.UIColor.Prominence.${step}`)) }), light);
+  assert.deepEqual(["primary", "secondary", "tertiary", "quaternary"].map((step) => prominence("UIKit.UIColor.red", step)), ["#ff0000ff", "#ff000080", "#ff000040", "#ff00002e"]);
+  assert.deepEqual(["primary", "quaternary"].map((step) => prominence("UIKit.UIColor.secondaryLabel", step)), ["#000000ff", "#3c3c432d"]);
   // Read back with `NSColor.usingColorSpace(.sRGB)`.
   assert.equal(
     drawn([

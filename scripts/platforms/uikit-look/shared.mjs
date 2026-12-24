@@ -5,6 +5,9 @@ import { near, over, round } from "../look-facts.mjs";
 /// A part that shows the text of one slot on one line.
 export const text = (name, slot, style = {}) => ({ name, style: { whiteSpace: "nowrap", ...style }, slot });
 
+/// Digits of one width, as UIKit writes a time.
+export const evenDigits = { fontFeatures: { kind: "fontFeatures", settings: [{ tag: "tnum", value: 1 }] } };
+
 /// What UIKit answers about the label that shows `words` in a case: its frame, font and color.
 export function label(facts, id, words) {
   const found = facts.case(id).parts.labels.find((one) => one.text === words);
@@ -59,7 +62,7 @@ export const unmeasured = (what, ...conditions) => ({
 export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
+export const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
 const total = (values) => values.reduce((all, value) => all + value, 0);
 
 /// The translucent color that turns two grounds into two seen colors: what is left of their

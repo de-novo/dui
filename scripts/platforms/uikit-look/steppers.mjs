@@ -1,6 +1,7 @@
 // The stepper: a capsule with a minus and a plus, and its label at the start of the row.
 import { minus, plus } from "../shapes.mjs";
-import { pair, text, unmeasured } from "./shared.mjs";
+import { reachingOver } from "./in-row.mjs";
+import { opacity, pair, seen, text, unmeasured } from "./shared.mjs";
 
 /// A stepper: a capsule split by a divider, a minus on the left half and a plus on the right,
 /// each where the host measured it. The minus is dimmed at the minimum, where the host's case
@@ -18,7 +19,12 @@ export function stepper(facts) {
   const plusColor = facts.color("stepperSymbol", id, "plus", "color", fill);
   const bezel = {
     name: "bezel",
-    style: { position: "relative", width, height, shrink: 0, borderRadius: height / 2, background: facts.color("stepperFill", id, "fill") },
+    style: {
+      position: "relative", width, height, shrink: 0, borderRadius: height / 2,
+      // The ground shows through it, as in a row of a list.
+      background: `$label/${opacity("#000000", seen(facts, id, "fill"), "#ffffff")}`,
+    },
+    when: [{ if: ["has:inRow"], style: reachingOver(facts, "stepper", height) }],
     parts: [
       {
         name: "minus",

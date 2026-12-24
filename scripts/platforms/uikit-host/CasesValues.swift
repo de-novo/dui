@@ -22,7 +22,7 @@ private func well(_ color: UIColor?) -> UIView {
 }
 
 /// Page dots are white unless the application colors them, so they stand on black.
-private func dots(_ change: (UIPageControl) -> Void) -> UIView {
+func pageDots(_ change: (UIPageControl) -> Void) -> UIView {
   let dots = UIPageControl()
   dots.numberOfPages = 3
   dots.currentPage = 1
@@ -58,11 +58,11 @@ let valueSpecs: [Spec] = [
        slots: ["label": ["Label"]], accent: red,
        make: { hosted(ColorPicker("Label", selection: .constant(Color(red: 1, green: 0, blue: 0))).frame(width: 200)) }),
   Spec(kind: "page-indicator", variant: nil, source: "UIPageControl()",
-       numbers: ["count": 3, "index": 1], background: "#000000", make: { dots { _ in } }),
+       numbers: ["count": 3, "index": 1], background: "#000000", make: { pageDots { _ in } }),
   Spec(kind: "page-indicator", variant: nil, example: "progress", source: "UIPageControlProgress()",
        numbers: ["count": 3, "index": 0, "progress": 0.5], background: "#000000",
        make: {
-         dots {
+         pageDots {
            let progress = UIPageControlProgress()
            progress.currentProgress = 0.5
            $0.currentPage = 0
@@ -70,12 +70,12 @@ let valueSpecs: [Spec] = [
          }
        }),
   Spec(kind: "page-indicator", variant: "prominent", source: "UIPageControl.backgroundStyle",
-       numbers: ["count": 3, "index": 1], background: "#000000", moves: 0.5, make: { dots { $0.backgroundStyle = .prominent } }),
+       numbers: ["count": 3, "index": 1], background: "#000000", moves: 0.5, make: { pageDots { $0.backgroundStyle = .prominent } }),
   Spec(kind: "page-indicator", variant: "prominent", example: "on-white", source: "UIPageControl.backgroundStyle",
-       numbers: ["count": 3, "index": 1], background: "#ffffff", moves: 0.5, make: { dots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
+       numbers: ["count": 3, "index": 1], background: "#ffffff", moves: 0.5, make: { pageDots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
   Spec(kind: "page-indicator", variant: nil, example: "pictures", source: "UIPageControl.preferredIndicatorImage",
        slots: ["content": [box(12, 8), box(12, 8), box(12, 8)]], numbers: ["count": 3, "index": 1], background: "#000000",
-       make: { dots { $0.preferredIndicatorImage = blockImage(12, 8) } }),
+       make: { pageDots { $0.preferredIndicatorImage = blockImage(12, 8) } }),
   Spec(kind: "stepper", variant: nil, example: "label", source: "SwiftUI.Stepper.init(_:value:in:step:onEditingChanged:)",
        slots: ["label": ["Label"]], numbers: ["value": 1, "minimum": 0, "maximum": 9],
        make: { hosted(Stepper("Label", value: .constant(1), in: 0...9).frame(width: 240)) }),
@@ -86,6 +86,17 @@ let valueSpecs: [Spec] = [
   Spec(kind: "slider", variant: nil, example: "labels", source: "SwiftUI.Slider.init(value:in:label:minimumValueLabel:maximumValueLabel:onEditingChanged:)",
        slots: ["minimum-label": ["0"], "maximum-label": ["9"]], numbers: ["value": 0.3, "minimum": 0, "maximum": 1],
        make: { hosted(Slider(value: .constant(0.3)) { Text("Label") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") }.frame(width: 240)) }),
+  // A step alone shows no marks. With a closure for them every step has one, also where it returns none.
+  Spec(kind: "slider", variant: nil, example: "steps", source: "SwiftUI.Slider.init(value:in:step:onEditingChanged:)",
+       numbers: ["value": 3, "minimum": 0, "maximum": 10],
+       make: { hosted(Slider(value: .constant(3), in: 0...10, step: 2).frame(width: 240)) }),
+  Spec(kind: "slider", variant: nil, example: "step-ticks", source: "SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)",
+       slots: ["minimum-label": ["0"], "maximum-label": ["9"]], numbers: ["value": 3, "minimum": 0, "maximum": 10, "tickMarks": 11],
+       make: {
+         hosted(Slider(value: .constant(3), in: 0...10, step: 1) { Text("Label") } currentValueLabel: { Text("3") } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("9") } tick: { value in
+           value.truncatingRemainder(dividingBy: 5) == 0 ? SliderTick(value) : nil
+         }.frame(width: 240))
+       }),
   sliderSpec("neutral", "UISlider.TrackConfiguration.neutralValue", numbers: ["neutral": 0.6]) {
     $0.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: 0.6, ticks: [])
   },

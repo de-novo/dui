@@ -384,7 +384,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `contentTintMode` | — | — | no | no | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 8/9 |
 | `surfaceMaterial` | — | — | no | no | 0/0 | 7/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 | 7/13 |
 | `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
-| `contentVibrancy` | — | — | no | yes | 0/0 | 8/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | 8/12 |
+| `contentVibrancy` | — | — | no | yes | 0/0 | 8/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 | 8/12 |
 | `leadingDistribution` | — | — | yes | yes | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 3/5 |
 | `minLineBoxHeight` | — | — | yes | yes | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
@@ -544,7 +544,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `imageMinificationBias` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `edgeAntialiasing` | — | — | no | no | 0/0 | 7/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 7/9 |
 | `glyphHinting` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |
-| `glyphPlacement` | — | — | no | yes | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 3/7 |
+| `glyphPlacement` | — | — | no | yes | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 3/7 |
 | `lensFocusOffsetX` | — | — | no | no | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `lensFocusOffsetY` | — | — | no | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
 | `layoutQuarterTurns` | — | — | yes | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 2/4 |

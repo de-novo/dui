@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "description": "The place that a tab asks for in the bar at the top of an iPad (pictures of an iPad Pro of 13 inches with iOS 26.5): a pinned tab stands at the end of the bar as its picture alone, and one for the sidebar alone is not in the bar. The bar at the bottom of an iPhone lists every tab.",
+  "platforms": {
+    "ios": {
+      "modifiers": {
+        "tabPlacement": {"gives":{"_":"tabPlacement"}}
+      },
+      "types": {
+        "SwiftUI.Tab": {"tabPlacement":null}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"converted","where":"the bar of tabs at the top of an iPad: a tab at its end as a picture, or none","inputs":["SwiftUI.TabContent.tabPlacement(_:)","UIKit.UITab.preferredPlacement","SwiftUI.TabPlacement.pinned","SwiftUI.TabPlacement.sidebarOnly"]}
+    ]
+  }
+}

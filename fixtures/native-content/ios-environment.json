@@ -75,6 +75,11 @@
       "widget": {"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":true}},"contentUnavailableConfigurationState":{"type":"UIKit.UIContentUnavailableConfigurationState","arguments":{"traitCollection":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}}}}}},
       "proves": {"arguments/contentUnavailableConfigurationState":["UIKit.UIContentUnavailableConfigurationState.init(traitCollection:)"]},
       "gives": {"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":true}},"traitOverrides":{"type":"UIKit.UIMutableTraits","arguments":{"activeAppearance":".inactive"}}}},
+      "proves": {"arguments/traitOverrides":["UIKit.UIViewController.traitOverrides"]},
+      "gives": {"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked","inactive"]}}]}
     }
   ]
 }

@@ -2,7 +2,7 @@
 // each written in itself.
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 import { bent, floats, rim, sheetHeader, wide, words } from "./sheets.mjs";
 
 const ID = "font-picker";
@@ -57,7 +57,7 @@ const family = (name, at) => ({
 
 export function fontSheet(facts) {
   const { height } = facts.frame(ID);
-  facts.named("fontLine", ID, "line");
+  apart(facts, "fontLine", ID, "line");
   return {
     source: "fontSheet",
     open: [{ what: "The fonts that the user or the application added, and the fonts below the first screen" }],

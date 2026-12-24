@@ -211,6 +211,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   }
   const absent = Object.entries(binding.absent ?? {}).filter(([name]) => !Object.hasOwn(given, name));
   for (const [, rule] of absent) {
+    if (rule.kind) found.kind = rule.kind;
     if (rule.variant) found.variant ??= rule.variant;
     if (rule.state) found.state.add(rule.state);
     if (rule.number) numbers[rule.number] = 1;
@@ -308,6 +309,7 @@ function filledControl(node, read, own, rest) {
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
     Object.assign(own.numbers, arranged.numbers);
+    rest.unresolved.push(...(arranged.unread ?? []));
   }
   // What the widget around it says comes after what it says itself.
   const { numbers, variant, states = [] } = node.gives ?? {};

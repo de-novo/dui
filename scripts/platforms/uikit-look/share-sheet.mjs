@@ -4,8 +4,8 @@ import { MIDDLE, layers, percent } from "../appkit-look/colors.mjs";
 import { DRAWN } from "../appkit-look/marks.mjs";
 import { round } from "../look-facts.mjs";
 import { compass, cursor, folder, glasses, letterA, pages } from "./share-marks.mjs";
-import { placed } from "./shared.mjs";
-import { bent, rim, sheetCorners, words } from "./sheets.mjs";
+import { apart, placed } from "./shared.mjs";
+import { bent, rim, SHEET, sheetCorners, words } from "./sheets.mjs";
 
 const ID = "share-sheet";
 const LINK = "share-sheet-link";
@@ -86,7 +86,7 @@ function actions(facts) {
 }
 
 export function shareSheet(facts) {
-  facts.named("shareInk", ID, "words.copy", "color");
+  apart(facts, "shareInk", ID, "words.copy", "color");
   return {
     source: "shareSheet",
     open: [
@@ -99,7 +99,7 @@ export function shareSheet(facts) {
     root: {
       name: "sheet",
       source: "measured",
-      style: { position: "relative", width: "fill", height: 366.66, ...sheetCorners(38.4, 62.5), background: facts.color("shareSheet", ID, "sheet"), boxShadow: rim(facts, "shareRim", ID) },
+      style: { position: "relative", width: "fill", height: 366.66, ...sheetCorners(SHEET.above, SHEET.below), background: facts.color("shareSheet", ID, "sheet"), boxShadow: rim(facts, "shareRim", ID) },
       parts: [shared(facts), line(facts, 104.33), ...applications(facts), line(facts, 227.33), ...actions(facts)],
     },
   };

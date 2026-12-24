@@ -555,7 +555,8 @@ simple_styles! {
         SimpleValue::Color(&["none"]);
     ContentVibrancy, "contentVibrancy", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "label", "secondary-label", "tertiary-label",
-        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator"]);
+        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator",
+        "glass-label"]);
     LeadingDistribution, "leadingDistribution", true, true, SimpleInitial::Number(0.5),
         SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["proportional"] };
     MinLineBoxHeight, "minLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
@@ -884,7 +885,7 @@ simple_styles! {
     GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
     GlyphPlacement, "glyphPlacement", true, false, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free"]);
+        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free", "row-under"]);
     LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     LensFocusOffsetY, "lensFocusOffsetY", false, false, SimpleInitial::Px(0.0),
