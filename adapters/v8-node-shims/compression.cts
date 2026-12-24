@@ -15,7 +15,8 @@ function codecStream(kind: Kind) {
   const id = host.codecOpen(kind);
   const run = (step: () => Uint8Array, callback: Callback) => {
     try {
-      callback(null, Buffer.from(step()));
+      const bytes = step();
+      callback(null, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
     } catch (error) {
       callback(error instanceof Error ? error : new Error(String(error)));
     }

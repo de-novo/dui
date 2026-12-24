@@ -123,6 +123,31 @@ fn windows_1252(byte: u8) -> char {
     }
 }
 
+/// Node's limit above which text decoded from bytes becomes an external string (`EXTERN_APEX`).
+const EXTERNAL_FROM: usize = 0xFBEE9;
+
+/// Large decoded text as Node keeps it: outside the JS heap, one byte per character when every
+/// character fits, else two. Script sources read from files are such text.
+fn external_string<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    decoded: &str,
+) -> Option<v8::Local<'s, v8::String>> {
+    if decoded.len() <= EXTERNAL_FROM {
+        return None;
+    }
+    if decoded.is_ascii() {
+        return v8::String::new_external_onebyte(scope, decoded.as_bytes().into());
+    }
+    let latin1: Option<Vec<u8>> = decoded
+        .chars()
+        .map(|c| u8::try_from(u32::from(c)).ok())
+        .collect();
+    match latin1 {
+        Some(bytes) => v8::String::new_external_onebyte(scope, bytes.into_boxed_slice()),
+        None => v8::String::new_external_twobyte(scope, decoded.encode_utf16().collect()),
+    }
+}
+
 /// `decodeText(bytes, encoding, fatal)`: text of UTF-8, UTF-16, Latin-1 or windows-1252 bytes.
 fn decode_text<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -176,7 +201,11 @@ fn decode_text<'s>(
             );
         }
     };
-    rv.set(string(scope, &decoded).into());
+    if let Some(external) = external_string(scope, &decoded) {
+        rv.set(external.into());
+    } else {
+        rv.set(string(scope, &decoded).into());
+    }
 }
 
 pub(super) fn install(scope: &mut v8::PinScope<'_, '_>, object: v8::Local<'_, v8::Object>) {

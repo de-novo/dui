@@ -50,6 +50,8 @@ const promiseHooks = {
 
 const exported = withAbsent("v8", {
   getHeapStatistics: () => host.heapStatistics(),
+  getHeapSpaceStatistics: () => host.heapSpaceStatistics(),
+  getHeapCodeStatistics: () => host.heapCodeStatistics(),
   setFlagsFromString: (flags: string) => host.setFlags(String(flags)),
   promiseHooks,
 });

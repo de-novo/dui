@@ -39,6 +39,8 @@ const UNSETTLED_EXIT: u8 = 13;
 
 struct Arguments {
     heap_mebibytes: Option<usize>,
+    /// The other V8 flags given before the worker, as Node takes them (`--battery-saver-mode`).
+    v8_flags: Vec<String>,
     worker: PathBuf,
     /// The worker's own arguments, as `process.argv` has them after the program and script.
     rest: Vec<String>,
@@ -46,24 +48,28 @@ struct Arguments {
 
 fn parse(arguments: Vec<OsString>) -> Result<Arguments, String> {
     let mut heap_mebibytes = None;
+    let mut v8_flags = Vec::new();
     let mut arguments = arguments
         .into_iter()
         .map(|argument| argument.to_string_lossy().into_owned());
     let worker = loop {
         let Some(argument) = arguments.next() else {
             return Err(
-                "usage: dui __browserless-v8 [--max-old-space-size=MiB] worker.js [arguments]"
+                "usage: dui __browserless-v8 [--max-old-space-size=MiB] [--v8-flag]... worker.js [arguments]"
                     .into(),
             );
         };
         if let Some(size) = argument.strip_prefix("--max-old-space-size=") {
             heap_mebibytes = Some(size.parse().map_err(|_| format!("bad heap size {size}"))?);
-        } else if !argument.starts_with("--") {
+        } else if argument.starts_with("--") {
+            v8_flags.push(argument);
+        } else {
             break PathBuf::from(argument);
         }
     };
     Ok(Arguments {
         heap_mebibytes,
+        v8_flags,
         worker,
         rest: arguments.collect(),
     })
@@ -93,11 +99,14 @@ fn files(arguments: &Arguments) -> Files {
     Files::new(read, write)
 }
 
-fn initialize() {
+fn initialize(flags: &[String]) {
     static INITIALIZED: Once = Once::new();
     INITIALIZED.call_once(|| {
         // The worker turns `--expose-gc` on and off while it runs, as Node lets it.
         v8::V8::set_flags_from_string("--no-freeze-flags-after-init");
+        for flag in flags {
+            v8::V8::set_flags_from_string(flag);
+        }
         let platform = v8::new_default_platform(0, false).make_shared();
         v8::V8::initialize_platform(platform);
         v8::V8::initialize();
@@ -235,7 +244,7 @@ fn install_host(scope: &mut v8::PinScope<'_, '_>, worker: &Path, rest: &[String]
 fn run(arguments: Arguments) -> Result<u8, String> {
     let source = std::fs::read_to_string(&arguments.worker)
         .map_err(|error| format!("cannot read {}: {error}", arguments.worker.display()))?;
-    initialize();
+    initialize(&arguments.v8_flags);
     let mut parameters = v8::CreateParams::default();
     if let Some(mebibytes) = arguments.heap_mebibytes {
         parameters = parameters.heap_limits(0, mebibytes * 1024 * 1024);

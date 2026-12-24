@@ -54,7 +54,7 @@ class Process extends EventEmitter {
   memoryUsage() {
     const heap = host.heapStatistics();
     return {
-      rss: host.resourceUsage()[2],
+      rss: host.rss(),
       heapTotal: heap.total_heap_size,
       heapUsed: heap.used_heap_size,
       external: heap.external_memory,

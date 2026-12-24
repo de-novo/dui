@@ -95,7 +95,9 @@ function existsSync(path: PathLike): boolean {
 function readFileSync(path: PathLike | number, options?: unknown): string | Buffer {
   if (typeof path === "number")
     throw new Error("dui's V8 host reads files by path, not by descriptor");
-  const bytes = Buffer.from(host.readFile(pathOf(path)));
+  // The host's bytes are new and ours: a view over them, not a copy.
+  const read = host.readFile(pathOf(path));
+  const bytes = Buffer.from(read.buffer, read.byteOffset, read.byteLength);
   const encoding = encodingOf(options);
   return encoding ? bytes.toString(encoding) : bytes;
 }

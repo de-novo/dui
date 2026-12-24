@@ -2,7 +2,7 @@
 //! cap stops the running code and ends this process with Node's own message; dui's process,
 //! which waits for this one, goes on.
 
-use super::bind::{set_function, set_value, text};
+use super::bind::{set_function, set_value, string, text};
 use std::{
     io::Write as _,
     sync::atomic::{AtomicBool, Ordering},
@@ -79,6 +79,67 @@ fn heap_statistics<'s>(
     rv.set(object.into());
 }
 
+/// `heapSpaceStatistics()`: one record per heap space, with Node's field names
+/// (`v8.getHeapSpaceStatistics`).
+fn heap_space_statistics<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue<'s>,
+) {
+    let mut records = Vec::new();
+    for index in 0..scope.number_of_heap_spaces() {
+        let Some(space) = scope.get_heap_space_statistics(index) else {
+            continue;
+        };
+        let object = v8::Object::new(scope);
+        let name = string(scope, &space.space_name().to_string_lossy());
+        set_value(scope, object, "space_name", name.into());
+        for (field, value) in [
+            ("space_size", space.space_size()),
+            ("space_used_size", space.space_used_size()),
+            ("space_available_size", space.space_available_size()),
+            ("physical_space_size", space.physical_space_size()),
+        ] {
+            let value = v8::Number::new(scope, value as f64);
+            set_value(scope, object, field, value.into());
+        }
+        records.push(object.into());
+    }
+    rv.set(v8::Array::new_with_elements(scope, &records).into());
+}
+
+/// `heapCodeStatistics()`: code, bytecode and external script source sizes, with Node's field
+/// names (`v8.getHeapCodeStatistics`).
+fn heap_code_statistics<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue<'s>,
+) {
+    let Some(code) = scope.get_heap_code_and_metadata_statistics() else {
+        return;
+    };
+    let object = v8::Object::new(scope);
+    for (field, value) in [
+        ("code_and_metadata_size", code.code_and_metadata_size()),
+        (
+            "bytecode_and_metadata_size",
+            code.bytecode_and_metadata_size(),
+        ),
+        (
+            "external_script_source_size",
+            code.external_script_source_size(),
+        ),
+        (
+            "cpu_profiler_metadata_size",
+            code.cpu_profiler_metadata_size(),
+        ),
+    ] {
+        let value = v8::Number::new(scope, value as f64);
+        set_value(scope, object, field, value.into());
+    }
+    rv.set(object.into());
+}
+
 /// The resource usage of this process: `[userMicros, systemMicros, maxRssBytes]`.
 #[cfg(unix)]
 fn usage() -> [f64; 3] {
@@ -109,6 +170,53 @@ fn usage() -> [f64; 3] {
     [0.0; 3]
 }
 
+/// The resident set size of this process now, as Node's `process.memoryUsage().rss`.
+#[cfg(target_os = "macos")]
+fn current_rss() -> f64 {
+    let mut info = std::mem::MaybeUninit::<libc::mach_task_basic_info>::zeroed();
+    let mut count = libc::MACH_TASK_BASIC_INFO_COUNT;
+    // SAFETY: task_info writes at most `count` words of `mach_task_basic_info` into `info`.
+    let status = unsafe {
+        #[allow(deprecated)]
+        let task = libc::mach_task_self();
+        libc::task_info(
+            task,
+            libc::MACH_TASK_BASIC_INFO,
+            info.as_mut_ptr().cast(),
+            &mut count,
+        )
+    };
+    if status != libc::KERN_SUCCESS {
+        return 0.0;
+    }
+    // SAFETY: task_info succeeded, so it filled the structure.
+    unsafe { info.assume_init() }.resident_size as f64
+}
+
+#[cfg(target_os = "linux")]
+fn current_rss() -> f64 {
+    // statm: total and resident size, in pages.
+    let pages = std::fs::read_to_string("/proc/self/statm")
+        .ok()
+        .and_then(|statm| statm.split_whitespace().nth(1)?.parse::<f64>().ok())
+        .unwrap_or(0.0);
+    // SAFETY: sysconf has no preconditions.
+    pages * unsafe { libc::sysconf(libc::_SC_PAGESIZE) } as f64
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn current_rss() -> f64 {
+    0.0
+}
+
+fn rss<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue<'s>,
+) {
+    rv.set(v8::Number::new(scope, current_rss()).into());
+}
+
 fn resource_usage<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     _: v8::FunctionCallbackArguments<'s>,
@@ -130,6 +238,9 @@ fn set_flags<'s>(
 
 pub(super) fn install(scope: &mut v8::PinScope<'_, '_>, object: v8::Local<'_, v8::Object>) {
     set_function(scope, object, "heapStatistics", heap_statistics);
+    set_function(scope, object, "heapSpaceStatistics", heap_space_statistics);
+    set_function(scope, object, "heapCodeStatistics", heap_code_statistics);
     set_function(scope, object, "resourceUsage", resource_usage);
+    set_function(scope, object, "rss", rss);
     set_function(scope, object, "setFlags", set_flags);
 }

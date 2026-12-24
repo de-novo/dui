@@ -89,7 +89,11 @@ export interface DuiHost {
   codecFinish(id: number): Bytes;
   codecClose(id: number): void;
   heapStatistics(): Record<string, number>;
+  heapSpaceStatistics(): (Record<string, number> & { space_name: string })[];
+  heapCodeStatistics(): Record<string, number>;
   resourceUsage(): [number, number, number];
+  /** The resident set size now, in bytes. */
+  rss(): number;
   setFlags(flags: string): void;
 }
 

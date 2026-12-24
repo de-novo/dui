@@ -14,7 +14,8 @@ class Hash {
     return this;
   }
   digest(encoding?: string) {
-    const digest = Buffer.from(host.digest("SHA-256", Buffer.concat(this.#parts)));
+    const bytes = host.digest("SHA-256", Buffer.concat(this.#parts));
+    const digest = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     return encoding ? digest.toString(encoding) : digest;
   }
 }

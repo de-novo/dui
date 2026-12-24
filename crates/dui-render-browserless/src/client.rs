@@ -55,7 +55,11 @@ impl Program<'_> {
             #[cfg(feature = "v8")]
             Program::V8(dui) => {
                 let mut command = Command::new(dui);
-                command.arg(crate::v8_engine::CHILD_COMMAND).arg(heap);
+                // The same V8 flags as the Node worker gets.
+                command
+                    .arg(crate::v8_engine::CHILD_COMMAND)
+                    .arg("--battery-saver-mode")
+                    .arg(heap);
                 command
             }
         }

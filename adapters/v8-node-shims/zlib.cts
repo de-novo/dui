@@ -43,7 +43,8 @@ function limited(bytes: Uint8Array, options?: Options): InstanceType<typeof Buff
       { code: "ERR_BUFFER_TOO_LARGE" },
     );
   }
-  return Buffer.from(bytes);
+  // The host's bytes are new and ours: a view over them, not a copy.
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 const bytesOf = (data: string | Uint8Array) =>
