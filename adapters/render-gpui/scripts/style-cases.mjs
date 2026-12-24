@@ -104,7 +104,8 @@ const WIDGETS = {
     "": { boxSizing: word("border-box"), shrink: { kind: "number", value: 0 }, pixelSnapping: word("round") },
     // A basic text field: no decoration, and the text at its very edge.
     input: BARE_FIELD,
-    Text: { display: word("block"), whiteSpace: word("pre-wrap") },
+    // Text that is not to move stands on whole pixels, glyph by glyph (`TextMotion.Static`).
+    Text: { display: word("block"), whiteSpace: word("pre-wrap"), glyphPlacement: word("pixel"), glyphAdvanceRounding: word("device-pixel") },
     Paragraph: { display: word("block") },
     Span: { display: word("inline") },
   },
@@ -122,9 +123,10 @@ const WIDGETS = {
 };
 
 /// The parts of an element that are no style of the toolkit: its text, its picture, where its
-/// parent puts it, and the row a wheel starts at.
-function partsOf({ selection, value, states, picture, at, anchors, scrollbar }) {
+/// parent puts it, the family of a font of its own, and the row a wheel starts at.
+function partsOf({ selection, value, states, picture, at, anchors, scrollbar, family }) {
   const style = {
+    ...(family ? { fontFamily: word(family) } : {}),
     ...(anchors ? { anchorName: word(ANCHOR) } : {}),
     ...(at ? { position: word("absolute"), left: length(at.left), top: length(at.top) } : {}),
     ...(scrollbar ? { scrollbarThickness: length(scrollbar.thickness), scrollbarColor: { kind: "scrollbarColor", thumb: scrollbar.color, track: "#00000000" } } : {}),

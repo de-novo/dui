@@ -20,7 +20,7 @@ import java.util.stream.Stream;
  * pictures and what the views answer to a folder. Arguments: the folder with layoutlib's runtime
  * and resources, the folder to write, {@code i/n} for every n-th case from the i-th on, and
  * optionally the kinds to draw, separated by commas. With {@code dui.library}, the folder of
- * material.mjs, it draws the views of Material Components instead, in the theme of {@code dui.design}.
+ * libraries.mjs, it draws the views of Material Components instead, in the theme of {@code dui.design}.
  * With {@code dui.app}, the resources of an application, each of its layouts is a case.
  */
 public final class Host {
@@ -50,7 +50,7 @@ public final class Host {
   /** The library's cases are compiled only where the library is. */
   private static Stream<Spec> specs() throws ReflectiveOperationException {
     if (APP != null) return LayoutCases.of(new File(APP)).stream();
-    if (LIBRARY != null) return ((List<Spec>) Class.forName("dui.host.MaterialCases").getDeclaredMethod("all").invoke(null)).stream();
+    if (LIBRARY != null) return ((List<Spec>) Class.forName(System.getProperty("dui.cases", "dui.host.MaterialCases")).getDeclaredMethod("all").invoke(null)).stream();
     return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
         .flatMap(List::stream);
   }
@@ -100,6 +100,7 @@ public final class Host {
     if (!spec.texts.isEmpty()) described.put("texts", spec.texts);
     if (!spec.numbers.isEmpty()) described.put("numbers", spec.numbers);
     if (!spec.slots.isEmpty()) described.put("slots", spec.slots);
+    if (spec.tree != null) described.put("tree", spec.tree);
     Map<String, Object> given = new LinkedHashMap<>();
     if (spec.width != null) given.put("width", spec.width);
     if (spec.top != null) given.put("top", spec.top);

@@ -799,20 +799,9 @@ function composeRatio(value, unit) {
     : undefined;
 }
 
-// `LineHeightStyle.Mode.Fixed` sets the height of every line, and `Minimum` lets taller
-// glyphs grow it.
-function composeLineHeight(value, unit, { aspect, siblings }) {
-  let mode;
-  if (unit === undefined && hasOnly(value, ["height", "mode"])) {
-    mode = value.mode.value;
-    ({ value, unit } = value.height);
-  } else
-    mode =
-      siblings?.("Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle")?.value?.mode
-        ?.value ?? "Fixed";
-  if (!Number.isFinite(value) || value < 0 || !["sp", "em"].includes(unit)) return;
-  if (mode !== "Fixed" && mode !== "Minimum") return;
-  return (mode === "Fixed") === (aspect === "exact") ? length(value, unit) : NOTHING;
+// A line height; `LineHeightStyle.Mode`, which `lineHeightMode` holds, says how lines take it.
+function composeLineHeight(value, unit) {
+  if (Number.isFinite(value) && value >= 0 && ["sp", "em"].includes(unit)) return length(value, unit);
 }
 
 // One BCP 47 language tag. The model holds one language, and a list may hold more.

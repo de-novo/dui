@@ -788,7 +788,13 @@
     {
       "input": "Android/R.attr.fontFamily",
       "property": "fontFamily",
-      "kind": "family"
+      "kind": "family",
+      "values": {
+        "sans-serif": "Roboto, sans-serif",
+        "serif": "\"Noto Serif\", serif",
+        "monospace": "\"Droid Sans Mono\", monospace",
+        "cursive": "\"Dancing Script\", cursive"
+      }
     },
     {
       "input": "Android/R.attr.fontFeatureSettings",
@@ -2631,9 +2637,9 @@
       "property": "fontFamily",
       "kind": "keyword",
       "values": {
-        "monospace": "monospace",
-        "sans": "sans-serif",
-        "serif": "serif"
+        "monospace": "\"Droid Sans Mono\", monospace",
+        "sans": "Roboto, sans-serif",
+        "serif": "\"Noto Serif\", serif"
       }
     },
     {
@@ -6086,6 +6092,50 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.text.BasicTextFieldKt.BasicTextField",
+      "writes": [
+        {
+          "property": "caretWidth",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 2,
+            "unit": "dp"
+          },
+          "always": true
+        },
+        {
+          "property": "caretHeight",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 1,
+            "unit": "lh"
+          },
+          "always": true
+        },
+        {
+          "property": "caretColor",
+          "kind": "composeBrushColor",
+          "field": "cursorBrush"
+        }
+      ],
+      "ignore": [
+        "value",
+        "onValueChange",
+        "state",
+        "modifier",
+        "textStyle",
+        "keyboardOptions",
+        "keyboardActions",
+        "onKeyboardAction",
+        "onTextLayout",
+        "interactionSource",
+        "enabled",
+        "readOnly"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine.minHeightInLines",
       "property": "minLines",
       "kind": "nonnegativeInteger"
@@ -6592,10 +6642,10 @@
           "kind": "keyword",
           "unset": true,
           "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
+            "SansSerif": "Roboto, sans-serif",
+            "Serif": "\"Noto Serif\", serif",
+            "Monospace": "\"Droid Sans Mono\", monospace",
+            "Cursive": "\"Dancing Script\", cursive"
           },
           "field": "fontFamily"
         },
@@ -6606,42 +6656,25 @@
           "field": "letterSpacing"
         },
         {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "unset": true,
-          "fields": {
-            "height": "lineHeight",
-            "mode": "style.lineHeightStyle.mode"
+          "property": "lineHeightMode",
+          "kind": "keyword",
+          "values": {
+            "Fixed": "fixed",
+            "Minimum": "minimum",
+            "Tight": "tight",
+            "PerLine": "per-line"
           },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
-          "needs": {
-            "style.lineHeightStyle.alignment": true,
-            "style.lineHeightStyle.trim": true
-          },
-          "aspect": "minimum"
+          "field": "style.lineHeightStyle.mode"
         },
         {
           "property": "lineHeight",
           "kind": "composeLineHeight",
           "unset": true,
-          "fields": {
-            "height": "lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
           "needs": {
             "style.lineHeightStyle.alignment": true,
             "style.lineHeightStyle.trim": true
           },
-          "aspect": "exact"
+          "field": "lineHeight"
         },
         {
           "property": "textAlign",
@@ -6715,10 +6748,10 @@
           "kind": "keyword",
           "unset": true,
           "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
+            "SansSerif": "Roboto, sans-serif",
+            "Serif": "\"Noto Serif\", serif",
+            "Monospace": "\"Droid Sans Mono\", monospace",
+            "Cursive": "\"Dancing Script\", cursive"
           },
           "field": "style.fontFamily",
           "precedence": -1
@@ -6731,44 +6764,15 @@
           "precedence": -1
         },
         {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "unset": true,
-          "fields": {
-            "height": "style.lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
-          "needs": {
-            "style.lineHeightStyle.alignment": true,
-            "style.lineHeightStyle.trim": true
-          },
-          "aspect": "minimum",
-          "precedence": -1
-        },
-        {
           "property": "lineHeight",
           "kind": "composeLineHeight",
           "unset": true,
-          "fields": {
-            "height": "style.lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
           "needs": {
             "style.lineHeightStyle.alignment": true,
             "style.lineHeightStyle.trim": true
           },
-          "aspect": "exact",
-          "precedence": -1
+          "precedence": -1,
+          "field": "style.lineHeight"
         },
         {
           "property": "textAlign",
@@ -7154,10 +7158,6 @@
         "autoSize.stepSize"
       ],
       "accepts": {
-        "style.lineHeightStyle.mode": [
-          "Fixed",
-          "Minimum"
-        ],
         "style.background": [
           null
         ],
@@ -9191,8 +9191,26 @@
         },
         {
           "property": "paddingStart",
-          "kind": "textUnit",
-          "field": "indentation"
+          "kind": "bulletIndent",
+          "fields": {
+            "indentation": "indentation",
+            "width": "bullet.width",
+            "padding": "bullet.padding"
+          },
+          "defaults": {
+            "indentation": {
+              "value": 1,
+              "unit": "em"
+            },
+            "width": {
+              "value": 0.25,
+              "unit": "em"
+            },
+            "padding": {
+              "value": 0.25,
+              "unit": "em"
+            }
+          }
         }
       ],
       "accepts": {
@@ -9296,8 +9314,26 @@
         },
         {
           "property": "paddingStart",
-          "kind": "textUnit",
-          "field": "indentation"
+          "kind": "bulletIndent",
+          "fields": {
+            "indentation": "indentation",
+            "width": "bullet.width",
+            "padding": "bullet.padding"
+          },
+          "defaults": {
+            "indentation": {
+              "value": 1,
+              "unit": "em"
+            },
+            "width": {
+              "value": 0.25,
+              "unit": "em"
+            },
+            "padding": {
+              "value": 0.25,
+              "unit": "em"
+            }
+          }
         },
         {
           "property": "paddingStart",
@@ -9735,10 +9771,10 @@
       "property": "fontFamily",
       "kind": "keyword",
       "values": {
-        "SansSerif": "sans-serif",
-        "Serif": "serif",
-        "Monospace": "monospace",
-        "Cursive": "cursive"
+        "SansSerif": "Roboto, sans-serif",
+        "Serif": "\"Noto Serif\", serif",
+        "Monospace": "\"Droid Sans Mono\", monospace",
+        "Cursive": "\"Dancing Script\", cursive"
       }
     },
     {
@@ -9853,13 +9889,7 @@
       "writes": [
         {
           "property": "lineHeight",
-          "kind": "composeLineHeight",
-          "aspect": "exact"
-        },
-        {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "aspect": "minimum"
+          "kind": "composeLineHeight"
         }
       ],
       "context": [
@@ -9900,10 +9930,11 @@
           "kind": "keyword",
           "field": "mode",
           "values": {
-            "PerLine": "per-line",
-            "Tight": "tight"
-          },
-          "partial": true
+            "Fixed": "fixed",
+            "Minimum": "minimum",
+            "Tight": "tight",
+            "PerLine": "per-line"
+          }
         }
       ],
       "required": [
@@ -10686,9 +10717,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -10697,9 +10728,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -10707,9 +10738,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -11268,9 +11299,9 @@
       "property": "alignContent",
       "kind": "keyword",
       "values": {
-        "-1": "start",
         "0": "center",
-        "1": "end"
+        "1": "end",
+        "-1": "start"
       }
     },
     {
@@ -11900,9 +11931,9 @@
       "property": "justifyContent",
       "kind": "keyword",
       "values": {
-        "-1": "start",
         "0": "center",
-        "1": "end"
+        "1": "end",
+        "-1": "start"
       }
     },
     {
@@ -13418,9 +13449,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -13429,9 +13460,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -13439,9 +13470,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -15468,9 +15499,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -15479,9 +15510,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -15489,9 +15520,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -17115,8 +17146,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "mirroredValues": true
         }
@@ -17128,8 +17159,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17288,8 +17319,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17311,8 +17342,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17363,8 +17394,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17466,8 +17497,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -18487,8 +18518,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "by": {
             "input": "GTK/Label.ellipsize",
@@ -18498,24 +18529,24 @@
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               },
               "middle": {
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               },
               "end": {
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               }
             },
@@ -18548,8 +18579,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "by": {
             "input": "GTK/Label.ellipsize",
@@ -19425,8 +19456,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {

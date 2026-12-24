@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The resources of an application's libraries, unpacked and numbered by material.mjs. A class
+ * The resources of an application's libraries, unpacked and numbered by libraries.mjs. A class
  * `R` writes a name with underscores; the resource keeps the dots.
  */
 final class Library {
@@ -61,7 +61,7 @@ final class Library {
     return read;
   }
 
-  /** Whether this is the library that material.mjs unpacked, whose classes are there too. */
+  /** Whether this is the library that libraries.mjs unpacked, whose classes are there too. */
   boolean compiled() {
     return !written.isEmpty();
   }

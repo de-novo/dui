@@ -1444,13 +1444,13 @@
  },
  {
   "input": "Android/R.attr.fontFamily",
-  "value": "Inter",
+  "value": "sans-serif",
   "style": [
    [
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "Inter"
+     "value": "Roboto, sans-serif"
     }
    ]
   ],
@@ -4784,7 +4784,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "monospace"
+     "value": "\"Droid Sans Mono\", monospace"
     }
    ]
   ],
@@ -13244,6 +13244,45 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.text.BasicTextFieldKt.BasicTextField",
+  "value": {
+   "cursorBrush": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "caretWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "caretHeight",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "lh"
+    }
+   ],
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine.minHeightInLines",
   "value": 1,
   "style": [
@@ -14497,7 +14536,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Roboto, sans-serif"
     }
    ]
   ],
@@ -14526,22 +14565,33 @@
  {
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
+   "style.lineHeightStyle.mode": {
+    "value": "Fixed"
+   }
+  },
+  "style": [
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "fixed"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
    "lineHeight": {
     "value": 24,
     "unit": "sp"
-   },
-   "style.lineHeightStyle.mode": {
-    "value": "Fixed"
    },
    "style.lineHeightStyle.alignment": {
     "value": "Center"
    },
    "style.lineHeightStyle.trim": {
     "value": "None"
-   },
-   "style.lineHeight": {
-    "value": 24,
-    "unit": "sp"
    }
   },
   "style": [
@@ -14724,7 +14774,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Roboto, sans-serif"
     }
    ]
   ],
@@ -14757,18 +14807,11 @@
     "value": 24,
     "unit": "sp"
    },
-   "style.lineHeightStyle.mode": {
-    "value": "Fixed"
-   },
    "style.lineHeightStyle.alignment": {
     "value": "Center"
    },
    "style.lineHeightStyle.trim": {
     "value": "None"
-   },
-   "lineHeight": {
-    "value": 24,
-    "unit": "sp"
    }
   },
   "style": [
@@ -19038,6 +19081,14 @@
      "value": 0.25,
      "unit": "em"
     }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "em"
+    }
    ]
   ],
   "unresolved": 0
@@ -19122,14 +19173,6 @@
   },
   "style": [
    [
-    "paddingStart",
-    {
-     "kind": "length",
-     "value": 1,
-     "unit": "em"
-    }
-   ],
-   [
     "display",
     {
      "kind": "keyword",
@@ -19156,6 +19199,14 @@
     {
      "kind": "length",
      "value": 0.25,
+     "unit": "em"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 1,
      "unit": "em"
     }
    ]
@@ -19741,7 +19792,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Roboto, sans-serif"
     }
    ]
   ],
@@ -20090,7 +20141,7 @@
   "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
   "value": {
    "mode": {
-    "value": "PerLine"
+    "value": "Fixed"
    },
    "alignment": {
     "value": "Center"
@@ -20125,7 +20176,7 @@
     "lineHeightMode",
     {
      "kind": "keyword",
-     "value": "per-line"
+     "value": "fixed"
     }
    ]
   ],

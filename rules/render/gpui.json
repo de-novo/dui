@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "f5b6a09627c4eb34fe04d9d664bd91bf4eca3f0c",
+  "sourceModelCommit": "219ec21cf12a0e2ba8d575aedbd94c906983980e",
   "cells": [
     {
       "cell": "style.display=none",
@@ -35334,27 +35334,33 @@
     },
     {
       "cell": "style.fontSynthesisWeight=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.font_synthesis_none (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontSynthesisWeight=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.font_synthesis_all (dark)"
     },
     {
       "cell": "style.fontSynthesisWeight=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_none (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontSynthesisWeight=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_none (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontSynthesisWeight=unresolved",
@@ -35364,15 +35370,17 @@
     },
     {
       "cell": "style.fontSynthesisStyle=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.font_synthesis_none (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontSynthesisStyle=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.font_synthesis_all (dark)"
     },
     {
       "cell": "style.fontSynthesisStyle=oblique-only",
@@ -35382,15 +35390,19 @@
     },
     {
       "cell": "style.fontSynthesisStyle=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_none (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontSynthesisStyle=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_none",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_none (dark) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontSynthesisStyle=unresolved",
@@ -43092,9 +43104,11 @@
     },
     {
       "cell": "style.surfaceLighting=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_color_burn (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLighting=none",
@@ -43128,15 +43142,19 @@
     },
     {
       "cell": "style.surfaceLighting=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_color_burn (dark) with \"point color #ffe0b0ff intensity 0.9 at local 20 10 16 falloff 70\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceLighting=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_color_burn (dark) with \"point color #ffe0b0ff intensity 0.9 at local 20 10 16 falloff 70\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceLighting=unresolved",
@@ -43504,9 +43522,11 @@
     },
     {
       "cell": "style.maxItemsPerLine=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.flow_row",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.flow_row (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.maxItemsPerLine=none",
@@ -43516,15 +43536,19 @@
     },
     {
       "cell": "style.maxItemsPerLine=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.flow_row",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.flow_row (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.maxItemsPerLine=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.flow_row",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.flow_row (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.maxItemsPerLine=unresolved",
@@ -45770,7 +45794,7 @@
       "cell": "style.pixelSnapping=round",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose host: no visible effect in button-compose (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose host: no visible effect in button-compose (dark); compose-styles host: no visible effect in style.blur_horizontal (dark)"
     },
     {
       "cell": "style.pixelSnapping=half-down",
@@ -46470,9 +46494,11 @@
     },
     {
       "cell": "style.listMarkerGap=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.bullets_default (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.listMarkerGap=length:ch",
@@ -46662,15 +46688,19 @@
     },
     {
       "cell": "style.listMarkerGap=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.bullets_default (dark) with 0.25 em, whose picture is equal to the host's"
     },
     {
       "cell": "style.listMarkerGap=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.bullets_default (dark) with 0.25 em, whose picture is equal to the host's"
     },
     {
       "cell": "style.listMarkerGap=unresolved",
@@ -46692,9 +46722,11 @@
     },
     {
       "cell": "style.listMarkerSize=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.bullets_default (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.listMarkerSize=length:ch",
@@ -46884,15 +46916,19 @@
     },
     {
       "cell": "style.listMarkerSize=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.bullets_default (dark) with 0.25 em, whose picture is equal to the host's"
     },
     {
       "cell": "style.listMarkerSize=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.bullets_default",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.bullets_default (dark) with 0.25 em, whose picture is equal to the host's"
     },
     {
       "cell": "style.listMarkerSize=unresolved",
@@ -47449,10 +47485,10 @@
     {
       "cell": "style.caretColor=color",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: dui's picture of style.caret_over_text-material3 (dark) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.caret_color-focused (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.caretColor=auto",
@@ -47469,18 +47505,18 @@
     {
       "cell": "style.caretColor=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with color, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with color, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretColor=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with color, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with color, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretColor=unresolved",
@@ -47533,26 +47569,26 @@
     {
       "cell": "style.caretWidth=length:px",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:rem",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:em",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:ch",
@@ -47617,162 +47653,162 @@
     {
       "cell": "style.caretWidth=length:pt",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:dp",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: dui's picture of style.caret_over_text-material3 (dark) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.caret_color-focused (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.caretWidth=length:vw",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:vh",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:svw",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:svh",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:lvw",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:lvh",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:dvw",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:dvh",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:vmin",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:vmax",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqw",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqh",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqi",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqb",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqmin",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cqmax",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:sp",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=clamp",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=auto",
@@ -47783,18 +47819,18 @@
     {
       "cell": "style.caretWidth=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_over_text-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 10 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=unresolved",
@@ -47852,9 +47888,11 @@
     },
     {
       "cell": "style.caretHeight=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; flutter-styles host: no visible effect in style.caret_over_text-material3 (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.caret_color-focused (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.caretHeight=length:rlh",
@@ -48063,10 +48101,10 @@
     {
       "cell": "style.caretHeight=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/flutter-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.caret_size-material3",
-      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_size-material3 (dark) with 13 dp, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.caret_color-focused",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.caret_color-focused (dark) with 1 lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretHeight=unresolved",
@@ -52317,9 +52355,11 @@
     },
     {
       "cell": "style.surfaceReflection=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_color_burn (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceReflection=none",
@@ -52329,15 +52369,19 @@
     },
     {
       "cell": "style.surfaceReflection=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_color_burn (dark) with \"diffuse #ffffffff\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceReflection=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_color_burn (dark) with \"diffuse #ffffffff\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceReflection=unresolved",
@@ -52347,9 +52391,11 @@
     },
     {
       "cell": "style.surfaceRelief=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_concave",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_concave (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceRelief=none",
@@ -52359,15 +52405,19 @@
     },
     {
       "cell": "style.surfaceRelief=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_concave",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_concave (dark) with \"concave 8 12\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceRelief=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_concave",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_concave (dark) with \"concave 8 12\", whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceRelief=unresolved",
@@ -52379,61 +52429,73 @@
       "cell": "style.surfaceLightingBlend=normal",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.light_normal (dark)"
     },
     {
       "cell": "style.surfaceLightingBlend=overlay",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_overlay",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_overlay (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=multiply",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_multiply",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_multiply (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=screen",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.light_screen (dark)"
     },
     {
       "cell": "style.surfaceLightingBlend=darken",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_darken",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_darken (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=lighten",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.light_lighten (dark)"
     },
     {
       "cell": "style.surfaceLightingBlend=color-dodge",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_dodge",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_color_dodge (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=color-burn",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_color_burn",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_color_burn (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=hard-light",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.light_hard_light (dark)"
     },
     {
       "cell": "style.surfaceLightingBlend=soft-light",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_soft_light",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_soft_light (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=difference",
@@ -52473,21 +52535,27 @@
     },
     {
       "cell": "style.surfaceLightingBlend=plus",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_concave",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.light_concave (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.surfaceLightingBlend=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_overlay",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_overlay (dark) with overlay, whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceLightingBlend=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.light_overlay",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.light_overlay (dark) with overlay, whose picture is equal to the host's"
     },
     {
       "cell": "style.surfaceLightingBlend=unresolved",
@@ -54797,13 +54865,13 @@
       "cell": "style.glyphPlacement=subpixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.text_motion_animated (dark)"
     },
     {
       "cell": "style.glyphPlacement=pixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark)"
     },
     {
       "cell": "style.glyphPlacement=inherit",
@@ -55473,21 +55541,27 @@
     },
     {
       "cell": "style.cornerRadiusBasis=short-side",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.percent_corners",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.percent_corners (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.cornerRadiusBasis=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.percent_corners",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.percent_corners (dark) with short-side, whose picture is equal to the host's"
     },
     {
       "cell": "style.cornerRadiusBasis=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.percent_corners",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.percent_corners (dark) with short-side, whose picture is equal to the host's"
     },
     {
       "cell": "style.cornerRadiusBasis=unresolved",
@@ -56073,21 +56147,27 @@
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:ch",
@@ -56151,135 +56231,179 @@
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_border (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadTop=unresolved",
@@ -56289,21 +56413,27 @@
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:ch",
@@ -56367,135 +56497,179 @@
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_border (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadBottom=unresolved",
@@ -56505,21 +56679,27 @@
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:ch",
@@ -56583,135 +56763,179 @@
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_border (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadStart=unresolved",
@@ -56721,21 +56945,27 @@
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:ch",
@@ -56799,135 +57029,179 @@
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_border (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundSpreadEnd=unresolved",
@@ -56939,25 +57213,31 @@
       "cell": "style.textBackgroundJoin=separate",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.text_background_border (dark)"
     },
     {
       "cell": "style.textBackgroundJoin=merged",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_merged",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_merged (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundJoin=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_merged",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_merged (dark) with merged, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundJoin=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_merged",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_merged (dark) with merged, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundJoin=unresolved",
@@ -56973,21 +57253,27 @@
     },
     {
       "cell": "style.textBackgroundHeight=line",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.text_background_border (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textBackgroundHeight=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with line, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundHeight=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.text_background_border",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.text_background_border (dark) with line, whose picture is equal to the host's"
     },
     {
       "cell": "style.textBackgroundHeight=unresolved",
@@ -59155,9 +59441,11 @@
     },
     {
       "cell": "style.blurRamp=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.blur_horizontal",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.blur_horizontal (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.blurRamp=none",
@@ -59173,9 +59461,11 @@
     },
     {
       "cell": "style.blurRamp=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.blur_horizontal",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.blur_horizontal (dark) with \"linear 0 0 1 0, 0 4, 1 0\", whose picture is equal to the host's"
     },
     {
       "cell": "style.blurRamp=unresolved",
@@ -59215,39 +59505,51 @@
     },
     {
       "cell": "style.lineHeightMode=fixed",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_all",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.font_synthesis_all (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.lineHeightMode=per-line",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.line_height_per_line_high",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.line_height_per_line_high (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.lineHeightMode=minimum",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.line_height_minimum_high",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.line_height_minimum_high (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.lineHeightMode=tight",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.line_height_tight_high",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.line_height_tight_high (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.lineHeightMode=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_all",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_all (dark) with fixed, whose picture is equal to the host's"
     },
     {
       "cell": "style.lineHeightMode=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_all",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_all (dark) with fixed, whose picture is equal to the host's"
     },
     {
       "cell": "style.lineHeightMode=unresolved",
