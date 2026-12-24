@@ -94,9 +94,9 @@
     "slider": {
       "thumb": ["handle", "thumb", "knob"],
       "track": ["inactive", {"name": "track", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita"]}],
-      "active-track": ["active", {"name": "stop", "looks": ["flutter"]}, {"name": "stop", "looks": ["compose", "android-material"], "if": ["is:steps=0"]}, {"name": "fill", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita", "uikit"]}, {"name": "filled", "looks": ["appkit"]}],
+      "active-track": ["active", {"name": "stop", "looks": ["flutter"]}, {"name": "stop", "looks": ["compose"]}, {"name": "stop", "looks": ["android-material"], "if": ["is:steps=0"]}, {"name": "fill", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita", "uikit"]}, {"name": "filled", "looks": ["appkit"]}],
       "secondary-track": ["secondary", {"name": "level", "looks": ["gtk", "adwaita"]}],
-      "tick": [{"name": "tick", "looks": ["flutter"], "if": ["!below:value", "!at:value"]}, {"name": "to", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["!below:value"]}, {"name": "stop", "looks": ["compose"], "if": ["!is:steps=0"]}],
+      "tick": [{"name": "tick", "looks": ["flutter"], "if": ["!below:value", "!at:value"]}, {"name": "to", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["!below:value"]}],
       "active-tick": [{"name": "tick", "looks": ["flutter"], "if": ["below:value or at:value"]}, {"name": "from", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["below:value"]}, {"name": "start", "looks": ["compose"], "if": ["!is:steps=0"]}],
       "value-label": ["value", "value-left", "value-right", {"name": "box", "looks": ["flutter"]}, {"name": "tip", "looks": ["flutter"], "takes": {"background": "color"}}],
       "state-layer": ["state-layer", "halo"]
