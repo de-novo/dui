@@ -122,3 +122,34 @@ test("a visibility mode, a transition of its own class and one that moves what s
   assert.match(reasons(side("fragmentEnterTransition", { items: { fragmentEnterTransition: "@android:transition/fade" } }))[0], /container/);
   assert.equal(side("fragmentReturnTransition", { items: { fragmentEnterTransition: "@android:transition/fade" }, root: [0, 0, 360, 640] }).animations[0].trigger.phase, "exit");
 });
+
+/** The animations of a shared element for a side with `more` facts. */
+const hero = (attribute, more = {}) => convertMotion([{ from, platform: "Android", motion: "windowTransition", theme: "Theme.Material", attribute, matched: "other/hero", view: { transitionName: "hero" }, ...more }], { target: "hero" });
+const moving = ({ animations }) => animations.find(({ geometry }) => geometry);
+
+test("a shared element moves from the box of the other screen's by the ChangeBounds of its side", () => {
+  const enter = hero("windowSharedElementEnterTransition");
+  // The theme's move is the ChangeBounds that the host measured (changeBounds-*): 300 ms, eased both ways, content laid out once.
+  const bounds = convertMotion([{ from, platform: "Android", motion: "widget", type: "changeBounds", arguments: {} }], { target: "box" }).animations[0];
+  assert.deepEqual([moving(enter).timing.durationMs, moving(enter).timing.easing], [bounds.timing.durationMs, bounds.timing.easing]);
+  assert.deepEqual(moving(enter).geometry, { changes: "both", keepsPlace: true, keepsContent: true, matched: "other/hero" });
+  // In the window's overlay it is painted above the rest, unless the theme says otherwise; a fragment's moves in its place.
+  assert.ok(enter.animations.some(({ tracks }) => tracks?.[0].property === "topLayer"));
+  assert.equal(hero("windowSharedElementEnterTransition", { items: { windowSharedElementsUseOverlay: false } }).animations.length, 1);
+  assert.equal(hero("fragmentSharedElementReturnTransition", { items: { fragmentSharedElementEnterTransition: "@android:transition/move" } }).animations.length, 1);
+  // The return side takes the enter one; the sides that hand the element over keep its box.
+  assert.deepEqual(moving(hero("windowSharedElementReturnTransition")).geometry, moving(enter).geometry);
+  assert.deepEqual([hero("windowSharedElementExitTransition"), hero("windowSharedElementReenterTransition"), hero("windowSharedElementEnterTransition", { items: { windowActivityTransitions: false } })].map(({ animations }) => animations), [[], [], []]);
+});
+
+test("a shared element's own transition, its targets and what else differs between the screens", () => {
+  const own = (resource, more = {}) => hero("windowSharedElementEnterTransition", { items: { windowSharedElementEnterTransition: "@t" }, transitions: { "@t": resource }, ...more });
+  const set = { type: "transitionSet", arguments: { duration: 450, interpolator: "linear", startDelay: 30 }, children: [{ type: "changeBounds", arguments: {} }, { type: "changeImageTransform", arguments: {} }] };
+  assert.deepEqual(["durationMs", "delayMs"].map((name) => moving(own(set)).timing[name]), [450, 30]);
+  assert.equal(moving(own(set)).timing.easing, undefined);
+  assert.match(own(set, { differs: ["imageMatrix"] }).unresolved[0].reason, /changeImageTransform: imageMatrix/);
+  const excluding = { type: "changeBounds", arguments: {}, children: [{ type: "targets", children: [{ type: "target", arguments: { excludeName: "hero" } }] }] };
+  assert.deepEqual(own(excluding).animations, []);
+  assert.match(own({ type: "changeBounds", arguments: {}, children: [{ type: "arcMotion", arguments: {} }] }).unresolved[0].reason, /path motion/);
+  assert.match(hero("windowSharedElementEnterTransition", { matched: undefined }).unresolved[0].reason, /transition name/);
+});

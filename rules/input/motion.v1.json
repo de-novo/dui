@@ -2114,6 +2114,7 @@
           "defaults": {"clipOrientation": "horizontal", "gravity": "left"}
         }
       },
+      "shared": {"move": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "keepsPlace": true, "overlay": "windowSharedElementsUseOverlay", "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate", "windowSharedElementsUseOverlay": true}}},
       "widgets": {
         "EdgeEffect": {
           "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},

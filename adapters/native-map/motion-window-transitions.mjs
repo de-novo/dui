@@ -33,7 +33,7 @@ const UNCHANGED = ["changeBounds", "changeTransform", "changeClipBounds", "chang
 const AUTO = { type: "transitionSet", arguments: { transitionOrdering: "sequential" }, children: [{ type: "fade", arguments: { fadingMode: "fade_out" } }, { type: "changeBounds", arguments: {} }, { type: "fade", arguments: { fadingMode: "fade_in" } }] };
 
 /** The items of the theme of the window with those the application sets, or those of a fragment. */
-function itemsOf(fact) {
+export function itemsOf(fact) {
   if (fact.attribute.startsWith("fragment")) return fact.items ?? {};
   const theme = fact.theme === undefined ? {} : (own(WINDOWS.themes, fact.theme) ?? gap("The theme is a fact of the application", fact.theme));
   if (fact.theme === undefined && fact.items === undefined) gap("The theme of the window is a fact of the application");
@@ -41,15 +41,15 @@ function itemsOf(fact) {
 }
 
 /** The transition resource of a side, with the default of the other way; none for @null. */
-function resourceOf(fact, items, attribute) {
+export function resourceOf(fact, items, attribute, defaults = DEFAULTS) {
   const name = own(items, attribute);
-  if (name === undefined && own(DEFAULTS, attribute)) return resourceOf(fact, items, DEFAULTS[attribute]);
+  if (name === undefined && own(defaults, attribute)) return resourceOf(fact, items, defaults[attribute], defaults);
   if (name === undefined || name === "@null") return undefined;
   return fact.transitions?.[name] ?? own(WINDOWS.transitions, name) ?? gap("The transition resource is a fact of the application", name);
 }
 
 /** A transition element with what its sets give it: their duration and interpolator. */
-function inherited(node, from = {}) {
+export function inherited(node, from = {}) {
   if (node.type === "autoTransition") return inherited({ ...AUTO, arguments: { ...node.arguments, ...AUTO.arguments }, children: [...AUTO.children, ...(node.children ?? [])] }, from);
   const given = node.arguments ?? {};
   const duration = from.duration ?? (given.duration >= 0 ? given.duration : undefined);

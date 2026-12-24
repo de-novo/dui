@@ -62,6 +62,7 @@ import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
 import { layoutDelay } from "./motion-layout-delays.mjs";
 import { windowTransitionMotion } from "./motion-window-transitions.mjs";
+import { sharedTransitionMotion } from "./motion-shared-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -364,7 +365,8 @@ const started = (fact, options) => startedMotion(fact, (inner, frames) => tracks
 
 const navigation = (fact, options) => navigationMotion(fact, { effect: (inner) => effect(inner, options), animate: (inner) => animate(inner, options) });
 
-const windowTransition = (fact, options) => windowTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
+const windowTransition = (fact, options) =>
+  String(fact.attribute).includes("SharedElement") ? sharedTransitionMotion(fact, { shared: (inner) => shared(inner, options) }) : windowTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
 
 const KINDS = { change, animate, started, navigation, windowTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
