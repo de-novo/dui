@@ -71,7 +71,7 @@ For viewer UI changes, choose the skill for the stage of work:
 
 The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture status and map behavior.
 
-1. Rust, edition 2024. One binary, `dui`.
+1. Rust, edition 2024. One binary, `dui`. Product code and development tools are Rust. Our own JavaScript stays only where nothing else can be loaded, and is TypeScript. Add no `.mjs` file. See the [decision](docs/en/architecture.md#4-finalized-decisions-2026-11-20).
 2. **Functional core, imperative shell.** `dui-core` has no I/O, no async, no clock, no randomness; same input, same output.
 3. **Exactly three ports**: `TypeOracle`, `Host`, `Renderer` in `dui-ports`. No `if framework == …` in the core.
 4. **Dependency direction** ([Architecture §6](docs/en/architecture.md#6-dependency-direction-and-enforcement)):
