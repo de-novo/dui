@@ -9,6 +9,7 @@ mod declared_states;
 mod executed_models;
 mod expressions;
 mod mock_values;
+mod mocked;
 mod node_facts;
 mod overlay;
 mod projection;
@@ -27,6 +28,7 @@ pub use controls::{Choice, ChoiceKind, DeclaredOverlay, ListControl};
 pub use executed_models::StateRequest;
 use executed_models::ViewportCard;
 use gpui::Window;
+pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
 
