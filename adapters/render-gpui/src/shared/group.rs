@@ -265,7 +265,15 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        let _span = crate::pen::span::span(match step { Step::Decoration(..) => "s.decoration", Step::TableLines(..) => "s.table", Step::Foreground(..) => "s.fore", Step::Content(..) => "s.content", Step::Raised(..) => "s.raised", Step::Outline(..) => "s.outline", Step::Group(..) => "s.group" });
+        let _span = crate::pen::span::span(match step {
+            Step::Decoration(..) => "s.decoration",
+            Step::TableLines(..) => "s.table",
+            Step::Foreground(..) => "s.fore",
+            Step::Content(..) => "s.content",
+            Step::Raised(..) => "s.raised",
+            Step::Outline(..) => "s.outline",
+            Step::Group(..) => "s.group",
+        });
         let of = head(step).0;
         let alpha = self.alpha(of.opacity, base);
         match step {

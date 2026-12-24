@@ -205,7 +205,9 @@ mod native {
                 let done = window.update(cx, |_, window, cx| {
                     println!("scale {}", window.scale_factor());
                     measure(&camera, &shown, window, cx);
-                    for card in weighed.borrow().iter().take(20) { println!("{}", card.kept_counts()); }
+                    for card in weighed.borrow().iter().take(20) {
+                        println!("{}", card.kept_counts());
+                    }
                     let kept: usize = weighed.borrow().iter().map(|card| card.kept_bytes()).sum();
                     println!(
                         "kept {:.1} MB in {} cards",

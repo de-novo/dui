@@ -220,7 +220,14 @@ pub(crate) fn paint_card(
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);
-    if std::env::var_os("COUNT").is_some() { eprintln!("TIME project {:.1} all {:.1} | {}", t1.as_secs_f64()*1e3, t0.elapsed().as_secs_f64()*1e3, crate::pen::span::report()); }
+    if std::env::var_os("COUNT").is_some() {
+        eprintln!(
+            "TIME project {:.1} all {:.1} | {}",
+            t1.as_secs_f64() * 1e3,
+            t0.elapsed().as_secs_f64() * 1e3,
+            crate::pen::span::report()
+        );
+    }
 }
 
 #[cfg(test)]

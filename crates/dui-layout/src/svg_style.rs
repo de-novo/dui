@@ -139,6 +139,12 @@ pub fn svg_style(
         .or_else(|| declared.filter(property))
 }
 
+/// Whether [`svg_style`] covers a property on `tag`. That depends on no value, so a caller can
+/// ask before it reads one.
+pub fn is_svg_style(tag: &str, property: P) -> bool {
+    svg_style(tag, property, &V::Number { value: 0.0 }, |_| None).is_some()
+}
+
 const BASELINES: &[(&str, &str)] = &[
     ("text-top", "text-before-edge"),
     ("text-bottom", "text-after-edge"),
@@ -870,6 +876,36 @@ mod tests {
         svg_style(tag, property, &value, |length| {
             (length.unit == sm::LengthUnit::Px).then_some(length.value)
         })
+    }
+
+    #[test]
+    fn whether_a_style_is_covered_depends_on_no_value() {
+        let schema = include_str!("../../../schemas/source-model.v1.schema.json");
+        let schema: serde_json::Value = serde_json::from_str(schema).expect("schema");
+        let names = &schema["$defs"]["styleProperty"]["enum"];
+        let properties: Vec<P> = serde_json::from_value(names.clone()).expect("properties");
+        let values = [
+            keyword("none"),
+            keyword("inherit"),
+            V::Number { value: 1.0 },
+            V::Length {
+                value: 3.0,
+                unit: sm::LengthUnit::Px,
+            },
+        ];
+        for tag in ["svg", "path", "marker", "use", "text", "stop", "feFlood"] {
+            for property in &properties {
+                for value in &values {
+                    assert_eq!(
+                        is_svg_style(tag, *property),
+                        style(tag, *property, value.clone()).is_some(),
+                        "{property:?} on {tag}"
+                    );
+                }
+            }
+        }
+        assert!(is_svg_style("path", P::FillPaint));
+        assert!(!is_svg_style("path", P::BackgroundColor));
     }
 
     #[test]

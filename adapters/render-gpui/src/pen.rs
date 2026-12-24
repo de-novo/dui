@@ -5,9 +5,9 @@
 mod glyphs;
 mod outline;
 mod recording;
-pub(crate) mod span;
 #[cfg(test)]
 mod sources;
+pub(crate) mod span;
 
 pub(crate) use outline::{Path, PathBuilder};
 pub(crate) use recording::{Place, Recording, record};
@@ -50,13 +50,13 @@ pub(crate) fn masked<R>(
 }
 
 pub(crate) fn quad(window: &mut Window, quad: PaintQuad) {
-        let _span = crate::pen::span::span("pen.quad");
+    let _span = crate::pen::span::span("pen.quad");
     keep(|| Call::Quad(Box::new(quad.clone())));
     window.paint_quad(quad);
 }
 
 pub(crate) fn path(window: &mut Window, path: Path, ink: impl Into<Background>) {
-        let _span = crate::pen::span::span("pen.path");
+    let _span = crate::pen::span::span("pen.path");
     let ink = ink.into();
     window.paint_path(path.shape.clone(), ink);
     keep(|| Call::Path(Box::new((path, ink))));
@@ -69,7 +69,7 @@ pub(crate) fn image(
     corners: Corners<Pixels>,
     image: Arc<RenderImage>,
 ) -> gpui::Result<()> {
-        let _span = crate::pen::span::span("pen.image");
+    let _span = crate::pen::span::span("pen.image");
     keep(|| Call::Image(Box::new((bounds, whole, corners, image.clone()))));
     window.paint_image(bounds, whole, corners, image, 0, false)
 }
@@ -92,7 +92,7 @@ pub(crate) fn shadow(
 
 /// Draws a line of one color with the start of its baseline at `baseline`.
 pub(crate) fn line(window: &mut Window, line: &ShapedLine, baseline: Point<Pixels>, ink: Hsla) {
-        let _span = crate::pen::span::span("pen.line");
+    let _span = crate::pen::span::span("pen.line");
     let layout = &**line;
     glyphs::paint(window, layout, baseline, 1.0, ink);
     keep(|| Call::Line(layout.clone(), baseline, ink));

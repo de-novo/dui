@@ -64,7 +64,7 @@ pub use style::{
 pub use svg_instance::{SvgGroup, SvgInstanceIssue, SvgInstances};
 pub use svg_style::{
     SvgObjectBox, SvgStyle, SvgTransformInput, activated_by, filters_in_linear_light,
-    is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_object_box, svg_style,
-    svg_transform,
+    is_svg_content_tag, is_svg_style, only_affects_vectors, svg_attribute_name, svg_object_box,
+    svg_style, svg_transform,
 };
 pub use transform::BoxTransform;

@@ -159,7 +159,12 @@ impl Drawer<'_, '_> {
         ) else {
             return;
         };
-        if out.width < 40 { eprintln!("SHADOW {}x{} for {}x{} blur {:?}", layer.width, layer.height, out.width, out.height, shadow); }
+        if out.width < 40 {
+            eprintln!(
+                "SHADOW {}x{} for {}x{} blur {:?}",
+                layer.width, layer.height, out.width, out.height, shadow
+            );
+        }
         let ink = raster::premultiply(shadow_color(shadow)).map(|value| value * alpha);
         layer.for_each_in(shape, shape_radii, |pixel, _, share| {
             raster::mix(pixel, ink, share)
@@ -232,7 +237,10 @@ impl Drawer<'_, '_> {
         let env = self.painter.env;
         if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
-            let content = (f32::from(area.size.width), f32::from(area.size.height));
+            let content = (
+                f32::from(area.size.width) / self.painter.scale,
+                f32::from(area.size.height) / self.painter.scale,
+            );
             let place = (area, content, out.scale);
             for picture in inline_drawing::tiles(self.painter, entry, &values, place, 1.0) {
                 image_into(out, &picture, (area, radii), alpha)?;

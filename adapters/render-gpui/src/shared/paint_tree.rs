@@ -147,7 +147,13 @@ impl<'a> SharedPainter<'a> {
         let ordered = t.elapsed();
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
-        if std::env::var_os("COUNT").is_some() { eprintln!("TIME order {:.1} with steps {:.1}", ordered.as_secs_f64()*1e3, t.elapsed().as_secs_f64()*1e3); }
+        if std::env::var_os("COUNT").is_some() {
+            eprintln!(
+                "TIME order {:.1} with steps {:.1}",
+                ordered.as_secs_f64() * 1e3,
+                t.elapsed().as_secs_f64() * 1e3
+            );
+        }
         // Blend modes and backdrop filters whose backdrop is the page.
         self.paint_page(root, &steps, window, cx);
         self.paint_selection_handles(root, window);
