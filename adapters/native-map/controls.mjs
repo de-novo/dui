@@ -2,19 +2,24 @@
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
+import { tintAt } from "./app-tint.mjs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
+import { withLastLetter } from "./hidden-text.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
+import { selectIn } from "./text-selection.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -26,10 +31,12 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 const isContent = (value) =>
   isText(value) || isNode(value) || (Array.isArray(value) && value.every((v) => isText(v) || isNode(v)));
 
+const wordEnd = (value) => (isText(value) ? value.split(".").at(-1) : value);
+
 /** What a table says of a constant, by its full or its last name. `null` stands for one that
  * changes nothing, `undefined` for one that the table does not know. */
 function wordOf(words, value) {
-  const name = [value, isText(value) ? value.split(".").at(-1) : value].find((name) => Object.hasOwn(words, name));
+  const name = [value, wordEnd(value)].find((name) => Object.hasOwn(words, name));
   if (name !== undefined) return words[name];
   return value === null ? null : undefined;
 }
@@ -43,6 +50,12 @@ function numbersOf({ named = {}, fields = {} }, value) {
   const word = isText(value) || value === null || isNode(value) ? wordOf(named, isNode(value) ? value.type : value) : wordOf(named, String(value));
   if (word === undefined && !given.length) return;
   return { ...word, ...Object.fromEntries(given.map(([name, one]) => [fields[name], one])) };
+}
+
+/** What a rule says while another argument, `per`, has the value it has: a corner style means another
+ * radius for each size of a button, and a border shows only on a page without tabs. */
+function atOther({ per, of, ...rule }, given) {
+  return per ? { ...rule, ...own(of, wordEnd(given[per])) } : rule;
 }
 
 /** The two ends of a range, from a list or from an object with a name for each. */
@@ -67,10 +80,13 @@ export function bindingFor(platform, type) {
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
- * others mean something else for each kind; the last of them wins. */
+ * others mean something else for each kind; the last of them wins. One with `over` decides for the
+ * others wherever it stands, so it comes last: a button without a border has none in any style. */
 function kindFirst(given, rules = {}) {
   const deciding = Object.keys(rules).filter((name) => (rules[name]?.kindWhen || rules[name]?.kind) && Object.hasOwn(given, name));
-  return [...deciding.map((name) => [name, given[name]]), ...Object.entries(given).filter(([name]) => !deciding.includes(name))];
+  const others = Object.keys(given).filter((name) => !deciding.includes(name));
+  const [last, usual] = [true, false].map((over) => others.filter((name) => Boolean(rules[name]?.over) === over));
+  return [...deciding, ...usual, ...last].map((name) => [name, given[name]]);
 }
 
 /** The control of a widget, with the content of its slots and the arguments that are not
@@ -86,16 +102,27 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
-  const read = (rule, value) => {
+  const read = (said, value) => {
+    const rule = atOther(said, given);
     if (rule.by) {
       const type = value === null ? "null" : typeof value;
       const branch = own(rule, rule.by === "type" ? type : found.kind) ?? rule.default;
       return branch ? read(branch, value) : false;
     }
+    if (rule.parts && isNode(value)) {
+      // A style that is made with arguments, such as `bordered(alternatesRowBackgrounds:)`.
+      const { parts, ...named } = rule;
+      return read(named, value.type) && Object.entries(value.arguments ?? {}).every(([name, one]) => own(parts, name) && read(parts[name], one));
+    }
     if (rule.kind) found.kind = rule.kind;
     // A constant can choose the kind, the variant or both.
     const kind = rule.kindWhen && (isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : wordOf(rule.kindWhen, value));
     if (kind) found.kind = kind;
+    if (rule.hides) {
+      const slots = wordOf(rule.hides, value);
+      if (slots === undefined) return false;
+      hidden.push(...[slots ?? []].flat());
+    }
     if (rule.slot) {
       if (value === null) return true;
       if (!isContent(value)) return false;
@@ -142,10 +169,6 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
-    } else if (rule.hides) {
-      const slot = wordOf(rule.hides, value);
-      if (slot === undefined) return false;
-      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -178,6 +201,12 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
 
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
+
+/** The control of an entry that is an object, not a widget. `inside` names another kind for one
+ * that stands in a certain control. */
+function entryControl({ inside = {}, ...control }, parent) {
+  return { ...control, kind: own(inside, parent.shownAs) ?? control.kind };
+}
 
 // A control with the states and numbers that its content decided.
 function withFacts(control, ...found) {
@@ -245,17 +274,25 @@ function filledControl(node, read, own, rest) {
   const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
+  filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
  * widget into its declarations. A child is a text or another widget of the same platform. */
-export function controlTree(root, convert) {
-  const build = (item, id, parent) => {
+export const controlTree = (root, convert) => controlScreen(root, convert).node;
+
+/** The same with what the state of the screen says beside its tree: the selected text
+ * (`textSelection`), when there is any. */
+export function controlScreen(root, convert) {
+  const screen = {};
+  const build = (closed, id, parent) => {
+    const item = isText(closed) ? closed : withWindow(parent.platform, closed);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const theme = tintAt(parent.platform, item, parent.theme);
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
     const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -263,7 +300,7 @@ export function controlTree(root, convert) {
     const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
-    const given = node.control ?? own.control;
+    const given = node.control ?? (own.control && entryControl(own.control, parent));
     const read = given
       ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
@@ -275,7 +312,8 @@ export function controlTree(root, convert) {
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
-    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
+    const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style, ...lastLetter], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;
@@ -284,10 +322,14 @@ export function controlTree(root, convert) {
       element.props = { src: { kind: "literal", value: own.image } };
     }
     node.look = read?.control.look ?? parent.look;
+    node.shownAs = read?.control.kind;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -311,8 +353,12 @@ export function controlTree(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
-    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
+    withModelNames(children, names);
     if (children.length) element.children = children;
+    const selected = own.selected ?? rest.selected;
+    const reason = selected && selectIn(screen, element, selected);
+    if (reason) unresolvedStyle.push({ ...from, reason });
+    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
@@ -323,5 +369,5 @@ export function controlTree(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return build(ready, root.id ?? "root", root);
+  return { node: build(withOwnConstraints(ready), root.id ?? "root", root), ...screen };
 }

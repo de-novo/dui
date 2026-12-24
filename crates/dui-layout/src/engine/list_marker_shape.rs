@@ -2,8 +2,8 @@
 //! (`listMarkerSize`, `listMarkerGap`), as a bullet of a native text list sets them.
 //!
 //! The symbol markers `disc`, `circle` and `square` are one shape in a box with a padding
-//! of one pixel on each side. `listMarkerSize` is the side of the shape, which stays on the
-//! centre of the shape it replaces. `listMarkerGap` is the room between the marker box and
+//! of one pixel on each side. `listMarkerSize` is the side of the shape, which then has no
+//! padding and stands in the middle of its line (Compose `Bullet`). `listMarkerGap` is the room between the marker box and
 //! the content: for an outside marker the distance from the box to the start of the first
 //! line, for an inside one the advance after the box. `auto` keeps the geometry the shared
 //! layout gives the marker (CSS Lists 3 with Chrome's measured shape).
@@ -45,9 +45,10 @@ pub(super) fn apply(
         return Some(NOT_A_SYMBOL);
     };
     if let Some(size) = size {
-        let center = symbol.y + symbol.height / 2.0;
-        (symbol.width, symbol.height, symbol.y) = (size, size, center - size / 2.0);
-        marker.width = size + 2.0 * symbol.x;
+        let middle = (marker.line_ascent + marker.line_descent) / 2.0;
+        (symbol.x, symbol.y) = (0.0, middle - size / 2.0);
+        (symbol.width, symbol.height) = (size, size);
+        marker.width = size;
     }
     // The end margin is the gap. An outside marker takes no room in the line: its start
     // margin puts its box the gap before the content.

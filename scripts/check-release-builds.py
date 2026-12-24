@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import select
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -41,6 +42,8 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     run("git", "config", "user.name", "Version fixture")
     run("git", "config", "user.email", "version@example.invalid")
     (repo / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
+    # The version checks only stage the pages, so reuse the site built by `npm run build:site`.
+    shutil.copytree(root / "site/dist", repo / "site/dist")
 
     def check_viewer(cli):
         index = (web / "index.html").read_bytes()
@@ -89,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
         output = Path(temp) / directory
         run("node", "scripts/stage-pages.mts", str(output), "--source-only")
         assert run("sh", str(output / "install"), "--print-ref") == expected
-        assert f'/blob/{expected}/README.md"' in (output / "index.html").read_text()
+        assert f'/blob/{expected}/README.md"' in (output / "showcase.html").read_text()
         for page in output.glob("*.html"):
             assert f"data-install-ref>{expected}</span>" in page.read_text(), page
 

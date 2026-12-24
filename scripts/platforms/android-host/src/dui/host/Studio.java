@@ -21,6 +21,7 @@ import java.util.Properties;
 final class Studio {
   private static final int API = 37;
   private static final int BASELINE_DPI = 160;
+  private static final String SPRINGS = "androidx.dynamicanimation.animation.AnimationHandler";
   final Log log = new Log();
   final Properties release = new Properties();
   private final Bridge bridge = new Bridge();
@@ -71,7 +72,7 @@ final class Studio {
     params.setUiMode(0x01 | (screen.dark() ? 0x20 : 0x10));
     RenderSession session = bridge.createSession(params);
     // The springs of the libraries would wait for the frames of the first page.
-    if (library != null) Hidden.forget("androidx.dynamicanimation.animation.AnimationHandler", "sAnimatorHandler");
+    if (library != null && library.compiled() && Hidden.has(SPRINGS)) Hidden.forget(SPRINGS, "sAnimatorHandler");
     require(session.getResult());
     session.execute(() -> accelerate((View) session.getRootViews().get(0).getViewObject()));
     return session;

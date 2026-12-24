@@ -14,7 +14,7 @@ test("install-ref staging is explicit and never copies a partial demo", (t) => {
     fs.writeFileSync(dest, content);
   };
   file("scripts/install", "echo v1.2.3\n");
-  file("site/index.html", "<span data-install-ref>main</span>");
+  file("site/dist/index.html", "<span data-install-ref>main</span>");
   const run = (dest: string, ...args: string[]) =>
     spawnSync(
       process.execPath,

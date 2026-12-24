@@ -215,16 +215,16 @@ fn a_symbol_marker_takes_the_size_and_gap_its_item_sets() {
     let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
     let item = box_by_id(&tree, "item");
     let marker = box_by_id(&tree, "item::marker");
-    // The shape is 12px with its 1px padding on each side, on the centre of the 8px
-    // shape at y 12, and its box ends 5px before the content.
-    assert!((marker.width - 14.0).abs() < 0.001, "{}", marker.width);
+    // The shape is 12px without a padding, in the middle of its line, and its box ends 5px
+    // before the content.
+    assert!((marker.width - 12.0).abs() < 0.001, "{}", marker.width);
     assert!((item.x - (marker.x + marker.width) - 5.0).abs() < 0.001);
     let symbol = marker.text_lines[0]
         .marker_symbol
         .as_ref()
         .expect("symbolic marker shape");
     assert_eq!((symbol.width, symbol.height), (12.0, 12.0));
-    assert!((symbol.y - 10.0).abs() < 0.001, "{}", symbol.y);
+    assert!((symbol.y - 9.0).abs() < 0.001, "{}", symbol.y);
     assert!(item.unresolved.is_empty(), "{:?}", item.unresolved);
     // On a text marker they are reported.
     let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");

@@ -310,7 +310,12 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
   // A platform whose wheels have words of their own names them in `columns`.
   if (rule.wheels?.columns) parts.push(dateWheels(rule.wheels, values, locale));
-  else if (rule.wheels && !rule.timer) parts.push(wheelsOf(rule.wheels, values, locale));
+  else if (rule.wheels && !rule.timer) {
+    // A control for a time alone may name its hour and minute and no date.
+    const { hour, minute } = values;
+    const chosen = selected ?? (hour === undefined ? undefined : ofFields({ year: 1970, hour, minute }));
+    parts.push(wheelsOf(rule.wheels, { ...values, selected: chosen }, locale));
+  }
   if (rule.timer && values.seconds !== undefined)
     parts.push(
       rule.wheels

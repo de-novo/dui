@@ -1,7 +1,7 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
 // border and the corner come from the host's pictures.
 import { round } from "../look-facts.mjs";
-import { cornerAt, text, tinted, unmeasured } from "./shared.mjs";
+import { cornerAt, selectable, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of
 /// `border` points.
@@ -11,8 +11,8 @@ function padding(facts, id, border) {
   return { paddingStart: rect.x - border, paddingEnd: width - rect.x - rect.width - border };
 }
 
-const words = [
-  text("text", "text"),
+const words = (facts) => [
+  selectable(facts, text("text", "text")),
   text("placeholder", "placeholder", { color: "$placeholderText" }),
   text("content", "content"),
 ];
@@ -29,7 +29,7 @@ export function field(facts) {
   return {
     source: "field",
     open: [
-      { if: ["focused"], what: "The focus ring and the text cursor" },
+      { if: ["focused"], what: "The focus ring, the text cursor and the handles at the ends of a selection" },
       unmeasured("The space between a picture and the words without a border", "variant:borderless", "slot:leading-icon"),
     ],
     root: {
@@ -55,7 +55,7 @@ export function field(facts) {
       ],
       parts: [
         { name: "leading-icon", style: { marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
-        { name: "words", style: { alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words },
+        { name: "words", style: { alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words(facts) },
         { name: "trailing-icon", style: { color }, slot: "trailing-icon" },
       ],
     },

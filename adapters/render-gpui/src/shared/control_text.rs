@@ -8,7 +8,7 @@ use super::{
     clips::with_clip,
     control_value, native_controls,
     painter::SharedPainter,
-    style_values::{Values, frame, keyword},
+    style_values::{Values, frame, keyword, number},
     text_font,
     text_paint::TextInk,
     text_runs::{line_glyphs, styled_runs, tracked_width},
@@ -223,7 +223,7 @@ impl Setting {
         let (over, under) = text_font::first_line_extent(&system, &style, web);
         let line_height = style.line_height.unwrap_or(over + under);
         let font = text_font::first_metrics(&system, &style, web);
-        let (ascent, descent) = (font.ascent.round(), font.descent.round());
+        let (ascent, descent) = font.rounded();
         let leading = match style.line_height {
             Some(line) => ((line - ascent - descent) / 2.0).floor(),
             None => over - ascent,
@@ -239,6 +239,25 @@ impl Setting {
         }
     }
 
+    /// The line as a `lineHeightMode` measures it.
+    fn by_mode(mut self, values: &Values, window: &Window) -> Self {
+        let mode = keyword(values, "lineHeightMode").unwrap_or("auto");
+        let share = match keyword(values, "leadingDistribution") {
+            Some("proportional") => None,
+            _ => Some(number(values, "leadingDistribution").unwrap_or(0.5)),
+        };
+        let font = text_font::first_metrics(&self.system, &self.style, self.web);
+        let line = self.style.line_height.and_then(|height| {
+            let device = f64::from(window.scale_factor());
+            dui_layout::field_line(mode, share, (font.ascent, font.descent), height, device)
+        });
+        if let Some((above, below)) = line {
+            self.leading = above - self.ascent;
+            self.line_height = above + below;
+        }
+        self
+    }
+
     /// The same text with `line-height: normal`, which a button inside a control and the
     /// options of a menu have whatever the page says.
     pub fn normal(window: &Window, web: bool, mut style: TextStyle) -> Self {
@@ -250,7 +269,8 @@ impl Setting {
     pub fn option(window: &Window, web: bool, style: TextStyle) -> Self {
         let mut setting = Self::normal(window, web, style);
         let font = text_font::first_metrics(&setting.system, &setting.style, web);
-        setting.line_height = font.ascent.round() + font.descent.round();
+        let (ascent, descent) = font.rounded();
+        setting.line_height = ascent + descent;
         setting.leading = 0.0;
         setting
     }
@@ -324,6 +344,13 @@ pub(super) struct Line<'t> {
     pub color: Option<u32>,
 }
 
+/// What a field shows, one over the other.
+#[derive(Clone, Copy)]
+enum Part {
+    Text,
+    Caret,
+}
+
 impl SharedPainter<'_> {
     pub(super) fn paint_control_line(
         &self,
@@ -394,11 +421,11 @@ impl SharedPainter<'_> {
             "",
         );
         let mut content = content;
-        let number = matches!(
+        let numeric = matches!(
             native_controls::kind(entry),
             Some(native_controls::Kind::Input(InputKind::Number))
         );
-        if number {
+        if numeric {
             // The two arrows of a number field keep their room with any look, shown or not.
             let arrows = px(NUMBER_ARROWS * self.css_pixel(&node.id)).min(content.size.width);
             content.size.width -= arrows;
@@ -414,7 +441,7 @@ impl SharedPainter<'_> {
             Some(native_controls::Kind::Input(InputKind::Button)) => {
                 Setting::normal(window, web, style)
             }
-            _ => Setting::new(window, web, style),
+            _ => Setting::new(window, web, style).by_mode(values, window),
         };
         let (width, height) = (
             f64::from(f32::from(content.size.width)),
@@ -439,7 +466,8 @@ impl SharedPainter<'_> {
                 ((height - line_height) / 2.0).floor()
             };
         let rtl = keyword(values, "writingDirection") == Some("rtl");
-        let mut paint = |window: &mut Window| {
+        let under = caret::is_under_text(values);
+        let mut paint = |window: &mut Window, parts: &[Part]| {
             for (index, text) in lines.iter().enumerate() {
                 let taken = setting.width(text.trim_end(), unit);
                 // Text that does not fit starts at the start of the field.
@@ -462,19 +490,24 @@ impl SharedPainter<'_> {
                     let first = text.chars().next().map(String::from);
                     caret::CaretLine {
                         start: line.x + if rtl { taken } else { 0.0 },
+                        from: f64::from(f32::from(content.origin.x)),
                         limit: f64::from(f32::from(content.right())),
                         top: line.y + setting.leading,
                         height: setting.ascent + setting.descent,
                         character: setting.measure(first.as_deref().unwrap_or("0")),
+                        middle: line.y + line_height / 2.0,
                     }
                 });
-                let under = caret::is_under_text(values);
-                if let Some(caret) = caret.filter(|_| under) {
-                    self.paint_caret(opacity, values, caret, window);
-                }
-                self.paint_control_line((node, opacity), &setting, &line, window, cx);
-                if let Some(caret) = caret.filter(|_| !under) {
-                    self.paint_caret(opacity, values, caret, window);
+                for part in parts {
+                    match (part, caret) {
+                        (Part::Text, _) => {
+                            self.paint_control_line((node, opacity), &setting, &line, window, cx);
+                        }
+                        (Part::Caret, Some(caret)) => {
+                            self.paint_caret(opacity, values, caret, window);
+                        }
+                        (Part::Caret, None) => {}
+                    }
                 }
             }
         };
@@ -495,7 +528,26 @@ impl SharedPainter<'_> {
                 size: size(content.size.width, whole.size.height),
             }
         };
-        with_clip(window, field, Default::default(), &mut paint);
+        let order = if under {
+            [Part::Caret, Part::Text]
+        } else {
+            [Part::Text, Part::Caret]
+        };
+        if !caret::is_moved(values) {
+            with_clip(window, field, Default::default(), |window| {
+                paint(window, &order);
+            });
+            return;
+        }
+        // A cursor moved from its place may stand past the edge of its field.
+        for part in order {
+            match part {
+                Part::Text => with_clip(window, field, Default::default(), |window| {
+                    paint(window, &[Part::Text]);
+                }),
+                Part::Caret => paint(window, &[Part::Caret]),
+            }
+        }
     }
 
     fn placeholder_color(&self, id: &str) -> u32 {

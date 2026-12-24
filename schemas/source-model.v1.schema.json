@@ -3296,6 +3296,7 @@
         "lastBaselineOffset",
         "concentricCornerMinimum",
         "contentRedaction",
+        "contentPrivacy",
         "backgroundExtension",
         "contentMirroring",
         "spacePriority",
@@ -3468,6 +3469,7 @@
         "textWidthRounding",
         "decorationArea",
         "shrinkOrder",
+        "fontMetricsRounding",
         "letterSpacingEdges"
       ]
     },

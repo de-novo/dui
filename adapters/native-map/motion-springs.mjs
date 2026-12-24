@@ -106,3 +106,25 @@ export function restingAfter(spring, way, speed) {
   while (Math.abs(springAt(spring, -way, speed, seconds).place) >= LEFT) seconds += LOOKS;
   return seconds;
 }
+
+/** The steps in which the end of a Compose spring is looked for. */
+const LOOK_SECONDS = 1e-4;
+
+/** How far from its goal the swing of a spring can still be after `seconds`, for a start one away
+ * with `speed`: the largest value the place can have from then on. */
+function reach({ mass, stiffness, damping }, speed, seconds) {
+  const slowed = damping / (2 * mass);
+  const square = stiffness / mass - slowed ** 2;
+  if (square > 0)
+    return Math.exp(-slowed * seconds) * Math.hypot(1, (slowed - speed) / Math.sqrt(square));
+  return Math.abs(springAt({ mass, stiffness, damping }, -1, speed, seconds).place);
+}
+
+/** When a spring ends whose reach is within `threshold` of the goal. */
+export function restSeconds(spring, share, threshold) {
+  const near = threshold / Math.abs(share.distance);
+  if (!(spring.damping > 0)) gap("A spring without damping never comes to rest");
+  let seconds = 0;
+  while (reach(spring, share.speed, seconds) >= near) seconds += LOOK_SECONDS;
+  return seconds;
+}

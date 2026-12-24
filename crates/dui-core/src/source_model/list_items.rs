@@ -24,22 +24,41 @@ const INTERVAL: f64 = 28.0;
 /// Enough stops for a marker as wide as a page.
 const STOPS: usize = 24;
 
+/// What `listMarkerFormat` says: the text of the marker and the number of the first item.
+#[derive(Clone, Debug, PartialEq)]
+struct Format {
+    text: String,
+    first: i64,
+}
+
+impl Format {
+    /// `"{decimal}."`, or `"{decimal}." 5` for a list that starts at 5.
+    fn read(value: &str) -> Option<Self> {
+        let (text, first) = value.strip_prefix('"')?.rsplit_once('"')?;
+        let first = match first.strip_prefix(' ') {
+            Some(first) => first.parse().ok()?,
+            None if first.is_empty() => 1,
+            None => return None,
+        };
+        let text = text.to_owned();
+        Some(Self { text, first })
+    }
+}
+
 /// A list whose next item is not known to be the last.
 struct Open {
-    format: String,
+    format: Format,
     number: i64,
     marker: String,
 }
 
-/// The text of a quoted format, or `None` when the element has no marker of its own.
-fn format_of(style: &[StyleDeclaration]) -> Option<&str> {
+/// The format of an element, or `None` when it has no marker of its own.
+fn format_of(style: &[StyleDeclaration]) -> Option<Format> {
     let declared = style.iter().rev().find(|declaration| {
         declaration.property == P::ListMarkerFormat && declaration.when.is_none()
     })?;
     match &declared.value {
-        StyleValue::Keyword { value } => value
-            .strip_prefix('"')
-            .and_then(|value| value.strip_suffix('"')),
+        StyleValue::Keyword { value } => Format::read(value),
         _ => None,
     }
 }
@@ -138,15 +157,22 @@ fn marker(format: &str, number: i64, enclosing: &str) -> String {
     text
 }
 
-/// Counts an item and returns its marker and its level, 1 for an outer list.
-fn count(open: &mut Vec<Open>, format: &str) -> (String, usize) {
-    match open.iter().rposition(|list| list.format == format) {
-        Some(level) => open.truncate(level + 1),
-        None => open.push(Open {
-            format: format.to_owned(),
-            number: 0,
+/// Counts an item and returns its marker and its level, 1 for an outer list. The same text with
+/// another first number is another list in the same place.
+fn count(open: &mut Vec<Open>, format: &Format) -> (String, usize) {
+    let known = open
+        .iter()
+        .rposition(|list| list.format.text == format.text);
+    if let Some(level) = known {
+        let same = open.get(level).is_some_and(|list| list.format == *format);
+        open.truncate(if same { level + 1 } else { level });
+    }
+    if open.last().is_none_or(|list| list.format != *format) {
+        open.push(Open {
+            format: format.clone(),
+            number: format.first - 1,
             marker: String::new(),
-        }),
+        });
     }
     let level = open.len();
     let enclosing = level
@@ -156,7 +182,7 @@ fn count(open: &mut Vec<Open>, format: &str) -> (String, usize) {
         .unwrap_or_default();
     if let Some(list) = open.last_mut() {
         list.number += 1;
-        list.marker = marker(format, list.number, &enclosing);
+        list.marker = marker(&format.text, list.number, &enclosing);
         return (list.marker.clone(), level);
     }
     (String::new(), level)
@@ -260,7 +286,7 @@ fn stops(level: f64) -> String {
         .join(", ")
 }
 
-fn write(item: &mut Element, open: &mut Vec<Open>, format: &str) {
+fn write(item: &mut Element, open: &mut Vec<Open>, format: &Format) {
     let (marker, level) = count(open, format);
     let level = level as f64;
     let dp = |value| StyleValue::Length {
@@ -284,7 +310,7 @@ fn write(item: &mut Element, open: &mut Vec<Open>, format: &str) {
 }
 
 /// Writes the markers in and under a node. `format` is what the node inherits.
-fn attach(node: &mut Node, format: Option<&str>, open: &mut Vec<Open>) {
+fn attach(node: &mut Node, format: Option<&Format>, open: &mut Vec<Open>) {
     let Node::Element(element) = node else {
         for child in node.children_mut() {
             attach(child, format, open);
@@ -296,15 +322,15 @@ fn attach(node: &mut Node, format: Option<&str>, open: &mut Vec<Open>) {
         .iter()
         .any(|declaration| declaration.property == P::ListMarkerFormat);
     let format = if own {
-        format_of(&element.style).map(str::to_owned)
+        format_of(&element.style)
     } else {
-        format.map(str::to_owned)
+        format.cloned()
     };
     if format.is_none() {
         // A paragraph without a marker ends the lists before it.
         open.clear();
     }
-    if let Some(format) = format.as_deref()
+    if let Some(format) = format.as_ref()
         && !element.children.is_empty()
     {
         if let Some(paragraphs) = paragraphs(element) {
@@ -315,7 +341,7 @@ fn attach(node: &mut Node, format: Option<&str>, open: &mut Vec<Open>) {
         }
     }
     for child in &mut element.children {
-        attach(child, format.as_deref(), open);
+        attach(child, format.as_ref(), open);
     }
 }
 
@@ -350,17 +376,49 @@ mod tests {
         assert_eq!(of("{klingon} {", 3), "{klingon} {");
     }
 
+    /// The marker and level of each item.
+    fn counted(items: &[&str]) -> Vec<String> {
+        let mut open = Vec::new();
+        let counted = items.iter().map(|item| {
+            let format = Format::read(item).expect("a format");
+            let (marker, level) = count(&mut open, &format);
+            format!("{level} {marker}")
+        });
+        counted.collect()
+    }
+
     #[test]
     fn a_format_of_an_outer_list_continues_its_numbers() {
-        let mut open = Vec::new();
-        let outer = "{decimal}.";
-        let inner = "{enclosing}{lower-alpha})";
-        let items = [outer, outer, inner, inner, outer].map(|format| count(&mut open, format));
-        let expected = [("1.", 1), ("2.", 1), ("2.a)", 2), ("2.b)", 2), ("3.", 1)];
+        let outer = "\"{decimal}.\"";
+        let inner = "\"{enclosing}{lower-alpha})\"";
         assert_eq!(
-            items,
-            expected.map(|(text, level)| (text.to_owned(), level))
+            counted(&[outer, outer, inner, inner, outer]),
+            ["1 1.", "1 2.", "2 2.a)", "2 2.b)", "1 3."]
         );
+    }
+
+    #[test]
+    fn a_list_starts_at_its_first_number() {
+        let (one, five) = ("\"{decimal}.\"", "\"{decimal}.\" 5");
+        assert_eq!(counted(&[five, five]), ["1 5.", "1 6."]);
+        assert_eq!(
+            counted(&[one, one, five, one]),
+            ["1 1.", "1 2.", "1 5.", "1 1."]
+        );
+        let inner = "\"{decimal})\" 3";
+        assert_eq!(
+            counted(&[five, inner, inner, five, inner]),
+            ["1 5.", "2 3)", "2 4)", "1 6.", "2 3)"]
+        );
+    }
+
+    #[test]
+    fn a_format_is_quoted_text_and_a_number() {
+        let read = |value| Format::read(value).map(|format| (format.text, format.first));
+        assert_eq!(read("\"a \"b\"\" 12"), Some(("a \"b\"".to_owned(), 12)));
+        for wrong in ["auto", "\"a\"5", "\"a\" five", "\""] {
+            assert_eq!(read(wrong), None, "{wrong}");
+        }
     }
 
     #[test]

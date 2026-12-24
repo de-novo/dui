@@ -285,12 +285,19 @@ impl Builder<'_> {
                 });
             strut.trim.limit = max_lines;
         }
+        super::super::line_height_mode::apply(&mut strut, style, text, share, self.measurer);
         let font_padding = text_rules::font_padding(style, text, self.measurer);
         strut.trim.padding = font_padding.unwrap_or_default();
         reasons.extend(font_padding.err());
         // Line and paragraph spacing belong to the block, not to its first token.
         let rules = text_rules::TextRules::of(style, self.env);
-        strut.spacing = (rules.line_spacing, rules.paragraph_spacing);
+        let between = super::super::line_height_multiple::between(
+            style,
+            strut.trim.padding.0,
+            (self.env.zoom, self.measurer.device_scale()),
+        );
+        strut.spacing = (rules.line_spacing + between.lines, rules.paragraph_spacing);
+        strut.under_first = between.under_first;
         LeafStrut {
             strut,
             normal_line_height,
@@ -364,6 +371,8 @@ impl Builder<'_> {
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
             width_unit: text_width_rounding::unit(style, self.measurer),
+            whole_height: keyword(&style.values, sm::StyleProperty::PixelSnapping)
+                == Some("text-point"),
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             text_indent: text_indent.clone(),
@@ -372,6 +381,8 @@ impl Builder<'_> {
             // The registry keeps this value a whole number of at least zero.
             min_lines: number(&style.values, sm::StyleProperty::MinLines).unwrap_or(0.0) as u32,
             contained_size: containment.leaf_size(),
+            first_baseline: None,
+            control_baseline: None,
         };
         if context.longest_line && solver.size.width.is_auto() {
             // Flutter `RenderParagraph` is as wide as its painter, in a block too.

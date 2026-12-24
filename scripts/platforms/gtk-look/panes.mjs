@@ -19,7 +19,7 @@ export function circles(facts) {
 
 export function windowControls(facts) {
   const { one, gap, height } = circles(facts);
-  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map(one) });
+  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })) });
 }
 
 export function titleBar(facts) {
@@ -192,6 +192,25 @@ export const divider = (facts) =>
     style: { height: facts.size("divider").height, width: "fill", background: facts.paint("divider", "line", "$border") },
     when: [{ if: ["variant:vertical"], style: { width: facts.size("divider-vertical").width, height: "fill" } }],
   });
+
+/// The line between two panes. A wide one, which is easier to grab, is a line on each side.
+export function paneDivider(facts, line = "$border") {
+  // The box of a thin one may reach over the panes, where the pointer can take it too.
+  const [thin, wide] = [facts.probe("pane-divider-vertical-thin", "lines.0.1"), facts.size("pane-divider-vertical-wide").width];
+  facts.paint("pane-divider-vertical-thin", "lines.0.2", line);
+  const edgeLine = (name, at) => ({ name, style: { position: "absolute", left: 0, right: 0, top: at, height: thin, background: line }, when: [{ if: ["variant:vertical"], style: { right: "auto", left: at, top: 0, bottom: 0, width: thin, height: "auto" } }] });
+  for (const at of [0, 2]) facts.paint("pane-divider-vertical-wide", `lines.${at}.2`, line);
+  return look({
+    name: "divider",
+    style: { direction: "column", height: thin, width: "fill" },
+    when: [
+      { if: ["has:wide"], style: { height: wide } },
+      { if: ["variant:vertical"], style: { direction: "row", width: thin, height: "fill" } },
+      { if: ["has:wide", "variant:vertical"], style: { width: wide } },
+    ],
+    parts: [edgeLine("line", 0), { ...edgeLine("second-line", wide - thin), only: ["has:wide"] }],
+  });
+}
 
 /// The text is cut where the app says: `text-overflow` of an inscription is a style of its box.
 const cut = { display: "block", minWidth: 0, shrink: 1, overflowX: { author: "overflowX", else: "visible" }, overflowY: { author: "overflowY", else: "visible" }, inlineTruncation: { author: "inlineTruncation", else: "clip" }, truncationPosition: { author: "truncationPosition", else: "end" } };

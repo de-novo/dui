@@ -1,6 +1,6 @@
 // Marks that are on or off, each with its label.
 import { nodeOf } from "./probes.mjs";
-import { centred, halo, look, REACH, rule, text } from "./shared.mjs";
+import { centred, halo, look, REACH, rule, text, tinted } from "./shared.mjs";
 
 /// The highlight of a mark that is on has its color.
 const lit = (focused) => [rule(["checked", "hovered"], { background: "$accent/0.04" }), rule(["checked", "focused"], { background: focused }), rule(["checked", "pressed"], { background: "$accent/0.16" })];
@@ -65,6 +65,9 @@ export function radioButton(facts) {
   ]);
 }
 
+/// How opaque the track of a switch is in the color that tints it.
+const TRACK = 0.26;
+
 export function toggle(facts) {
   const [bare, track] = [facts.size("switch-bare"), facts.drawable("switch-bare", "Switch", "track")];
   const [off, on] = ["switch-bare", "switch-bare-checked"].map((id) => facts.drawable(id, "Switch", "thumb"));
@@ -88,13 +91,13 @@ export function toggle(facts) {
           halo(2 * REACH, { left: off.width / 2 - REACH, top: off.height / 2 - REACH }, [rule(["checked"], { left: off.width / 2 - REACH + travel }), ...lit("$accent/0.12")]),
           {
             name: "track",
-            style: { position: "absolute", left: track.x + line.inset, width: track.width - 2 * line.inset, top: line.start, height: line.length, borderRadius: line.length / 2, background: "$switchTrack" },
-            when: [rule(["checked"], { background: "$accentFaint" }), rule(["disabled"], { background: "$foreground/0.07" })],
+            style: { position: "absolute", left: track.x + line.inset, width: track.width - 2 * line.inset, top: line.start, height: line.length, borderRadius: line.length / 2, background: tinted("Track", "$switchTrack", TRACK) },
+            when: [rule(["checked"], { background: tinted("Track", "$accentFaint", TRACK) }), rule(["disabled"], { background: "$foreground/0.07" })],
           },
           {
             name: "thumb",
-            style: { position: "absolute", left: inside, top: inside, square: size, borderRadius: size / 2, background: "$thumb", boxShadow: "0px 1px 3px 0px #00000066" },
-            when: [rule(["checked"], { left: inside + travel, background: "$accent" }), rule(["disabled"], { background: "$thumbDisabled" })],
+            style: { position: "absolute", left: inside, top: inside, square: size, borderRadius: size / 2, background: tinted("Thumb", "$thumb"), boxShadow: "0px 1px 3px 0px #00000066" },
+            when: [rule(["checked"], { left: inside + travel, background: tinted("Thumb", "$accent") }), rule(["disabled"], { background: "$thumbDisabled" })],
           },
         ],
       },

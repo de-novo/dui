@@ -70,9 +70,9 @@ let valueSpecs: [Spec] = [
          }
        }),
   Spec(kind: "page-indicator", variant: "prominent", source: "UIPageControl.backgroundStyle",
-       numbers: ["count": 3, "index": 1], background: "#000000", make: { dots { $0.backgroundStyle = .prominent } }),
+       numbers: ["count": 3, "index": 1], background: "#000000", moves: 0.5, make: { dots { $0.backgroundStyle = .prominent } }),
   Spec(kind: "page-indicator", variant: "prominent", example: "on-white", source: "UIPageControl.backgroundStyle",
-       numbers: ["count": 3, "index": 1], background: "#ffffff", make: { dots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
+       numbers: ["count": 3, "index": 1], background: "#ffffff", moves: 0.5, make: { dots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
   Spec(kind: "page-indicator", variant: nil, example: "pictures", source: "UIPageControl.preferredIndicatorImage",
        slots: ["content": [box(12, 8), box(12, 8), box(12, 8)]], numbers: ["count": 3, "index": 1], background: "#000000",
        make: { dots { $0.preferredIndicatorImage = blockImage(12, 8) } }),

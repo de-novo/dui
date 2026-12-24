@@ -82,7 +82,10 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn draws_over(&self, node: &'a BoxNode) -> bool {
-        self.drawing_around(node).is_some() || self.style(node).is_some_and(surface_light::lit)
+        self.drawing_around(node).is_some()
+            || !node.scroll_edge_lines.is_empty()
+            || node.scroll_indicators.is_some()
+            || self.style(node).is_some_and(surface_light::lit)
     }
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
@@ -187,7 +190,7 @@ impl<'a> SharedPainter<'a> {
                 }
                 Step::Outline(of, clips) => {
                     if of.opacity > 0.0 {
-                        self.paint_scroll_parts(of, clips, window);
+                        self.paint_handle_in(of, clips, window);
                     }
                     if of.opacity > 0.0
                         && self
@@ -205,6 +208,8 @@ impl<'a> SharedPainter<'a> {
                             self.paint_foreground(of, window);
                             self.paint_drawing_side(of, Part::Over, window, cx);
                             self.paint_light(of, window);
+                            self.paint_scroll_edge_lines(of.node, of.opacity, window);
+                            self.paint_scroll_indicators(of, window);
                         });
                     }
                 }
@@ -219,18 +224,8 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
-    /// The edge lines, the indicators and the resize handle of a scroll container.
-    fn paint_scroll_parts(&self, of: &Painted<'a>, clips: &Chain<'a>, window: &mut Window) {
-        if !of.node.scroll_edge_lines.is_empty() {
-            self.within(clips, true, window, &mut |window| {
-                self.paint_scroll_edge_lines(of.node, of.opacity, window)
-            });
-        }
-        if of.node.scroll_indicators.is_some() {
-            self.within(clips, true, window, &mut |window| {
-                self.paint_scroll_indicators(of, window)
-            });
-        }
+    /// The handle that resizes a box, in the clips around it.
+    fn paint_handle_in(&self, of: &Painted<'a>, clips: &Chain<'a>, window: &mut Window) {
         if self
             .style(of.node)
             .is_some_and(|values| values.contains_key("resizeHandle"))

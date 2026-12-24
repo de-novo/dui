@@ -45,7 +45,8 @@ test("GTK ignores its low-level font settings while it sets the rendering up its
   assert.deepEqual(styles(convert("GTK", low)), {
     glyphHinting: "full",
     glyphPlacement: "pixel",
-    glyphAdvanceRounding: "device-pixel",
+    glyphAdvanceRounding: "whole",
+    fontMetricsRounding: "whole",
   });
   const winner = (facts) => convert("GTK", facts).style.findLast(({ property }) => property === "glyphHinting").value.value;
   // Its own way is the picture of slight hinting.

@@ -19,15 +19,17 @@ function textIn({ format, join }, locale) {
 // What stands `step` rows from the chosen one in each column: its text and the moments
 // `[from, to)` it stands for. A row past the end of a column has none.
 const COLUMNS = {
-  month: ({ fields: [year, month], text }, step) => {
+  month: ({ fields: [year, month], text, isPast }, step) => {
+    if (isPast(step)) return;
     const at = around(month + step, 12);
     return { text: text(Date.UTC(year, at)), from: Date.UTC(year, at), to: Date.UTC(year, at + 1) };
   },
-  // A month shows the days it does not have too.
-  day: ({ fields: [year, month, day] }, step) => {
-    const at = around(day - 1 + step, 31) + 1;
+  // A month shows the days it does not have too, unless the wheel is as long as the month.
+  day: ({ fields: [year, month, day], digits, length, isPast }, step) => {
+    if (isPast(step)) return;
+    const at = around(day - 1 + step, length === "month" ? new Date(Date.UTC(year, month + 1, 0)).getUTCDate() : 31) + 1;
     const from = Date.UTC(year, month, at);
-    return { text: written(at), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
+    return { text: written(at, digits), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
   },
   year: ({ fields: [year], firstYear = 1, lastYear = Infinity }, step) => {
     const at = year + step;
@@ -80,6 +82,9 @@ function longest(text) {
   return names.reduce((most, name) => (name.length > most.length ? name : most));
 }
 
+/** The first and the last year of a wheel with years of its own, which the limits replace. */
+const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
+
 /** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
  * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
  * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen
@@ -87,15 +92,18 @@ function longest(text) {
 export function wheelsOf(columns, { selected, first, last, ...values }, locale) {
   const found = { slots: {}, numbers: {} };
   if (!selected) return found;
+  const isSameDay = (one) => one && Math.floor(one / DAY) === Math.floor(selected / DAY);
   const isOpen = ({ from, to, isMissing }) => !isMissing && !(first >= to) && !(last < from);
-  for (const [name, { of = name, rows: reach, format, join, digits, ends }] of Object.entries(columns)) {
+  for (const [name, { of = name, rows: reach, format, join, digits, ends, stops, length, years, fixed }] of Object.entries(columns)) {
     const text = format && textIn({ format, join }, locale);
-    const chosen = { ...values, fields: fieldsOf(selected), text, isOpen, digits, ends };
+    // A wheel that `stops` has nothing before the first day of all, or after the last one.
+    const isPast = (step) => stops === true && ((step < 0 && isSameDay(first)) || (step > 0 && isSameDay(last)));
+    const chosen = { ...yearsWithin(years, { first, last }), ...values, fields: fieldsOf(selected), text, isOpen, isPast, digits, ends, length };
     const steps = Array.from({ length: 2 * reach + 1 }, (_, at) => at - reach);
     const rows = steps.map((step) => ({ step, ...COLUMNS[of](chosen, step) })).filter((row) => row.text !== undefined);
     if (!rows.length) continue;
     found.slots[name] = rows.map((row) => row.text);
-    if (text) found.slots[`${name}-widest`] = [longest(text)];
+    if (text && !fixed) found.slots[`${name}-widest`] = [longest(text)];
     found.numbers[`${name}-row`] = rows.findIndex(({ step }) => step === 0);
     closedRuns(rows, isOpen).forEach(([from, to], at) => {
       const run = `${name}-closed${at ? `-${at + 1}` : ""}`;

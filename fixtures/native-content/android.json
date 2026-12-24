@@ -72,6 +72,36 @@
       "gives": {"tag":"android.widget.CalendarView","control":{"kind":"calendar","look":"android-views","numbers":{"days":31,"firstWeekday":2,"index":16,"first-enabled":2,"last-enabled":29}},"slots":{"month":["August 2023"]}}
     },
     {
+      "widget": {"type":"android.widget.DatePicker","arguments":{"date":"08/31/2023","datePickerMode":"spinner","maxDate":"08/31/2023"}},
+      "proves": {"arguments/datePickerMode":["R.attr.datePickerMode"]},
+      "gives": {"tag":"android.widget.DatePicker","control":{"kind":"date-picker","look":"android-views","variant":"spinner","numbers":{"month-row":1,"day-row":1,"year-row":1}},"slots":{"day":["30","31"],"month":["Jul","Aug"],"year":["2022","2023"]}}
+    },
+    {
+      "widget": {"type":"android.widget.TimePicker","arguments":{"hour":15,"minute":5,"timePickerMode":"spinner"}},
+      "proves": {"arguments/timePickerMode":["R.attr.timePickerMode"]},
+      "gives": {"tag":"android.widget.TimePicker","control":{"kind":"time-picker","look":"android-views","variant":"spinner","numbers":{"hour-row":1,"minute-row":1,"period-row":1}},"slots":{"hour":["2","3","4"],"minute":["04","05","06"],"period":["AM","PM"]}}
+    },
+    {
+      "widget": {"type":"android.preference.EditTextPreference","arguments":{"title":"Name","dialogTitle":"Your name","dialogMessage":"Shown to others","dialogIcon":"@drawable/person","positiveButtonText":"Save","negativeButtonText":"Back","defaultValue":"Kim","isDialogShowing":true}},
+      "proves": {"arguments/dialogTitle":["R.attr.dialogTitle"],"arguments/dialogMessage":["R.attr.dialogMessage"],"arguments/dialogIcon":["R.attr.dialogIcon"],"arguments/positiveButtonText":["R.attr.positiveButtonText"],"arguments/negativeButtonText":["R.attr.negativeButtonText"]},
+      "gives": {"tag":"android.preference.EditTextPreference","control":{"kind":"list-row","look":"android-views"},"slots":{"title":["Name"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"DialogPreference.field-dialog","control":{"look":"android-views","kind":"alert-dialog","variant":"field"},"slots":{"actions":[{"tag":"button","control":{"look":"android-views","kind":"button","variant":"button-bar"},"content":["Back"]},{"tag":"button","control":{"look":"android-views","kind":"button","variant":"button-bar"},"content":["Save"]}],"icon":[{"tag":"ImageView","image":"@drawable/person"}],"text":["Shown to others"],"title":["Your name"]},"content":[{"tag":"DialogPreference.field","control":{"look":"android-views","kind":"text-field"},"slots":{"text":["Kim"]},"style":{"width":100}}]}]}]}
+    },
+    {
+      "widget": {"type":"android.preference.ListPreference","arguments":{"title":"Size","entries":["Small","Large"],"entryValues":["s","l"],"defaultValue":"l","isDialogShowing":true}},
+      "proves": {"arguments/entries":["R.attr.entries"],"arguments/entryValues":["R.attr.entryValues"]},
+      "gives": {"tag":"android.preference.ListPreference","control":{"kind":"list-row","look":"android-views"},"slots":{"title":["Size"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"DialogPreference.list-dialog","control":{"look":"android-views","kind":"alert-dialog","variant":"choices"},"slots":{"actions":[{"tag":"button","control":{"look":"android-views","kind":"button","variant":"button-bar"},"content":["Cancel"]}],"title":["Size"]},"content":[{"tag":"list-row","control":{"look":"android-views","kind":"list-row","variant":"choice"},"content":["Small"]},{"tag":"list-row","control":{"look":"android-views","kind":"list-row","variant":"choice","state":["checked"]},"content":["Large"]}]}]}]}
+    },
+    {
+      "widget": {"type":"android.widget.Spinner","arguments":{"entries":["Mon","Tue"],"selection":1,"prompt":"Day","spinnerMode":"dialog","isPopupShowing":true}},
+      "proves": {"arguments/prompt":["R.attr.prompt"],"arguments/spinnerMode":["R.attr.spinnerMode"]},
+      "gives": {"tag":"android.widget.Spinner","control":{"kind":"drop-down-list","look":"android-views"},"slots":{"text":["Tue"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"Spinner.DialogPopup","control":{"look":"android-views","kind":"alert-dialog","variant":"choices"},"slots":{"title":["Day"]},"content":[{"tag":"menu-item","control":{"look":"android-views","kind":"menu-item","variant":"spinner"},"content":["Mon"]},{"tag":"menu-item","control":{"look":"android-views","kind":"menu-item","variant":"spinner"},"content":["Tue"]}]}]}]}
+    },
+    {
+      "widget": {"type":"android.widget.AutoCompleteTextView","arguments":{"text":"Se","entries":["Seoul","Sejong"],"completionHint":"Cities of Korea","isPopupShowing":true}},
+      "proves": {"arguments/completionHint":["R.attr.completionHint"]},
+      "gives": {"tag":"android.widget.AutoCompleteTextView","control":{"kind":"autocomplete-field","look":"android-views"},"slots":{"text":["Se"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"AutoCompleteTextView.popup","control":{"look":"android-views","kind":"menu","variant":"completion"},"slots":{"hint":["Cities of Korea"]},"content":[{"tag":"menu-item","control":{"look":"android-views","kind":"menu-item","variant":"completion"},"content":["Seoul"]},{"tag":"menu-item","control":{"look":"android-views","kind":"menu-item","variant":"completion"},"content":["Sejong"]}]}]}]}
+    },
+    {
       "widget": {"type":"android.widget.AnalogClock","arguments":{}},
       "proves": {"":["android.widget.AnalogClock"]},
       "gives": {"tag":"android.widget.AnalogClock","control":{"kind":"clock","look":"android-views"}}
@@ -95,6 +125,11 @@
       "widget": {"type":"android.widget.ZoomButtonsController","arguments":{}},
       "proves": {"":["android.widget.ZoomButtonsController"]},
       "gives": {"tag":"android.widget.ZoomButtonsController","control":{"kind":"zoom-controls","look":"android-views"}}
+    },
+    {
+      "widget": {"type":"android.widget.LinearLayout","children":[{"type":"android.widget.ImageView","arguments":{"src":"@drawable/map"}}]},
+      "proves": {"children/0/arguments/src":["R.attr.src"]},
+      "gives": {"tag":"android.widget.LinearLayout","content":[{"tag":"android.widget.ImageView","image":"@drawable/map"}]}
     }
   ]
 }

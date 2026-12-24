@@ -3,6 +3,7 @@
 // arrangements. UIKit gives neighbors that show a picture one piece of glass and each text its
 // own; SwiftUI puts all neighbors on one piece until a spacer or a prominent button.
 import { beside } from "./overlays.mjs";
+import { searchApart } from "./search-places.mjs";
 
 const ITEM = "UIKit.UIBarButtonItem";
 const isText = (value) => typeof value === "string";
@@ -52,6 +53,21 @@ function membersOf(group) {
 
 // --- UIKit ---
 
+/** The items with the room that spaces between them leave. A space parts the glass and pushes
+ * what comes after it. */
+function spaced(items) {
+  const placed = [];
+  let room = 0;
+  for (const item of items) {
+    const space = item.type && spaceOf(item);
+    if (space === "fixedSpace") room += given(item)._ ?? given(item).width ?? 0;
+    else if (space) placed.push({ type: "space", declares: [["grow", 1]] });
+    else placed.push(room ? { type: "space", declares: [["marginStart", room]], children: [item] } : item);
+    if (!space) room = 0;
+  }
+  return placed;
+}
+
 /** What the item before gives the button that goes back to it. */
 function backTo(previous) {
   const { title, image } = previous ? given(given(previous).backBarButtonItem ?? {}) : {};
@@ -83,8 +99,8 @@ function navigationItem(slots, values) {
   // UIKit counts the right items from the edge of the bar inward.
   const trailing = [...(right.isGroups ? right.list : right.list.toReversed()), ...listOf(values.pinnedTrailingGroup).flatMap(membersOf)];
   const ends = {
-    leading: [...backButton(values, left.list), ...joined(left.list, isPicture)],
-    trailing: joined(trailing, isPicture),
+    leading: [...backButton(values, left.list), ...spaced(joined(left.list, isPicture))],
+    trailing: spaced(joined(trailing, isPicture)),
     center: listOf(values.centerItemGroups).flatMap(membersOf).map((one) => (Array.isArray(one) ? onGlass(one) : one)),
   };
   const large = values.largeVariant;
@@ -116,26 +132,19 @@ function navigationBar({ content = [], ...slots }, values) {
   return { slots: content.length ? { ...slots, content: [topItem(content, values)] } : slots };
 }
 
-/** The items of a `UIToolbar`. A space parts the glass and pushes what comes after it. */
+/** The items of a `UIToolbar`. */
 function tools({ content = [], ...slots }) {
-  const items = joined(content, (item) => !spaceOf(item) && isPicture(item));
-  const placed = [];
-  let room = 0;
-  for (const item of items) {
-    const space = item.type && spaceOf(item);
-    if (space === "fixedSpace") room += given(item)._ ?? given(item).width ?? 0;
-    else if (space) placed.push({ type: "space", declares: [["grow", 1]] });
-    else placed.push(room ? { type: "space", declares: [["marginStart", room]], children: [item] } : item);
-    if (!space) room = 0;
-  }
-  return { slots: { ...slots, content: placed } };
+  return { slots: { ...slots, content: spaced(joined(content, (item) => !spaceOf(item) && isPicture(item))) } };
 }
 
 // --- SwiftUI ---
 
+const isEdited = ({ editMode = "inactive" }) => lastName(editMode) !== "inactive";
+
 /** What SwiftUI makes of a view in a toolbar: a button or a menu becomes an item of the bar,
  * which shows its icon alone when it has one. */
-function toolOf(view, placement) {
+function toolOf(view, placement, around) {
+  if (nameOf(view) === "EditButton") return { type: ITEM, arguments: { systemItem: isEdited({ ...around, ...view.environment, ...given(view) }) ? "done" : "edit" } };
   if (!["Button", "Menu"].includes(nameOf(view))) return { type: ITEM, arguments: { customView: view } };
   const { _: title, label, systemImage, image, role, buttonStyle, tint, disabled, badge } = given(view);
   const symbol = systemImage === undefined ? image : { type: "SwiftUICore.Image", arguments: { systemName: systemImage } };
@@ -159,8 +168,11 @@ const ENDS = {
 const MORE = { type: ITEM, arguments: { image: { type: "SwiftUICore.Image", arguments: { systemName: "ellipsis" } } } };
 const TEXTS = ["title", "subtitle", "largeTitle", "largeSubtitle"];
 
+/** Whether an entry of a toolbar shows: `hidden(true)` takes it away. */
+export const isInBar = (entry) => given(entry).isHidden !== true;
+
 /** One entry of a toolbar as items with their place, or a space between two items. */
-function entriesOf(entry) {
+function entriesOf(entry, around) {
   const name = nameOf(entry);
   const isHolder = ["ToolbarItem", "ToolbarItemGroup", "ToolbarSpacer"].includes(name);
   const placement = isHolder ? (lastName(given(entry).placement) ?? "automatic") : "automatic";
@@ -170,7 +182,7 @@ function entriesOf(entry) {
   if (placement === "secondaryAction") return [{ place, turn, item: MORE, isMore: true }];
   const views = isHolder ? listOf(given(entry).content) : [entry];
   const isBare = lastName(given(entry).sharedBackgroundVisibility) === "hidden";
-  return views.map((view) => ({ place, turn, item: TEXTS.includes(place) ? view : withValues(toolOf(view, placement), isBare ? { hidesSharedBackground: true } : {}) }));
+  return views.map((view) => ({ place, turn, item: TEXTS.includes(place) ? view : withValues(toolOf(view, placement, around), isBare ? { hidesSharedBackground: true } : {}) }));
 }
 
 const isShared = (item) => !isProminent(item) && systemName(item) !== "close" && given(item).hidesSharedBackground !== true;
@@ -196,18 +208,20 @@ function bottomBar(entries) {
 }
 
 /** The bar SwiftUI makes for a page from its toolbar. */
-function screen({ leading = [], trailing = [], content = [], ...slots }, { tools: toolbar, displayMode }) {
-  const entries = listOf(toolbar).filter(isNode).flatMap(entriesOf);
+function screen({ leading = [], trailing = [], content: shown = [], ...slots }, { tools: toolbar, displayMode, editMode, barVisibility, visibleBar }) {
+  const { center, others: content } = searchApart(shown);
+  const entries = listOf(toolbar).filter((entry) => isNode(entry) && isInBar(entry)).flatMap((entry) => entriesOf(entry, { editMode }));
   const textAt = (place) => entries.filter((one) => one.place === place).slice(0, 1).map(({ item }) => item);
   const isInline = lastName(displayMode) === "inline";
   const texts = { title: textAt(isInline ? "title" : "largeTitle"), subtitle: textAt(isInline ? "subtitle" : "largeSubtitle") };
-  const bottom = bottomBar(entries);
+  const isHidden = lastName(barVisibility) === "hidden" && listOf(visibleBar).some((one) => lastName(one) === "bottomBar");
+  const bottom = isHidden ? undefined : bottomBar(entries);
   const page = bottom && content.length ? [beside(content.length > 1 ? { type: "page", children: content } : content[0], [bottom], { edge: "bottom", alignment: "fill", gap: 0 })] : content;
   const filled = {
     ...slots,
     ...Object.fromEntries(Object.entries(texts).filter(([, items]) => items.length)),
     // A large title stands under the bar, whose middle then shows the principal item.
-    center: isInline ? [] : textAt("title"),
+    center: [...(isInline ? [] : textAt("title")), ...center],
     leading: [...leading, ...withoutSpaces(endOf(entries, "leading"))],
     trailing: [...withoutSpaces(endOf(entries, "trailing")), ...trailing],
     content: page,
@@ -226,6 +240,13 @@ function segmentOf(view) {
   return { type: view.type, control: { kind: "segment", ...(disabled === true ? { numbers: { off: 1 } } : {}) }, slots };
 }
 
+/** The same on macOS, where the buttons are segments in each style that shows them, and a menu
+ * shows its name only. */
+function segmentGroup({ content = [], label, ...slots }, { controlGroupStyle }) {
+  const isMenu = !["automatic", "navigation"].includes(lastName(controlGroupStyle) ?? "automatic");
+  return { slots: isMenu ? { ...slots, ...(label ? { label } : {}) } : { ...slots, content: content.map(segmentOf) } };
+}
+
 /** What a `ControlGroup` makes of its buttons: segments of which none is chosen, or the rows of a
  * menu. Those that stand apart stay buttons. */
 function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
@@ -236,4 +257,4 @@ function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
   return { slots: { ...shown, content: content.map(segmentOf) } };
 }
 
-export const UIKIT_BARS = { controlGroup, navigationItem, navigationBar, tools, screen };
+export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tools, screen };

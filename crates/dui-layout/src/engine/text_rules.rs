@@ -36,7 +36,7 @@ pub(super) struct TextRules {
     pub wave_dash: bool,
     /// The share of extra line height placed above the glyphs. `None` splits it by the
     /// font's ascent and descent.
-    pub leading_share: Option<f64>,
+    pub leading_share: Share,
     /// The line height is a number, which follows the font size.
     pub relative_line_height: bool,
     /// CSS Text 3 §5.2 `word-break: keep-all`: no break between letters.
@@ -58,6 +58,9 @@ pub(super) struct TextRules {
     /// The text has a word that automatic hyphenation has no rules for.
     pub unhyphenated: bool,
     pub ruby: ruby::Rules,
+    /// `invisibleCharacterMarks`: a space is drawn as `␣`, with the advance of that glyph
+    /// (measured with `NSLayoutManager.showsInvisibleCharacters`).
+    pub shows_spaces: bool,
 }
 
 impl Default for TextRules {
@@ -67,7 +70,7 @@ impl Default for TextRules {
             strictness: Strictness::Auto,
             chinese_or_japanese: false,
             wave_dash: false,
-            leading_share: Some(0.5),
+            leading_share: Share::Half,
             relative_line_height: false,
             keep_all: false,
             phrases: false,
@@ -79,6 +82,7 @@ impl Default for TextRules {
             trim: glyph_space::SpacingTrim::default(),
             unhyphenated: false,
             ruby: ruby::Rules::default(),
+            shows_spaces: false,
         }
     }
 }
@@ -99,12 +103,17 @@ impl TextRules {
     pub fn of(style: &ComputedStyle, env: LayoutEnvironment) -> Self {
         let font_size = specified_font_size_of(style, env, env.root_font_size);
         // A percentage is of the font size, as for the line height.
-        let spacing = |property| {
+        let length = |property| {
             style
                 .values
                 .get(&property)
                 .and_then(|value| value_length_px(value, env, font_size, font_size))
-                .filter(|value| value.is_finite() && *value >= 0.0)
+                .filter(|value| value.is_finite())
+                .unwrap_or(0.0)
+        };
+        let spacing = |property| {
+            Some(length(property))
+                .filter(|value| *value >= 0.0)
                 .unwrap_or(0.0)
         };
         let strictness = match keyword(&style.values, sm::StyleProperty::LineBreakStrictness) {
@@ -112,6 +121,7 @@ impl TextRules {
             Some("normal") => Strictness::Normal,
             Some("strict") => Strictness::Strict,
             Some("anywhere") => Strictness::Anywhere,
+            Some(_) | None if redacted(style) => Strictness::Anywhere,
             Some(_) | None => Strictness::Auto,
         };
         let language = keyword(&style.values, sm::StyleProperty::ContentLanguage)
@@ -126,9 +136,13 @@ impl TextRules {
             Strictness::Strict | Strictness::Anywhere => false,
         };
         let leading_share = match style.values.get(&sm::StyleProperty::LeadingDistribution) {
-            Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => Some(*value),
-            Some(sm::StyleValue::Keyword { value }) if value == "proportional" => None,
-            Some(_) | None => Some(0.5),
+            Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => {
+                Share::Part(*value)
+            }
+            Some(sm::StyleValue::Keyword { value }) if value == "proportional" => {
+                Share::Proportional
+            }
+            Some(_) | None => Share::Half,
         };
         Self {
             strictness,
@@ -140,7 +154,11 @@ impl TextRules {
             phrases: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("auto-phrase")
                 && matches!(language.as_str(), "ja" | "ko"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing)
-                + super::font_leading::between_lines(style, env.zoom),
+                + super::font_leading::between_lines(
+                    style,
+                    length(sm::StyleProperty::FontLeading),
+                    env.zoom,
+                ),
             // The room after a paragraph and the room before the next add up (TextKit).
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing)
                 + spacing(sm::StyleProperty::ParagraphSpacingBefore),
@@ -156,6 +174,17 @@ impl TextRules {
             trim: glyph_space::SpacingTrim::of(style),
             unhyphenated: false,
             ruby: ruby::Rules::of(style),
+            shows_spaces: keyword(&style.values, sm::StyleProperty::InvisibleCharacterMarks)
+                .is_some_and(|marks| marks.split(' ').any(|mark| mark == "spaces")),
+        }
+    }
+
+    /// The character that is drawn for `ch`.
+    pub fn shown(&self, ch: char) -> char {
+        if self.shows_spaces && ch == ' ' {
+            '␣'
+        } else {
+            ch
         }
     }
 }
@@ -317,6 +346,26 @@ pub(super) fn masked_by(style: &ComputedStyle, text: String) -> String {
     }
 }
 
+/// Whether the content of the style is replaced by placeholder shapes.
+pub(super) fn redacted(style: &ComputedStyle) -> bool {
+    match keyword(&style.values, sm::StyleProperty::ContentRedaction) {
+        Some("placeholder") => true,
+        Some("privacy") => {
+            keyword(&style.values, sm::StyleProperty::ContentPrivacy) == Some("sensitive")
+        }
+        Some(_) | None => false,
+    }
+}
+
+/// The glyph that SwiftUI sets for every letter, space and line break of redacted text. It is
+/// one of Apple's system font, which every other font falls back to. Measured on macOS 26 as
+/// the width of redacted `Text` in ten families: 0.4375em, and 0.4883em in the system font.
+const PLACEHOLDER: &str = "\u{100BB7}";
+
+pub(super) fn placeholders(text: &str) -> String {
+    PLACEHOLDER.repeat(text.graphemes(true).count())
+}
+
 /// What the style does to every glyph of the text and its line.
 pub(super) fn glyph_shape(
     style: &ComputedStyle,
@@ -339,9 +388,18 @@ pub(super) fn glyph_shape(
             .filter(|advance| advance.is_finite() && *advance >= 0.0),
         size: 1.0,
         whole_places: keyword(&style.values, sm::StyleProperty::GlyphPlacement) == Some("pixel"),
-        whole_advances: keyword(&style.values, sm::StyleProperty::GlyphAdvanceRounding)
-            == Some("device-pixel"),
+        whole_advances: match keyword(&style.values, sm::StyleProperty::GlyphAdvanceRounding) {
+            Some("device-pixel") => Some(crate::measure::WholeUnit::DevicePixel),
+            Some("whole") => Some(crate::measure::WholeUnit::Whole),
+            Some(_) | None => None,
+        },
+        metrics: match keyword(&style.values, sm::StyleProperty::FontMetricsRounding) {
+            Some("none") => crate::measure::MetricsRounding::None,
+            Some("whole") => crate::measure::MetricsRounding::Whole,
+            Some(_) | None => crate::measure::MetricsRounding::Nearest,
+        },
         without_line_gap: super::font_leading::without_line_gap(style),
+        line_gap_below: super::font_leading::line_gap_below(style),
     };
     (shape != crate::measure::GlyphShape::default()).then_some(shape)
 }
@@ -1295,21 +1353,40 @@ pub(super) fn cluster_base(chars: impl Iterator<Item = char>) -> Option<char> {
     last
 }
 
+/// The part of the extra line height that goes above the glyphs.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) enum Share {
+    /// CSS: half of it, in whole pixels.
+    #[default]
+    Half,
+    /// `leadingDistribution` as a number, which keeps its fraction: a native text system
+    /// rounds the baseline and not the leading (Flutter `TextLeadingDistribution.even`).
+    Part(f64),
+    /// By the ascent and the descent.
+    Proportional,
+}
+
+impl Share {
+    /// The ascent and the descent of a font that the leading goes around: whole pixels, as
+    /// browsers round them, unless a native share says otherwise.
+    pub(super) fn around(self, (ascent, descent): (f64, f64)) -> (f64, f64) {
+        match self {
+            Self::Part(_) => (ascent, descent),
+            Self::Half | Self::Proportional => (ascent.round(), descent.round()),
+        }
+    }
+}
+
 /// Distribute the leading of one inline font contribution over its ascent and descent.
-pub(super) fn leading(
-    ascent: f64,
-    descent: f64,
-    line_height: f64,
-    share: Option<f64>,
-) -> (f64, f64) {
+pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share) -> (f64, f64) {
     let leading = line_height - ascent - descent;
     let above = match share {
         // CSS half-leading; the floor matches the fixed-point line layout verified elsewhere.
-        Some(0.5) => {
+        Share::Half => {
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
-        Some(share) => leading * share,
-        None => {
+        Share::Part(share) => leading * share,
+        Share::Proportional => {
             let content = ascent + descent;
             if content > 0.0 {
                 leading * ascent / content
@@ -1503,7 +1580,7 @@ mod tests {
     fn default_rules_split_the_leading_evenly() {
         // Regression: generated characters, such as replaced boxes, use the default rules.
         assert_eq!(TextRules::default(), of(&style(&[])));
-        assert_eq!(TextRules::default().leading_share, Some(0.5));
+        assert_eq!(TextRules::default().leading_share, Share::Half);
     }
 
     #[test]
@@ -1536,20 +1613,23 @@ mod tests {
 
     #[test]
     fn leading_goes_where_the_share_says() {
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(0.5)), (13.0, 7.0));
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(0.0)), (10.0, 10.0));
-        assert_eq!(leading(10.0, 4.0, 20.0, Some(1.0)), (16.0, 4.0));
-        let (above, below) = leading(12.0, 4.0, 24.0, None);
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Half), (13.0, 7.0));
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Part(0.0)), (10.0, 10.0));
+        assert_eq!(leading(10.0, 4.0, 20.0, Share::Part(1.0)), (16.0, 4.0));
+        // An odd extra keeps its half, which CSS rounds down.
+        assert_eq!(leading(10.0, 4.0, 19.0, Share::Half), (12.0, 7.0));
+        assert_eq!(leading(10.0, 4.0, 19.0, Share::Part(0.5)), (12.5, 6.5));
+        let (above, below) = leading(12.0, 4.0, 24.0, Share::Proportional);
         assert_eq!((above, below), (18.0, 6.0));
         let proportional = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             word("proportional"),
         )]));
-        assert_eq!(proportional.leading_share, None);
+        assert_eq!(proportional.leading_share, Share::Proportional);
         let top = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             sm::StyleValue::Number { value: 0.0 },
         )]));
-        assert_eq!(top.leading_share, Some(0.0));
+        assert_eq!(top.leading_share, Share::Part(0.0));
     }
 }

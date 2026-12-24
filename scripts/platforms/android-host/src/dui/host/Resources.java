@@ -120,10 +120,16 @@ final class Resources {
     return values;
   }
 
-  /** The resources of these places seen through a theme of the last one. */
+  private boolean has(String theme) {
+    ResourceValueMap styles = values.get(ResourceType.STYLE);
+    return styles != null && styles.containsKey(theme);
+  }
+
+  /** The resources of these places seen through a theme, which one of them defines. */
   static ResourceResolver under(String theme, Resources... places) {
     Map<ResourceNamespace, Map<ResourceType, ResourceValueMap>> all = new HashMap<>();
     for (Resources one : places) all.put(one.space, one.values);
-    return ResourceResolver.create(all, ResourceReference.style(places[places.length - 1].space, theme));
+    Resources owner = Arrays.stream(places).filter(one -> one.has(theme)).findFirst().orElseThrow();
+    return ResourceResolver.create(all, ResourceReference.style(owner.space, theme));
   }
 }

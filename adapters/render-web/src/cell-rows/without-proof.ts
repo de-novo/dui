@@ -60,6 +60,7 @@ export const WITHOUT_PROOF: Group[] = [
       "textLetterpress",
       "concentricCornerMinimum",
       "contentRedaction",
+      "contentPrivacy",
     ],
   },
   {
@@ -197,6 +198,7 @@ export const WITHOUT_PROOF: Group[] = [
       "paragraphSpacingBefore",
       "textExclusion",
       "lineHeightMode",
+      "fontMetricsRounding",
       "listMarkerGap",
       "listMarkerSize",
       "tabStops",

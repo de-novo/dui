@@ -12,7 +12,9 @@ const lineOf = (facts) => facts.case("button.filled-medium").parts.titleFrame.he
 /// The colors of the accessory gauges, and the fonts of the value in their rings.
 function accessories(facts) {
   const at = "gauge.accessory-linear-capacity";
-  const colors = { color: "$label", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
+  // The tint of an app draws what is black or white without one.
+  facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
+  const colors = { bare: ".bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
   return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
 }
 

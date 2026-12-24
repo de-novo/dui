@@ -49,3 +49,28 @@ test("the weights of a carousel share the viewport and grow with the scroll posi
   assert.deepEqual(lengths(0, [["material.CarouselView.consumeMaxWeight", false]]), [["item-1", 100], ["item-2", 200], ["item-3", 100]]);
   assert.deepEqual(lengths(150), [["item-1", 50], ["item-2", 150], ["item-3", 150], ["item-4", 50]]);
 });
+
+// What a rule names: every text in it, without the part of the control after `@`.
+const namesIn = (rule) => (typeof rule === "string" ? [rule.split("@")[0]] : rule && typeof rule === "object" ? Object.values(rule).flatMap(namesIn) : []);
+
+/// The platforms of each input that some platform converts.
+function platformsByInput() {
+  const known = new Map();
+  for (const { input } of JSON.parse(readFileSync(new URL("../../rules/input/native.v1.json", import.meta.url), "utf8")).entries) {
+    const at = input.indexOf("/");
+    const name = input.slice(at + 1);
+    known.set(name, (known.get(name) ?? new Set()).add(input.slice(0, at)));
+  }
+  return known;
+}
+const borrowed = (known, platform, rule) => namesIn(rule).filter((name) => known.has(name) && !known.get(name).has(platform));
+
+// Another platform can change what its input means without a look at this rule.
+test("a rule of a platform names no input of another one", () => {
+  const known = platformsByInput();
+  const found = Object.entries(rules.platforms).flatMap(([platform, group]) => group.rules.flatMap((rule) => borrowed(known, platform, rule).map((name) => `${platform} ${rule.by}: ${name}`)));
+  assert.deepEqual(found, []);
+  const line = rules.platforms.Android.rules.find(({ by }) => by === "languageLine");
+  assert.deepEqual(borrowed(known, "Android", line), []);
+  assert.deepEqual(borrowed(known, "Android", { ...line, gives: { height: "UIKit.NSParagraphStyle.minimumLineHeight@row" } }), ["UIKit.NSParagraphStyle.minimumLineHeight"]);
+});

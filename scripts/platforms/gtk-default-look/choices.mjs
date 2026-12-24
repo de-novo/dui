@@ -1,5 +1,6 @@
 // What is on or off in GTK's own theme, and the group that holds one choice of several.
-import { icon, look, text } from "../gtk-look/shared.mjs";
+import { stateSigns } from "../gtk-look/choices.mjs";
+import { DISABLED, icon, look, text } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, SHADOW, box, disabled, innerRing, ring } from "./boxes.mjs";
 import { states } from "./buttons.mjs";
 
@@ -21,6 +22,7 @@ export function toggle(facts) {
       { if: ["disabled"], style: groove("switch-disabled", "$line", "$dim") },
     ],
     parts: [
+      ...stateSigns(facts, { edge: EDGE, faint: { color: facts.ink("switch-shapes-disabled", "image", "$dimText"), opacity: DISABLED } }),
       {
         name: "knob",
         style: { position: "absolute", left: off.x - EDGE, top: off.y - EDGE, square: off.width, border: EDGE, borderRadius: radius, ...knob("switch", "$line", "$raised") },

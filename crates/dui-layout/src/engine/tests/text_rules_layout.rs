@@ -925,6 +925,45 @@ fn text_can_be_as_wide_as_its_longest_line() {
     }
 }
 
+/// SwiftUI on macOS 26: `HStack(spacing: 8)` puts a label right after the shortened one before
+/// it, and a stack with room left over is as wide as its labels.
+#[test]
+fn a_shortened_text_in_a_row_takes_the_width_of_its_line() {
+    let row = |basis: &str| {
+        let tree = page(&format!(
+            "<div style='width:100px;display:flex;gap:8px;text-width-basis:{basis}'><div id='a' style='min-width:0;max-lines:1;block-ellipsis:ellipsis'>1234567 1234567</div><div id='b' style='space-priority:1'>123</div></div>"
+        ));
+        let ([a, b], end) = (["a", "b"].map(|id| box_by_id(&tree, id).clone()), 100.0);
+        let line = (a.text_lines.iter()).fold(0.0, |end: f64, part| end.max(part.x + part.width));
+        assert!((b.x - a.x - a.width - 8.0).abs() < 1e-6 && b.x + b.width <= end + 1e-6);
+        (a.width, line)
+    };
+    let (width, line) = row("available");
+    assert!(line + 1.0 < width, "{line} {width}");
+    let (hugged, same) = row("longest-line");
+    assert!(
+        (hugged - same).abs() < 1e-6 && (same - line).abs() < 1e-6,
+        "{hugged} {same}"
+    );
+}
+
+/// SwiftUI on macOS 26: redacted text has one glyph for every letter, space and line break, and
+/// `redacted(reason: .privacy)` leaves the text that is not private as it is.
+#[test]
+fn redacted_text_has_a_placeholder_for_every_letter() {
+    let lines = |styles: &str| {
+        let tree = page(&format!(
+            "<div style='width:200px;{styles}'><div id='d'>one two</div></div>"
+        ));
+        shown_lines(&tree, "d")
+    };
+    let placeholders = ["\u{100BB7}".repeat(7)];
+    assert_eq!(lines("content-redaction:placeholder"), placeholders);
+    assert_eq!(lines("content-redaction:privacy"), ["one two"]);
+    let private = "content-redaction:privacy;content-privacy:sensitive";
+    assert_eq!(lines(private), placeholders);
+}
+
 /// Android `StaticLayout`: with font padding the first line starts at `FontMetrics.top` and
 /// the last one ends at `FontMetrics.bottom`.
 #[test]

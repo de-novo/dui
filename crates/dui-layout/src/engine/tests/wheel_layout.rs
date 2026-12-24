@@ -162,3 +162,28 @@ fn a_lens_without_rows_is_reported() {
             .contains(&crate::wheel::LENS_WITHOUT_ROWS.to_owned())
     );
 }
+
+/// Flutter's `FixedExtentScrollController(initialItem: 5)`: the row in the middle is flat, and
+/// its neighbours bend away from it alike.
+#[test]
+fn a_scrolled_wheel_bends_around_its_own_middle() {
+    let mut style = vec![(P::WheelCurvature, number(2.0))];
+    style.push((P::InitialScrollPosition, keyword("start center")));
+    let tree = wheel(11, 0.0, style);
+    // Half of what goes past the viewport, 60, is scrolled away. The layout keeps the rows
+    // where they stood before that, and so does the point a row's own transform answers.
+    let scrolled = 60.0;
+    let edge = 0.5_f64.asin();
+    assert_eq!(
+        painted(&tree, "r5", 100.0, 50.0 + scrolled),
+        (100.0, 50.0 + scrolled)
+    );
+    for (row, s) in [("r7", 40.0), ("r3", -40.0)] {
+        let (_, y) = painted(&tree, row, 100.0, 50.0 + s + scrolled);
+        assert!((y - scrolled - on_cylinder(s, 100.0, edge)).abs() < 0.001);
+    }
+    // A flat list of this size has room for five rows, and the wheel shows no more.
+    for (row, hidden) in [("r2", true), ("r3", false), ("r7", false), ("r8", true)] {
+        assert_eq!(box_by_id(&tree, row).placement_hidden, hidden, "{row}");
+    }
+}

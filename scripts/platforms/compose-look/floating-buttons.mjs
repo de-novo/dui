@@ -76,18 +76,21 @@ export function floatingButton(entry, facts, tokens, base) {
 
 const MENU = "floating-action-button-menu-compose-expanded";
 
-/// The items over the button, shown while the menu is expanded, aligned to its end.
+/// The items over the button, shown while the menu is expanded, aligned to its end
+/// or to the side the app names.
 export function floatingMenu(_, facts) {
   const { width, height } = facts.cases[MENU].geometry.frame;
   const [first, second, button] = ["itemReply", "itemForward", "button"].map((name) => frame(facts, MENU, name));
   const column = { direction: "column", alignItems: "end" };
+  const sides = ["start", "center"].map((side) => ({ if: [`variant:${side}`], style: { alignItems: side } }));
   return {
     source: "measured",
     root: {
       name: "column",
       style: { ...column, gap: button.y - second.y - second.height, paddingX: width - button.x - button.width, paddingBottom: height - button.y - button.height },
+      when: sides,
       parts: [
-        { name: "items", only: ["expanded"], style: { ...column, gap: second.y - first.y - first.height }, slot: "content" },
+        { name: "items", only: ["expanded"], style: { ...column, gap: second.y - first.y - first.height }, when: sides, slot: "content" },
         { name: "hidden", only: ["!expanded"], style: { display: "none" }, slot: "content" },
         { name: "button", slot: "button" },
       ],

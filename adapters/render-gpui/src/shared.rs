@@ -42,7 +42,7 @@ mod draw_text;
 pub(crate) mod drawing;
 mod drawing_sides;
 mod edge_cutout;
-pub(crate) mod edge_fade;
+mod edge_fade;
 mod elevation;
 pub(crate) mod embedded_document;
 mod first_line;

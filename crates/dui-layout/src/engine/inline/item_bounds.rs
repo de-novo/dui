@@ -123,6 +123,17 @@ fn join_line_rects(rects: &mut Vec<InlineBoxFragment>, line: usize, reordered: b
     }
 }
 
+/// Notes how far the parts on `line` go past its text: into the spaces that hang after it.
+fn note_hanging(rects: &mut [InlineBoxFragment], index: usize, line: &InlineLine) {
+    if line.hang <= 0.0 {
+        return;
+    }
+    for rect in rects.iter_mut().filter(|rect| rect.line == index) {
+        let past = (rect.x + rect.width - line.x - line.width).max(line.x - rect.x);
+        rect.hang = past.clamp(0.0, line.hang.min(rect.width));
+    }
+}
+
 /// Find the ends an inline box is cut at (CSS Fragmentation 3 `box-decoration-break: slice`):
 /// it has its start edge on its first line and its end edge on its last one, each at the
 /// outermost part there (CSS 2.1 §8.6). The parts of one line go from left to right.
@@ -232,6 +243,7 @@ impl ItemRects<'_> {
         if let Some(rects) = self.rects.as_deref_mut() {
             for rects in rects {
                 join_line_rects(rects, line_index, visual.is_some());
+                note_hanging(rects, line_index, line);
             }
         }
     }
@@ -281,6 +293,7 @@ impl ItemRects<'_> {
                 cut_bottom: false,
                 line_above: y - placed.line.y,
                 line_below: placed.line.y + placed.line.line_height - bottom,
+                hang: 0.0,
             });
         }
         self.bounds[index] = Some(match (self.bounds[index], fixed_width) {

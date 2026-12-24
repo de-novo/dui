@@ -74,6 +74,16 @@ export function hueOf(rgb) {
   return turned((Math.atan2((r + g - 2 * b) / 9, (11 * r - 12 * g + b) / 11) * 180) / Math.PI);
 }
 
+/** The chroma of a color `[red, green, blue]`. */
+export function chromaOf(rgb) {
+  const [r, g, b] = responses(VIEW, times(CONES_OF_XYZ, times(XYZ_OF_RGB, rgb.map(linearOf))));
+  const strength = Math.hypot((11 * r - 12 * g + b) / 11, (r + g - 2 * b) / 9);
+  const share = (50000 / 13) * VIEW.induction * eccentricity(hueOf(rgb));
+  const saturation = (share * strength) / (r + g + (21 * b) / 20 + 0.305);
+  const lightness = Math.max(0, ((2 * r + g + b / 20) * VIEW.induction) / VIEW.white) ** VIEW.exponent;
+  return saturation ** 0.9 * VIEW.purity * Math.sqrt(lightness);
+}
+
 /** The light of a color with this lightness J, chroma and hue. */
 function lightOf(lightness, chroma, hue) {
   const root = Math.sqrt(lightness / 100);

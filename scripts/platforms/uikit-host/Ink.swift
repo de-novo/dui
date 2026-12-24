@@ -71,22 +71,6 @@ func inkBox(_ pixels: Pixels) -> Facts? {
           "height": number(CGFloat(bottom - top + 1) / pixels.scale)]
 }
 
-/// Along a row, the runs of pixels that differ from the background, in points.
-func segments(_ pixels: Pixels, y: CGFloat) -> [[Double]] {
-  let row = pixels.device(y)
-  var runs: [[Double]] = []
-  var start: Int?
-  for x in 0...pixels.width {
-    let ink = x < pixels.width && differs(pixels.at(x, row), pixels.background, by: 24)
-    if ink, start == nil { start = x }
-    if !ink, let first = start {
-      runs.append([pixels.point(first), number(CGFloat(x - first) / pixels.scale)])
-      start = nil
-    }
-  }
-  return runs
-}
-
 /// How far the color at a point reaches in each direction.
 func extent(_ pixels: Pixels, at point: CGPoint, by tolerance: Int = 8) -> Facts {
   let (x, y) = (pixels.device(point.x), pixels.device(point.y))

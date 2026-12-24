@@ -2,11 +2,18 @@
 > 2026-12-24: 영어판에 프레임 안의 문서를 담는 `embeddedDocument`의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Core Graphics가 그림을 줄이는 방식(`stepped`)의 실측 설명과 GTK의 자동 글자 그리기가 `glyphHinting: slight`와 같다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `baselineChild`의 새 값 `none`과 `baselineGroupPosition`·`caretAspectRatio`의 정수 픽셀 규칙, `glyphHinting`·`textBackgroundHeight`의 GTK 4.24 실측 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 macOS 앱의 강조색(`NSAccentColorName`, `tint`, `accentColor`)이 어느 컨트롤에 닿는지의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `pixelSnapping`(`text-point`의 기준선)과 `caretAspectRatio` 설명이 자세해졌다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `leadingDistribution`, `textScale`(숫자), `lineHeightMode`(`between`), `selectionHighlightHeight` 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `edgeConstraint`에 `last-baseline`, 규칙이 정한 폭에서 높이를 다시 재는 규칙, 자식에 맞춰 커지는 부모가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 가려진 글자의 폭 규칙과 `contentPrivacy`, 마지막 줄을 채우는 `truncationPosition: end-filled`, 스타일 `controlSize`가 플랫폼 컨트롤의 크기가 되는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 표에, 앱 테마의 색을 룩의 토큰 이름으로 적는 `colors`와 그 색을 채우는 변환기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 직접 놓는 글자(TextKit, `TextRenderer`)와 앱이 한 번 그려 둔 그림의 `pixelsPerUnit`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `wrapShape` 그림 알파를 이제 WebP(정방향, 애니메이션이면 첫 프레임)와 GIF(투명한 화면 위의 첫 프레임)에서도 읽는다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.
@@ -194,8 +201,10 @@
 
 > 2026-12-24: 영어판의 `fontExtentPadding` 설명이 화면 픽셀 단위로 바깥쪽 반올림하는 것으로 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 
+> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 길이 값, `tabStops`의 모든 정렬과 `invisibleCharacterMarks`의 공백 표시, `edgeAntialiasing`의 반올림 방향, SF Symbols의 너비와 multicolor 색 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 조건 `item:has:…`(칸 안 컨트롤이 가진 수), 값 `item:depth`(그 수를 따르는 길이), `styled:…`(앱이 직접 준 스타일)와 `hands`의 자리 `before-chosen`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
+> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 `edgeAntialiasing`의 반올림 방향이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.
@@ -258,6 +267,8 @@
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-24: 영어판에 `listMarkerSize`의 위치 설명과 `textBackgroundJoin`의 줄 끝 공백 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `fontMetricsRounding`과 `glyphAdvanceRounding: whole`이 추가되고 `tabStops`, `caretAspectRatio`, `textBackgroundHeight` 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.

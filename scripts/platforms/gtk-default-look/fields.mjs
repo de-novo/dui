@@ -1,4 +1,5 @@
 // The fields of GTK's own theme: a box with an edge, and a ring on it while it has the focus.
+import { hidden } from "../gtk-look/fields.mjs";
 import { FAINT, look, mark } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, ring } from "./boxes.mjs";
 
@@ -10,6 +11,13 @@ const words = [
   { name: "placeholder", only: ["!slot:text|content"], style: { ...line, opacity: FAINT }, slot: "placeholder" },
   { name: "space", only: ["!slot:text|content|placeholder"], style: { grow: 1 } },
 ];
+
+/// Without a frame the text stands alone, with the room of the line around it kept.
+const frameless = (facts) => {
+  const id = "text-field-without-frame";
+  const [frame, word] = [facts.size(id), facts.node(id, "text")];
+  return [{ if: ["has:without-frame"], style: { background: facts.paint(id, "fill", "#00000000"), borderColor: "#00000000", borderRadius: 0, minHeight: frame.height, paddingX: word.x - EDGE } }];
+};
 
 function field(facts, parts, open) {
   const id = "text-field";
@@ -26,8 +34,9 @@ function field(facts, parts, open) {
       when: [
         { if: ["error"], style: { color: facts.ink(`${id}-error`, "text", "$errorText") } },
         { if: ["disabled"], style: { ...box(facts, `${id}-disabled`, { edge: "$line", fill: "$dim", below: NONE }), color: facts.ink(`${id}-disabled`, "text", "$dimText") } },
+        ...frameless(facts),
       ],
-      parts: [...parts, ring("$ring", radius, ["focused", "!error"]), { ...ring("$errorText/0.5", radius, ["focused", "error"]), name: "error-ring" }],
+      parts: [...parts, { ...ring("$ring", radius, ["focused", "!error"]), when: [{ if: ["has:without-frame"], style: { borderRadius: 0 } }] }, { ...ring("$errorText/0.5", radius, ["focused", "error"]), name: "error-ring" }],
     },
     open,
   );
@@ -53,7 +62,7 @@ const own = (name, glyph, conditions) => ({ ...mark(name, glyph, { color: "$icon
 export const textField = (facts) => field(facts, [slotted("leading-icon"), ...words, slotted("trailing-icon"), progress(facts)]);
 
 const SHAPE = "The outline of the symbolic icon; an equivalent simple shape is drawn";
-export const passwordField = (facts) => field(facts, [...words, own("peek", "eye", ["!has:plain"])], [SHAPE]);
+export const passwordField = (facts) => field(facts, [...hidden(words), own("peek", "eye", ["!has:plain"])], [SHAPE]);
 export const searchField = (facts) => field(facts, [own("search", "search"), ...words, own("clear", "clear", ["slot:text|content"])], [SHAPE]);
 
 export function numberField(facts) {

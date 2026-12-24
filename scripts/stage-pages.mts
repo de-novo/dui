@@ -16,11 +16,10 @@ const installRef = execFileSync("sh", ["scripts/install", "--print-ref"], {
 const destination = resolve(target);
 mkdirSync(destination, { recursive: true });
 assert.equal(readdirSync(destination).length, 0, "Pages destination must be empty");
-cpSync("site", destination, {
-  recursive: true,
-  filter: (file) => !sourceOnly || resolve(file) !== resolve("site/demo"),
-});
+// `npm run build:site` writes the pages; `build:pages-demo` writes the demo beside them.
+cpSync("site/dist", destination, { recursive: true });
 if (!sourceOnly) {
+  cpSync("site/demo", join(destination, "demo"), { recursive: true });
   const archive = join(destination, "demo/archive");
   const runs = JSON.parse(readFileSync(join(archive, "runs.json"), "utf8"));
   assert(Array.isArray(runs) && runs.length > 0, "Expected a nonempty Pages manifest");
@@ -49,12 +48,10 @@ copyFileSync("scripts/install", join(destination, "install"));
 for (const name of readdirSync(destination).filter((file) => file.endsWith(".html"))) {
   const path = join(destination, name);
   let html = readFileSync(path, "utf8");
-  if (name === "index.html") {
-    html = html.replace(
-      /(data-install-guide\s+href="[^"]+\/blob\/)main(\/README\.md")/,
-      `$1${installRef}$2`,
-    );
-  }
+  html = html.replace(
+    /(data-install-guide\s+href="[^"]+\/blob\/)main(\/README\.md")/,
+    `$1${installRef}$2`,
+  );
   const marker = "data-install-ref>main</span>";
   assert.equal(html.split(marker).length, 2, `${name} needs one default install ref`);
   writeFileSync(path, html.replace(marker, `data-install-ref>${installRef}</span>`));

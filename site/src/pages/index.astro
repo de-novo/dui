@@ -1,0 +1,16 @@
+---
+import Footer from "../components/Footer.astro";
+import Screens from "../components/Screens.astro";
+import Story from "../components/Story.astro";
+import Page from "../layouts/Page.astro";
+import { site } from "../site.ts";
+---
+
+<Page title={site.title} description={site.description}>
+  <a class="skip" href="#screens">Skip to the screens</a>
+  <main>
+    <Story />
+    <Screens />
+  </main>
+  <Footer />
+</Page>

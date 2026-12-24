@@ -4,10 +4,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'areas.dart';
+import 'classics.dart';
 import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
 import 'ranges.dart';
+import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
 
@@ -36,6 +39,7 @@ class Spec {
     this.window = const Size(800, 600),
     this.describes = false,
     this.raised = false,
+    this.tree,
     this.margin = 8,
     this.touch,
   });
@@ -79,6 +83,9 @@ class Spec {
   /// it keeps from the edges of the window.
   final bool raised;
 
+  /// The elements of the model that stand for the widget, of a case that sets style values
+  /// instead of drawing one control (styles.dart).
+  final Piece Function()? tree;
   /// Points of window around the widget in the picture, more for one that draws outside itself.
   final double margin;
 
@@ -127,6 +134,9 @@ final List<Spec> specs = [
   ...optionSpecs,
   ...rangeSpecs,
   ...surfaceSpecs,
+  ...classicSpecs,
+  ...areaSpecs,
+  ...stepSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

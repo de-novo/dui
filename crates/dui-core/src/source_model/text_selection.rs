@@ -7,7 +7,7 @@
 //! The start comes before the end, or is the same point, in the document order of the component
 //! that holds both nodes. Absent means nothing is selected.
 
-use super::{Expr, Node, SourceModel};
+use super::{Expr, Node, SourceModel, StyleProperty};
 use serde::{Deserialize, Serialize};
 
 /// The selected range of text.
@@ -36,6 +36,29 @@ pub struct TextPoint {
 pub enum Highlight {
     /// The selected text (`::selection`).
     Selection,
+}
+
+impl Highlight {
+    /// Whether `property` applies to a highlight (CSS Pseudo-Elements 4 §3.2): the colour, the
+    /// background colour, text decoration and its longhands, the text shadow, the emphasis colour
+    /// and the fill and stroke of the glyphs.
+    pub fn styles(property: StyleProperty) -> bool {
+        use StyleProperty as P;
+        matches!(
+            property,
+            P::Color
+                | P::Background
+                | P::TextDecorationLine
+                | P::TextDecorationColor
+                | P::TextDecorationStyle
+                | P::TextDecorationThickness
+                | P::TextShadow
+                | P::TextEmphasisColor
+                | P::TextFillColor
+                | P::TextStrokeColor
+                | P::TextStrokeWidth
+        )
+    }
 }
 
 /// The literal text of a text node, or `None` when a part is not a literal.

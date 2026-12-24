@@ -44,11 +44,12 @@ features = ["font-kit"]
 
 # SF Symbols, which only macOS may draw.
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
 objc2 = "0.6.5"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSColor", "NSFontDescriptor", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSAppearance", "NSBitmapImageRep", "NSColor", "NSFontDescriptor", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "objc2-core-foundation"] }
 # The hyphenation of the system, which Chrome uses too.
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFLocale", "CFString"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSGeometry", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSBundle", "NSCoder", "NSGeometry", "NSObject", "NSString"] }
 
 # The text system of an app without the app, for tests off the main thread.
 [target.'cfg(target_os = "macos")'.dev-dependencies]

@@ -193,6 +193,9 @@ const separator = (shot, one) => {
   return { line: shot.paint({ x: x + 20, y }) };
 };
 
+/// A picker made of wheels draws them as `picker-wheel` does, whose pictures are read.
+const unlessWheels = (probe) => (shot, one) => (one.variant === "spinner" ? {} : probe(shot, one));
+
 export const PROBES = {
   avatar: badge,
   "back-button": spot,
@@ -226,6 +229,6 @@ export const PROBES = {
   "picker-wheel": wheel,
   tooltip,
   calendar,
-  "date-picker": calendar,
-  "time-picker": clock,
+  "date-picker": unlessWheels(calendar),
+  "time-picker": unlessWheels(clock),
 };

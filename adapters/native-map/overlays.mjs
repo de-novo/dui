@@ -14,7 +14,11 @@ const PLACES = {
   below: [["position", "absolute"], ["top", "100%"], ["left", 0]],
   before: [["position", "absolute"], ["right", "100%"], ["top", 0]],
   after: [["position", "absolute"], ["left", "100%"], ["top", 0]],
+  // From the top of the widget down, onto it.
+  onto: [["position", "absolute"], ["top", 0], ["left", 0]],
   behind: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
+  // Over all that the widget shows, but under what stands around it, such as a scrim on a page.
+  over: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
 };
 export const OVERLAY_PLACES = Object.keys(PLACES);
 

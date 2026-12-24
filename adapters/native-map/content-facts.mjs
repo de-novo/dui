@@ -43,9 +43,17 @@ export const defaultContent = ({ platform, type }) => contentRules(platform, typ
 
 /** The children of a class that puts something of its own between them, such as the handle
  * between two panes. */
-export function withBetween({ platform, type }, children) {
-  const between = contentRules(platform, type).exact?.$between;
-  return between ? children.flatMap((child, index) => (index ? [{ control: between }, child] : [child])) : children;
+export function withBetween({ platform, type, arguments: given = {} }, children) {
+  const { $between, $given } = contentRules(platform, type).exact ?? {};
+  // `by`: what an argument of the widget says about the thing between, as a mark of it.
+  const { by = {}, ...between } = $between ?? {};
+  const said = { ...$given, ...given };
+  for (const [name, marks] of Object.entries(by)) {
+    const [field, word] = marks[said[name]]?.split(" ") ?? [];
+    if (field === "variant") between.variant = word;
+    if (field === "number") between.numbers = { ...between.numbers, [word]: 1 };
+  }
+  return $between ? children.flatMap((child, index) => (index ? [{ control: between }, child] : [child])) : children;
 }
 
 /** The items of a control with the selected one marked: with the argument its own class has

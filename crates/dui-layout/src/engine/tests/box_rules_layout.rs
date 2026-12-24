@@ -217,3 +217,63 @@ fn a_container_without_a_baseline_stands_in_the_middle() {
     // The other child keeps the baseline of the row to itself.
     assert_eq!(box_by_id(&tree, "side").y, 0.0);
 }
+
+/// Labels of 10px and 30px in a container with these styles.
+fn labels(container: &[(P, sm::StyleValue)]) -> BoxTree {
+    let label = |id: &str, size: f64| {
+        styled(
+            id,
+            &[(P::FontSize, px(size))],
+            vec![text(&format!("{id}-text"), "a")],
+        )
+    };
+    let mut root = element(
+        "root",
+        "div",
+        vec![label("small", 10.0), label("large", 30.0)],
+    );
+    for (property, value) in container {
+        root.style.push(declaration(*property, value.clone()));
+    }
+    layout_test_tree(root)
+}
+
+#[test]
+fn texts_of_different_sizes_stand_on_one_baseline() {
+    for display in ["flex", "grid"] {
+        let mut container = vec![
+            (P::Display, keyword(display)),
+            (P::AlignItems, keyword("baseline")),
+        ];
+        if display == "grid" {
+            container.push((P::GridAutoFlow, keyword("column")));
+        }
+        let tree = labels(&container);
+        assert!(
+            close(baseline(&tree, "small"), baseline(&tree, "large")),
+            "{display}"
+        );
+        assert_eq!(box_by_id(&tree, "large").y, 0.0);
+        let (small, root) = (box_by_id(&tree, "small"), box_by_id(&tree, "root"));
+        assert!(small.y > 0.0 && small.y + small.height < root.height);
+    }
+}
+
+#[test]
+fn whole_points_put_the_baseline_on_the_rounded_ascents() {
+    let row = [
+        (P::Display, keyword("flex")),
+        (P::AlignItems, keyword("baseline")),
+        (P::PixelSnapping, keyword("text-point")),
+    ];
+    let plain = labels(&row[..2]);
+    let own = |id: &str| baseline(&plain, id) - box_by_id(&plain, id).y;
+    let line = own("small").ceil().max(own("large").ceil());
+    let tree = labels(&row);
+    for id in ["small", "large"] {
+        assert!(
+            close(box_by_id(&tree, id).y, line - own(id).floor()),
+            "{id}"
+        );
+    }
+}

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 
 /** The size of the screen, and the window around the composable: none when it covers it. */
@@ -179,6 +180,7 @@ val specs: List<Spec> = listOf(
     ),
     textField(null, "TextField"),
     textField("outlined", "OutlinedTextField"),
+    selectedField(),
     Spec(
         kind = "segmented-control",
         source = "SingleChoiceSegmentedButtonRow",
@@ -228,6 +230,20 @@ val specs: List<Spec> = listOf(
 ) + groupedButtonSpecs + floatingButtonSpecs + toolbarSpecs + searchSpecs +
     listSpecs + navigationSpecs + sliderSpecs + progressSpecs +
     timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs
+
+/// Three selected letters: a state keeps its selection until the field loses the focus.
+private fun selectedField() = Spec(
+    kind = "text-field",
+    form = "selecting",
+    source = "TextField(state: initialSelection)",
+    // With the focus this host draws the handles of a desktop, which no Android device has.
+    states = listOf(emptyList()),
+    texts = mapOf("string" to "Selected"),
+    numbers = mapOf("selecting" to 1, "selection-start" to 0, "selection-end" to 3),
+    style = { textFieldStyle(false) },
+    width = WIDE,
+    build = { _, interactions -> TextField(rememberTextFieldState("Selected", TextRange(0, 3)), wide, interactionSource = interactions) },
+)
 
 private fun textField(variant: String?, source: String) = Spec(
     kind = "text-field",

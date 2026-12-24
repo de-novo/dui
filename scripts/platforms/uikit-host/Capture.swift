@@ -18,6 +18,7 @@ var drawnScene = Scene.all[0]
 
 extension UIWindow {
   func take(_ scene: Scene) {
+    if let appTint { tintColor = UIColor(cgColor: appTint) }
     traitOverrides.userInterfaceStyle = scene.dark ? .dark : .light
     traitOverrides.activeAppearance = scene.active ? .active : .inactive
   }
