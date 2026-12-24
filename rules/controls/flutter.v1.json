@@ -14,6 +14,8 @@
     "flutterIcon": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart: the icon theme of a theme without one of its own is kDefaultIconDarkColor in a light theme and kDefaultIconLightColor in a dark one",
     "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
+    "flutterDivider": "https://api.flutter.dev/flutter/material/Divider-class.html and https://api.flutter.dev/flutter/material/VerticalDivider-class.html: the line is 1dp thick in the middle of 16dp of space; https://api.flutter.dev/flutter/material/PopupMenuDivider-class.html is such a line in a menu",
+    "flutterRadio": "https://api.flutter.dev/flutter/material/Radio-class.html and rules/controls/measured/flutter.v1.json at two pixels for a dp: a ring of 18dp with a line of 2dp, and a dot of 9dp",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
     "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp. With year2023 false the ring is 40dp in 4dp of padding, its stroke lies inside, and it and the bar of https://api.flutter.dev/flutter/material/LinearProgressIndicator-class.html leave a gap of 4dp before the track",
     "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 8dp above and below a 24dp line, at least 48dp tall and with no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall. A dense field has 4dp around the line, or 12dp in an outline, and no minimum, a collapsed one no room at all, and one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html adds 4dp",
@@ -5695,7 +5697,7 @@
       }
     },
     "radio-button": {
-      "source": "flutterToggle",
+      "source": "flutterRadio",
       "defaults": {"density-horizontal": 0, "density-vertical": 0},
       "root": {
         "name": "target",
@@ -5735,7 +5737,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "square": 20,
+                  "square": 18,
                   "borderRadius": 9999,
                   "border": 2,
                   "borderColor": "$onSurfaceVariant"
@@ -5748,7 +5750,7 @@
                   {
                     "name": "dot",
                     "only": ["checked"],
-                    "style": {"square": 10, "borderRadius": 9999, "background": "$primary"},
+                    "style": {"square": 9, "borderRadius": 9999, "background": "$primary"},
                     "when": [{"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}]
                   }
                 ]

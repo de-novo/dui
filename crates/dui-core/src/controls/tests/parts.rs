@@ -419,3 +419,16 @@ fn a_filled_control_of_flutter_has_no_edge_in_another_color() {
         assert_eq!(drawn_in(edge, P::BorderTopColor), "#00000000", "{kind}");
     }
 }
+
+#[test]
+fn a_radio_button_of_flutter_is_smaller_than_that_of_the_material_look() {
+    let sides = |look: &str| {
+        let model = drawn(
+            json!({ "kind": "radio-button", "look": look, "state": ["checked"] }),
+            &[],
+        );
+        ["ring", "dot"].map(|name| length(part(root(&model), name), P::Width))
+    };
+    assert_eq!(sides("flutter"), [18.0, 9.0]);
+    assert_eq!(sides("material3"), [20.0, 10.0]);
+}
