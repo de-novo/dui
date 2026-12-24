@@ -166,7 +166,7 @@ host.appendChild(view);
 /// `routes` are `(route, export name)` pairs in one synthetic source file; `states` is the
 /// `states` object of a sibling `source-inputs.json` archive. No framework or router names:
 /// the navigation is only the executed settled URL.
-fn write_observed_redirect_fixture(
+pub(crate) fn write_observed_redirect_fixture(
     root: &Path,
     module_js: &str,
     routes: &[(&str, &str)],

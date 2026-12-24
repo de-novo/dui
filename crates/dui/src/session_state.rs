@@ -10,10 +10,12 @@
 
 mod key_seeds;
 mod responses;
+mod samples;
 mod shape_values;
 mod storage;
 
 pub use responses::derive_response_mocks;
+pub(crate) use samples::{SampleKey, sample_keys};
 pub(crate) use storage::{
     derive_observed_storage_session, derive_storage_session,
     filter_derived_session_to_observed_keys, storage_key_shape_proven, unstated_keys,

@@ -32,6 +32,15 @@ fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeCon
         .flatten()
 }
 
+/// Whether the document could not load its own entry script. A relative address of the script does not
+/// lead there from a deeper route, so on a server too the document opens only at its own address.
+fn entry_script_missing(failure: &ProbeFailure) -> bool {
+    failure
+        .output
+        .as_ref()
+        .is_some_and(|output| output["moduleError"]["missingModule"] == "entry")
+}
+
 fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
     if context.served {
         return None;
@@ -364,7 +373,22 @@ fn execute_context_with_session_recovery(
                         );
                         return Err(probe_failure);
                     }
-                    _ => {}
+                    // The route behind the hash is taken only when the run proves the screen there.
+                    _ => {
+                        if entry_script_missing(&probe_failure)
+                            && let Some(hash_context) = context_with_hash_route(context)
+                            && let Ok(proven) = execute_context_with_session_recovery(
+                                &hash_context,
+                                model,
+                                component,
+                                inputs,
+                                input_provenance,
+                                detect_hash_routing,
+                            )
+                        {
+                            return Ok(proven);
+                        }
+                    }
                 }
             }
             if (probe_failure.reason.starts_with("execution-proof-missing")

@@ -1,13 +1,13 @@
 //! Owns the sessions derived from what the source and a run read.
 
 use super::key_seeds::{KeySeed, SeedOrigin, deduplicated_reads_by_key, key_seed, writer_proofs};
-use super::{DerivedSession, ObservedStorageRead};
+use super::{DerivedSession, ObservedStorageRead, samples::own_read};
 use dui_core::source_model::{SessionReadMechanism, SourceModel};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The name of a store in the material of an execution. A read of the whole cookie text names
 /// no key, so it has none.
-fn store_name(mechanism: SessionReadMechanism) -> Option<&'static str> {
+pub(super) fn store_name(mechanism: SessionReadMechanism) -> Option<&'static str> {
     match mechanism {
         SessionReadMechanism::LocalStorage => Some("storage"),
         SessionReadMechanism::SessionStorage => Some("sessionStorage"),
@@ -81,14 +81,23 @@ fn seed_of_key<T>(
     key_seed(writers.get(&lookup_key), reads, key).map(take)
 }
 
-/// The keys among `reads` for which the source states no value, as `<store>.<key>`.
+/// Whether the source states what the key of `read` holds.
+pub(super) fn states_value_of(model: &SourceModel, read: &ObservedStorageRead) -> bool {
+    seed_of_key(model, read.mechanism, read.key.trim(), |_| ()).is_some()
+}
+
+/// The keys among `reads` for which the source states no value, as `<store>.<key>`. Those that the
+/// app's own source reads come first.
 pub(crate) fn unstated_keys(model: &SourceModel, reads: &[ObservedStorageRead]) -> Vec<String> {
-    let keys: BTreeSet<String> = reads
+    let keys: BTreeSet<(bool, String)> = reads
         .iter()
-        .filter(|read| seed_of_key(model, read.mechanism, read.key.trim(), |_| ()).is_none())
-        .filter_map(|read| Some(format!("{}.{}", store_name(read.mechanism)?, read.key)))
+        .filter(|read| !states_value_of(model, read))
+        .filter_map(|read| {
+            let name = format!("{}.{}", store_name(read.mechanism)?, read.key);
+            Some((own_read(model, read).is_none(), name))
+        })
         .collect();
-    keys.into_iter().collect()
+    keys.into_iter().map(|(_, name)| name).collect()
 }
 
 /// Whether the model carries a compiler proof backing the seeded value shape of one
