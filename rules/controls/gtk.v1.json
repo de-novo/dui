@@ -5656,9 +5656,19 @@
               "shrink": 0,
               "alignItems": "center",
               "justifyContent": "center",
-              "minHeight": 16,
-              "height": {"times": "picture", "by": 1}
+              "minHeight": 16
             },
+            "when": [
+              {
+                "if": ["has:picture"],
+                "style": {
+                  "height": {
+                    "times": "picture",
+                    "by": 1
+                  }
+                }
+              }
+            ],
             "parts": [
               {
                 "name": "icon",
