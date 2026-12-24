@@ -209,9 +209,15 @@ impl Vector {
         let canvas = &mut sheet.pixmap.as_mut();
         let mut parts = Vec::new();
         elements(tree.root(), sheet.transform, &mut parts);
-        let pixels = sheet.size.0 as usize * sheet.size.1 as usize;
-        if pixels * parts.len() <= SMALL {
+        let pixels = sheet.size.0 as f32 * sheet.size.1 as f32;
+        let tmp = web_time::Instant::now();
+        let work = work(tree.root(), sheet.transform, pixels);
+        if work <= SMALL {
             resvg::render(tree, sheet.transform, canvas);
+            let tmp = tmp.elapsed().as_secs_f64() * 1e3;
+            if tmp > 4.0 {
+                println!("TMP whole {tmp:.1} work {work} of {} at {:?}", parts.len(), sheet.size);
+            }
             return true;
         }
         for (element, transform) in parts.iter().skip(sheet.drawn) {
@@ -219,7 +225,7 @@ impl Vector {
             resvg::render_node(element, *transform, canvas);
             let tmp = tmp.elapsed().as_secs_f64() * 1e3;
             if tmp > 6.0 {
-                println!("TMP element {tmp:.1} of {} at {:?} {}", parts.len(), sheet.size, element.id());
+                println!("TMP element {tmp:.1} all work {work} of {} at {:?} {}", parts.len(), sheet.size, element.id());
             }
             sheet.drawn += 1;
             if sheet.drawn < parts.len() && late() {
@@ -318,9 +324,39 @@ fn elements<'a>(
     }
 }
 
-/// The pixels of a drawing times its elements, up to which it is drawn at once: some
-/// milliseconds of work.
-const SMALL: usize = 1 << 21;
+/// About how many pixels are written to draw a group on a canvas of `pixels`: those in the
+/// box of each element, and again for each layer, mask, clip and filter over them.
+fn work(group: &usvg::Group, transform: Transform, pixels: f32) -> f32 {
+    let scale = transform.sx * transform.sy - transform.kx * transform.ky;
+    let mut sum = 0.0;
+    for node in group.children() {
+        let area = node.abs_layer_bounding_box().map_or(0.0, |area| {
+            (area.width() * area.height() * scale.abs()).max(1.0)
+        });
+        let usvg::Node::Group(inner) = node else {
+            sum += area.min(pixels);
+            continue;
+        };
+        sum += work(inner, transform, pixels);
+        if inner.should_isolate() {
+            let filters: usize = (inner.filters().iter())
+                .map(|filter| filter.primitives().len())
+                .sum();
+            let mask = inner.mask();
+            let layers = 1 + filters + usize::from(mask.is_some());
+            let layers = layers + usize::from(inner.clip_path().is_some());
+            sum += area.min(LAYER * pixels) * layers as f32;
+            sum += mask.map_or(0.0, |mask| work(mask.root(), transform, pixels));
+        }
+    }
+    sum
+}
+
+/// The largest layer that resvg makes, in canvases: five on each side.
+const LAYER: f32 = 25.0;
+
+/// The [`work`] up to which a drawing is drawn at once: some milliseconds.
+const SMALL: f32 = 1_048_576.0;
 
 /// The least side of the canvas a drawing is rasterized on: tiny-skia 0.12 leaves out every
 /// stroke thinner than a pixel on a canvas of one or two pixels.

@@ -291,6 +291,9 @@ mod tests {
                    <g transform='rotate(9) scale(1.1)'><path d='M3 8 C80 190 220 -30 290 187' \
                    stroke='#07a9' stroke-width='7' fill='none'/><g opacity='.4'>\
                    <rect x='33.3' y='20' width='90' height='61' rx='9'/></g></g>\
+                   <mask id='m' maskUnits='userSpaceOnUse' x='-90' y='9' width='500' height='150'>\
+                   <circle cx='150' cy='80' r='77' fill='#fff'/></mask><g mask='url(#m)'>\
+                   <path d='M-60 30 L310 60 L90 190 Z' fill='#0a6'/></g>\
                    <path d='M9 50 H200' fill='red'/>\
                    <path d='M0 200 L300 0' stroke='black' stroke-width='.3'/></svg>";
         let read = || Vector::read(svg.as_bytes()).expect("svg");
@@ -301,7 +304,7 @@ mod tests {
         while !begun.go_on(|| true) {
             runs += 1;
         }
-        assert_eq!(runs, 4, "one for each element");
+        assert_eq!(runs, 5, "one for each element");
         // All at once, as the library draws it.
         let size = (grid.columns, grid.rows);
         let whole = read().at_once(size, tile, grid.unit);
