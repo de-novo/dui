@@ -7,7 +7,8 @@
 // the nearest one.
 // https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/gestures/snapping/PagerSnapLayoutInfoProvider.kt
 //
-// The pages snap at their start. The fact has the `pageSize` and `pageSpacing`, the `pageCount`,
+// The pages snap at their start, or at the `snapPositions` of a carousel. The fact has the
+// `pageSize` and `pageSpacing`, the `pageCount`,
 // the `bounds` of the scroll position, and `dragDelta`: how far the finger went from where it went down to where it went up,
 // along the pager, which is 0 for a fling the application starts.
 import { gap, numberOf } from "./motion-table.mjs";
@@ -27,14 +28,27 @@ export function pagerOf(fact) {
     bounds: fact.bounds.map((bound) => number(bound, "bounds")),
     drag: number(fact.dragDelta, "dragDelta"),
     rtl: fact.rtl === true,
+    positions: snapPositionsOf(fact, number),
   };
 }
 
-/** The places at which a page starts at the start of the pager, where it snaps. */
-export const pagePoints = ({ pageSize, spacing, count }) => Array.from({ length: count }, (_, page) => page * (pageSize + spacing));
+/** Where each page snaps in the viewport: at its start, or where the layout puts it, as a carousel
+ * does by its keylines (KeylineSnapPosition); the adapter gives those as `snapPositions`. */
+function snapPositionsOf(fact, number) {
+  if (fact.snapPositions === undefined) return undefined;
+  if (!Array.isArray(fact.snapPositions) || fact.snapPositions.length !== Number(fact.pageCount)) gap("The snap positions are not one for each page");
+  return fact.snapPositions.map((position) => number(position, "snapPositions"));
+}
+
+/** The scroll places at which a page stands at its snap position, where it snaps
+ * (calculateDistanceToDesiredSnapPosition). */
+export const pagePoints = ({ pageSize, spacing, count, positions }) =>
+  Array.from({ length: count }, (_, page) => page * (pageSize + spacing) - (positions?.[page] ?? 0));
 
 /** How many pages the fling may pass from the page it starts from. */
 function pagesLimit(fact, rule) {
+  // A snap distance that keeps the page the decay suggests limits nothing.
+  if (rule.pages === "suggested") return Infinity;
   const given = fact.arguments?.[rule.snapDistance];
   if (given === undefined) return rule.pages;
   if (given?.type !== rule.atMost) gap("A snap distance of the application decides how far the fling goes", given?.type ?? given);
