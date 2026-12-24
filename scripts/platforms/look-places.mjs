@@ -84,3 +84,14 @@ export function placesOf(control) {
   for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap((one) => ofCondition(one)).forEach((place) => places.add(place));
   return places;
 }
+
+// `item:line-start` and `item:has:line-start` name a number of the control in one repetition, and
+// `next:has:line-start` one of its neighbour.
+const OF_AN_ITEM = /^(?:number item:|(?:item|next|previous) has:)(?<number>.+)$/;
+
+/** The numbers of a control that the one around it draws, as a list draws the line under a row:
+ * by the controls of one look table. */
+export function numbersOfItems(controls) {
+  const places = Object.values(controls).flatMap((control) => [...placesOf(control)]);
+  return new Set(places.map((place) => OF_AN_ITEM.exec(place)?.groups.number).filter(Boolean).map((name) => `number ${name}`));
+}

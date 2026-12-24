@@ -51,7 +51,7 @@ function title(facts) {
       { if: [...TOOLS, "has:compact"], style: { height: heightOf(facts, id("compact")), marginStart: start("compact") } },
       { if: [...TOOLS, "has:preference"], style: { justifyContent: "center", marginStart: 0, height: 2 * centered.y + centered.height } },
       { if: ["slot:leading", `!has:${TWO_ROWS.join("|")}`], style: { marginStart: start("leading") - icon.x - icon.width } },
-      { if: [...TOOLS, "has:clear-titlebar"], style: { color: facts.color("clearTitle", id("texts"), "title", "color") } },
+      { if: [...TOOLS, "has:clear-titlebar"], style: { color: facts.color("clearTitle", id("clear"), "title", "color") } },
     ],
     parts: [
       { name: "title", source: "measured", style: words, when: [{ if: [...BESIDE, "!slot:subtitle"], style: font(tall) }], slot: "title" },

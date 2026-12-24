@@ -34,7 +34,7 @@ export function form(facts) {
       source: "measured",
       style: { direction: "column", alignItems: "start", gap: rowGap(facts), color: "$label" },
       when: [
-        { if: ["has:titled"], style: { display: "grid", width: "fill", alignItems: "center", alignContent: "center", gridTemplateColumns: { kind: "tracks", tracks }, columnGap: field.x - title.width - 2 * title.x } },
+        { if: ["has:titled"], style: { display: "grid", width: "fill", alignItems: "center", alignContent: "center", gridTemplateColumns: { kind: "tracks", tracks }, columnGap: field.x - title.x - title.width } },
         { if: [GROUPED], style: { width: "fill", alignItems: "stretch", paddingX: x, paddingY: y } },
       ],
       parts: [

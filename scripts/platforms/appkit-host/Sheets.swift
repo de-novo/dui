@@ -75,12 +75,33 @@ let dialogCases: [DialogCase] = [
 
 /// A sheet with an app's own content, which its window takes the size of. SwiftUI draws that
 /// content only once the window is on the screen, so the picture shows what stands behind it.
-let sheetSpecs: [Spec] = [
+private struct SheetCase {
+  var name: String? = nil
+  var counts: Facts = [:]
+  var content: Facts = ["width": 200, "height": 100]
+  var window = NSSize(width: 400, height: 300)
+  let sheet: AnyView
+}
+
+/// A view that takes any size it is offered, and asks for 10 points itself.
+private let flexible: Facts = ["height": 10]
+private let large = NSSize(width: 900, height: 700)
+
+private let sheetCases: [SheetCase] = [
+  SheetCase(sheet: AnyView(Color.clear.frame(width: 200, height: 100))),
+  SheetCase(name: "flexible", counts: ["flexible": 1], content: flexible, sheet: AnyView(Color.clear)),
+  SheetCase(name: "form", counts: ["flexible": 1, "form": 1], content: flexible, window: large, sheet: AnyView(Color.clear.presentationSizing(.form))),
+  SheetCase(name: "page", counts: ["flexible": 1, "page": 1], content: flexible, window: large, sheet: AnyView(Color.clear.presentationSizing(.page))),
+  SheetCase(name: "page-fixed", counts: ["page": 1], window: large, sheet: AnyView(Color.clear.frame(width: 200, height: 100).presentationSizing(.page))),
+]
+
+let sheetSpecs: [Spec] = sheetCases.map { one in
   Spec(
-    kind: "bottom-sheet", variant: nil, source: "SwiftUI.View.sheet(isPresented:onDismiss:content:)", probes: { _ in ["fill": .color(100, 80)] },
-    given: ["content": [["block": ["width": 200, "height": 100, "color": hex([0, 0, 0, 0])]] as Facts]],
+    kind: "bottom-sheet", variant: nil, source: "SwiftUI.View.sheet(isPresented:onDismiss:content:)", part: one.name, probes: { _ in ["fill": .color(100, 5)] },
+    given: ["content": [["block": one.content.merging(["color": hex([0, 0, 0, 0])]) { $1 }] as Facts]], counts: one.counts,
     stage: { scene in
-      let sheet = presented(Text("Page").sheet(isPresented: isShown) { Color.clear.frame(width: 200, height: 100) }, scene)
+      let page = Text("Page").frame(width: one.window.width, height: one.window.height)
+      let sheet = presented(page.sheet(isPresented: isShown) { one.sheet }, scene)
       return Staged(window: sheet.window, frame: sheet.window.contentView!, layers: sheet.layers)
     }, make: { NSView() })
-]
+}

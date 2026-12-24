@@ -453,8 +453,8 @@
       "source": "measured"
     },
     "clearTitle": {
-      "light": "#4d4d4d",
-      "dark": "#e8e8e8",
+      "light": "#272727",
+      "dark": "#dddddd",
       "source": "measured"
     },
     "clearTitleInactive": {
@@ -1358,6 +1358,11 @@
       "dark": "#9a9a9a",
       "source": "measured"
     },
+    "listIcon": {
+      "light": "#007aff",
+      "dark": "#007aff",
+      "source": "measured"
+    },
     "listJoint": {
       "light": "#c5c5c5",
       "dark": "#585858",
@@ -1963,6 +1968,16 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "sidebarChosenBadge": {
+      "light": "#5d5d5d",
+      "dark": "#c2c2c2",
+      "source": "measured"
+    },
+    "sidebarChosenBadgeInactive": {
+      "light": "#9c9c9c",
+      "dark": "#878787",
+      "source": "measured"
+    },
     "sidebarChosenFocused": {
       "light": "#006ff4",
       "dark": "#138dff",
@@ -2043,6 +2058,16 @@
       "dark": "#424242",
       "source": "measured"
     },
+    "sidebarIcon": {
+      "light": "#464646",
+      "dark": "#e9e9e9",
+      "source": "measured"
+    },
+    "sidebarIconInactive": {
+      "light": "#494949",
+      "dark": "#e9e9e9",
+      "source": "measured"
+    },
     "sidebarInactive": {
       "light": "#f0f0f0",
       "dark": "#282828",
@@ -2111,6 +2136,16 @@
     "sidebarListInkInactive": {
       "light": "#b0b0b0",
       "dark": "#696969",
+      "source": "measured"
+    },
+    "sidebarListInkOver": {
+      "light": "#000000b1",
+      "dark": "#ffffffe5",
+      "source": "measured"
+    },
+    "sidebarListInkOverInactive": {
+      "light": "#00000040",
+      "dark": "#ffffff41",
       "source": "measured"
     },
     "sideTabTrack": {
@@ -3010,7 +3045,7 @@
     },
     "zoomButtonRim": {
       "light": "#00b626",
-      "dark": "#00ad1d",
+      "dark": "#00ac1d",
       "source": "measured"
     },
     "zoomButtonRimInactive": {
@@ -13769,7 +13804,6 @@
           },
           "alignItems": "center",
           "gap": 8,
-          "color": "$label",
           "fontSize": 13
         },
         "when": [
@@ -13793,12 +13827,77 @@
               },
               "fontSize": 11
             }
+          },
+          {
+            "if": [
+              "!has:in-list",
+              "!has:in-sidebar"
+            ],
+            "style": {
+              "color": "$label"
+            }
           }
         ],
         "parts": [
           {
             "name": "icon",
-            "slot": "icon"
+            "style": {
+              "alignItems": "center"
+            },
+            "slot": "icon",
+            "when": [
+              {
+                "if": [
+                  "has:in-list"
+                ],
+                "style": {
+                  "width": 16,
+                  "shrink": 0,
+                  "marginEnd": -2,
+                  "justifyContent": "center",
+                  "color": "$listIcon"
+                }
+              },
+              {
+                "if": [
+                  "has:in-list",
+                  "has:monochrome"
+                ],
+                "style": {
+                  "color": "$secondaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar"
+                ],
+                "style": {
+                  "width": 26,
+                  "shrink": 0,
+                  "marginEnd": -4,
+                  "justifyContent": "center",
+                  "color": "$sidebarIcon"
+                }
+              },
+              {
+                "if": [
+                  "has:in-sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarIconInactive"
+                }
+              },
+              {
+                "if": [
+                  "has:on-accent",
+                  "!inactive"
+                ],
+                "style": {
+                  "color": "$onAccent"
+                }
+              }
+            ]
           },
           {
             "name": "label",
@@ -14462,6 +14561,32 @@
                   },
                   {
                     "if": [
+                      "item:has:labelled"
+                    ],
+                    "style": {
+                      "left": 38
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:has:labelled",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 30
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:has:labelled",
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 28
+                    }
+                  },
+                  {
+                    "if": [
                       "focused"
                     ],
                     "style": {
@@ -14544,6 +14669,32 @@
                     "style": {
                       "left": 6,
                       "right": 6
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:has:labelled"
+                    ],
+                    "style": {
+                      "left": 38
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:has:labelled",
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 30
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:has:labelled",
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 28
                     }
                   },
                   {
@@ -14919,6 +15070,40 @@
                   "grow": 1,
                   "minWidth": 0
                 }
+              },
+              {
+                "if": [
+                  "slot:background",
+                  "variant:sidebar",
+                  "!selected"
+                ],
+                "style": {
+                  "color": "$sidebarListInkOver"
+                }
+              },
+              {
+                "if": [
+                  "slot:background",
+                  "variant:sidebar",
+                  "!selected",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarListInkOverInactive",
+                  "blendMode": "plus-darker"
+                }
+              },
+              {
+                "if": [
+                  "slot:background",
+                  "variant:sidebar",
+                  "!selected",
+                  "inactive",
+                  "scheme:dark"
+                ],
+                "style": {
+                  "blendMode": "plus-lighter"
+                }
               }
             ]
           },
@@ -14943,6 +15128,14 @@
             "when": [
               {
                 "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
                   "variant:sidebar"
                 ],
                 "style": {
@@ -14956,6 +15149,35 @@
                 ],
                 "style": {
                   "color": "$sidebarBadgeInactive"
+                }
+              },
+              {
+                "if": [
+                  "selected",
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarChosenBadge"
+                }
+              },
+              {
+                "if": [
+                  "selected",
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarChosenBadgeInactive"
+                }
+              },
+              {
+                "if": [
+                  "selected",
+                  "focused",
+                  "!inactive"
+                ],
+                "style": {
+                  "color": "$onAccent"
                 }
               },
               {
@@ -15002,7 +15224,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$secondaryLabel"
+                  "color": "$tertiaryLabel"
                 }
               },
               {
@@ -15033,7 +15255,8 @@
         "number:sections",
         "number:in-list=1 if variant:inset|plain|bordered",
         "number:in-sidebar=1 if variant:sidebar",
-        "number:monochrome"
+        "number:monochrome",
+        "number:on-accent=1 if selected focused"
       ]
     },
     "list-section": {
@@ -15557,6 +15780,32 @@
                       },
                       {
                         "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 38
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 30
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 28
+                        }
+                      },
+                      {
+                        "if": [
                           "focused"
                         ],
                         "style": {
@@ -15638,6 +15887,32 @@
                         "style": {
                           "left": 6,
                           "right": 6
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 38
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 30
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 28
                         }
                       },
                       {
@@ -15734,6 +16009,32 @@
                       },
                       {
                         "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 38
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 30
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 28
+                        }
+                      },
+                      {
+                        "if": [
                           "item:has:line-start"
                         ],
                         "style": {
@@ -15823,6 +16124,32 @@
                         "style": {
                           "left": 6,
                           "right": 6
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 38
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 30
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:labelled",
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 28
                         }
                       },
                       {
