@@ -28,25 +28,17 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43%); backdrop-filter: blur(30%); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43%); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "",
+      "baselineHtml": "",
       "actions": [],
       "assertions": [
         {
-          "type": "regionEqual",
-          "target": {
-            "x": 0,
-            "y": 0,
-            "width": 180,
-            "height": 120
-          },
-          "reference": {
-            "x": 0,
-            "y": 128,
-            "width": 180,
-            "height": 120
-          },
-          "tolerance": 2
+          "type": "rectColor",
+          "color": "#d97706"
+        },
+        {
+          "type": "rectColor",
+          "color": "#fff7ed"
         }
       ]
     },
@@ -74,30 +66,19 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43%); backdrop-filter: blur(30%); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43%); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "",
+      "baselineHtml": "",
       "actions": [],
       "assertions": [
         {
-          "type": "regionEqual",
-          "target": {
-            "x": 0,
-            "y": 0,
-            "width": 180,
-            "height": 120
-          },
-          "reference": {
-            "x": 0,
-            "y": 128,
-            "width": 180,
-            "height": 120
-          },
-          "tolerance": 2
+          "type": "rectColor",
+          "color": "#d97706"
+        },
+        {
+          "type": "rectColor",
+          "color": "#fff7ed"
         }
       ]
     }
-  ],
-  "capture": {
-    "stagesInTurn": true
-  }
+  ]
 }

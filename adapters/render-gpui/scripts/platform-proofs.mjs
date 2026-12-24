@@ -14,8 +14,8 @@ import { fileURLToPath } from "node:url";
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const proofsPath = path.join(adapterRoot, "fixtures/platform-verdicts.json");
 
-/** The most equal pictures of one host that are drawn again without a cell's value. */
-export const MOST_TRIED = 4;
+/** The most equal pictures of one host, each of another case, drawn again without a value. */
+export const MOST_TRIED = 8;
 
 /** The name a cell gives a model value, as adapters/render-web/src/cells.ts names it. */
 export function cellForm(value) {
@@ -61,8 +61,11 @@ export function withoutCell(root, cell) {
 }
 
 /**
- * The pictures to draw again for each wanted cell: those of the case that declares the value
- * itself first, then by name, at most MOST_TRIED. `pictures` are { name, own, uses }.
+ * The pictures to draw again for each wanted cell, at most MOST_TRIED: the cases in turn, so
+ * that every case is tried before a second scene of any, the cases that declare the value
+ * themselves first, then by name. A value can show in one scene of a case and not in another
+ * (a hover band on a light surface only), so a case's other scenes come after. `pictures`
+ * are { name, case, own, uses }.
  */
 export function triedPictures(pictures, wanted) {
   const tried = new Map();
@@ -70,7 +73,15 @@ export function triedPictures(pictures, wanted) {
   for (const cell of wanted) {
     const using = sorted.filter((picture) => picture.uses.has(cell));
     const first = [...using.filter((picture) => picture.own.has(cell)), ...using.filter((picture) => !picture.own.has(cell))];
-    if (first.length) tried.set(cell, first.slice(0, MOST_TRIED));
+    const byCase = new Map();
+    for (const picture of first) {
+      const name = picture.case ?? picture.name;
+      byCase.set(name, [...(byCase.get(name) ?? []), picture]);
+    }
+    const turns = [];
+    for (let round = 0; turns.length < Math.min(MOST_TRIED, first.length); round += 1)
+      for (const scenes of byCase.values()) if (scenes[round]) turns.push(scenes[round]);
+    if (turns.length) tried.set(cell, turns.slice(0, MOST_TRIED));
   }
   return tried;
 }
