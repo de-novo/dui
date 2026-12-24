@@ -27,17 +27,19 @@ function contentOf(cell, { rows: names, faded: [argument, opacity] = [] }) {
 /** The column a table is sorted by, as a number of its header: `ascending` or `descending`. The
  * table names the column (`sorted`), or the column says so itself (`sortedBy`). */
 function sortOf({ sorted: [column, ascending] = [], sortedBy }, given, columns) {
-  if (sortedBy) return sortOfColumns(columns, sortedBy);
+  if (sortedBy) return sortOfColumns(columns, sortedBy, own(given, sortedBy.upsideDown) === true);
   const at = own(given, column) ?? null;
   if (at === null) return {};
   const name = (own(given, ascending) ?? true) ? "ascending" : "descending";
   return Number.isInteger(at) ? { [name]: at } : undefined;
 }
 
-function sortOfColumns(columns, { column, order, descending }) {
+function sortOfColumns(columns, { column, order, descending }, isUpsideDown) {
   const at = columns.findIndex((one) => own(one?.arguments, column) === true);
   if (at < 0) return {};
-  return { [descending.includes(own(columns[at].arguments, order)) ? "descending" : "ascending"]: at };
+  // A desktop can turn all arrows around.
+  const pointsUp = descending.includes(own(columns[at].arguments, order)) !== isUpsideDown;
+  return { [pointsUp ? "descending" : "ascending"]: at };
 }
 
 /** A row of a table, or a list of them. `cells` names the argument that holds the cells. */

@@ -1552,7 +1552,7 @@
           "numbers": {"maximum": 100}
         },
         "GtkCellRendererSpinner": {"kind": "progress-ring"},
-        "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}}},
+        "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
         "GtkColorButton": {"kind": "color-button"},
         "GtkColorChooserDialog": {"kind": "color-picker"},
@@ -1593,7 +1593,14 @@
         },
         "GtkInscription": {"kind": "text-label"},
         "GtkLabel": {"kind": "text-label"},
-        "GtkLevelBar": {"kind": "gauge"},
+        "GtkLevelBar": {
+          "kind": "gauge",
+          "arguments": {
+            "mode": {
+              "variant": {"continuous": null, "GTK_LEVEL_BAR_MODE_CONTINUOUS": null, "discrete": "discrete", "GTK_LEVEL_BAR_MODE_DISCRETE": "discrete"}
+            }
+          }
+        },
         "GtkLinkButton": {"kind": "link", "arguments": {"visited": {"numberWhen": ["visited", true]}}},
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
@@ -1611,7 +1618,7 @@
         "GtkPrintDialog": {"kind": "print-dialog"},
         "GtkPrintUnixDialog": {"kind": "print-dialog"},
         "GtkProgressBar": {"kind": "progress-bar"},
-        "GtkScale": {"kind": "slider"},
+        "GtkScale": {"kind": "slider", "arguments": {"orientation": {"variant": {"horizontal": null, "vertical": "vertical"}}}},
         "GtkScaleButton": {"kind": "volume-button"},
         "GtkScrollbar": {"kind": "scrollbar"},
         "GtkScrolledWindow": {"kind": "scrollbar"},

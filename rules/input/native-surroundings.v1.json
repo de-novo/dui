@@ -331,13 +331,20 @@
         {"by": "partShown", "on": "otherSection", "hides": false, "gives": "Widget.visible", "inputs": ["AppChooserWidget.show-other"]},
         {"by": "partShown", "on": "headings", "hides": true, "gives": "Widget.visible", "inputs": ["AppChooserWidget.show-all"]},
         {"by": "fontLevel", "enum": "font-chooser-level", "levels": {"family": 0, "style": 1, "size": 2, "variations": 4, "features": 8}, "parts": {"faces": 1, "size": 2, "variations": 4, "features": 8}, "gives": "Widget.visible", "inputs": ["FontChooser.level"]},
-        {"by": "fontLevel", "enum": "font-level", "names": ["family", "face", "font", "features"], "levels": {"family": 0, "face": 1, "font": 3, "features": 15}, "parts": {"dialog/faces": 1, "dialog/size": 2, "dialog/features": 8}, "gives": "Widget.visible", "inputs": ["FontDialogButton.level"]}
+        {"by": "fontLevel", "enum": "font-level", "names": ["family", "face", "font", "features"], "levels": {"family": 0, "face": 1, "font": 3, "features": 15}, "parts": {"dialog/faces": 1, "dialog/size": 2, "dialog/features": 8}, "gives": "Widget.visible", "inputs": ["FontDialogButton.level"]},
+        {"by": "pointedBox", "on": "anchor", "inputs": ["Popover.pointing-to"]},
+        {"by": "partChosen", "hides": {"true": "actionArea", "false": "headerActions"}, "gives": "Widget.visible", "inputs": ["Settings.gtk-dialogs-use-header"]},
+        {"by": "partShown", "on": "dialog/palette", "hides": true, "gives": "Widget.visible", "inputs": ["ColorButton.show-editor"]},
+        {"by": "tabArrows", "tabs": "Notebook.tab-widths", "room": "Widget.width", "gives": "Widget.visible", "inputs": ["Notebook.scrollable"]},
+        {"by": "scrollIndicators", "mouse": "Gdk.Seat.has-pointer", "overflows": "ScrolledWindow.overflows", "inputs": ["ScrolledWindow.overlay-scrolling", "Settings.gtk-overlay-scrolling"]},
+        {"by": "expanderIndent", "depth": "TreeListRow.depth", "step": "TreeExpander.indent-width", "icon": "TreeExpander.expander-width", "expandable": "TreeListRow.expandable", "inputs": ["TreeExpander.indent-for-depth", "TreeExpander.indent-for-icon"]}
       ]
     },
     "Qt": {
       "source": "https://doc.qt.io/qt-6/qtquick-positioning-anchors.html",
       "values": {},
       "rules": [
+        {"by": "layerSource", "size": "Item.size", "inputs": ["Item.layer.sourceRect"]},
         {"by": "anchors", "inputs": ["Item.anchors", "Item.anchors.left", "Item.anchors.right", "Item.anchors.top", "Item.anchors.bottom", "Item.anchors.baseline", "Item.anchors.horizontalCenter", "Item.anchors.verticalCenter", "Item.anchors.baselineOffset", "Item.anchors.horizontalCenterOffset", "Item.anchors.verticalCenterOffset", "Item.anchors.centerIn"]}
       ]
     }

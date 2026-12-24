@@ -19,6 +19,7 @@ import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
+import { decorations } from "./window-decorations.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { output, pieces } from "./written-values.mjs";
@@ -150,12 +151,13 @@ export const ACTIONS = {
     if (inner.unresolved.length || inner.symbol || inner.image || slots) return false;
     found.children.push(...inner.children);
   },
-  image(found, value, { platform, read }) {
+  // A class that shows every picture as an icon (`asIcon`) has a size of its own for it.
+  image(found, value, { platform, rule, read }) {
     if (isNode(value)) {
       const inner = read({ platform, ...value });
       if (!inner.image && !inner.symbol) return false;
       Object.assign(found, { image: inner.image, symbol: inner.symbol });
-      found.style.push(...inner.style);
+      found.style.push(...inner.style.filter(([property]) => !(rule.asIcon && property === "fontSize")));
       found.unresolved.push(...inner.unresolved);
     } else {
       if (!isText(value) || !value) return false;
@@ -167,7 +169,7 @@ export const ACTIONS = {
     return list(value)?.length ? ACTIONS.image(found, list(value)[0], context) : false;
   },
   symbol(found, value, { platform, rule, given, apple, read }) {
-    if (isNode(value)) return ACTIONS.image(found, value, { platform, read });
+    if (isNode(value)) return ACTIONS.image(found, value, { platform, rule, read });
     // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
     const icon = iconSymbol(rule.symbol, value, { ...optionsOf(rule, given), apple });
     if (!icon) return false;
@@ -280,6 +282,7 @@ export const ACTIONS = {
     found.replaced.add(rule.in);
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
+  decorations,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.

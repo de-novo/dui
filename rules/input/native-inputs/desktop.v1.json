@@ -974,9 +974,7 @@
           "needs": "the parts this mode of the dialog builds, which are nodes of their own",
           "inputs": [
             "CellRendererCombo.has-entry",
-            "ColorButton.show-editor",
             "ComboBox.has-entry",
-            "Notebook.scrollable",
             "ShortcutsSection.max-height"
           ]
         },
@@ -989,29 +987,12 @@
         },
         {
           "reason": "context",
-          "needs": "the tree depth of the row",
-          "inputs": [
-            "TreeExpander.indent-for-depth",
-            "TreeExpander.indent-for-icon"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the window content the desktop leaves to the application",
           "inputs": [
             "Settings.gtk-alternative-button-order",
             "Settings.gtk-alternative-sort-arrows",
-            "Settings.gtk-dialogs-use-header",
             "Settings.gtk-shell-shows-app-menu",
             "Settings.gtk-shell-shows-desktop"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether a mouse is present, which turns overlay scrollbars into classic ones",
-          "inputs": [
-            "ScrolledWindow.overlay-scrolling",
-            "Settings.gtk-overlay-scrolling"
           ]
         },
         {
@@ -1421,13 +1402,6 @@
           ]
         },
         {
-          "reason": "context",
-          "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
-          "inputs": [
-            "Popover.pointing-to"
-          ]
-        },
-        {
           "reason": "runtime-state",
           "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
           "inputs": [
@@ -1468,6 +1442,7 @@
             "CellView.fit-model",
             "CenterBox.shrink-center-last",
             "CenterLayout.shrink-center-last",
+            "ColorButton.show-editor",
             "ColumnView.show-column-separators",
             "ColumnView.show-row-separators",
             "ComboBox.has-frame",
@@ -1517,22 +1492,27 @@
             "MenuButton.always-show-arrow",
             "MenuButton.can-shrink",
             "MenuButton.has-frame",
+            "Notebook.scrollable",
             "Notebook.show-border",
             "OverlayLayoutChild.clip-overlay",
             "OverlayLayoutChild.measure",
             "Paned.resize-end-child",
             "Paned.resize-start-child",
             "Paned.wide-handle",
+            "Popover.pointing-to",
             "PopoverMenu.visible-submenu",
             "Scale.has-origin",
             "ScaleButton.has-frame",
             "ScrolledWindow.has-frame",
             "ScrolledWindow.max-content-height",
             "ScrolledWindow.max-content-width",
+            "ScrolledWindow.overlay-scrolling",
             "ScrolledWindow.propagate-natural-height",
             "ScrolledWindow.propagate-natural-width",
+            "Settings.gtk-dialogs-use-header",
             "Settings.gtk-icon-theme-name",
             "Settings.gtk-interface-contrast",
+            "Settings.gtk-overlay-scrolling",
             "Settings.gtk-shell-shows-menubar",
             "Settings.gtk-theme-name",
             "Settings.gtk-xft-dpi",
@@ -1543,6 +1523,8 @@
             "Stack.visible-child-name",
             "TextTag.line-height",
             "TextView.monospace",
+            "TreeExpander.indent-for-depth",
+            "TreeExpander.indent-for-icon",
             "TreeView.level-indentation",
             "TreeViewColumn.cell-area",
             "TreeViewColumn.sizing",
@@ -1591,7 +1573,6 @@
           "reason": "context",
           "needs": "the laid-out size of the item: the texture region or size is stretched over it",
           "inputs": [
-            "Item.layer.sourceRect",
             "Item.layer.textureSize"
           ]
         },
@@ -1610,7 +1591,8 @@
             "Item.anchors.right",
             "Item.anchors.top",
             "Item.anchors.verticalCenter",
-            "Item.anchors.verticalCenterOffset"
+            "Item.anchors.verticalCenterOffset",
+            "Item.layer.sourceRect"
           ]
         }
       ]
