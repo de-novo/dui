@@ -7,7 +7,8 @@
   "base": {
     "fontFamily": "Roboto",
     "elevationLight": "overhead",
-    "pixelSnapping": "none"
+    "pixelSnapping": "none",
+    "fontMetricsRounding": "line"
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
@@ -8073,7 +8074,8 @@
                       "borderRadius": 9999,
                       "background": "$onSurface/0.38",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "when": [
                       {"if": ["scheme:dark"], "style": {"background": "$surface"}},
@@ -8119,7 +8121,8 @@
                           "direction": "column",
                           "alignItems": "center",
                           "color": "#ffffff",
-                          "fontSize": 12
+                          "fontSize": 12,
+                          "lineHeight": 17.16
                         },
                         "parts": [
                           {"name": "above", "style": {"grow": 9}},
@@ -8138,7 +8141,8 @@
                           "top": 5,
                           "justifyContent": "center",
                           "color": "#ffffff",
-                          "fontSize": 12
+                          "fontSize": 12,
+                          "lineHeight": 17.16
                         },
                         "text": "!"
                       }
@@ -8282,7 +8286,8 @@
                   "borderRadius": 9999,
                   "background": "$onSurface/0.38",
                   "color": "#ffffff",
-                  "fontSize": 12
+                  "fontSize": 12,
+                  "lineHeight": 17.16
                 },
                 "when": [
                   {"if": ["scheme:dark"], "style": {"background": "$surface"}},
@@ -8319,7 +8324,8 @@
                       "direction": "column",
                       "alignItems": "center",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "parts": [
                       {"name": "above", "style": {"grow": 9}},
@@ -8338,7 +8344,8 @@
                       "top": 5,
                       "justifyContent": "center",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "text": "!"
                   }

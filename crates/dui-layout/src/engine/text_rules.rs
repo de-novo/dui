@@ -144,6 +144,9 @@ impl TextRules {
             }
             Some(_) | None => Share::Half,
         };
+        let leading_share = leading_share.on_whole_lines(
+            keyword(&style.values, sm::StyleProperty::FontMetricsRounding) == Some("line"),
+        );
         Self {
             strictness,
             chinese_or_japanese,
@@ -1364,16 +1367,42 @@ pub(super) enum Share {
     Part(f64),
     /// By the ascent and the descent.
     Proportional,
+    /// As `Part`, or by the ascent and the descent without a number, and then what the line has
+    /// above and below its baseline is rounded (`fontMetricsRounding: line`).
+    Whole(Option<f64>),
 }
 
 impl Share {
+    /// This share where the line is rounded with its leading, and not the font without it.
+    fn on_whole_lines(self, whole: bool) -> Self {
+        if !whole {
+            return self;
+        }
+        match self {
+            Self::Half => Self::Whole(Some(0.5)),
+            Self::Part(part) => Self::Whole(Some(part)),
+            Self::Proportional => Self::Whole(None),
+            Self::Whole(part) => Self::Whole(part),
+        }
+    }
+
     /// The ascent and the descent of a font that the leading goes around: whole pixels, as
     /// browsers round them, unless a native share says otherwise.
     pub(super) fn around(self, (ascent, descent): (f64, f64)) -> (f64, f64) {
         match self {
-            Self::Part(_) => (ascent, descent),
+            Self::Part(_) | Self::Whole(_) => (ascent, descent),
             Self::Half | Self::Proportional => (ascent.round(), descent.round()),
         }
+    }
+}
+
+/// The part of the leading above the glyphs that follows their ascent and descent.
+fn by_ascent(ascent: f64, descent: f64, leading: f64) -> f64 {
+    let content = ascent + descent;
+    if content > 0.0 {
+        leading * ascent / content
+    } else {
+        leading / 2.0
     }
 }
 
@@ -1386,13 +1415,16 @@ pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share)
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
         Share::Part(share) => leading * share,
-        Share::Proportional => {
-            let content = ascent + descent;
-            if content > 0.0 {
-                leading * ascent / content
-            } else {
-                leading / 2.0
-            }
+        Share::Proportional => by_ascent(ascent, descent, leading),
+        Share::Whole(share) => {
+            let above = share.map_or_else(
+                || by_ascent(ascent, descent, leading),
+                |part| leading * part,
+            );
+            return (
+                (ascent + above).round(),
+                (descent + leading - above).round(),
+            );
         }
     };
     (ascent + above, descent + leading - above)
@@ -1631,5 +1663,32 @@ mod tests {
             sm::StyleValue::Number { value: 0.0 },
         )]));
         assert_eq!(top.leading_share, Share::Part(0.0));
+    }
+
+    /// Roboto in Flutter: a line of `12 * 1.43` is 17 high with its baseline at 13
+    /// (`tooltip+desktop-material3`), and one of 16 for 11px has it at 12 (the `100+` of
+    /// `list-row+both-material3`), a pixel lower than with a rounded ascent.
+    #[test]
+    fn a_whole_line_is_rounded_with_its_leading() {
+        let roboto = |size: f64, height: f64, share: Share| {
+            let (ascent, descent) = share.around((size * 1900.0 / 2048.0, size * 500.0 / 2048.0));
+            leading(ascent, descent, height, share)
+        };
+        let whole = of(&style(&[(
+            sm::StyleProperty::FontMetricsRounding,
+            word("line"),
+        )]));
+        assert_eq!(whole.leading_share, Share::Whole(Some(0.5)));
+        for (size, height, line) in [
+            (11.0, 16.0, (12.0, 4.0)),
+            (12.0, 17.16, (13.0, 4.0)),
+            (14.0, 20.0, (15.0, 5.0)),
+            (16.0, 24.0, (17.0, 7.0)),
+        ] {
+            assert_eq!(roboto(size, height, whole.leading_share), line);
+        }
+        assert_eq!(roboto(11.0, 16.0, Share::Half), (11.0, 5.0));
+        // `TextLeadingDistribution.proportional`: 20 * 1900 / 2400.
+        assert_eq!(roboto(14.0, 20.0, Share::Whole(None)), (16.0, 4.0));
     }
 }
