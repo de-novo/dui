@@ -50,26 +50,26 @@ pub(super) fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
     }
 }
 
-impl<'a> Styles<'a> for SharedPainter<'a> {
-    fn style(&self, node: &'a BoxNode) -> Option<&'a Values> {
+impl Styles for SharedPainter<'_> {
+    fn style(&self, node: &BoxNode) -> Option<&Values> {
         // A text run lists the values it inherits; none of them places a box.
         paints_own_style(node)
             .then(|| self.context.styles.get(&node.id))
             .flatten()
     }
 
-    fn opacity(&self, node: &'a BoxNode) -> Option<f32> {
+    fn opacity(&self, node: &BoxNode) -> Option<f32> {
         self.context.opacities.get(&node.id).copied()
     }
 
-    fn affects_descendants(&self, node: &'a BoxNode) -> bool {
+    fn affects_descendants(&self, node: &BoxNode) -> bool {
         self.style(node).is_some_and(|values| {
             keyword(values, "backgroundClip") == Some("text")
                 || overflow_clip(node, values, frame(node)).is_some()
         })
     }
 
-    fn is_leaf(&self, node: &'a BoxNode) -> bool {
+    fn is_leaf(&self, node: &BoxNode) -> bool {
         // An SVG image already includes its entire subtree, including text runs.
         self.is_image(node)
             || self
@@ -82,14 +82,14 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
                 .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
     }
 
-    fn draws_over(&self, node: &'a BoxNode) -> bool {
+    fn draws_over(&self, node: &BoxNode) -> bool {
         self.drawing_around(node).is_some()
             || !node.scroll_edge_lines.is_empty()
             || node.scroll_indicators.is_some()
             || self.style(node).is_some_and(surface_light::lit)
     }
 
-    fn effect(&self, node: &'a BoxNode) -> Effect {
+    fn effect(&self, node: &BoxNode) -> Effect {
         let _span = crate::pen::span::span("effect");
         if let Some((known, effect)) = self.effects.borrow().get(&node.id)
             && *known == (std::ptr::from_ref(node), node.transform.is_some())
@@ -143,7 +143,7 @@ impl SharedPainter<'_> {
 
 impl<'a> SharedPainter<'a> {
     /// The steps that paint a tree, after a look at what they need to know of all of it.
-    pub(super) fn order_tree(&self, root: &'a BoxNode) -> Vec<Step<'a>> {
+    pub(super) fn order_tree<'n>(&self, root: &'n BoxNode) -> Vec<Step<'n>> {
         self.find_light_anchors(root);
         self.find_glass(root);
         let steps = crate::paint_order::order(self, root);
