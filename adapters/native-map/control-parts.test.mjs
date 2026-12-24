@@ -118,8 +118,42 @@ test("a chosen list tile keeps the size of its title style, and not the color", 
   const style = { color: { value: RED }, fontSize: { value: 20, unit: "dp" } };
   const title = (states) =>
     said(built("ListTile", { title: "A", ...states }, ["ListTile.titleTextStyle", style]));
-  assert.deepEqual(title({}), ["title color #ff0000ff fontSize 20"]);
-  assert.deepEqual(title({ selected: true }), ["title fontSize 20"]);
+  assert.deepEqual(title({}), [
+    "title fontWeight 400 letterSpacing 0 lineHeight normal color #ff0000ff fontSize 20",
+  ]);
+  assert.deepEqual(title({ selected: true }), [
+    "title fontWeight 400 letterSpacing 0 lineHeight normal fontSize 20",
+  ]);
+});
+
+test("a text style that replaces the one of the look keeps nothing of it", () => {
+  const bold = { fontWeight: { value: 700 } };
+  assert.deepEqual(said(built("ListTile", { title: "A" }, ["ListTile.titleTextStyle", bold])), [
+    "title fontSize 14 letterSpacing 0 lineHeight normal fontWeight 700",
+  ]);
+  // One of a chip itself changes that of its theme, which takes the place of the one of the look.
+  const chip = (path) => said(built("Chip", { label: "A" }, [path, bold]));
+  assert.deepEqual(chip("Chip.labelStyle"), ["label fontWeight 700"]);
+  assert.deepEqual(chip("ChipThemeData.labelStyle"), [
+    "label fontSize 14 letterSpacing 0 lineHeight normal fontWeight 700",
+  ]);
+  const decoration = { type: "material.InputDecoration", arguments: { prefixText: "$" } };
+  const field = built("TextField", { decoration }, ["InputDecoration.prefixStyle", bold]);
+  assert.deepEqual(said(field), [
+    "prefix fontSize 14 letterSpacing 0.25 lineHeight 1.43 fontWeight 700",
+  ]);
+});
+
+test("the text style of a button reaches its label, whose color the button decides", () => {
+  const style = { color: { value: RED }, fontSize: { value: 20, unit: "dp" } };
+  const button = built("TextButton", { child: "A", onPressed: true }, [
+    "ButtonStyle.textStyle",
+    style,
+  ]);
+  assert.deepEqual(said(button), [
+    "label fontWeight 400 letterSpacing 0 lineHeight normal fontSize 20",
+  ]);
+  assert.equal(button.style, undefined);
 });
 
 test("the outline of a switch is that of its track, one dp inside of its edge", () => {

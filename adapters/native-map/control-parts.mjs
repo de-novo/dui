@@ -104,6 +104,38 @@ function targetOf(written) {
   return { part, share: share && Number(share), only };
 }
 
+/** What a text style leaves out that takes the place of the one of the look: a text does not keep the
+ * size, the weight or the line height of the look then, but has those of a text without a style. */
+const TEXTS = Object.fromEntries(
+  Object.entries(platforms).map(([platform, { texts = {} }]) => [
+    platform,
+    new Map(
+      Object.values(texts).flatMap(({ style, inputs }) => inputs.map((name) => [name, style])),
+    ),
+  ]),
+);
+
+const textValue = (value) =>
+  typeof value === "string" ? { kind: "keyword", value } : { kind: "number", value };
+const LENGTHS = ["fontSize", "letterSpacing"];
+
+function wholeText(platform, path, style) {
+  const usual = TEXTS[platform]?.get(shortOf(path));
+  if (!usual || !style.length) return style;
+  const [{ from }] = style;
+  const left = Object.entries(usual).filter(
+    ([name]) => !style.some(({ property }) => property === name),
+  );
+  return [
+    ...left.map(([property, value]) => ({
+      property,
+      value: LENGTHS.includes(property) ? { kind: "length", value, unit: "dp" } : textValue(value),
+      from,
+    })),
+    ...style,
+  ];
+}
+
 const rulesOf = (platform, kind) => own(own(platforms, platform)?.kinds, kind);
 
 /** The numbers of a control that some facts give, such as the height of a track, from which its look
@@ -229,7 +261,8 @@ function readParts(
         for (const { part, share, only } of parts) {
           if (!isWanted(part)) continue;
           if (only && isIcon(part) !== (only === "icon")) continue;
-          const said = dressed(one.style ?? [], { property, share, without });
+          const whole = wholeText(platform, fact.path, one.style ?? []);
+          const said = dressed(whole, { property, share, without });
           if (said.length) found.push({ level, index, part, state: waits, style: said });
         }
       }

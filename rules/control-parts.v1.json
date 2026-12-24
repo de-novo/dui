@@ -229,12 +229,12 @@
       "badge": ["badge"]
     },
     "button": {
-      "label": ["label"],
+      "label": ["label", "content"],
       "icon": ["icon"],
       "state-layer": ["hover", "press", "focus"]
     },
     "floating-action-button": {
-      "label": ["label"],
+      "label": ["label", "content"],
       "icon": ["icon"],
       "state-layer": ["hover", "press", "focus"]
     },
@@ -253,7 +253,7 @@
       "selected-icon": ["selected-icon", "check"]
     },
     "menu-item": {
-      "label": ["label"],
+      "label": ["label", "content"],
       "icon": ["icon"],
       "state-layer": ["hover", "press", "focus"],
       "mark": ["check", "mark"],

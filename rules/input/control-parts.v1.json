@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more, which a name can have as well: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts, by states, `variant:` and `has:` for a number; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `sizes` names inputs that are a number of the control, from which its look places the other parts, by `while`. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `itemized` lists the controls with items of their own that are chosen, disabled or not on their own, so that a style for such a state counts although the control is not in it. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
+  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more, which a name can have as well: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts, by states, `variant:` and `has:` for a number; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `sizes` names inputs that are a number of the control, from which its look places the other parts, by `while`. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `itemized` lists the controls with items of their own that are chosen, disabled or not on their own, so that a style for such a state counts although the control is not in it. `composed` names inputs that belong to a control that the widget builds into itself. `texts` lists the inputs whose text style takes the place of that of the look as a whole, with what then holds for what they leave out. See docs/en/source-model.md, \"Parts of a control\".",
   "sources": {
     "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
     "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/",
@@ -77,6 +77,99 @@
             "radioSide": "side",
             "radioInnerRadius": "innerRadius"
           }
+        }
+      },
+      "texts": {
+        "bare": {
+          "style": {
+            "fontSize": 14,
+            "fontWeight": 400,
+            "letterSpacing": 0,
+            "lineHeight": "normal"
+          },
+          "inputs": [
+            "AlertDialog.titleTextStyle",
+            "AlertDialog.contentTextStyle",
+            "SimpleDialog.titleTextStyle",
+            "SimpleDialog.contentTextStyle",
+            "DialogTheme.titleTextStyle",
+            "DialogTheme.contentTextStyle",
+            "DialogThemeData.titleTextStyle",
+            "DialogThemeData.contentTextStyle",
+            "MaterialBanner.contentTextStyle",
+            "MaterialBannerThemeData.contentTextStyle",
+            "SnackBarThemeData.contentTextStyle",
+            "AppBar.titleTextStyle",
+            "AppBar.toolbarTextStyle",
+            "SliverAppBar.titleTextStyle",
+            "SliverAppBar.toolbarTextStyle",
+            "AppBarTheme.titleTextStyle",
+            "AppBarTheme.toolbarTextStyle",
+            "AppBarThemeData.titleTextStyle",
+            "AppBarThemeData.toolbarTextStyle",
+            "ChipThemeData.labelStyle",
+            "FloatingActionButton.extendedTextStyle",
+            "FloatingActionButtonThemeData.extendedTextStyle",
+            "ButtonStyle.textStyle",
+            "NavigationDrawerThemeData.labelTextStyle",
+            "NavigationRail.selectedLabelTextStyle",
+            "NavigationRail.unselectedLabelTextStyle",
+            "NavigationRailThemeData.selectedLabelTextStyle",
+            "NavigationRailThemeData.unselectedLabelTextStyle",
+            "PopupMenuItem.labelTextStyle",
+            "TabBar.labelStyle",
+            "TabBar.unselectedLabelStyle",
+            "TabBarTheme.labelStyle",
+            "TabBarTheme.unselectedLabelStyle",
+            "TabBarThemeData.labelStyle",
+            "TabBarThemeData.unselectedLabelStyle",
+            "ListTile.titleTextStyle",
+            "ListTile.subtitleTextStyle",
+            "ListTile.leadingAndTrailingTextStyle",
+            "ListTileTheme.titleTextStyle",
+            "ListTileTheme.subtitleTextStyle",
+            "ListTileTheme.leadingAndTrailingTextStyle",
+            "ListTileThemeData.titleTextStyle",
+            "ListTileThemeData.subtitleTextStyle",
+            "ListTileThemeData.leadingAndTrailingTextStyle",
+            "SliderThemeData.valueIndicatorTextStyle",
+            "TimePickerThemeData.dialTextStyle"
+          ]
+        },
+        "body": {
+          "style": {
+            "fontSize": 14,
+            "fontWeight": 400,
+            "letterSpacing": 0.25,
+            "lineHeight": 1.43
+          },
+          "inputs": [
+            "DataTable.headingTextStyle",
+            "DataTable.dataTextStyle",
+            "DataTableThemeData.headingTextStyle",
+            "DataTableThemeData.dataTextStyle",
+            "NavigationBar.labelTextStyle",
+            "NavigationBarThemeData.labelTextStyle",
+            "StepStyle.indexStyle",
+            "InputDecoration.prefixStyle",
+            "InputDecoration.suffixStyle",
+            "InputDecorationTheme.prefixStyle",
+            "InputDecorationTheme.suffixStyle",
+            "InputDecorationThemeData.prefixStyle",
+            "InputDecorationThemeData.suffixStyle",
+            "DatePickerThemeData.dayStyle",
+            "DatePickerThemeData.yearStyle",
+            "DatePickerThemeData.weekdayStyle",
+            "DatePickerThemeData.toggleButtonTextStyle",
+            "DatePickerThemeData.headerHeadlineStyle",
+            "DatePickerThemeData.headerHelpStyle",
+            "DatePickerThemeData.rangePickerHeaderHeadlineStyle",
+            "DatePickerThemeData.rangePickerHeaderHelpStyle",
+            "TimePickerThemeData.hourMinuteTextStyle",
+            "TimePickerThemeData.dayPeriodTextStyle",
+            "TimePickerThemeData.helpTextStyle",
+            "TimePickerThemeData.timeSelectorSeparatorTextStyle"
+          ]
         }
       },
       "kinds": {
@@ -295,14 +388,24 @@
         },
         "button": {
           "names": {"icon": ["icon"], "overlay": ["state-layer"]},
+          "inputs": {
+            "ButtonStyle.textStyle": [{"to": ["label"], "without": "color"}]
+          },
           "open": ["button", "tapTarget"]
         },
         "floating-action-button": {
           "names": {"label": ["label"], "icon": ["icon"], "overlay": ["state-layer"]},
+          "inputs": {
+            "FloatingActionButton.extendedTextStyle": [{"to": ["label"], "without": "color"}],
+            "FloatingActionButtonThemeData.extendedTextStyle": [{"to": ["label"], "without": "color"}]
+          },
           "open": ["tapTarget"]
         },
         "menu-item": {
           "names": {"label": ["label"], "leading": ["icon"], "trailing": ["trailing-icon"]},
+          "inputs": {
+            "ButtonStyle.textStyle": [{"to": ["label"], "without": "color"}]
+          },
           "open": ["menu"]
         },
         "alert-dialog": {
