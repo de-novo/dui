@@ -140,6 +140,8 @@ impl Builder<'_> {
         style: &mut ComputedStyle,
         font_size: f64,
     ) -> Option<PreparedListMarker> {
+        let bullet = super::super::native_bullet::with_marker(element, style, font_size);
+        let element = bullet.as_ref().unwrap_or(element);
         let leading_share = text_rules::TextRules::of(style, self.env).leading_share;
         let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
         let mut list_marker =

@@ -2,7 +2,7 @@
 // field shows its label where the text goes, unless it has the focus or the application keeps
 // the label small (`TextFieldLabelPosition`), and only then its placeholder.
 import { caret } from "./caret.mjs";
-import { answer, clone, extend, part } from "./entries.mjs";
+import { answer, clone, described, extend, part } from "./entries.mjs";
 
 const LARGE = "text-field.outlined-compose-label";
 const OUTLINED = "variant:outlined";
@@ -99,12 +99,34 @@ function placeCaret(root, facts, tokens) {
   texts.parts = texts.parts.map((one) => (one === text ? typed : one));
 }
 
+/// An empty field of a date picker has a higher line than one with a date. What its line has
+/// more stands above the pattern, and the caret is as high as the line.
+function placeDatePattern(root, facts) {
+  const [filled, empty] = [["date-picker.input-compose", "01/10/2025"], ["date-picker.input-compose-empty", ""]].map(
+    ([id, words]) => described(facts, id, (one) => one.role === "Button" && one.text === words).frame.height,
+  );
+  const more = empty - filled;
+  const taller = (one, name, size) => (one.when ??= []).push({ if: ["is:date=1", "!slot:text"], style: { [name]: size + more } });
+  const container = part(root, "container");
+  taller(container, "minHeight", container.style.minHeight);
+  const texts = part(root, "texts");
+  for (const one of texts.parts.filter(({ name, only = [] }) => name === "caret-place" && only.includes("!slot:text"))) taller(one.parts[0], "height", one.parts[0].style.height);
+  for (const one of placeholders(root)) {
+    taller(one, "marginTop", 0);
+    // Half of its letter spacing stands before the pattern
+    // (date-picker.input-compose-empty-light@1x and @2x, the first letter).
+    const { letterSpacing } = facts.cases["text-field.outlined-compose"].parts.labels[0].text;
+    one.when.push({ if: ["is:date=1", "!slot:text"], style: { textIndent: letterSpacing / 2 } });
+  }
+}
+
 /// A disabled filled field keeps its container, and a field's placeholder takes its color in
 /// each state (`TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`).
 export function textField(base, facts, tokens) {
   return extend(base, (entry) => {
     placeLabels(entry.root, facts);
     placeCaret(entry.root, facts, tokens);
+    placeDatePattern(entry.root, facts);
     const fill = tokens.of(answer(facts, "text-field-compose-disabled", (one) => one.colors.disabledContainer));
     part(entry.root, "container").when.push({ if: ["disabled", `!${OUTLINED}`], style: { background: fill } });
     for (const [variant, id] of [[`!${OUTLINED}`, "text-field-compose"], [OUTLINED, "text-field.outlined-compose"]]) {

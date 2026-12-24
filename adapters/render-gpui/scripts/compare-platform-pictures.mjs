@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -218,13 +218,13 @@ HOSTS["flutter-styles"] = {
   environment: factEnvironment,
   selection: factSelection,
 };
-// The cases of the Compose host that set style values (compose-controls.mjs --styles).
+// The composables of the Android host that set style values (android-controls.mjs --compose).
 HOSTS["compose-styles"] = {
-  ...HOSTS.compose,
+  ...HOSTS.android,
   measured: "rules/controls/measured/compose-styles.v1.json",
-  pictures: "target/compose-host/styles/pictures",
+  pictures: "target/android-host/compose/drawn/pictures",
   tree: factTree("Compose"),
-  screen: () => ({ width: 400, height: 300 }),
+  fonts: () => path.join(repoRoot, "target/android-host/compose/drawn/fonts"),
 };
 // The cases of the GTK host that set style values (DUI_GTK_RUN=styles).
 HOSTS["gtk-styles"] = {

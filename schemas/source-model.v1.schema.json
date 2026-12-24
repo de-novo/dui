@@ -3465,6 +3465,7 @@
         "textWidthRounding",
         "decorationArea",
         "shrinkOrder",
+        "fontMetricsRounding",
         "letterSpacingEdges"
       ]
     },

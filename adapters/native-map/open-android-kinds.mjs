@@ -143,6 +143,14 @@ export function bulletSize({ width, height }) {
   return ["em", "sp"].includes(width.unit) && width.value >= 0 ? { kind: "length", ...width } : undefined;
 }
 
+/** Where the text of an item starts: at the indentation, or further in when the bullet and its
+ *  padding do not fit there. Two units cannot be compared without the font. */
+export function bulletIndent({ indentation, width, padding }) {
+  const units = new Set([indentation, width, padding].map(({ unit }) => unit));
+  if (units.size !== 1 || !["em", "sp"].includes(indentation.unit)) return;
+  return { kind: "length", value: Math.max(indentation.value, width.value + padding.value), unit: indentation.unit };
+}
+
 /** A `Bullet.alpha`, whose default `NaN` keeps that of the text. */
 export const bulletAlpha = (value, unit) =>
   unit !== undefined ? undefined : value === null || Number.isNaN(value) ? NOTHING : value >= 0 && value <= 1 ? { kind: "number", value } : undefined;
@@ -165,6 +173,7 @@ export const OPEN_ANDROID_KINDS = {
   blurRamp,
   bulletShape,
   bulletSize,
+  bulletIndent,
   bulletAlpha,
   strokePart,
 };

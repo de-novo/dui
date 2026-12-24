@@ -11,6 +11,7 @@
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
+    "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
     "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp. With year2023 false the ring is 40dp in 4dp of padding, its stroke lies inside, and it and the bar of https://api.flutter.dev/flutter/material/LinearProgressIndicator-class.html leave a gap of 4dp before the track",
@@ -45,6 +46,8 @@
     "flutterGridPaper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/widgets/GridPaper-class.html: lines of 1, 0.5 and 0.25dp in the middle of each step"
   },
   "colors": {
+    "tooltipFill": {"light": "#616161e6", "dark": "#ffffffe6", "source": "flutterTooltip"},
+    "tooltipText": {"light": "#ffffff", "dark": "#000000", "source": "flutterTooltip"},
     "hintColor": {
       "light": "#00000099",
       "dark": "#ffffff99",
@@ -2098,6 +2101,7 @@
                     "style": {
                       "whiteSpace": "nowrap"
                     },
+                    "when": [{"if": ["is:headline-unset=1"], "style": {"opacity": 0.38}}],
                     "parts": [
                       {
                         "name": "words",
@@ -2270,6 +2274,7 @@
                       "whiteSpace": "nowrap",
                       "marginTop": 12
                     },
+                    "when": [{"if": ["is:headline-unset=1"], "style": {"opacity": 0.38}}],
                     "slot": "headline"
                   },
                   {
@@ -2762,6 +2767,7 @@
     },
     "time-picker": {
       "source": "flutterTimePicker",
+      "defaults": {"period-first": 0, "wide-separator": 0},
       "open": [{"if": ["!has:hour"], "what": "The hand of the dial; the hour is not known"}],
       "root": {
         "name": "container",
@@ -2780,10 +2786,7 @@
             "name": "title",
             "type": "bodyMedium",
             "style": {"whiteSpace": "nowrap"},
-            "parts": [
-              {"name": "words", "only": ["!slot:title"], "text": "Select time"},
-              {"name": "own", "slot": "title"}
-            ]
+            "parts": [{"name": "words", "only": ["!slot:title"], "text": "Select time"}, {"name": "own", "slot": "title"}]
           },
           {
             "name": "time",
@@ -2795,19 +2798,22 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": 96,
                   "height": 80,
                   "borderRadius": 8,
                   "background": "$primaryContainer",
-                  "color": "$onPrimaryContainer"
+                  "color": "$onPrimaryContainer",
+                  "grow": 1,
+                  "flexBasis": 0
                 },
                 "slot": "hour"
               },
               {
                 "name": "separator",
                 "type": "displayLarge",
-                "style": {"alignItems": "center", "justifyContent": "center", "width": 24, "height": 80},
-                "text": ":"
+                "style": {"alignItems": "center", "justifyContent": "center", "width": 24, "height": 80, "lineHeight": 57},
+                "slot": "separator",
+                "text": ":",
+                "when": [{"if": ["is:wide-separator=1"], "style": {"width": 36}}]
               },
               {
                 "name": "minute",
@@ -2815,16 +2821,18 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": 96,
                   "height": 80,
                   "borderRadius": 8,
                   "background": "$surfaceContainerHighest",
-                  "color": "$onSurface"
+                  "color": "$onSurface",
+                  "grow": 1,
+                  "flexBasis": 0
                 },
                 "slot": "minute"
               },
               {
                 "name": "period",
+                "place": {"times": "period-first", "by": -1},
                 "only": ["!variant:twenty-four"],
                 "style": {
                   "direction": "column",
@@ -2849,80 +2857,456 @@
                       "borderBottomColor": "$outline"
                     },
                     "when": [
-                      {
-                        "if": ["!variant:pm"],
-                        "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}
-                      },
-                      {
-                        "if": ["has:lying"],
-                        "style": {"flexBasis": 0, "border": [0, 2, 0, 0], "borderColor": "$outline"}
-                      }
+                      {"if": ["!variant:pm"], "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}},
+                      {"if": ["has:lying"], "style": {"flexBasis": 0, "border": [0, 2, 0, 0], "borderColor": "$outline"}}
                     ],
+                    "slot": "am",
                     "text": "AM"
                   },
                   {
                     "name": "pm",
                     "type": "titleMedium",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "grow": 1,
-                      "color": "$onSurfaceVariant"
-                    },
+                    "style": {"alignItems": "center", "justifyContent": "center", "grow": 1, "color": "$onSurfaceVariant"},
                     "when": [
-                      {
-                        "if": ["variant:pm"],
-                        "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}
-                      },
+                      {"if": ["variant:pm"], "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}},
                       {"if": ["has:lying"], "style": {"flexBasis": 0}}
                     ],
+                    "slot": "pm",
                     "text": "PM"
                   }
                 ],
                 "when": [
+                  {"if": ["is:period-first=1"], "style": {"marginStart": 0, "marginEnd": 12}},
                   {
                     "if": ["has:lying"],
-                    "style": {
-                      "position": "absolute",
-                      "left": 0,
-                      "top": 95,
-                      "width": 216,
-                      "height": 40,
-                      "direction": "row",
-                      "marginStart": 0
-                    }
-                  }
+                    "style": {"position": "absolute", "left": 0, "top": 96, "width": 216, "height": 38, "direction": "row", "marginStart": 0}
+                  },
+                  {"if": ["has:lying", "is:period-first=1"], "style": {"top": 5, "marginEnd": 0}}
                 ]
               }
             ],
             "when": [
-              {
-                "if": ["has:lying"],
-                "style": {"position": "absolute", "left": 24, "top": 99.5, "width": 216, "marginTop": 0}
-              },
-              {"if": ["has:lying", "variant:twenty-four"], "style": {"top": 129}}
+              {"if": ["variant:twenty-four"], "style": {"marginTop": 12}},
+              {"if": ["has:lying"], "style": {"position": "absolute", "left": 24, "top": 101.5, "width": 216, "marginTop": 0}},
+              {"if": ["has:lying", "variant:twenty-four"], "style": {"top": 131}},
+              {"if": ["has:lying", "is:period-first=1"], "style": {"paddingTop": 59}}
             ]
           },
           {
             "name": "dial",
-            "style": {
-              "square": 256,
-              "marginTop": 40,
-              "alignSelf": "center",
-              "borderRadius": 9999,
-              "background": "$surfaceContainerHighest"
-            },
+            "style": {"square": 256, "marginTop": 40, "alignSelf": "center", "borderRadius": 9999, "background": "$surfaceContainerHighest"},
             "parts": [
               {
-                "name": "centre",
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=0"],
                 "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
                   "position": "absolute",
-                  "left": 124,
-                  "top": 124,
-                  "square": 8,
+                  "square": 48,
                   "borderRadius": 9999,
-                  "background": "$primary"
+                  "color": "$onSurface",
+                  "left": 104.0,
+                  "top": 4.0
                 },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}],
+                "text": "00"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=1"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 154.0,
+                  "top": 17.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}}],
+                "text": "1"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=2"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 190.6,
+                  "top": 54.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}}],
+                "text": "2"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=3"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 204.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}}],
+                "text": "3"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=4"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 190.6,
+                  "top": 154.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}}],
+                "text": "4"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=5"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 154.0,
+                  "top": 190.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}}],
+                "text": "5"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=6"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 104.0,
+                  "top": 204.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}}],
+                "text": "6"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=7"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 54.0,
+                  "top": 190.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}}],
+                "text": "7"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=8"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 17.4,
+                  "top": 154.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}}],
+                "text": "8"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=9"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 4.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}}],
+                "text": "9"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=10"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 17.4,
+                  "top": 54.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}}],
+                "text": "10"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=11"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 54.0,
+                  "top": 17.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}}],
+                "text": "11"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=12"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 104.0,
+                  "top": 32.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 32.0}}],
+                "text": "12"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=13"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 140.0,
+                  "top": 41.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 40.8}}],
+                "text": "13"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=14"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 166.4,
+                  "top": 68.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 65.0}}],
+                "text": "14"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=15"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 176.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 164.0, "top": 98.0}}],
+                "text": "15"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=16"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 166.4,
+                  "top": 140.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 131.0}}],
+                "text": "16"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=17"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 140.0,
+                  "top": 166.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 155.2}}],
+                "text": "17"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=18"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 104.0,
+                  "top": 176.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 164.0}}],
+                "text": "18"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=19"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 68.0,
+                  "top": 166.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 155.2}}],
+                "text": "19"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=20"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 41.6,
+                  "top": 140.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 131.0}}],
+                "text": "20"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=21"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 32.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 32.0, "top": 98.0}}],
+                "text": "21"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=22"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 41.6,
+                  "top": 68.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 65.0}}],
+                "text": "22"
+              },
+              {
+                "name": "hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "!is:hour=23"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onSurface",
+                  "left": 68.0,
+                  "top": 41.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 40.8}}],
+                "text": "23"
+              },
+              {
+                "name": "centre",
+                "style": {"position": "absolute", "left": 124, "top": 124, "square": 8, "borderRadius": 9999, "background": "$primary"},
                 "when": [{"if": ["has:lying"], "style": {"left": 118, "top": 118}}]
               },
               {
@@ -2939,7 +3323,11 @@
                   "transformOriginY": "100%",
                   "transform": {"rotate": {"times": "hour", "by": 30}}
                 },
-                "when": [{"if": ["has:lying"], "style": {"left": 121, "height": 94}}]
+                "when": [
+                  {"if": ["has:lying"], "style": {"left": 121, "height": 94}},
+                  {"if": ["variant:twenty-four", "!less:hour=12"], "style": {"top": 56, "height": 72}},
+                  {"if": ["has:lying", "variant:twenty-four", "!less:hour=12"], "style": {"top": 56, "height": 66}}
+                ]
               },
               {
                 "name": "hour",
@@ -2958,7 +3346,8 @@
                   {"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}},
                   {"if": ["is:hour=1"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "1"
+                "text": "1",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -2977,7 +3366,8 @@
                   {"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}},
                   {"if": ["is:hour=2"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "2"
+                "text": "2",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -2996,7 +3386,8 @@
                   {"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}},
                   {"if": ["is:hour=3"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "3"
+                "text": "3",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3015,7 +3406,8 @@
                   {"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}},
                   {"if": ["is:hour=4"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "4"
+                "text": "4",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3034,7 +3426,8 @@
                   {"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}},
                   {"if": ["is:hour=5"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "5"
+                "text": "5",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3053,7 +3446,8 @@
                   {"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}},
                   {"if": ["is:hour=6"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "6"
+                "text": "6",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3072,7 +3466,8 @@
                   {"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}},
                   {"if": ["is:hour=7"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "7"
+                "text": "7",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3091,7 +3486,8 @@
                   {"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}},
                   {"if": ["is:hour=8"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "8"
+                "text": "8",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3110,7 +3506,8 @@
                   {"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}},
                   {"if": ["is:hour=9"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "9"
+                "text": "9",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3129,7 +3526,8 @@
                   {"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}},
                   {"if": ["is:hour=10"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "10"
+                "text": "10",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3148,7 +3546,8 @@
                   {"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}},
                   {"if": ["is:hour=11"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
-                "text": "11"
+                "text": "11",
+                "only": ["!variant:twenty-four"]
               },
               {
                 "name": "hour",
@@ -3167,15 +3566,443 @@
                   {"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}},
                   {"if": ["is:hour=12"], "style": {"background": "$primary", "color": "$onPrimary"}}
                 ],
+                "text": "12",
+                "only": ["!variant:twenty-four"]
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=0"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 104.0,
+                  "top": 4.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 4.0}}],
+                "text": "00"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=1"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 154.0,
+                  "top": 17.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 16.6}}],
+                "text": "1"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=2"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 190.6,
+                  "top": 54.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 51.0}}],
+                "text": "2"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=3"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 204.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 192.0, "top": 98.0}}],
+                "text": "3"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=4"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 190.6,
+                  "top": 154.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 179.4, "top": 145.0}}],
+                "text": "4"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=5"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 154.0,
+                  "top": 190.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 145.0, "top": 179.4}}],
+                "text": "5"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=6"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 104.0,
+                  "top": 204.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 192.0}}],
+                "text": "6"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=7"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 54.0,
+                  "top": 190.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 179.4}}],
+                "text": "7"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=8"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 17.4,
+                  "top": 154.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 145.0}}],
+                "text": "8"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=9"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 4.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 4.0, "top": 98.0}}],
+                "text": "9"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=10"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 17.4,
+                  "top": 54.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 16.6, "top": 51.0}}],
+                "text": "10"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=11"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 54.0,
+                  "top": 17.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 51.0, "top": 16.6}}],
+                "text": "11"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=12"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 104.0,
+                  "top": 32.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 32.0}}],
                 "text": "12"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=13"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 140.0,
+                  "top": 41.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 40.8}}],
+                "text": "13"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=14"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 166.4,
+                  "top": 68.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 65.0}}],
+                "text": "14"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=15"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 176.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 164.0, "top": 98.0}}],
+                "text": "15"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=16"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 166.4,
+                  "top": 140.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 155.2, "top": 131.0}}],
+                "text": "16"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=17"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 140.0,
+                  "top": 166.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 131.0, "top": 155.2}}],
+                "text": "17"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=18"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 104.0,
+                  "top": 176.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 98.0, "top": 164.0}}],
+                "text": "18"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=19"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 68.0,
+                  "top": 166.4
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 155.2}}],
+                "text": "19"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=20"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 41.6,
+                  "top": 140.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 131.0}}],
+                "text": "20"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=21"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 32.0,
+                  "top": 104.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 32.0, "top": 98.0}}],
+                "text": "21"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=22"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 41.6,
+                  "top": 68.0
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 40.8, "top": 65.0}}],
+                "text": "22"
+              },
+              {
+                "name": "chosen-hour",
+                "type": "bodyLarge",
+                "only": ["variant:twenty-four", "is:hour=23"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 48,
+                  "borderRadius": 9999,
+                  "color": "$onPrimary",
+                  "background": "$primary",
+                  "left": 68.0,
+                  "top": 41.6
+                },
+                "when": [{"if": ["has:lying"], "style": {"left": 65.0, "top": 40.8}}],
+                "text": "23"
               }
             ],
-            "when": [
-              {
-                "if": ["has:lying"],
-                "style": {"position": "absolute", "left": 304, "top": 47, "square": 244, "marginTop": 0}
-              }
-            ]
+            "when": [{"if": ["has:lying"], "style": {"position": "absolute", "left": 304, "top": 49, "square": 244, "marginTop": 0}}]
           },
           {"name": "space", "style": {"grow": 1}},
           {
@@ -3195,22 +4022,12 @@
               {
                 "name": "cancel",
                 "style": {"direction": "column", "minWidth": 64},
-                "use": {
-                  "kind": "button",
-                  "variant": "text",
-                  "slots": {"label": "cancel"},
-                  "texts": {"label": "Cancel"}
-                }
+                "use": {"kind": "button", "variant": "text", "slots": {"label": "cancel"}, "texts": {"label": "Cancel"}}
               },
               {
                 "name": "confirm",
                 "style": {"direction": "column", "minWidth": 64},
-                "use": {
-                  "kind": "button",
-                  "variant": "text",
-                  "slots": {"label": "confirm"},
-                  "texts": {"label": "OK"}
-                }
+                "use": {"kind": "button", "variant": "text", "slots": {"label": "confirm"}, "texts": {"label": "OK"}}
               }
             ]
           }
@@ -3220,6 +4037,7 @@
     },
     "time-input": {
       "source": "flutterTimePicker",
+      "defaults": {"period-first": 0, "wide-separator": 0},
       "root": {
         "name": "container",
         "style": {
@@ -3236,36 +4054,16 @@
           {
             "name": "title",
             "type": "bodyMedium",
-            "style": {
-              "whiteSpace": "nowrap"
-            },
-            "parts": [
-              {
-                "name": "words",
-                "only": [
-                  "!slot:title"
-                ],
-                "text": "Enter time"
-              },
-              {
-                "name": "own",
-                "slot": "title"
-              }
-            ]
+            "style": {"whiteSpace": "nowrap"},
+            "parts": [{"name": "words", "only": ["!slot:title"], "text": "Enter time"}, {"name": "own", "slot": "title"}]
           },
           {
             "name": "time",
-            "style": {
-              "alignItems": "start",
-              "marginTop": 20
-            },
+            "style": {"alignItems": "start", "marginTop": 20},
             "parts": [
               {
                 "name": "hour-column",
-                "style": {
-                  "direction": "column",
-                  "width": 96
-                },
+                "style": {"direction": "column", "grow": 1, "flexBasis": 0},
                 "parts": [
                   {
                     "name": "hour",
@@ -3273,7 +4071,6 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": 96,
                       "height": 72,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
@@ -3284,43 +4081,22 @@
                   {
                     "name": "hour-label",
                     "type": "bodySmall",
-                    "style": {
-                      "whiteSpace": "nowrap",
-                      "marginTop": 10
-                    },
-                    "parts": [
-                      {
-                        "name": "words",
-                        "only": [
-                          "!slot:hour-label"
-                        ],
-                        "text": "Hour"
-                      },
-                      {
-                        "name": "own",
-                        "slot": "hour-label"
-                      }
-                    ]
+                    "style": {"whiteSpace": "nowrap", "marginTop": 10},
+                    "parts": [{"name": "words", "only": ["!slot:hour-label"], "text": "Hour"}, {"name": "own", "slot": "hour-label"}]
                   }
                 ]
               },
               {
                 "name": "separator",
                 "type": "displayLarge",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "width": 24,
-                  "height": 72
-                },
-                "text": ":"
+                "style": {"alignItems": "center", "justifyContent": "center", "width": 24, "height": 72, "lineHeight": 57},
+                "slot": "separator",
+                "text": ":",
+                "when": [{"if": ["is:wide-separator=1"], "style": {"width": 36}}]
               },
               {
                 "name": "minute-column",
-                "style": {
-                  "direction": "column",
-                  "width": 96
-                },
+                "style": {"direction": "column", "grow": 1, "flexBasis": 0},
                 "parts": [
                   {
                     "name": "minute",
@@ -3328,7 +4104,6 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": 96,
                       "height": 72,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
@@ -3339,31 +4114,16 @@
                   {
                     "name": "minute-label",
                     "type": "bodySmall",
-                    "style": {
-                      "whiteSpace": "nowrap",
-                      "marginTop": 10
-                    },
-                    "parts": [
-                      {
-                        "name": "words",
-                        "only": [
-                          "!slot:minute-label"
-                        ],
-                        "text": "Minute"
-                      },
-                      {
-                        "name": "own",
-                        "slot": "minute-label"
-                      }
-                    ]
+                    "style": {"whiteSpace": "nowrap", "marginTop": 10},
+                    "parts": [{"name": "words", "only": ["!slot:minute-label"], "text": "Minute"}, {"name": "own", "slot": "minute-label"}]
                   }
                 ]
               },
               {
                 "name": "period",
-                "only": [
-                  "!variant:twenty-four"
-                ],
+                "place": {"times": "period-first", "by": -1},
+                "when": [{"if": ["is:period-first=1"], "style": {"marginStart": 0, "marginEnd": 12}}],
+                "only": ["!variant:twenty-four"],
                 "style": {
                   "direction": "column",
                   "width": 52,
@@ -3386,134 +4146,51 @@
                       "borderBottom": 2,
                       "borderBottomColor": "$outline"
                     },
-                    "when": [
-                      {
-                        "if": [
-                          "!variant:pm"
-                        ],
-                        "style": {
-                          "background": "$tertiaryContainer",
-                          "color": "$onTertiaryContainer"
-                        }
-                      }
-                    ],
+                    "when": [{"if": ["!variant:pm"], "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}}],
+                    "slot": "am",
                     "text": "AM"
                   },
                   {
                     "name": "pm",
                     "type": "titleMedium",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "grow": 1,
-                      "color": "$onSurfaceVariant"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "variant:pm"
-                        ],
-                        "style": {
-                          "background": "$tertiaryContainer",
-                          "color": "$onTertiaryContainer"
-                        }
-                      }
-                    ],
+                    "style": {"alignItems": "center", "justifyContent": "center", "grow": 1, "color": "$onSurfaceVariant"},
+                    "when": [{"if": ["variant:pm"], "style": {"background": "$tertiaryContainer", "color": "$onTertiaryContainer"}}],
+                    "slot": "pm",
                     "text": "PM"
                   }
                 ]
               }
             ]
           },
-          {
-            "name": "space",
-            "style": {
-              "grow": 1
-            }
-          },
+          {"name": "space", "style": {"grow": 1}},
           {
             "name": "actions",
-            "style": {
-              "alignItems": "center",
-              "height": 40,
-              "gap": 8,
-              "marginBottom": 28
-            },
+            "style": {"alignItems": "center", "height": 40, "gap": 8, "marginBottom": 28},
             "parts": [
               {
                 "name": "toggle",
-                "only": [
-                  "!is:mode-toggle=0"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "square": 40,
-                  "marginStart": 4
-                },
+                "only": ["!is:mode-toggle=0"],
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
-                  {
-                    "name": "i",
-                    "only": [
-                      "!slot:mode-icon"
-                    ],
-                    "style": {
-                      "square": 24
-                    },
-                    "glyph": "clock"
-                  },
-                  {
-                    "name": "own",
-                    "style": {
-                      "square": 24
-                    },
-                    "slot": "mode-icon"
-                  }
+                  {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "clock"},
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
                 ]
               },
-              {
-                "name": "space",
-                "style": {
-                  "grow": 1
-                }
-              },
+              {"name": "space", "style": {"grow": 1}},
               {
                 "name": "cancel",
-                "style": {
-                  "direction": "column",
-                  "minWidth": 64
-                },
-                "use": {
-                  "kind": "button",
-                  "variant": "text",
-                  "slots": {
-                    "label": "cancel"
-                  },
-                  "texts": {
-                    "label": "Cancel"
-                  }
-                }
+                "style": {"direction": "column", "minWidth": 64},
+                "use": {"kind": "button", "variant": "text", "slots": {"label": "cancel"}, "texts": {"label": "Cancel"}}
               },
               {
                 "name": "confirm",
-                "style": {
-                  "direction": "column",
-                  "minWidth": 64
-                },
-                "use": {
-                  "kind": "button",
-                  "variant": "text",
-                  "slots": {
-                    "label": "confirm"
-                  },
-                  "texts": {
-                    "label": "OK"
-                  }
-                }
+                "style": {"direction": "column", "minWidth": 64},
+                "use": {"kind": "button", "variant": "text", "slots": {"label": "confirm"}, "texts": {"label": "OK"}}
               }
             ]
           }
-        ]
+        ],
+        "when": [{"if": ["variant:twenty-four"], "style": {"width": 296}}]
       }
     },
     "table": {
@@ -6335,6 +7012,25 @@
             }
           }
         ]
+      }
+    },
+    "tooltip": {
+      "source": "flutterTooltip",
+      "root": {
+        "name": "container",
+        "type": "bodyMedium",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 32,
+          "paddingX": 16,
+          "paddingY": 4,
+          "borderRadius": 4,
+          "background": "$tooltipFill",
+          "color": "$tooltipText"
+        },
+        "when": [{"if": ["is:small=1"], "style": {"minHeight": 24, "paddingX": 8, "fontSize": 12, "lineHeight": 17.16}}],
+        "parts": [{"name": "text", "slot": "text"}, {"name": "content", "slot": "content"}]
       }
     },
     "snack-bar": {

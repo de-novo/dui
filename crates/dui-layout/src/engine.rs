@@ -56,6 +56,7 @@ mod layout_pass;
 mod leaf_baselines;
 mod leaf_context;
 mod line_clamp;
+mod line_height_mode;
 mod line_height_multiple;
 mod line_strut;
 mod list_marker;
@@ -68,6 +69,7 @@ mod math;
 mod max_items_per_line;
 mod model_text;
 mod multicol;
+mod native_bullet;
 mod native_sizes;
 mod natural_ratio;
 mod optical_insets;
@@ -131,6 +133,7 @@ pub use controls::{DateTimeIcon, date_time_icon, list_line_height};
 use dui_core::source_model as sm;
 pub use element_style::default_display;
 pub use html_boxes::{broken_image_id, control_text_id, fieldset_content_id};
+pub use line_height_mode::field_line;
 pub use orthogonal::GlyphTurn;
 pub use output::{
     BlockEllipsisAnchor, BoxNode, BoxTree, EdgeSizes, InlineBoxFragment, LayoutError, LayoutFacts,

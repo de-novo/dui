@@ -6,6 +6,7 @@ import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
 import { styleWords } from "./style-classes.mjs";
+import { withTooltip } from "./tooltips.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -215,9 +216,9 @@ function inColumn(view, { on, type, as }, waiting, from) {
 }
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
- * `rules` are the `calls`, the `modifiers` and the `environment` of the platform, and the rules
- * of its `types`. */
-export function settled(root, { calls = {}, modifiers = {}, environment, types = {} }, kindOf) {
+ * `rules` are the `calls`, the `modifiers`, the `environment` and the `tooltips` of the platform,
+ * and the rules of its `types`. */
+export function settled(root, { calls = {}, modifiers = {}, environment, types = {}, tooltips }, kindOf) {
   // A view that is as large as the room it is offered.
   const fills = ({ type }) => own(own(own(types, type), "$style"), "width") === "100%";
   const visit = (node) => {
@@ -235,7 +236,7 @@ export function settled(root, { calls = {}, modifiers = {}, environment, types =
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(changed, mine));
-    return { node: tidy(changed), up: [...others, ...up] };
+    return { node: withTooltip(tidy(changed), tooltips), up: [...others, ...up] };
   };
   const { node, up } = visit(root);
   return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;
