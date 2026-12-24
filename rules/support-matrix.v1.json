@@ -7,6 +7,8 @@
       "rules/input/content.v1.json",
       "rules/input/core-image.v1.json",
       "rules/input/drawing.v1.json",
+      "rules/input/flutter-typography.v1.json",
+      "rules/input/flutter-words.v1.json",
       "rules/input/material-shapes.v1.json",
       "rules/input/motion-inputs.v1.json",
       "rules/input/motion.v1.json",
@@ -42786,7 +42788,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 13,
+    "inputConverterRegistryEntries": 15,
     "modelProperties": 542,
     "modelPropertiesWithoutRendererSupport": 128,
     "renderers": {
