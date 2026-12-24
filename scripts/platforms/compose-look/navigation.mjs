@@ -1,6 +1,5 @@
 // The expressive navigation of the `compose` look: the short bar, whose items have their icon
-// above or beside the label, the wide rail, collapsed and expanded, and the app bar with two
-// rows.
+// above or beside the label, the wide rail, collapsed and expanded.
 import { answer, clone, extend, frame, size, typeOf, withVariants } from "./entries.mjs";
 import { corners } from "./shapes.mjs";
 import { layersOf } from "./state-layers.mjs";
@@ -129,38 +128,4 @@ export function rail(entry, facts, tokens) {
   };
   const scrim = { name: "scrim", only: over, style: { position: "fixed", inset: 0, background: color("modalScrim") } };
   return withVariants(entry, "wide|wide-modal", { ...NO_ROOM, alignItems: "stretch", width: "fit", minWidth: narrow, background: "#00000000" }, [scrim, panel]);
-}
-
-/// The app bar with a row for the icons and a row for the title, with a subtitle or without.
-export function navigationBar(entry, facts, tokens) {
-  const id = "navigation-bar.two-rows-compose";
-  const color = (name) => tokens.of(answer(facts, id, (one) => one.colors[name]));
-  const [bare, full] = [id, `${id}-subtitle`].map((one) => facts.cases[one]);
-  const leading = frame(facts, id, "leading");
-  // The icons stand in the middle of the first row.
-  const row = leading.y * 2 + leading.height;
-  const title = bare.parts.labels[0].frame;
-  const text = (name, type, slot) => ({ name, type, style: { whiteSpace: "nowrap", color: color(slot) }, slot });
-  const ends = { alignItems: "center" };
-  const rows = [
-    {
-      name: "icons",
-      style: { ...ends, height: row, paddingX: leading.x, justifyContent: "spaceBetween" },
-      parts: [
-        { name: "leading", style: { ...ends, color: color("navigation") }, slot: "leading" },
-        { name: "space", style: { grow: 1 } },
-        { name: "actions", style: { ...ends, color: color("actions") }, slot: "actions" },
-      ],
-    },
-    {
-      name: "titles",
-      style: { direction: "column", justifyContent: "end", height: bare.geometry.frame.height - row, paddingX: title.x },
-      when: [{ if: ["slot:subtitle"], style: { height: full.geometry.frame.height - row } }],
-      parts: [text("title", "headlineMedium", "title"), text("subtitle", "labelLarge", "subtitle")],
-    },
-  ];
-  const reset = { ...NO_ROOM, paddingX: 0, direction: "column", alignItems: "stretch", background: color("container") };
-  const made = withVariants(entry, "two-rows", reset, rows);
-  made.open.push({ if: ["variant:two-rows"], what: "The title of a bar with two rows moves into the first one while the page scrolls" });
-  return made;
 }

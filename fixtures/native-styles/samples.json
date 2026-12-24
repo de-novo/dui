@@ -4000,6 +4000,52 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.scrollX",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "hidden"
+    }
+   ],
+   [
+    "initialScrollOffsetX",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.scrollY",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "hidden"
+    }
+   ],
+   [
+    "initialScrollOffsetY",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.scrollbarSize",
   "value": 2,
   "unit": "dp",
@@ -30386,6 +30432,106 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollController.initialScrollOffset",
+  "with": [
+   [
+    "Flutter/widgets.ScrollView.scrollDirection",
+    "horizontal"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "hidden"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "initialScrollOffsetX",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollController.initialScrollOffset",
+  "with": [
+   [
+    "Flutter/widgets.ScrollView.scrollDirection",
+    "vertical"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "hidden"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "initialScrollOffsetY",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],

@@ -4,6 +4,9 @@ import { button, colorButton, dropDown, link, menuButton, volumeButton } from ".
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
+import { aboutCredit, aboutDialog } from "./about.mjs";
+import { appPicker, appRow } from "./app-picker.mjs";
+import { withLock } from "./lock.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
 import { calendar, palette } from "./pickers.mjs";
@@ -15,24 +18,37 @@ const PAGES = "keyboard-shortcuts-window-height-6";
 /// A key is filled as a button is and has a darker line at its lower edge.
 const keyCap = (facts) => ({ borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$text/0.1", { ground: "$window" }), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.1.1")}px 0px 0px #00000010` });
 
-function keysWindow(facts) {
-  const [button, icon] = [facts.node(PAGES, "button", 3), 16];
+const BUTTON = 3;
+/// The parts that the windows with a title bar of their own share.
+function windowParts(facts) {
   facts.paint(PAGES, "header", "$window");
   const bar = titleBar(facts).root;
-  return shortcutsWindow(facts, {
-    // The header of this window has no color and no line of its own.
-    bar: { ...bar, style: { alignItems: "center", height: bar.style.height, width: "fill", paddingX: button.x - facts.node(PAGES, "headerbar").x, gap: 6 }, when: undefined },
+  return {
+    // The header of these windows has no color and no line of its own.
+    bar: { ...bar, style: { alignItems: "center", height: bar.style.height, width: "fill", paddingX: facts.node(PAGES, "button", BUTTON).x - facts.node(PAGES, "headerbar").x, gap: 6 }, when: undefined },
     controls: windowControls(facts).root,
-    find: { name: "find", style: { alignItems: "center", justifyContent: "center", square: button.width }, parts: [mark("search", "search", { square: icon })] },
-    page: { type: "bold", style: { background: facts.paint(PAGES, "pageOff", "$text/0.1", { ground: "$window" }) }, on: { background: facts.paint(PAGES, "pageOn", "$text/0.3", { ground: "$window" }) } },
     line: "$border",
     inside: "$header",
+  };
+}
+
+function keysWindow(facts) {
+  const [button, icon] = [facts.node(PAGES, "button", BUTTON), 16];
+  return shortcutsWindow(facts, {
+    ...windowParts(facts),
+    find: { name: "find", style: { alignItems: "center", justifyContent: "center", square: button.width }, parts: [mark("search", "search", { square: icon })] },
+    page: { type: "bold", style: { background: facts.paint(PAGES, "pageOff", "$text/0.1", { ground: "$window" }) }, on: { background: facts.paint(PAGES, "pageOn", "$text/0.3", { ground: "$window" }) } },
   });
 }
 
+const LINK = "$linkInText";
 export const CONTROLS = {
+  "about-credit": (facts) => aboutCredit(facts, LINK),
+  "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$border over $window", ink: "$text", link: LINK }),
+  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-dialog", "edge", "$border over $window"), ink: "$text" }),
+  "app-row": (facts) => appRow(facts, { ink: facts.ink("app-picker-all", "label", "$text", 1), chosen: [{ if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$accent/0.25", { ground: "$view" }) } }] }),
   "alert-dialog": alertDialog,
-  button: (facts) => button(facts),
+  button: (facts) => withLock(facts, button(facts)),
   calendar,
   checkbox,
   "color-button": colorButton,
@@ -99,6 +115,6 @@ const wide = (entry) => ({ ...entry, root: { ...entry.root, style: { ...entry.ro
 /// Kinds the host does not draw that are one it does draw under another name.
 export const ALIKE = {
   dialog: ["alert-dialog", (entry) => entry],
-  "font-button": ["button", (entry) => ({ ...entry, root: { ...entry.root, parts: [{ name: "label", style: { whiteSpace: "nowrap" }, slot: "label", text: "None" }, { name: "size", slot: "size", text: "10" }] } })],
-  "wide-button": ["button", wide],
+  "font-button": ["icon-button", (entry) => ({ ...entry, root: { ...entry.root, parts: [{ name: "label", style: { whiteSpace: "nowrap" }, slot: "label", text: "None" }, { name: "size", slot: "size", text: "10" }] } })],
+  "wide-button": ["icon-button", wide],
 };

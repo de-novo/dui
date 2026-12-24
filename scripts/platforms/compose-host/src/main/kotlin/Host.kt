@@ -135,14 +135,15 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, recorder: Recorder) {
 class Drawn(val png: ByteArray, val frame: Map<String, Any>, val labels: List<Map<String, Any>>, val frames: Map<String, Any>, val described: List<Map<String, Any>>, val recorder: Recorder)
 
 /** The part of a picture inside a rectangle, as PNG. */
-private fun cut(image: Image, shown: Rect): ByteArray {
-    val surface = Surface.makeRasterN32Premul(shown.width.roundToInt(), shown.height.roundToInt())
-    surface.canvas.drawImage(image, -shown.left, -shown.top)
-    return checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes
-}
+private fun cut(image: Image, shown: Rect): ByteArray =
+    Surface.makeRasterN32Premul(shown.width.roundToInt(), shown.height.roundToInt()).use { surface ->
+        surface.canvas.drawImage(image, -shown.left, -shown.top)
+        surface.makeImageSnapshot().use { part -> checkNotNull(part.encodeToData(EncodedImageFormat.PNG)).use { it.bytes } }
+    }
 
 /** The color of the screen at the corner of a picture, where what is opened over it stands. */
-private fun corner(png: ByteArray) = hex(Color(Bitmap.makeFromImage(Image.makeFromEncoded(png)).getColor(0, 0)))
+private fun corner(png: ByteArray) =
+    Image.makeFromEncoded(png).use { image -> Bitmap.makeFromImage(image).use { hex(Color(it.getColor(0, 0))) } }
 
 /** Presses the middle of the composable with the main button. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -170,7 +171,9 @@ fun draw(spec: Spec, states: Set<String>, way: Way, fonts: Fonts): Drawn {
     try {
         repeat(spec.frames) {
             time.moveTo(it * FRAME_NANOS)
-            scene.render(it * FRAME_NANOS)
+            // Every frame is a picture in Skia's memory, which the garbage collector does not
+            // count: unless each is closed here, a run holds tens of gigabytes of them.
+            scene.render(it * FRAME_NANOS).close()
             if (it == 0 && spec.pointer && "pressed" in states) press(scene, checkNotNull(recorder.control))
         }
         time.moveTo(spec.frames * FRAME_NANOS)
@@ -179,7 +182,7 @@ fun draw(spec: Spec, states: Set<String>, way: Way, fonts: Fonts): Drawn {
         val control = checkNotNull(if (spec.opened == null) recorder.control else recorder.frames[spec.opened]) { "the composable was not laid out" }
         val margin = spec.screen.margin * scale
         val shown = if (spec.opened == null) Rect(0f, 0f, window.width.toFloat(), window.height.toFloat()) else control.boundsInWindow().inflate(margin)
-        val png = cut(image, shown)
+        val png = image.use { cut(it, shown) }
         val frame = mapOf("width" to number(control.size.width / scale), "height" to number(control.size.height / scale))
         fun place(part: LayoutCoordinates): Map<String, Any> {
             // Through the window: a popup or a dialog is laid out in a hierarchy of its own.

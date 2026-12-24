@@ -25,12 +25,26 @@ func gaugeProbes(_ view: UIView) -> [String: Probe] {
 /// The rim of a color well, the color inside it, and where its corner begins.
 func wellProbes(_ view: UIView) -> [String: Probe] {
   let size = view.bounds.size
+  if standsAlone { return wheelProbes(CGPoint(x: size.width - 14, y: size.height / 2), in: size) }
   let well = CGRect(x: size.width - 48, y: size.height / 2 - 12, width: 48, height: 24)
   return [
     "shape": .fill(well, background: around), "rim": .extent(CGPoint(x: well.midX, y: well.minY + 0.75)),
     "color": .extent(CGPoint(x: well.midX, y: well.midY)),
     "words.label": .text(CGRect(x: 0, y: 0, width: 60, height: size.height), "Label"),
   ]
+}
+
+/// The round well of an iPhone: the hues near its edge, clockwise from the top, the ring inside them
+/// and the chosen color, which leaves the ring out when there is none.
+private func wheelProbes(_ middle: CGPoint, in size: CGSize) -> [String: Probe] {
+  let hues = (0..<24).map { at in
+    let angle = Double(at) * .pi / 12
+    return ("hue\(at)", Probe.color(CGPoint(x: middle.x + 12.5 * sin(angle), y: middle.y - 12.5 * cos(angle))))
+  }
+  return Dictionary(uniqueKeysWithValues: hues).merging([
+    "ring": .extent(CGPoint(x: middle.x - 10, y: middle.y)), "color": .extent(middle),
+    "words.label": .text(CGRect(x: 0, y: 0, width: 60, height: size.height), "Label"),
+  ]) { $1 }
 }
 
 /// Each dot of a page control, on the color behind them: that of its capsule, if it has one.

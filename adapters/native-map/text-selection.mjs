@@ -52,9 +52,23 @@ export function selects(found, value, { rule }) {
   if (rule.cursor) found.numbers.selecting = 1;
 }
 
+/** The selected texts themselves, one for each text of a container that holds a part of the selection. */
+export function selectsTexts(found, value, { rule }) {
+  const texts = [value].flat().map((text) => (isNode(text) ? text.arguments?.text : text));
+  if (!texts.every((text) => typeof text === "string")) return false;
+  const words = texts.join("");
+  if (words) found.selected = { words, while: rule.selectsTexts };
+}
+
+/** The range of `words` in a text, or `undefined` when they stand there twice or not at all. */
+function rangeWith(text, words) {
+  const at = text.indexOf(words);
+  return at >= 0 && text.indexOf(words, at + 1) < 0 ? [at, at + words.length] : undefined;
+}
+
 /** The text nodes in an element, or `undefined` when a picture between them takes a place too. */
 function textsIn(nodes) {
-  const texts = nodes.map((node) => (node.kind === "text" ? [node] : node.symbol || node.role === "image" || node.control ? undefined : textsIn(node.children ?? [])));
+  const texts = nodes.map((node) => (node.kind === "text" ? [node] : node.symbol || node.role === "image" || (node.control && node.control.kind !== "text-label") ? undefined : textsIn(node.children ?? [])));
   return texts.includes(undefined) ? undefined : texts.flat();
 }
 
@@ -74,7 +88,7 @@ function pointAt(texts, at, isStart) {
 }
 
 /** Puts what is selected in an element on the state of the screen. Answers why it cannot. */
-export function selectIn(screen, element, { cursor, ranges, while: when }) {
+export function selectIn(screen, element, { cursor, words, ranges = [], while: when }) {
   const { text: ids } = element.control?.slots ?? {};
   const texts = textsIn((element.children ?? []).filter(({ id }) => !ids || ids.includes(id)));
   if (cursor !== undefined) {
@@ -84,7 +98,8 @@ export function selectIn(screen, element, { cursor, ranges, while: when }) {
   if (when !== "always" && !element.control?.state?.includes(when)) return;
   if (ranges.length > 1) return "The model has one range of selected text";
   if (screen.textSelection) return "The model has selected text in one place of the screen";
-  const [start, end] = texts ? [pointAt(texts, ranges[0][0], true), pointAt(texts, ranges[0][1], false)] : [];
+  const range = words && texts ? rangeWith(texts.map(wordsOf).join(""), words) : ranges[0];
+  const [start, end] = texts && range ? [pointAt(texts, range[0], true), pointAt(texts, range[1], false)] : [];
   if (!start || !end) return "The selected range is not one of the text that is shown";
   screen.textSelection = { start, end };
 }

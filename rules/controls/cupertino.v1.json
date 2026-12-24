@@ -187,6 +187,7 @@
     }
   },
   "controls": {
+    "theme-icon": {"source": "theme", "root": {"name": "icon", "style": {"color": "$tint"}}},
     "action-sheet": {
       "source": "sheet",
       "open": [

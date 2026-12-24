@@ -39,6 +39,15 @@ function changedList(list, rule, given) {
   return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
 }
 
+/** The calls that mean something else on objects of this class than on others. */
+const callsFor = (type, callsOf) => callsOf.find(({ classes }) => classes.includes(nameOf(type)))?.calls;
+
+/** The other one of two values than an argument has, or the second when it has none. */
+function flipped({ flips }, given) {
+  const changes = Object.entries(flips ?? {}).map(([name, { from, between: [first, second] }]) => [name, nameOf(own(given, name) ?? own(given, from)) === nameOf(second) ? first : second]);
+  return Object.fromEntries(changes);
+}
+
 /** The widget with its setter calls done, in their order. */
 function withCalls(node, rules) {
   const { calls = [], ...rest } = node;
@@ -50,7 +59,7 @@ function withCalls(node, rules) {
     const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
     if (!rule || (rule.list && !list)) output.unread.push(name);
     else if (list) output.arguments[rule.list] = list;
-    else Object.assign(output.arguments, rule.sets, taken(rule.gives, given), placed(rule, given));
+    else Object.assign(output.arguments, rule.sets, flipped(rule, output.arguments), taken(rule.gives, given), placed(rule, given));
   }
   return output;
 }
@@ -220,9 +229,9 @@ function inColumn(view, { on, type, as }, waiting, from) {
 }
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
- * `rules` are the `calls`, the `modifiers`, the `environment` and the `tooltips` of the platform,
+ * `rules` are the `calls`, those of single classes (`callsOf`), the `modifiers`, the `environment` and the `tooltips` of the platform,
  * and the rules of its `types`. */
-export function settled(root, { calls = {}, modifiers = {}, environment, types = {}, tooltips }, kindOf) {
+export function settled(root, { calls = {}, callsOf = [], modifiers = {}, environment, types = {}, tooltips }, kindOf) {
   // A view that is as large as the room it is offered.
   const fills = ({ type }) => own(own(own(types, type), "$style"), "width") === "100%";
   const visit = (node) => {
@@ -252,7 +261,7 @@ export function settled(root, { calls = {}, modifiers = {}, environment, types =
     if (node.modifiers) inside.modifiers = node.modifiers.map(readModifier);
     if (node.calls) inside.calls = node.calls.map(read);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: made, up: ownFacts } = withModifiers(withCalls(inside, calls), modifiers, environment, fills);
+    const { node: made, up: ownFacts } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf) ?? calls), modifiers, environment, fills);
     const searched = own(own(types, node.type), "$searched");
     const { node: changed, said: up } = searched ? searchedPane(made, [...ownFacts, ...waiting.splice(0)], searched) : { node: made, said: ownFacts };
     const kind = kindOf(node);

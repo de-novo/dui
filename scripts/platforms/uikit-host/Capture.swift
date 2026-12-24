@@ -1,13 +1,17 @@
-// Draws one view offscreen under Mac Catalyst. The window is never attached to a scene,
-// so the system never shows it, and the process is a background-only app.
+// Draws one view offscreen, under Mac Catalyst or in the bare runtime of an iPhone. The window is
+// never attached to a scene, so the system never shows it, and the process is a background-only app.
 import UIKit
+
+/// Whether the host runs alone in the runtime of an iPhone, without a device that is started.
+var standsAlone = false
 
 /// Light or dark, in an active or inactive window.
 struct Scene {
   let dark: Bool
   let active: Bool
   var name: String { (dark ? "dark" : "light") + (active ? "" : "-inactive") }
-  static let all = [true, false].flatMap { active in
+  /// Only a Mac window is ever inactive.
+  static let all = (standsAlone ? [true] : [true, false]).flatMap { active in
     [false, true].map { Scene(dark: $0, active: active) }
   }
 }
@@ -24,6 +28,11 @@ extension UIWindow {
     if let appTint { tintColor = UIColor(cgColor: appTint) }
     traitOverrides.userInterfaceStyle = scene.dark ? .dark : .light
     traitOverrides.activeAppearance = scene.active ? .active : .inactive
+    guard standsAlone else { return }
+    traitOverrides.userInterfaceIdiom = .phone
+    traitOverrides.displayScale = 3
+    traitOverrides.horizontalSizeClass = .compact
+    traitOverrides.verticalSizeClass = .regular
   }
 }
 
@@ -51,15 +60,24 @@ func host(_ view: UIView, in scene: Scene, size: (UIView) -> CGSize) -> UIWindow
   return window
 }
 
-/// The window's content, `scale` pixels per point, in sRGB.
+/// The window's content, `scale` pixels per point, in sRGB. The bare runtime has no server that
+/// draws: there the layers draw themselves, all but glass and blur. What one of them clears shows the
+/// window again.
 func picture(of window: UIWindow, scale: CGFloat) -> UIImage {
   let format = UIGraphicsImageRendererFormat()
   format.scale = scale
   format.preferredRange = .standard
   let content = window.subviews[0]
-  return UIGraphicsImageRenderer(bounds: content.bounds, format: format).image { _ in
+  return UIGraphicsImageRenderer(bounds: content.bounds, format: format).image { context in
+    if standsAlone { return draw(content, in: context) }
     _ = content.drawHierarchy(in: content.bounds, afterScreenUpdates: true)
   }
+}
+
+private func draw(_ content: UIView, in context: UIGraphicsImageRendererContext) {
+  content.layer.render(in: context.cgContext)
+  content.backgroundColor?.resolvedColor(with: content.traitCollection).setFill()
+  context.fill(content.bounds, blendMode: .destinationOver)
 }
 
 struct HostError: Error, CustomStringConvertible {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day or range (`selected`), one end of the range (`start`, `end`) or the month on show (`shown`), `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. `fields` names the kind of control that each part of the date and each mark between two becomes, with the part as its variant, where the platform gives every part a room of its own. A mode of the control has its own entry in `modes`, which may be a `variant` or another `kind` of control, and a list of modes shows the parts of each in one text; a variant of the control has its own in `variants`. A headline with `dated` joins the two ends of a range and leaves the year out where both have the same, and of the second one too in the year of the date `current` names. `years` lists years in rows of `columns`, at least `least` of them, with the chosen one in the row `above` others lead to. `grid` gives the days of the month on show as numbers, `weeks` also the days around it that fill as many rows, `wholeWeeks` the days that fill the rows of the month where whole weeks are chosen, `localWeeks` the weekday its region begins on, and `weekdays` the form of the names above them, with `letters` for how many letters a language takes. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`; `dial` names the parts a hand points to, which are numbers of the control too: the hour unless it says otherwise; `columns` adds the values above and below the chosen ones. `wheels` has the columns of a picker of wheels in place of `texts`: `rows` are the values on show on each side of the chosen one, `digits` the least a number has, `ends` a column that does not begin again after its last value, `length` with `month` a wheel of only the days the month has, `stops` one that ends at a limit once that is the chosen day, `years` the first and the last year where there are no limits and `fixed` a wheel as wide with every word. `wheels` with `columns` fills one slot for each of them with the chosen value between `side` others on both sides, and `units` the words beside them. Where a control has a mode of its own for a list of modes, `together` names it. `narrow` keeps the narrow space the language sets before the half of the day.",
+  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day or range (`selected`), one end of the range (`start`, `end`) or the month on show (`shown`), `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. `fields` names the kind of control that each part of the date and each mark between two becomes, with the part as its variant, where the platform gives every part a room of its own. A mode of the control has its own entry in `modes`, which may be a `variant` or another `kind` of control, and a list of modes shows the parts of each in one text; a variant of the control has its own in `variants`. A headline with `dated` joins the two ends of a range and leaves the year out where both have the same, and of the second one too in the year of the date `current` names. `years` lists years in rows of `columns`, at least `least` of them, with the chosen one in the row `above` others lead to. `entered` says what the fields of a dialog hold (a `date`, a `range` or a `time`), so that texts of a hand are checked as the platform does, and `fails` the state of a field that stands alone when its text does not pass. `grid` gives the days of the month on show as numbers, `weeks` also the days around it that fill as many rows, `wholeWeeks` the days that fill the rows of the month where whole weeks are chosen, `localWeeks` the weekday its region begins on, and `weekdays` the form of the names above them, with `letters` for how many letters a language takes. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`; `dial` names the parts a hand points to, which are numbers of the control too: the hour unless it says otherwise; `columns` adds the values above and below the chosen ones. `wheels` has the columns of a picker of wheels in place of `texts`: `rows` are the values on show on each side of the chosen one, `digits` the least a number has, `ends` a column that does not begin again after its last value, `length` with `month` a wheel of only the days the month has, `stops` one that ends at a limit once that is the chosen day, `years` the first and the last year where there are no limits and `fixed` a wheel as wide with every word. `wheels` with `columns` fills one slot for each of them with the chosen value between `side` others on both sides, and `units` the words beside them. Where a control has a mode of its own for a list of modes, `together` names it. `narrow` keeps the narrow space the language sets before the half of the day.",
   "sources": [
     {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerDefaults", "facts": "skeletons yMMMd for the chosen date and yMMMM for the month"},
     {"platform": "compose", "url": "https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt", "facts": "hour and minute with two digits"},
@@ -58,6 +58,7 @@
           },
           "input": {
             "variant": "input",
+            "entered": "date",
             "texts": {
               "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
               "text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}, "isSelected": true}
@@ -65,6 +66,13 @@
           }
         },
         "variants": {
+          "picking-year": {
+            "years": {"columns": 3, "least": 18, "above": 2},
+            "texts": {
+              "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+              "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+            }
+          },
           "range": {
             "mode": "calendar",
             "modes": {
@@ -77,6 +85,7 @@
               },
               "input": {
                 "variant": "input",
+                "entered": "range",
                 "texts": {
                   "headline": {"format": {"month": "short", "day": "numeric"}, "dated": {"year": "numeric", "month": "short", "day": "numeric"}, "join": " – ", "unset": "whole", "current": "today"},
                   "text": {"of": "start", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}, "isSelected": true},
@@ -90,14 +99,20 @@
       "calendar": {
         "grid": true,
         "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}},
-        "variants": {"years": {"years": {"columns": 3, "least": 18, "above": 2}}}
+        "variants": {
+          "picking-year": {
+            "years": {"columns": 3, "least": 18, "above": 2},
+            "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}
+          },
+          "years": {"years": {"columns": 3, "least": 18, "above": 2}}
+        }
       },
-      "text-field": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+      "text-field": {"entered": "date", "fails": "error", "texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}, "translated": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
       "time-picker": {
         "mode": "dial",
         "modes": {
           "dial": {"clock": {"digits": 1, "period": "variant"}},
-          "input": {"kind": "time-input", "clock": {"digits": 1, "period": "variant", "dial": []}}
+          "input": {"kind": "time-input", "entered": "time", "clock": {"digits": 1, "period": "variant", "dial": []}}
         }
       }
     },

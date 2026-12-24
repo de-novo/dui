@@ -128,6 +128,8 @@ export function segment(facts) {
       { if: ["hovered"], style: { background: facts.share("segmented-control-second-hovered", "fills.1") } },
       { if: ["selected"], style: { background: facts.share("segmented-control", "fills.0") } },
       { if: ["disabled"], style: { opacity: DISABLED } },
+      // A button with words is no narrower than those of the measured one, whose words are short.
+      { if: ["slot:label"], style: { minWidth: facts.node("segmented-control", "button").width } },
     ],
     parts: [
       {

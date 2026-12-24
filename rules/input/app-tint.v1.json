@@ -13,7 +13,7 @@
       "says": [
         {"arguments": ["tintColor"], "facts": ["UIKit.UIView.tintColor"]},
         {"arguments": ["accentColor"], "facts": ["SwiftUICore.View.accentColor(_:)"], "yields": ["tint"]},
-        {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
+        {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": { "own": 0.25 }}]}
       ],
       "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen", "selectionTint", "pickerText"],
       "shades": [

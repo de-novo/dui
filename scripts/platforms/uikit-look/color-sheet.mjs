@@ -19,6 +19,8 @@ const OPACITY = 78.67;
 const SQUARE = 12;
 const TRACK = { height: 34, knob: 34.67 };
 const CHOSEN = "$pickedColor";
+/// The color of the panel's words.
+const ink = (facts) => facts.color("pickedInk", ID, "words.title", "color");
 /// The colors that iOS offers beside the chosen one until the user adds others.
 const OFFERED = 5;
 
@@ -81,7 +83,7 @@ function opacity(facts) {
           { name: "knob", style: { position: "absolute", left: { times: "opacity", percent: 100, dp: -TRACK.height, plus: (TRACK.height - TRACK.knob) / 2 }, top: (TRACK.height - TRACK.knob) / 2, width: TRACK.knob, height: TRACK.knob, borderRadius: TRACK.knob / 2, border: 3, borderColor: "#ffffff" } },
         ],
       },
-      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(9.4), alignItems: "center", justifyContent: "center", fontSize: 17, lineHeight: "normal", fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", background: facts.color("pickedField", ID, "field") } },
+      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(9.4), alignItems: "center", justifyContent: "center", fontSize: 17, lineHeight: "normal", fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: ink(facts), background: facts.color("pickedField", ID, "field") } },
     ],
   };
 }
@@ -122,7 +124,7 @@ function header(facts) {
     style: { position: "relative", height: 55, shrink: 0 },
     parts: [
       { name: "pipette", glyph: "color-pipette", style: { position: "absolute", left: pipette.x, top: pipette.y, width: pipette.width, height: pipette.height, color: "$tint" } },
-      { name: "title", text: "Colors", style: { position: "absolute", left: 178.4, top: 16.7, fontSize: 17, lineHeight: 22, fontWeight: 600, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk" } },
+      { name: "title", text: "Colors", style: { position: "absolute", left: 178.4, top: 16.7, fontSize: 17, lineHeight: 22, fontWeight: 600, letterSpacing: 0, whiteSpace: "nowrap", color: ink(facts) } },
       placed(facts, "color-cross-sign", sign, cross(sign, "drawn")),
     ],
   };
@@ -135,13 +137,12 @@ function ways(facts) {
     name: "ways",
     source: "measured",
     style: { height: 32, marginX: 16, padding: 2, gap: 4.5, borderRadius: 16, shrink: 0, background: facts.color("pickedWays", ID, "ways") },
-    parts: ["Grid", "Spectrum", "Sliders"].map((text, at) => ({ name: "way", text, style: { grow: 1, shrink: 1, flexBasis: 0, height: "fill", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: at ? 400 : 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", ...(at ? { paddingEnd: 1 } : chosen) } })),
+    parts: ["Grid", "Spectrum", "Sliders"].map((text, at) => ({ name: "way", text, style: { grow: 1, shrink: 1, flexBasis: 0, height: "fill", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: at ? 400 : 500, letterSpacing: 0, whiteSpace: "nowrap", color: ink(facts), ...(at ? { paddingEnd: 1 } : chosen) } })),
   };
 }
 
 export function colorSheet(facts) {
   facts.add("pickedColor", { light: "#000000", dark: "#000000", author: "accentColor", source: "measured" });
-  facts.color("pickedInk", ID, "words.title", "color");
   return {
     source: "colorSheet",
     defaults: { opacity: 1 },

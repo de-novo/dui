@@ -57,7 +57,7 @@ const family = (name, at) => ({
 
 export function fontSheet(facts) {
   const { height } = facts.frame(ID);
-  facts.color("fontLine", ID, "line");
+  facts.named("fontLine", ID, "line");
   return {
     source: "fontSheet",
     open: [{ what: "The fonts that the user or the application added, and the fonts below the first screen" }],

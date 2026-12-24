@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
@@ -10,6 +11,9 @@ import { iconSymbol } from "./icon-names.mjs";
 import { beside, isAnchored, overlay, standing } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
+import { cellPulseActions } from "./cell-pulses.mjs";
+import { gtkAboutActions } from "./gtk-about.mjs";
+import { gtkAppsActions } from "./gtk-apps.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
@@ -23,6 +27,7 @@ import { stepsActions } from "./steps.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions } from "./offered-room.mjs";
+import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
@@ -33,7 +38,7 @@ import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
-import { selects } from "./text-selection.mjs";
+import { selects, selectsTexts } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 import { hiddenTextActions } from "./hidden-text.mjs";
 import { movedContentActions } from "./moved-content.mjs";
@@ -126,6 +131,7 @@ export const ACTIONS = {
   panes,
   outline,
   selects,
+  selectsTexts,
   grid,
   windowTabs,
   hosted,
@@ -147,6 +153,12 @@ export const ACTIONS = {
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
   },
+  // What code of the app makes of the content, which shows in its place.
+  replaces(found, value) {
+    const items = list(value);
+    if (!items) return false;
+    found.children = items;
+  },
   // A text whose lines the widget may run together, with a sign where each of them ended.
   paragraph(found, value, { rule, given }) {
     if (!isText(value)) return false;
@@ -154,11 +166,14 @@ export const ACTIONS = {
   },
   // Content over the screen or next to the widget, in a control of its own when `draws` says so.
   overlay(found, value, { rule }) {
-    const items = value === null ? [] : list(value);
-    if (!items) return false;
+    const all = value === null ? [] : list(value);
+    if (!all) return false;
+    // Nothing below an entry that covers the place shows.
+    const items = all.slice(Math.max(0, all.findLastIndex((item) => rule.covers && item.arguments?.[rule.covers] === true)));
     if (!items.length) return;
     const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
-    found.children.push(overlay(rule.overlay, held));
+    // Entries that each fill the place lie over each other (`each`).
+    found.children.push(...(rule.each ? held.map((item) => overlay(rule.overlay, [item])) : [overlay(rule.overlay, held)]));
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // A view that fills the widget behind all that it shows.
@@ -344,6 +359,11 @@ export const ACTIONS = {
   ...gtkShortcutsActions,
   ...stepsActions,
   ...pagedRowsActions,
+  ...cellPulseActions,
+  ...gtkAboutActions,
+  ...gtkAppsActions,
+  ...treeActions,
+  ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
@@ -424,6 +444,7 @@ export const ACTIONS = {
     // An entry that is an object, not a widget, shows one of its arguments.
     const said = rule.words ? items.map((item) => (isNode(item) ? speaker.complete(item, rule.words) : item)) : items;
     const shown = rule.entry ? said.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
+    if (shown.length) addMark(found, rule.mark);
     for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
     // The one entry of another sort, such as the one that deletes, by its place.
     for (const [number, [argument, sort]] of Object.entries(rule.numbered ?? {})) {
@@ -446,14 +467,18 @@ export const ACTIONS = {
   },
   // A number of the control, such as the buffered part of a slider. A part that is there or
   // not, such as a close button, counts as one or none. With `among` it is the place of the
-  // entry that carries the value. A `callback` counts when there is one.
+  // entry that carries the value. A `callback` counts when there is one. `times` names another
+  // argument that it is multiplied by, with the usual value of that one; none is no number then.
   amount(found, value, { rule, given }) {
     if (rule.callback) return value === null || (found.numbers[rule.amount] = 1);
     const place = rule.among && [given[rule.among] ?? []].flat().findIndex((entry) => rule.by.some((name) => entry?.arguments?.[name] === value));
     const number = place ?? (typeof value === "boolean" ? Number(value) : value);
     if (place === -1) return false;
     if (!Number.isFinite(number)) return false;
-    found.numbers[rule.amount] = number + (rule.plus ?? 0);
+    const by = rule.times ? (given[rule.times.of] ?? rule.times.usual) : 1;
+    if (!Number.isFinite(by)) return false;
+    if (rule.times && number * by === 0) return;
+    found.numbers[rule.amount] = number * by + (rule.plus ?? 0);
   },
   // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
   calendar(found, value, { rule }) {

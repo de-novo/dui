@@ -552,7 +552,10 @@
           "kind": "toolbar",
           "arguments": {"floatingActionButton": {"slot": "action"}, "actions": {"slot": "content"}}
         },
-        "BottomSheet": {"kind": "bottom-sheet"},
+        "BottomSheet": {
+          "kind": "bottom-sheet",
+          "arguments": {"dragHandle": {"by": "type", "null": {"variant": {"null": "plain"}}, "default": null}}
+        },
         "BottomSheetScaffold": {
           "kind": "page",
           "arguments": {"topBar": {"slot": "top-bar"}, "snackbarHost": {"slot": "floating-action"}}
@@ -673,7 +676,7 @@
             "avatar": {"slot": "avatar"}
           }
         },
-        "FlexibleBottomAppBar": {"kind": "toolbar"},
+        "FlexibleBottomAppBar": {"kind": "toolbar", "variant": "flexible"},
         "FloatingActionButton": {"kind": "floating-action-button"},
         "FloatingActionButtonMenu": {
           "kind": "floating-action-button-menu",
@@ -723,8 +726,8 @@
         },
         "LargeFlexibleTopAppBar": {
           "kind": "navigation-bar",
-          "variant": "large",
-          "arguments": {"navigationIcon": {"slot": "leading"}}
+          "variant": "large-flexible",
+          "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
         "LargeFloatingActionButton": {"kind": "floating-action-button", "size": "large"},
         "LargeTopAppBar": {
@@ -767,8 +770,8 @@
         },
         "MediumFlexibleTopAppBar": {
           "kind": "navigation-bar",
-          "variant": "medium",
-          "arguments": {"navigationIcon": {"slot": "leading"}}
+          "variant": "medium-flexible",
+          "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
         "MediumFloatingActionButton": {"kind": "floating-action-button", "size": "medium"},
         "MediumTopAppBar": {
@@ -1025,7 +1028,10 @@
           "variant": "toggle",
           "arguments": {"checked": {"state": "selected"}}
         },
-        "TopAppBar": {"kind": "navigation-bar", "arguments": {"navigationIcon": {"slot": "leading"}}},
+        "TopAppBar": {
+          "kind": "navigation-bar",
+          "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
+        },
         "TopSearchBar": {"kind": "search-field"},
         "TriStateCheckbox": {"kind": "checkbox"},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
@@ -1560,7 +1566,7 @@
         "GtkActionBar": {"kind": "toolbar"},
         "GtkAlertDialog": {"kind": "alert-dialog"},
         "GtkAppChooserButton": {"kind": "drop-down-list"},
-        "GtkAppChooserDialog": {"kind": "app-picker"},
+        "GtkAppChooserDialog": {"kind": "app-picker", "variant": "dialog"},
         "GtkAppChooserWidget": {"kind": "app-picker"},
         "GtkApplicationWindow": {"kind": "window"},
         "GtkAssistant": {"kind": "wizard-dialog"},
@@ -1584,7 +1590,7 @@
           },
           "numbers": {"maximum": 100}
         },
-        "GtkCellRendererSpinner": {"kind": "progress-ring"},
+        "GtkCellRendererSpinner": {"kind": "progress-ring", "variant": "cell"},
         "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
         "GtkColorButton": {"kind": "color-button"},
@@ -1638,7 +1644,7 @@
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
         "GtkListView": {"kind": "list"},
-        "GtkLockButton": {"kind": "button"},
+        "GtkLockButton": {"kind": "button", "variant": "lock"},
         "GtkMediaControls": {"kind": "media-controls"},
         "GtkMenuButton": {"kind": "menu-button"},
         "GtkMessageDialog": {"kind": "alert-dialog"},
@@ -1673,7 +1679,7 @@
         "GtkTextView": {"kind": "text-area"},
         "GtkToggleButton": {"kind": "toggle-button"},
         "GtkTooltip": {"kind": "tooltip"},
-        "GtkTreeExpander": {"kind": "expander"},
+        "GtkTreeExpander": {"kind": "expander", "arguments": {"expanded": {"state": "expanded"}}},
         "GtkTreeView": {"kind": "tree"},
         "GtkVideo": {"kind": "video-player"},
         "GtkVolumeButton": {"kind": "volume-button"},

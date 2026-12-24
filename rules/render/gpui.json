@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "dae94223c4e7bcb9145ca489a560e6d6be9c561a",
+  "sourceModelCommit": "53347517db0180cef8236cc10dcd90ca8c245fed",
   "cells": [
     {
       "cell": "style.display=none",
@@ -39456,6 +39456,42 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.overlongLineAlign=left",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.overlongLineAlign=start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.overlongLineAlign=aligned",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.overlongLineAlign=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.overlongLineAlign=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.overlongLineAlign=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
       "cell": "style.textWidthBasis=available",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
@@ -46034,15 +46070,19 @@
     },
     {
       "cell": "style.popoverArrowEdge=left",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-left (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowEdge=right",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-right (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowEdge=start",
@@ -46058,27 +46098,35 @@
     },
     {
       "cell": "style.popoverArrowEdge=top",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-arrow-small (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowEdge=bottom",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-down",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-down (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowEdge=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-left (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowEdge=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-left (light) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowEdge=unresolved",
@@ -52985,21 +53033,27 @@
     },
     {
       "cell": "style.popoverArrowWidth=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:ch",
@@ -53063,123 +53117,163 @@
     },
     {
       "cell": "style.popoverArrowWidth=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-arrow-small (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowWidth=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=auto",
@@ -53189,15 +53283,19 @@
     },
     {
       "cell": "style.popoverArrowWidth=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 20 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowWidth=unresolved",
@@ -53207,21 +53305,27 @@
     },
     {
       "cell": "style.popoverArrowHeight=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:ch",
@@ -53285,123 +53389,163 @@
     },
     {
       "cell": "style.popoverArrowHeight=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-arrow-small (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowHeight=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=auto",
@@ -53411,15 +53555,19 @@
     },
     {
       "cell": "style.popoverArrowHeight=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-arrow-small",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-arrow-small (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowHeight=unresolved",
@@ -53645,21 +53793,27 @@
     },
     {
       "cell": "style.placementMarginTop=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:ch",
@@ -53723,135 +53877,179 @@
     },
     {
       "cell": "style.placementMarginTop=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-margin-top (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.placementMarginTop=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-top",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-top (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=unresolved",
@@ -53861,21 +54059,27 @@
     },
     {
       "cell": "style.placementMarginBottom=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:ch",
@@ -53939,135 +54143,179 @@
     },
     {
       "cell": "style.placementMarginBottom=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-margin-bottom (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.placementMarginBottom=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-bottom",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-bottom (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=unresolved",
@@ -54077,21 +54325,27 @@
     },
     {
       "cell": "style.placementMarginLeft=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:ch",
@@ -54155,135 +54409,179 @@
     },
     {
       "cell": "style.placementMarginLeft=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-margin-left (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.placementMarginLeft=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-left",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-left (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=unresolved",
@@ -54293,21 +54591,27 @@
     },
     {
       "cell": "style.placementMarginRight=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:ch",
@@ -54371,135 +54675,179 @@
     },
     {
       "cell": "style.placementMarginRight=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of popover-margin-right (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.placementMarginRight=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter popover-margin-right",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven popover-margin-right (light) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=unresolved",
@@ -54509,9 +54857,11 @@
     },
     {
       "cell": "style.tickMarkPositions=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-slider-tick-places",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of control-slider-tick-places (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.tickMarkPositions=auto",
@@ -54527,9 +54877,11 @@
     },
     {
       "cell": "style.tickMarkPositions=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
+      "fixture": "rules/controls/measured/iphone-values.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter control-slider-tick-places",
+      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven control-slider-tick-places (light) with \"0.1 0.35 0.8\", whose picture is equal to the host's"
     },
     {
       "cell": "style.tickMarkPositions=unresolved",
@@ -60920,6 +61272,30 @@
     },
     {
       "cell": "style.letterSpacingEdges=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.activityOffset=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.activityOffset=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.activityOffset=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.activityOffset=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"

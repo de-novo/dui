@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "description": "Builders of Flutter: code of the app that makes the views. The caller runs that code and gives what it returned as `{\"result\": …}`, or the views alone; without that the argument stays open. `count` is the argument with the number of items. `replacedBy`: the builders whose views stand in the place of the whole widget.",
+  "sources": [
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/Image/errorBuilder.html",
+      "facts": "the views of the builder are built instead of the image"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/Image/loadingBuilder.html",
+      "facts": "the builder has the image and returns what shows"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/TreeSliver/defaultTreeNodeBuilder.html",
+      "facts": "the row of a node without a builder of the app"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/OverlayPortal-class.html",
+      "facts": "the overlay child shows while the controller shows it"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/OverlayEntry/opaque.html",
+      "facts": "the entries below an opaque one are not built"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/FormField/errorBuilder.html",
+      "facts": "the widget that shows the error text"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/ButtonStyle/foregroundBuilder.html",
+      "facts": "the widget that is the button's child"
+    }
+  ],
+  "platforms": {
+    "flutter": {
+      "replacedBy": {"widgets.Image": ["errorBuilder", "loadingBuilder", "frameBuilder"]},
+      "types": {
+        "material.ReorderableListView": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
+        "widgets.ReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
+        "widgets.SliverReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
+        "material.CarouselView": {"itemBuilder": {"slot": "content", "count": "itemCount", "code": true}, "itemCount": null},
+        "widgets.AnimatedList": {"itemBuilder": {"children": true, "code": true}},
+        "widgets.AnimatedGrid": {"itemBuilder": {"children": true, "code": true}},
+        "widgets.SliverAnimatedList": {"itemBuilder": {"children": true, "code": true}},
+        "widgets.SliverAnimatedGrid": {"itemBuilder": {"children": true, "code": true}},
+        "widgets.Scrollable": {"viewportBuilder": {"children": true, "code": true}},
+        "widgets.TwoDimensionalScrollable": {"viewportBuilder": {"children": true, "code": true}},
+        "widgets.TreeSliver": {"tree": {"treeRows": true}, "treeNodeBuilder": {"children": true, "code": true}},
+        "widgets.Overlay": {"initialEntries": {"overlay": "over", "each": true, "covers": "opaque"}},
+        "widgets.OverlayEntry": {
+          "builder": {"children": true, "code": true},
+          "opaque": null,
+          "maintainState": null,
+          "canSizeOverlay": null
+        },
+        "widgets.OverlayPortal": {
+          "controller": {"spread": true},
+          "child": {"children": true},
+          "overlayChildBuilder": {"overlay": "screen", "when": {"isShowing": true}, "code": true},
+          "isShowing": null
+        },
+        "widgets.RawMenuAnchor": {
+          "controller": {"spread": true},
+          "child": {"children": true},
+          "overlayBuilder": {"overlay": "screen", "when": {"isOpen": true}, "code": true},
+          "isOpen": null
+        },
+        "cupertino.CupertinoTabScaffold": {"tabBuilder": {"slot": "content", "code": true}}
+      },
+      "kinds": {
+        "text-field": {
+          "errorBuilder": {"slot": "supporting-text", "over": true, "mark": "state error", "code": true}
+        },
+        "text-area": {
+          "errorBuilder": {"slot": "supporting-text", "over": true, "mark": "state error", "code": true}
+        },
+        "password-field": {
+          "errorBuilder": {"slot": "supporting-text", "over": true, "mark": "state error", "code": true}
+        },
+        "drop-down-list": {
+          "errorBuilder": {"slot": "supporting-text", "over": true, "mark": "state error", "code": true}
+        },
+        "button": {"foregroundBuilder": {"slot": "content", "over": true, "code": true}}
+      }
+    }
+  },
+  "inputs": {
+    "Flutter": [
+      {"verdict":"converted","where":"child elements","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["material.ReorderableListView.item*","widgets.*ReorderableList.item*","material.CarouselView.item*","widgets.*AnimatedList.itemBuilder","widgets.*AnimatedGrid.itemBuilder","widgets.*Scrollable.viewportBuilder","widgets.Image.errorBuilder","widgets.Image.loadingBuilder","widgets.OverlayPortal.overlayChildBuilder","widgets.RawMenuAnchor.overlayBuilder","cupertino.CupertinoTabScaffold.tabBuilder","widgets.TreeSliver.treeNodeBuilder"]},
+      {"verdict":"converted","where":"child elements","note":"each entry with the views that its builder returned","inputs":["widgets.Overlay.initialEntries"]},
+      {"verdict":"converted","where":"child elements","note":"the rows of Flutter's own builder","inputs":["widgets.TreeSliver.tree"]},
+      {"verdict":"converted","where":"control text-field: slot supporting-text","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["widgets.FormField.errorBuilder"]},
+      {"verdict":"converted","where":"control button: slot content","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["material.ButtonStyle.foregroundBuilder"]},
+      {"verdict":"needs-context","where":"control button","note":"the views stand between the surface of the button and its padding, and the look has no place there","inputs":["material.ButtonStyle.backgroundBuilder"]},
+      {"verdict":"needs-context","where":"control date-picker","note":"the look draws one band over all wheels, and the builder makes one for each","inputs":["cupertino.CupertinoDatePicker.selectionOverlayBuilder","cupertino.CupertinoTimerPicker.selectionOverlayBuilder"]},
+      {"verdict":"needs-context","where":"control expander","note":"a list of expansion panels has no look","inputs":["material.ExpansionPanel.headerBuilder"]},
+      {"verdict":"converted","where":"control step: slot own-icon","note":"with the icons that the code of the app returned; without them the argument stays open","inputs":["material.Stepper.stepIconBuilder"]}
+    ]
+  }
+}

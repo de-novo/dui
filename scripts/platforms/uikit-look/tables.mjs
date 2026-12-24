@@ -6,7 +6,7 @@
 import { round } from "../look-facts.mjs";
 import { disc, minus, plus } from "../shapes.mjs";
 import { LABEL_COLUMN } from "./layout.mjs";
-import { cornerAt, label, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
+import { cornerAt, label, pair, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const GROUPED = "variant:grouped|inset-grouped";
 const STYLES = "variant:plain|grouped|inset-grouped";
@@ -30,7 +30,8 @@ const padding = (facts) => {
 /// How far the sections of the inset style stand from the sides of the table.
 const insetSide = (facts) => round(label(facts, TABLE.inset, "Title").frame.x - label(facts, TABLE.grouped, "Title").frame.x);
 
-const lineColor = (facts, id) => facts.color(id === TABLE.plain ? "tableLine" : "groupedTableLine", id, "line", "color");
+/// The line lies on the row, whose color it lets through.
+const lineColor = (facts, id) => facts.color(id === TABLE.plain ? "tableLine" : "groupedTableLine", id, "line", "color", pair(facts, id, "row"));
 
 /// The ground of a row, the space above the first section, and the round corners of a section.
 export function rowGrounds(facts) {

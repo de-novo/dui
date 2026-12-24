@@ -3,6 +3,7 @@
 // UITableView also has the ground and the line that its table gives it, by the table's style.
 import { round } from "../look-facts.mjs";
 import { sideChevron } from "../shapes.mjs";
+import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
@@ -47,6 +48,7 @@ export function listRow(facts) {
   facts.glyph("listChevron", sideChevron(mark, "right", "drawn"));
   const side = round(width - end(value.frame));
   const paddingY = round((height - title.frame.height) / 2);
+  const [content, ground] = [rowContents(facts), rowBackgrounds(facts)];
   return {
     source: "listCell",
     // The controls of a form fill their row: the label at its start, the control at its end.
@@ -65,14 +67,18 @@ export function listRow(facts) {
       when: [
         ...rowGrounds(facts),
         sectionedRow(facts),
-        { if: ["selected"], style: { background: facts.color("listSelected", "list-row-selected", "background", "color") } },
+        ...ground.under,
+        { if: ["selected", "!has:unmarked"], style: { background: facts.color("listSelected", "list-row-selected", "background", "color") } },
+        { if: ["pressed", "!has:unmarked"], style: { background: facts.color("listSelected", "list-row-pressed", "background", "color") } },
+        ...ground.over,
+        ...content.root,
       ],
       parts: [
         { name: "background", only: ["slot:background"], style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, slot: "background" },
         ...rowEdges(facts),
         editSign(facts, title.frame.x),
         indentation(facts),
-        { name: "leading", style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, when: [{ if: ["variant:suggestion"], style: { color: "$label" } }], slot: "leading" },
+        { name: "leading", style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading], slot: "leading" },
         {
           name: "rest",
           style: { position: "relative", alignItems: "center", alignSelf: "stretch", grow: 1, shrink: 1, minWidth: 0 },
@@ -80,10 +86,11 @@ export function listRow(facts) {
             {
               name: "texts",
               style: { direction: "column", grow: 1, shrink: 1, minWidth: 0 },
+              when: content.texts,
               parts: [
-                text("title", "title", { lineHeight: title.frame.height }),
+                { ...text("title", "title", { lineHeight: title.frame.height }), when: content.title },
                 { name: "content", slot: "content" },
-                { name: "supporting-text", style: { ...type(facts, "listDetail", detail), lineHeight: detail.frame.height, marginTop: round(detail.frame.y - above.frame.y - above.frame.height) }, slot: "supporting-text" },
+                { name: "supporting-text", style: { ...type(facts, "listDetail", detail), lineHeight: detail.frame.height, marginTop: round(detail.frame.y - above.frame.y - above.frame.height) }, when: content.supporting, slot: "supporting-text" },
               ],
             },
             { ...text("value", "value", type(facts, "listDetail", value)), when: [{ if: ["has:chevron"], style: { marginEnd: VALUE_BEFORE_ARROW } }] },
