@@ -12,6 +12,11 @@ const MODEL: &str = "model";
 const LIST: &str = "styleList";
 const STYLE: &str = "style";
 
+/// The most declarations that a reader writes out again, several times those of the largest
+/// pages of real apps. Written out they take about 1 GB; a small document could ask for any
+/// amount.
+const MOST_DECLARATIONS: usize = 500_000;
+
 /// Values by the position at which each was seen first.
 #[derive(Default)]
 struct Table {
@@ -96,6 +101,10 @@ pub fn shares_styles(text: &str) -> bool {
 
 /// The model of a document that [`share_styles`] wrote. A plain model comes back as it is.
 pub fn unshare_styles(document: Value) -> Result<Value, String> {
+    unshare_at_most(MOST_DECLARATIONS, document)
+}
+
+fn unshare_at_most(most: usize, document: Value) -> Result<Value, String> {
     let mut fields = match document {
         Value::Object(fields) if fields.contains_key(TABLES) => fields,
         plain => return Ok(plain),
@@ -114,35 +123,42 @@ pub fn unshare_styles(document: Value) -> Result<Value, String> {
             let style = positions
                 .iter()
                 .map(|position| at(declarations, position).cloned());
-            lists.push(Value::Array(style.collect::<Result<_, _>>()?));
+            lists.push(style.collect::<Result<Vec<_>, _>>()?);
         }
     }
     let mut model = fields
         .remove(MODEL)
         .ok_or("the shared styles have no model")?;
-    give_back(&mut model, &lists)?;
+    let mut left = most;
+    give_back(&mut model, &lists, &mut left)?;
     Ok(model)
 }
 
-fn give_back(value: &mut Value, lists: &[Value]) -> Result<(), String> {
+fn give_back(value: &mut Value, lists: &[Vec<Value>], left: &mut usize) -> Result<(), String> {
     match value {
         Value::Object(fields) => {
             let in_tree = fields.contains_key("kind") && fields.contains_key("location");
             let list = in_tree.then(|| fields.remove(LIST)).flatten();
             fields
                 .values_mut()
-                .try_for_each(|field| give_back(field, lists))?;
+                .try_for_each(|field| give_back(field, lists, left))?;
             if let Some(position) = list {
-                fields.insert(STYLE.to_owned(), at(lists, &position)?.clone());
+                let style = at(lists, &position)?;
+                *left = left
+                    .checked_sub(style.len())
+                    .ok_or("the screen has too many styles to be drawn")?;
+                fields.insert(STYLE.to_owned(), Value::Array(style.clone()));
             }
             Ok(())
         }
-        Value::Array(items) => items.iter_mut().try_for_each(|item| give_back(item, lists)),
+        Value::Array(items) => items
+            .iter_mut()
+            .try_for_each(|item| give_back(item, lists, left)),
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
     }
 }
 
-fn at<'a>(table: &'a [Value], position: &Value) -> Result<&'a Value, String> {
+fn at<'a, T>(table: &'a [T], position: &Value) -> Result<&'a T, String> {
     position
         .as_u64()
         .and_then(|position| table.get(usize::try_from(position).ok()?))
@@ -209,6 +225,16 @@ mod tests {
         assert_eq!(unshare_styles(page(2)), Ok(page(2)));
         assert!(!shares_styles(&page(2).to_string()));
         assert!(shares_styles(&share_styles(page(2)).to_string()));
+    }
+
+    #[test]
+    fn a_small_document_cannot_ask_for_any_amount_of_memory() {
+        let sent = share_styles(page(10));
+        assert!(unshare_at_most(401, sent.clone()).is_ok());
+        assert_eq!(
+            unshare_at_most(400, sent),
+            Err("the screen has too many styles to be drawn".to_owned())
+        );
     }
 
     #[test]
