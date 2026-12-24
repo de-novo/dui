@@ -24,12 +24,12 @@
     {
       "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.appearsActive","value":false}}]},
       "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.appearsActive"]},
-      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"default","state":["inactive"]},"slots":{"label":["Go"]}}
+      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"bordered-prominent","state":["inactive"]},"slots":{"label":["Go"]}}
     },
     {
       "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.controlActiveState","value":".inactive"}}]},
       "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.controlActiveState"]},
-      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"default","state":["inactive"]},"slots":{"label":["Go"]}}
+      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"bordered-prominent","state":["inactive"]},"slots":{"label":["Go"]}}
     }
   ]
 }
