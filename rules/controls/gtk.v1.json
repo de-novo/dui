@@ -826,7 +826,8 @@
                     "name": "words",
                     "style": {
                       "marginTop": 12,
-                      "fontSize": 17.6004
+                      "fontSize": 17.6004,
+                      "textWidthBasis": "longest-line"
                     },
                     "slot": "empty"
                   }
@@ -12071,7 +12072,24 @@
               {
                 "name": "trailing",
                 "style": {"alignItems": "center", "gap": 6},
-                "slot": "trailing"
+                "parts": [
+                  {
+                    "name": "one",
+                    "repeat": "slot:trailing",
+                    "when": [
+                      {
+                        "if": [
+                          "item:window-controls",
+                          "last"
+                        ],
+                        "style": {
+                          "marginEnd": -5
+                        }
+                      }
+                    ],
+                    "slot": "item"
+                  }
+                ]
               },
               {
                 "name": "actions",

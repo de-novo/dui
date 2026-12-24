@@ -33,6 +33,7 @@ export function appRow(facts, { ink, chosen }) {
 const LARGE = 1.2;
 
 /// What the list says when it is empty: an icon over a line of text, both in the middle.
+/// The block of a text with several lines is as wide as the longest one.
 function empty(facts) {
   const [icon, words] = [facts.node(NONE, "image"), facts.node(NONE, "label")];
   return {
@@ -41,7 +42,7 @@ function empty(facts) {
     style: { position: "absolute", inset: 0, direction: "column", alignItems: "center", justifyContent: "center", color: "$text", opacity: FAINT },
     parts: [
       { name: "icon", style: { square: icon.height, shrink: 0, marginTop: icon.y - facts.node(NONE, "box").y } },
-      { name: "words", style: { marginTop: words.y - low(icon), fontSize: facts.font(NONE).fontSize * LARGE }, slot: "empty" },
+      { name: "words", style: { marginTop: words.y - low(icon), fontSize: facts.font(NONE).fontSize * LARGE, textWidthBasis: "longest-line" }, slot: "empty" },
     ],
   };
 }

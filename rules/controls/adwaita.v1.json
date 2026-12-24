@@ -746,7 +746,8 @@
                     "name": "words",
                     "style": {
                       "marginTop": 12,
-                      "fontSize": 17.6004
+                      "fontSize": 17.6004,
+                      "textWidthBasis": "longest-line"
                     },
                     "slot": "empty"
                   }
