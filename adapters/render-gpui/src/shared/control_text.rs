@@ -28,10 +28,6 @@ pub(super) enum Shown {
     Placeholder(String),
 }
 
-/// The color of `::placeholder` in the browser's own style sheet.
-const PLACEHOLDER_COLOR: u32 = 0x757575ff;
-const DARK_PLACEHOLDER_COLOR: u32 = 0x757575ff;
-
 fn input_type(node: &Value) -> String {
     literal_prop(node, "type")
         .and_then(|value| value.as_str().map(str::to_ascii_lowercase))
@@ -407,9 +403,17 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        // The cursor keeps the look of the field when a placeholder has one of its own.
+        let (cursor, cursor_opacity) = (values, opacity);
+        let (mut values, mut opacity) = (values, opacity);
         let (text, color) = match painted(entry, values) {
             Some(Shown::Value(text)) => (text, None),
-            Some(Shown::Placeholder(text)) => (text, Some(self.placeholder_color(&node.id))),
+            Some(Shown::Placeholder(text)) => {
+                let look = self.context.placeholder(&node.id, values);
+                values = look.values;
+                opacity *= look.opacity;
+                (text, Some(look.color))
+            }
             // An empty field still shows its cursor.
             None if caret::shows(entry) => (String::new(), None),
             None => return,
@@ -466,7 +470,7 @@ impl SharedPainter<'_> {
                 ((height - line_height) / 2.0).floor()
             };
         let rtl = keyword(values, "writingDirection") == Some("rtl");
-        let under = caret::is_under_text(values);
+        let under = caret::is_under_text(cursor);
         let mut paint = |window: &mut Window, parts: &[Part]| {
             for (index, text) in lines.iter().enumerate() {
                 let taken = setting.width(text.trim_end(), unit);
@@ -504,7 +508,7 @@ impl SharedPainter<'_> {
                             self.paint_control_line((node, opacity), &setting, &line, window, cx);
                         }
                         (Part::Caret, Some(caret)) => {
-                            self.paint_caret(opacity, values, caret, window);
+                            self.paint_caret(cursor_opacity, cursor, caret, window);
                         }
                         (Part::Caret, None) => {}
                     }
@@ -533,7 +537,7 @@ impl SharedPainter<'_> {
         } else {
             [Part::Text, Part::Caret]
         };
-        if !caret::is_moved(values) {
+        if !caret::is_moved(cursor) {
             with_clip(window, field, Default::default(), |window| {
                 paint(window, &order);
             });
@@ -547,14 +551,6 @@ impl SharedPainter<'_> {
                 }),
                 Part::Caret => paint(window, &[Part::Caret]),
             }
-        }
-    }
-
-    fn placeholder_color(&self, id: &str) -> u32 {
-        if self.dark(id) {
-            DARK_PLACEHOLDER_COLOR
-        } else {
-            PLACEHOLDER_COLOR
         }
     }
 }
