@@ -28,3 +28,11 @@ test("a swiped row stands aside by its own width", () => {
 test("a swipe without its progress stays open", () => {
   assert.match(open(swipe({ targetValue: "SwipeToDismissBoxValue.EndToStart" }))[0], /backgroundContent/);
 });
+
+// ModalBottomSheet opens itself, so only a sheet that has been hidden again is gone.
+test("a modal sheet is gone when its state is hidden now, not when it starts hidden", () => {
+  const sheet = (state) => tree("compose", "ModalBottomSheet", { content: "a", sheetState: { type: "SheetState", arguments: state } });
+  assert.equal(styleOf(sheet({ initialValue: "SheetValue.Hidden" }), "display"), undefined);
+  assert.equal(styleOf(sheet({ currentValue: "SheetValue.Hidden" }), "display").value, "none");
+  assert.deepEqual(open(sheet({ currentValue: "SheetValue.Hidden" })), []);
+});

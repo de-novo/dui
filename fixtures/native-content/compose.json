@@ -886,6 +886,11 @@
       "proves": {"arguments/state/arguments/progress":["androidx.compose.material3.SwipeToDismissBoxState.progress"]},
       "instead": {"arguments/state/arguments/progress":0.5},
       "gives": {"tag":"SwipeToDismissBox","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch"},"content":[{"tag":"Icon","symbol":"filled/delete of Material Icons","style":{"fontSize":24}}]},{"tag":"content","style":{"position":"relative","left":-25},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"ModalBottomSheet","arguments":{"sheetState":{"type":"SheetState","arguments":{"currentValue":"SheetValue.Hidden"}},"content":{"type":"Text","arguments":{"text":"Share"}}}},
+      "proves": {"arguments/sheetState/arguments/currentValue":["androidx.compose.material3.SheetState.hide"]},
+      "gives": {"tag":"ModalBottomSheet","control":{"kind":"bottom-sheet","look":"compose"},"style":{"display":"none"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Share"]}]}
     }
   ]
 }

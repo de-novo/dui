@@ -324,9 +324,11 @@
         "WideNavigationRailItemDefaults.iconPositionFor": {"railExpanded":{"as":"iconBeside"}},
         "WideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
         "rememberWideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
-        "SheetState": {"initialValue":{"as":"sheetValue"},"currentValue":{"as":"sheetValue"}},
-        "rememberStandardBottomSheetState": {"initialValue":{"as":"sheetValue"},"currentValue":{"as":"sheetValue"}},
-        "rememberBottomSheetState": {"initialValue":{"as":"sheetValue"},"currentValue":{"as":"sheetValue"}}
+        "SheetState": {"initialValue":{"as":"sheetValue","unless":"currentValue"},"currentValue":{"as":"sheetNow"}},
+        "BottomSheet": {"state":{"spread":{"sheetValue":"sheetNow"}}},
+        "rememberModalBottomSheetState": {"currentValue":{"as":"sheetNow"}},
+        "rememberStandardBottomSheetState": {"initialValue":{"as":"sheetValue","unless":"currentValue"},"currentValue":{"as":"sheetNow"}},
+        "rememberBottomSheetState": {"initialValue":{"as":"sheetValue","unless":"currentValue"},"currentValue":{"as":"sheetNow"}}
       },
       "kinds": {
         "text-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"labelPosition":{"spread":true},"isAlwaysMinimized":{"amount":"label-minimized"},"alwaysMinimize":{"amount":"label-minimized"}},
@@ -336,7 +338,7 @@
         "search-view": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"query":{"slot":"text"},"inputField":{"spread":true}},
         "drop-down-list": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"}},
         "menu-item": {"leadingIcon":{"slot":"icon"},"trailingIcon":{"slot":"trailing-icon","typed":{"DropdownMenuItemTrailingLabel":"shortcut"}},"onClick":null,"onCheckedChange":null},
-        "page": {"topBar":{"slot":"top-bar"},"bottomBar":{"slot":"bottom-bar"},"floatingActionButton":{"slot":"floating-action"},"scaffoldState":{"spread":true},"sheetContent":{"overlay":"bottom","draws":"bottom-sheet","hidden":{"sheetValue":"Hidden"}},"bottomSheetState":{"spread":true},"sheetValue":null},
+        "page": {"topBar":{"slot":"top-bar"},"bottomBar":{"slot":"bottom-bar"},"floatingActionButton":{"slot":"floating-action"},"scaffoldState":{"spread":true},"sheetContent":{"overlay":"bottom","draws":"bottom-sheet","hidden":{"sheetValue":"Hidden","sheetNow":"Hidden"}},"bottomSheetState":{"spread":true},"sheetValue":null,"sheetNow":null},
         "navigation-bar": {"navigationIcon":{"slot":"leading"}},
         "snack-bar": {"action":{"slot":"action"},"dismissAction":{"slot":"action"},"hostState":{"spread":true},"snackbarData":{"spread":true},"actionLabel":{"slot":"action"},"withDismissAction":{"amount":"close"},"duration":null},
         "switch": {"thumbContent":{"slot":"icon"}},
@@ -346,7 +348,7 @@
         "range-slider": {"state":{"spread":true},"steps":{"amount":"steps"},"activeRangeStart":{"amount":"start"},"activeRangeEnd":{"amount":"value"}},
         "refresh-indicator": {"state":null},
         "navigation-drawer": {"drawerState":null},
-        "bottom-sheet": {"sheetState":null,"state":null},
+        "bottom-sheet": {"sheetState":{"spread":true},"sheetValue":null,"sheetNow":{"keyword":"display","values":{"SheetValue.Hidden":"none","SheetValue.PartiallyExpanded":null,"SheetValue.Expanded":null}}},
         "time-input": {"state":{"spread":true},"hour":{"calendar":"hour"},"hourInput":{"calendar":"hour"},"minute":{"calendar":"minute"},"minuteInput":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
         "time-scroll": {"state":{"spread":true},"hour":{"calendar":"hour"},"hourInput":{"calendar":"hour"},"minute":{"calendar":"minute"},"minuteInput":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
         "list-row": {"shapes":{"spread":true},"index":{"amount":"index"},"count":{"amount":"count"}},
