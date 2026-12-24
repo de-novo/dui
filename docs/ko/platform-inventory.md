@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK의 정보·앱 선택 대화상자와 트리의 펼침 그림, Linux에서 Flutter 호스트를 돌리는 방법, 날짜·시간 대화상자에 입력한 글자를 검사하는 규칙(`entered`), 새 GTK와 Flutter 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤에 따라 움직이는 Compose 막대(`compose-moved-bars.v1.json`), 다 들어가지 않는 항목을 표시 버튼과 메뉴로 보이는 Compose 행(`compose-overflow.v1.json`), 자기 창에 나타나는 Compose의 대화상자·시트·메뉴(`compose-windows.v1.json`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱의 코드가 만드는 내용을 `result`로 받는 규칙(`flutter-builders.v1.json`, `compose-lazy-items.v1.json`, `compose-texts.v1.json`, `gtk-model-lists.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
