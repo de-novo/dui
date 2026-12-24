@@ -246,6 +246,7 @@ mod tests {
     /// A container of 300 pixels in a page of 400, and one inside whose size a query decides.
     fn page() -> sm::SourceModel {
         let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+        let file = |path: &str, language: &str| json!({"path":path,"language":language,"sha256":"0".repeat(64)});
         let element = |id: &str, class: &str, children: serde_json::Value| {
             json!({"kind":"element","id":id,"tag":"div","location":location,
                 "props":{"className":{"kind":"literal","value":class}},"children":children})
@@ -256,7 +257,7 @@ mod tests {
         let mut model: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
-            "files":[{"path":"a.html","language":"html","sha256":"0"},{"path":"browserless-runtime-stylesheet/0000-style.css","language":"css","sha256":"0"}],
+            "files":[file("a.html", "html"), file("browserless-runtime-stylesheet/0000-style.css", "css")],
             "components":[{"id":"page","name":"page","location":location,"root":root}]
         }))
         .expect("model");
