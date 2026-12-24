@@ -23,13 +23,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 546
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 66
+- Model properties with zero supported renderer cells anywhere: 58
 - Native input converter registry entries: 15
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6806/8852 |
+| `gpui` | 6964/8858 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
@@ -39,8 +39,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 304
-- Paint only: 208
-- Unsupported gpui style cells and no geometry consumption: 34
+- Paint only: 212
+- Unsupported gpui style cells and no geometry consumption: 30
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -399,7 +399,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineStrutMode` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
 | `truncationPosition` | — | — | yes | no | 0/0 | 5/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 5/7 |
-| `overlongLineAlign` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `overlongLineAlign` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
