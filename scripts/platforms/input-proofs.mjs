@@ -38,13 +38,13 @@ function without(widget, path, other) {
   return copy;
 }
 
-// The control that draws a part of another one around it.
-const AROUND = { "list-row": "list" };
+// The controls that draw a part of another one around it.
+const AROUND = { "list-row": ["list", "list-section"] };
 const placesByControl = new Map();
 /** The places of a control in a look, with those that the control around it has for it. */
 function allPlaces(look, kind) {
-  const [found, around] = [kind, AROUND[kind]].map((one) => one && controlOf(tables, look, one));
-  return found && new Set([...placesOf(found.control), ...(around ? placesOfItems(around.control) : [])]);
+  const [found, ...around] = [kind, ...(AROUND[kind] ?? [])].map((one) => controlOf(tables, look, one));
+  return found && new Set([...placesOf(found.control), ...around.filter(Boolean).flatMap(({ control }) => [...placesOfItems(control)])]);
 }
 export function hasPlace([look, kind, place]) {
   // A look draws every control in both schemes, and with the colors of a theme that it uses.
