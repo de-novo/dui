@@ -13,9 +13,11 @@ mod palettes;
 mod plan;
 mod registry;
 mod resolve;
+mod system_font;
 
 pub(crate) use registry::formula_face;
 pub(crate) use resolve::{Choice, Request, choose, is_alias, is_hidden};
+pub(crate) use system_font::varied as varied_system_font;
 
 use crate::{RenderEnv, RenderIssue};
 use registry::Page;

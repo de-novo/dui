@@ -1,4 +1,8 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `fontOpticalSize`에 시스템 글꼴의 `opsz` 축에도 적용된다는 설명과 그 범위, 글꼴 파일이 없는 렌더러의 보고 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -209,6 +213,8 @@
 
 > 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 길이 값, `tabStops`의 모든 정렬과 `invisibleCharacterMarks`의 공백 표시, `edgeAntialiasing`의 반올림 방향, SF Symbols의 너비와 multicolor 색 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 조건 `item:has:…`(칸 안 컨트롤이 가진 수), 값 `item:depth`(그 수를 따르는 길이), `styled:…`(앱이 직접 준 스타일)와 `hands`의 자리 `before-chosen`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 `hands` 항목의 조건(`if`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 `edgeAntialiasing`의 반올림 방향이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.

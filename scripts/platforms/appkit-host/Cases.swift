@@ -147,9 +147,6 @@ let fieldSpecs: [Spec] = [
   Spec(kind: "autocomplete-field", variant: nil, source: "NSComboBox()", sizes: allSizes,
        states: [[], ["disabled"]], width: 160,
        make: { let box = NSComboBox(); box.stringValue = "Option"; return box }),
-  Spec(kind: "text-field", variant: "tokens", source: "NSTokenField()", sizes: allSizes,
-       states: [[]], width: 160,
-       make: { let field = NSTokenField(); field.objectValue = ["One", "Two"]; return field }),
   Spec(kind: "drop-down-list", variant: nil, source: "NSPopUpButton(frame:pullsDown: false)",
        sizes: allSizes, states: pressable,
        make: {
@@ -202,9 +199,9 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
 
 /// The kinds that AppKit shows only in a window it really opens. It draws later ones otherwise after
 /// them, an alert as an empty sheet, so they come last.
-private let openedSpecs = menuSpecs + popoverSpecs + swipeSpecs + suggestionSpecs
+private let openedSpecs = menuSpecs + paletteSpecs + searchSpecs + popoverSpecs + swipeSpecs + suggestionSpecs
 
-let specs = swiftUISpecs + accessorySpecs + optionSpecs + (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + textAreaSpecs + containerSpecs + dateSpecs + tableSpecs + tableOfColumnsSpecs + listSpecs + listRowSpecs + imageFrameSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs + openedSpecs).map { spec in
+let specs = swiftUISpecs + accessorySpecs + optionSpecs + (buttonSpecs + flagSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + textAreaSpecs + containerSpecs + dateSpecs + tableSpecs + tableOfColumnsSpecs + listSpecs + listRowSpecs + imageFrameSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs + openedSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

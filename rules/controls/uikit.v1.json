@@ -260,6 +260,11 @@
       "dark": "#cfcece",
       "source": "catalyst"
     },
+    "barTitleInRow": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "barWord": {
       "light": "#191919",
       "dark": "#f4f4f4",
@@ -397,15 +402,10 @@
       "source": "measured"
     },
     "calendarDecoration": {
-      "light": "#e4e4e6",
-      "dark": "#2b2b2e",
-      "source": "measured",
+      "light": "#78788033",
+      "dark": "#7878805c",
+      "source": "elementColors",
       "author": "color"
-    },
-    "calendarDisc": {
-      "light": "$tint/0.125 over #ffffff",
-      "dark": "$tint/0.125 over #000000",
-      "source": "measured"
     },
     "calendarWeek": {
       "dark": "#0091ff",
@@ -1577,9 +1577,15 @@
       "source": "measured"
     },
     "sliderTrack": {
-      "light": "#e5e5e5",
-      "dark": "#1a1a1a",
+      "light": "#0000001a",
+      "dark": "#ffffff1a",
       "source": "measured"
+    },
+    "steadyTint": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "elementColors",
+      "author": "accentColor"
     },
     "stepperFill": {
       "light": "#eeeeef",
@@ -1858,8 +1864,8 @@
       "source": "measured"
     },
     "tintedFill": {
-      "light": "$tint/0.185 over #ffffff",
-      "dark": "$tint/0.25 over #000000",
+      "light": "$tint/0.185",
+      "dark": "$tint/0.25",
       "source": "measured"
     },
     "tintedFillInactive": {
@@ -1868,8 +1874,8 @@
       "source": "catalyst"
     },
     "tintedPressedFill": {
-      "light": "$tint/0.12 over #ffffff",
-      "dark": "$tint/0.18 over #000000",
+      "light": "$tint/0.12",
+      "dark": "$tint/0.18",
       "source": "measured"
     },
     "tintedPressedFillInactive": {
@@ -1904,8 +1910,8 @@
       "source": "catalyst"
     },
     "toggleFill": {
-      "light": "$tint/0.185 over #ffffff",
-      "dark": "$tint/0.18 over #000000",
+      "light": "$tint/0.185",
+      "dark": "$tint/0.18",
       "source": "measured"
     },
     "toggleTitle": {
@@ -2042,6 +2048,29 @@
       "d": "M0.8 5L9.2 5M5 0.8L5 9.2",
       "source": "drawn",
       "stroke": 1.59
+    },
+    "chooseCircle": {
+      "viewBox": "0 0 21.5 21.5",
+      "d": "M0.78 10.75A9.97 9.97 0 1 1 20.72 10.75A9.97 9.97 0 1 1 0.78 10.75Z",
+      "source": "drawn",
+      "stroke": 1.55
+    },
+    "chooseDisc": {
+      "viewBox": "0 0 21.5 21.5",
+      "d": "M0 10.75A10.75 10.75 0 1 1 21.5 10.75A10.75 10.75 0 1 1 0 10.75Z",
+      "source": "drawn"
+    },
+    "chooseCheck": {
+      "viewBox": "0 0 10 10",
+      "d": "M0.73 5.56L3.62 9.27L9.27 0.75",
+      "source": "drawn",
+      "stroke": 1.46
+    },
+    "moveHandle": {
+      "viewBox": "0 0 21.5 11",
+      "d": "M0.7 0.7L20.8 0.7M0.7 5.5L20.8 5.5M0.7 10.3L20.8 10.3",
+      "source": "drawn",
+      "stroke": 1.4
     },
     "outlineClosed": {
       "viewBox": "0 0 7 12",
@@ -4053,17 +4082,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "first"
@@ -4175,17 +4196,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "column:firstWeekday/7=0"
@@ -4253,7 +4266,7 @@
                           "fontSize": 20,
                           "fontWeight": 600,
                           "color": "$calendarChosen",
-                          "background": "$calendarDisc"
+                          "background": "$steadyTint/0.12"
                         }
                       },
                       {
@@ -4356,17 +4369,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "last"
@@ -5239,7 +5244,7 @@
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
-                              "background": "$calendarDisc"
+                              "background": "$steadyTint/0.12"
                             }
                           }
                         ],
@@ -5296,7 +5301,7 @@
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
-                              "background": "$calendarDisc"
+                              "background": "$steadyTint/0.12"
                             }
                           }
                         ],
@@ -8132,12 +8137,6 @@
             "has:children"
           ],
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke"
-        },
-        {
-          "if": [
-            "has:choose"
-          ],
-          "what": "The circle before a row while several can be chosen, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -8827,7 +8826,8 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": -1.33,
+                  "top": "50%",
+                  "marginTop": -11.5,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -8866,7 +8866,8 @@
                 "style": {
                   "position": "absolute",
                   "left": 1.33,
-                  "top": -1.33,
+                  "top": "50%",
+                  "marginTop": -11.5,
                   "width": 21.33,
                   "height": 21.67
                 },
@@ -8893,6 +8894,86 @@
                       "width": 10,
                       "height": 10,
                       "color": "$editSign"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "choose",
+            "only": [
+              "has:choose"
+            ],
+            "style": {
+              "position": "relative",
+              "alignSelf": "stretch",
+              "shrink": 0,
+              "width": 40
+            },
+            "parts": [
+              {
+                "name": "circle",
+                "only": [
+                  "!has:chosen"
+                ],
+                "glyph": "chooseCircle",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": "50%",
+                  "marginTop": -10.25,
+                  "width": 21.5,
+                  "height": 21.5,
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "name": "chosen",
+                "only": [
+                  "has:chosen"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": "50%",
+                  "marginTop": -10.25,
+                  "width": 21.5,
+                  "height": 21.5
+                },
+                "parts": [
+                  {
+                    "name": "disc",
+                    "glyph": "chooseDisc",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "color": "$tint"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "color": "$tintInactive"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "check",
+                    "glyph": "chooseCheck",
+                    "style": {
+                      "position": "absolute",
+                      "left": 6,
+                      "top": 6,
+                      "width": 10,
+                      "height": 10,
+                      "color": "#ffffff"
                     }
                   }
                 ]
@@ -9583,6 +9664,21 @@
                 "slot": "badge"
               },
               {
+                "name": "handle",
+                "only": [
+                  "has:reorder"
+                ],
+                "glyph": "moveHandle",
+                "style": {
+                  "shrink": 0,
+                  "width": 21.5,
+                  "height": 11,
+                  "marginStart": 16,
+                  "marginEnd": 1.5,
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
                 "name": "closed",
                 "only": [
                   "has:children",
@@ -9838,6 +9934,31 @@
                             "plus": 56
                           }
                         }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
+                          }
+                        }
                       }
                     ]
                   },
@@ -9871,6 +9992,31 @@
                             "times": "item:depth",
                             "dp": 20,
                             "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
                           }
                         }
                       }
@@ -9907,6 +10053,31 @@
                             "plus": 56
                           }
                         }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
+                          }
+                        }
                       }
                     ]
                   },
@@ -9940,6 +10111,31 @@
                             "times": "item:depth",
                             "dp": 20,
                             "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing|choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 56
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:has:editing",
+                          "item:has:choose"
+                        ],
+                        "style": {
+                          "left": {
+                            "times": "item:depth",
+                            "dp": 20,
+                            "plus": 96
                           }
                         }
                       }
@@ -10479,7 +10675,7 @@
                       "whiteSpace": "nowrap",
                       "fontSize": 34,
                       "fontWeight": 700,
-                      "color": "$label"
+                      "color": "$barTitleInRow"
                     },
                     "slot": "title"
                   },
@@ -11120,7 +11316,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.08,
+                      "opacity": 0.09,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11154,7 +11350,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.14,
+                      "opacity": 0.17,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11188,7 +11384,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.27,
+                      "opacity": 0.32,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11222,7 +11418,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.29,
+                      "opacity": 0.35,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11256,7 +11452,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.29,
+                      "opacity": 0.35,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11290,7 +11486,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.27,
+                      "opacity": 0.32,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11324,7 +11520,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.15,
+                      "opacity": 0.18,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11358,7 +11554,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.08,
+                      "opacity": 0.1,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11394,7 +11590,7 @@
                       "letterSpacing": 0,
                       "lineHeight": 28,
                       "display": "flex",
-                      "opacity": 0.65,
+                      "opacity": 0.76,
                       "top": 92,
                       "paddingStart": {
                         "times": "chosenBefore"
@@ -11518,18 +11714,8 @@
                     "times": "value",
                     "percent": 100
                   },
-                  "background": "$tint"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "background": "$tintInactive"
-                    }
-                  }
-                ]
+                  "background": "$steadyTint"
+                }
               }
             ]
           },
@@ -12506,9 +12692,6 @@
       },
       "open": [
         {
-          "what": "The thumb's shadow"
-        },
-        {
           "if": [
             "slot:minimum-label|maximum-label",
             "inactive"
@@ -12793,6 +12976,7 @@
                       "width": 37,
                       "height": 24,
                       "borderRadius": 12,
+                      "boxShadow": "0px 1px 10px 0px #00000024",
                       "background": {
                         "author": "controlThumbColor",
                         "else": "$sliderThumb"
@@ -18118,7 +18302,7 @@
                     "name": "tool",
                     "repeat": "slot:trailing",
                     "style": {
-                      "width": 53.33,
+                      "minWidth": 53.33,
                       "height": "fill",
                       "shrink": 0,
                       "alignItems": "center",
@@ -18470,48 +18654,19 @@
               },
               {
                 "name": "leading",
-                "source": "measured",
+                "only": [
+                  "slot:leading"
+                ],
                 "style": {
                   "position": "absolute",
                   "left": 16,
                   "top": 0,
                   "height": 44,
-                  "minWidth": 44,
-                  "borderTopLeftRadius": 22,
-                  "borderTopRightRadius": 22,
-                  "borderBottomLeftRadius": 22,
-                  "borderBottomRightRadius": 22,
-                  "cornerTopLeftShape": "continuous",
-                  "cornerTopRightShape": "continuous",
-                  "cornerBottomRightShape": "continuous",
-                  "cornerBottomLeftShape": "continuous",
-                  "background": "$filesTools",
-                  "boxShadow": "0px 8px 32px 0px #00000014",
-                  "color": "$filesMark",
-                  "alignItems": "center"
+                  "gap": 12,
+                  "alignItems": "center",
+                  "color": "$filesMark"
                 },
-                "parts": [
-                  {
-                    "name": "tool",
-                    "repeat": "slot:leading",
-                    "style": {
-                      "letterSpacing": 0,
-                      "lineHeight": 22,
-                      "fontSize": 17,
-                      "whiteSpace": "nowrap",
-                      "fontWeight": 500,
-                      "height": "fill",
-                      "shrink": 0,
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "paddingX": 15.67
-                    },
-                    "slot": "item"
-                  }
-                ],
-                "only": [
-                  "slot:leading"
-                ]
+                "slot": "leading"
               },
               {
                 "name": "tools",
@@ -18541,7 +18696,7 @@
                     "name": "tool",
                     "repeat": "slot:trailing",
                     "style": {
-                      "width": 53.33,
+                      "minWidth": 53.33,
                       "height": "fill",
                       "shrink": 0,
                       "alignItems": "center",
@@ -18866,6 +19021,12 @@
           "what": "The height of the sheet of files on a screen of another size"
         },
         {
+          "if": [
+            "slot:background-accessory|foreground-accessory"
+          ],
+          "what": "What iOS cuts of the views behind and in front of the page, which the simulated iPhone has not been measured with"
+        },
+        {
           "what": "The glass material: the light on its edges, and how it goes beyond the strongest colors"
         }
       ],
@@ -18877,7 +19038,10 @@
           "width": "fill",
           "height": 812,
           "overflow": "hidden",
-          "background": "$launchScreen"
+          "background": {
+            "author": "background",
+            "else": "$launchScreen"
+          }
         },
         "parts": [
           {
@@ -18897,7 +19061,8 @@
           {
             "name": "behind",
             "only": [
-              "!slot:background"
+              "!slot:background",
+              "!styled:background"
             ],
             "source": "measured",
             "style": {

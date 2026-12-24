@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "description": "The screens of files of iOS: the launch screen of an application of documents, and the browser of its documents. iOS draws the buttons of the application in its own shape, so a button gives only its label (`labels`). `background` stands behind the page with the title; the accessory views stand behind and in front of that page.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "SwiftUI.DocumentLaunchView": {
+          "$dialog": {"labels": true},
+          "_": {"slot": "title"}, "actions": {"slot": "actions"}, "background": {"slot": "background"}, "backgroundStyle": {"color": "background"},
+          "backgroundAccessoryView": {"slot": "background-accessory"}, "overlayAccessoryView": {"slot": "foreground-accessory"},
+          "for": null, "onDocumentOpen": null
+        },
+        "SwiftUI.DocumentGroupLaunchScene": {
+          "$dialog": {"labels": true},
+          "_": {"slot": "title"}, "actions": {"slot": "actions"}, "background": {"slot": "background"}, "backgroundStyle": {"color": "background"},
+          "backgroundAccessoryView": {"slot": "background-accessory"}, "overlayAccessoryView": {"slot": "foreground-accessory"}
+        },
+        "UIKit.UIDocumentViewController": {
+          "$dialog": {"labels": true},
+          "launchOptions": {"spread": true},
+          "background": {"spread": {"customView": "backgroundView", "backgroundColor": "backgroundStyle"}}, "backgroundView": {"slot": "background"}, "backgroundStyle": {"color": "background"},
+          "title": {"slot": "title"}, "primaryAction": {"slot": "actions"}, "secondaryAction": {"slot": "actions"},
+          "backgroundAccessoryView": {"slot": "background-accessory"}, "foregroundAccessoryView": {"slot": "foreground-accessory"},
+          "browserViewController": null, "documentTargetView": null, "document": null
+        },
+        "UIKit.UIDocumentBrowserViewController": {
+          "$control": {"kind": "file-picker", "variant": "browser"}, "$bar": "files",
+          "title": {"slot": "title"}, "additionalLeadingNavigationBarButtonItems": {"slot": "leading"}, "additionalTrailingNavigationBarButtonItems": {"slot": "trailing"},
+          "activeDocumentCreationIntent": null, "allowsPickingMultipleItems": null, "contentTypesForRecentDocuments": null
+        }
+      }
+    }
+  }
+}

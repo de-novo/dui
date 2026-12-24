@@ -200,6 +200,7 @@ function switchTrack(facts) {
 /// A switch, and before it the words that SwiftUI gives it: they keep their color when it is disabled.
 export function toggle(facts) {
   const { sizes, part } = switchTrack(facts);
+  const { row, track } = cardSwitch(facts);
   // The words and the gap after them are as large before a switch of any size.
   const gap = gapOf(facts, "switch-swiftui-regular-checked", "regular", part.style.width);
   return {
@@ -208,8 +209,8 @@ export function toggle(facts) {
     root: {
       name: "root",
       style: { alignItems: "center", color: "$controlText" },
-      when: [{ if: ["slot:label|content"], style: { gap } }, cardSwitch(facts)],
-      parts: [text("content", "content"), text("label", "label"), part],
+      when: [{ if: ["slot:label|content"], style: { gap } }, row],
+      parts: [text("content", "content"), text("label", "label"), { ...part, when: [...(part.when ?? []), track] }],
     },
   };
 }

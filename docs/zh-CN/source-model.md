@@ -1,4 +1,8 @@
 # dui 源码模型
+> 2026-12-24：英文版的 `fontMetricsRounding` 新增取值 `line`（Flutter）：取整的是加上行距后的行，而不是字体本身。本译文尚未同步。
+> 2026-12-24：英文版 §5 新增 `selectionHandles` 和 `selectionHandleColor`。本译文尚未同步。
+> 2026-12-24：英文版新增了应用绘入的 Compose 位图（`ImageBitmap`、`GraphicsLayer.toImageBitmap`、`decodeToImageBitmap`）转换为图片的规则及其宿主证明。本译文尚未同步。
+> 2026-12-24：英文版的 `fontOpticalSize` 新增说明：该值也作用于系统字体的 `opsz` 轴及其范围，以及没有字体文件的渲染器如何报告。本译文尚未同步。
 > 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
@@ -210,6 +214,8 @@
 
 > 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与长度值、`tabStops` 的全部对齐方式、`invisibleCharacterMarks` 的空格标记，以及 `edgeAntialiasing` 的取整方向，以及 SF Symbols 的宽度与 multicolor 颜色规则。本译文尚未同步。
 > 2026-12-24：英文版新增条件 `item:has:…`（格内控件所带的数）、值 `item:depth`（随该数变化的长度）、`styled:…`（应用自己给出的样式）以及 `hands` 的位置 `before-chosen`。本译文尚未同步。
+
+> 2026-12-24：英文版新增 `hands` 条目的条件（`if`）。本译文尚未同步。
 
 > 2026-12-24：英文版新增 `fontLeading` 的 `below` 值与 `edgeAntialiasing` 的取整方向。本译文尚未同步。
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。

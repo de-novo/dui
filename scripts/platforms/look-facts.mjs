@@ -16,7 +16,7 @@ export function over(color, under) {
 }
 
 /// Whether two opaque colors differ by at most 2 in every channel.
-const near = (a, b) => channels(a).every((value, at) => Math.abs(value - channels(b)[at]) <= 2);
+export const near = (a, b) => channels(a).every((value, at) => Math.abs(value - channels(b)[at]) <= 2);
 
 export class Facts {
   /// `system`, when given, holds the host's system colors by token (`tokens`) and the window

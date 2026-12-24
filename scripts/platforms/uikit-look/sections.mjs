@@ -1,6 +1,7 @@
 // A section of a List of SwiftUI: its title, its rows with the ground and the lines around them,
 // and its footer. The places come from the layout of the collection view that SwiftUI makes, the
 // texts and colors from the pictures. A row places its own content (list.mjs).
+import { aside } from "./editing.mjs";
 import { round } from "../look-facts.mjs";
 import { LABEL_COLUMN } from "./layout.mjs";
 import { step } from "./outline.mjs";
@@ -61,13 +62,20 @@ function footerWords(facts) {
 function line(facts, name, id, token, only, ofItem = true) {
   const { x, width, height } = facts.probe(id, "line");
   const [row] = places(facts, id).rows;
+  const sign = aside(facts, x - row.x);
   const left = (from) => (ofItem ? { times: "item:depth", dp: step(facts), plus: round(from) } : round(from));
   return {
     name,
     only,
     style: { position: "absolute", left: left(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color", pair(facts, id, "row")) },
     // It begins under the text of a label, not under its icon.
-    when: !ofItem ? [] : [{ if: ["item:has:labelled"], style: { left: left(x - row.x + LABEL_COLUMN.width + LABEL_COLUMN.gap) } }],
+    when: !ofItem
+      ? []
+      : [
+          { if: ["item:has:labelled"], style: { left: left(x - row.x + LABEL_COLUMN.width + LABEL_COLUMN.gap) } },
+          { if: ["item:has:editing|choose"], style: { left: left(x - row.x + sign) } },
+          { if: ["item:has:editing", "item:has:choose"], style: { left: left(x - row.x + 2 * sign) } },
+        ],
   };
 }
 

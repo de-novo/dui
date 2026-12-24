@@ -3474,7 +3474,9 @@
         "shrinkOrder",
         "fontMetricsRounding",
         "letterSpacingEdges",
-        "activityOffset"
+        "activityOffset",
+        "selectionHandles",
+        "selectionHandleColor"
       ]
     },
     "length": {

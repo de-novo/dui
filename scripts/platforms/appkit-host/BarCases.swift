@@ -116,9 +116,12 @@ private let pair: [String: Probe] = [
 ]
 
 private struct Token: Identifiable { let id: String }
+/// AppKit makes a picture without glass around it as large as the place it has.
 private let bare: Facts = ["numbers": ["borderless": 1]]
 private let space: Facts = ["space": true]
-private func room(_ width: CGFloat) -> Facts { ["holds": [Facts](), "width": width] }
+/// A text of the app in the middle of the bar, on glass of its own.
+private let pageItem = button(["content": ["Page"]])
+private let middleSearch = search(["placeholder": ["Find"]]).merging(["numbers": ["principal": 1]]) { $1 }
 private let barCases: [BarCase] = [
   BarCase(given: ["title": ["Notes"]], probes: lights(16, 16).merging(["title": .mark(NSRect(x: 82, y: 8, width: 44, height: 16), background: nil)]) { $1 }),
   BarCase(name: "subtitle", subtitle: "3 notes", given: ["title": ["Notes"], "subtitle": ["3 notes"]]),
@@ -150,8 +153,8 @@ private let barCases: [BarCase] = [
   bar("view", [button(["content": [block(60, 20)]], variant: "plain")]) {
     [item("v") { $0.view = blockView(60, 20).sized(); $0.isBordered = false }]
   },
-  bar("borderless", [button(iconSlots).merging(bare) { $1 }, button(["label": ["Save"]]).merging(bare) { $1 }]) { [icon("a") { $0.isBordered = false }, words("Save") { $0.isBordered = false }] },
-  bar("space", [iconButton, room(24), iconButton]) { [icon("a"), NSToolbarItem(itemIdentifier: .space), icon("b")] },
+  bar("borderless", [button(["icon": [["block": ["width": 32, "height": 32, "color": "ink"]] as Facts]]).merging(bare) { $1 }, button(["label": ["Save"]]).merging(bare) { $1 }]) { [icon("a") { $0.isBordered = false }, words("Save") { $0.isBordered = false }] },
+  bar("space", [iconButton, space, iconButton]) { [icon("a"), NSToolbarItem(itemIdentifier: .space), icon("b")] },
   bar("flexible-space", [iconButton, space, iconButton]) { [icon("a"), NSToolbarItem(itemIdentifier: .flexibleSpace), icon("b")] },
   bar(
     "select-one", [group("select-one", parts([iconSlots, iconSlots], chosen: true))],
@@ -235,21 +238,20 @@ private func pair(_ sizing: SpacerSizing) -> some View {
 }
 private let typed: Facts = ["text": ["milk"], "placeholder": ["Find"]]
 private let pageCases: [BarCase] = [
-  page("swiftui-center", note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": ["Page"]]),
-  BarCase(
-    source: "SwiftUI", name: "swiftui-untitled", page: AnyView(NavigationStack { note.toolbar { ToolbarItem { Button("Save") {} } }.toolbar(removing: .title) }),
-    given: ["trailing": [button(["label": ["Save"]])]]),
-  page("swiftui-center-wide", width: 700, note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": ["Page"]]),
+  page(
+    "swiftui-center", note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": [pageItem]],
+    probes: ["glass": .fill(NSRect(x: 250, y: 4, width: 50, height: 44), background: (302, 26))]),
+  page("swiftui-center-wide", width: 700, note.toolbar { ToolbarItem(placement: .principal) { Text("Page") } }, given: ["center": [pageItem]]),
   page(
     "swiftui-center-tools", width: 700, note.toolbar { ToolbarItem(placement: .principal) { Text("Page") }; ToolbarItem { Button("Save") {} } },
-    given: ["center": ["Page"], "trailing": [button(["label": ["Save"]])]]),
+    given: ["center": [pageItem], "trailing": [button(["label": ["Save"]])]]),
   page(
     "swiftui-center-search-wide", width: 1000, note.searchable(text: .constant(""), placement: .toolbarPrincipal, prompt: "Find"),
-    given: ["center": [search(["placeholder": ["Find"]])]]),
+    given: ["center": [middleSearch]], probes: ["field": .fill(NSRect(x: 280, y: 4, width: 440, height: 44), background: (270, 26))]),
   page(
     "swiftui-center-search", width: 700, note.searchable(text: .constant(""), placement: .toolbarPrincipal, prompt: "Find"),
-    given: ["center": [search(["placeholder": ["Find"]])]]),
-  page("swiftui-space", pair(.fixed), given: ["trailing": [iconButton, iconButton]]),
+    given: ["center": [middleSearch]]),
+  page("swiftui-space", pair(.fixed), given: ["trailing": [iconButton, space, iconButton]]),
   page("swiftui-flexible-space", pair(.flexible), given: ["trailing": [iconButton, space, iconButton]]),
   page("swiftui-subtitle", note.navigationSubtitle("3 notes"), given: ["subtitle": ["3 notes"]]),
   page(

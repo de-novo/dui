@@ -5,6 +5,7 @@
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, isAnchored, layered, overlay } from "./overlays.mjs";
+import { searchedPane } from "./split-panes.mjs";
 import { styleWords } from "./style-classes.mjs";
 import { withTooltip } from "./tooltips.mjs";
 
@@ -260,7 +261,9 @@ export function settled(root, { calls = {}, callsOf = [], modifiers = {}, enviro
     if (node.modifiers) inside.modifiers = node.modifiers.map(readModifier);
     if (node.calls) inside.calls = node.calls.map(read);
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf) ?? calls), modifiers, environment, fills);
+    const { node: made, up: ownFacts } = withModifiers(withCalls(inside, callsFor(inside.type, callsOf) ?? calls), modifiers, environment, fills);
+    const searched = own(own(types, node.type), "$searched");
+    const { node: changed, said: up } = searched ? searchedPane(made, [...ownFacts, ...waiting.splice(0)], searched) : { node: made, said: ownFacts };
     const kind = kindOf(node);
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
     others.push(...told(changed, mine));

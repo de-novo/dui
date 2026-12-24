@@ -245,13 +245,6 @@
         },
         {
           "as": "material.Badge.isLabelVisible",
-          "on": "selectionHandle",
-          "inputs": [
-            "widgets.EditableText.showSelectionHandles"
-          ]
-        },
-        {
-          "as": "material.Badge.isLabelVisible",
           "on": "thumb",
           "inputs": [
             "material.Scrollbar.thumbVisibility",
@@ -2352,13 +2345,10 @@
           ]
         },
         {
-          "as": "painting.BoxDecoration.color",
-          "on": "selectionHandle",
-          "state": "selected",
+          "as": "material.TextSelectionThemeData.selectionHandleColor",
           "inputs": [
             "cupertino.CupertinoThemeData.selectionHandleColor",
-            "cupertino.NoDefaultCupertinoThemeData.selectionHandleColor",
-            "material.TextSelectionThemeData.selectionHandleColor"
+            "cupertino.NoDefaultCupertinoThemeData.selectionHandleColor"
           ]
         },
         {

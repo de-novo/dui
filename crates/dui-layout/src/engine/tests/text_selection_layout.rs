@@ -238,3 +238,19 @@ fn an_unknown_keyword_is_reported() {
     assert!(boxes.boxes.is_empty());
     assert_eq!(boxes.unresolved.len(), 1);
 }
+
+#[test]
+fn the_ends_of_a_selection_lie_on_its_first_and_its_last_line() {
+    // "world here" of a paragraph with the lines "Hello world" and "here and".
+    let (_, found) = select(paragraph(130.0, Vec::new()), (6, 16));
+    let (start, end) = found.ends.expect("two ends");
+    assert_eq!(
+        (start.x, start.top, start.bottom),
+        (width("Hello "), 0.0, 40.0)
+    );
+    assert_eq!((end.x, end.top, end.bottom), (width("here"), 40.0, 80.0));
+    assert_eq!(
+        (start.text.as_str(), end.text.as_str()),
+        ("p/text", "p/text")
+    );
+}

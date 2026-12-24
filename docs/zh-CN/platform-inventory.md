@@ -5,6 +5,7 @@
 > 2026-12-24：英文版新增了显示模型的 GTK 列表、网格和表格的部件（分区标题、树的箭头、排序标记）、字体选择器，以及 GTK 各渲染器的文字基线。本译文尚未同步。
 > 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移。本译文尚未同步。
 > 2026-12-24：英文版关于文字移位的说明新增了 GTK 窗口标题和滑块数值所用的 `text-nearest-point`。本译文尚未同步。
+> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移，以及 material3 轮播的抛掷（`CarouselDefaults`，由关键线决定的 `snapPositions`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 的“关于”与应用选择对话框、树的展开图片、在 Linux 上运行 Flutter 宿主的方法、检查日期与时间对话框中所输入文本的规则（`entered`），以及新的 GTK 与 Flutter 比较数字。本译文尚未同步。
 > 2026-12-24：英文版新增了随滚动移动的 Compose 栏（`compose-moved-bars.v1.json`）、用指示按钮和菜单显示放不下的项目的 Compose 行（`compose-overflow.v1.json`）、在自己的窗口中显示的 Compose 对话框、面板和菜单（`compose-windows.v1.json`）、关闭的 GTK 控件与某一时刻的画面（`gtk-shown.v1.json`）、来自其他布局、菜单、时钟和启动画面的 Android 部分（`android-parts.v1.json`）、从路由取得返回、抽屉按钮和标题的 Flutter 栏（`flutter-routes.v1.json`），以及 Flutter 动画在显示时刻的值和由上层传下来的值（`flutter-animations.v1.json`、`flutter-handed-down.v1.json`）的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了以 `result` 接收应用代码所生成内容的规则（`flutter-builders.v1.json`、`compose-lazy-items.v1.json`、`compose-texts.v1.json`、`gtk-model-lists.v1.json`）。本译文尚未同步。
@@ -139,6 +140,8 @@
 > 2026-12-24：英文版新增逐个用图像验证数值的主机（`value-host`）及其测得的规则，以及转换条件 `when` 的 `owner`。本译文尚未同步。
 
 > 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
+
+> 2026-12-24：英文版新增关于仅在某一状态下改变的 macOS 按钮选项、窗口栏的布局、表单（sheet）尺寸、集合视图布局、iOS 编辑中列表的标记按钮状态掩码、菜单调色板以及控件自身尺寸对比的说明。本译文尚未同步。
 
 > 2026-12-24：英文版新增 Flutter 的分页表格与搜索视图、Compose 的 `ScrollField`，以及新的 Flutter 对比数字。本译文尚未同步。
 
