@@ -33,11 +33,15 @@ function tableOf(platform) {
     inlineContent: table.inlineContent ?? base.inlineContent,
     lazyItems: table.lazyItems ?? base.lazyItems,
     modelLists: table.modelLists ?? base.modelLists,
+    routeBars: table.routeBars ?? base.routeBars,
     windows: table.windows ?? base.windows,
     callsOf: table.callsOf ?? base.callsOf,
     overflow: table.overflow ?? base.overflow,
     movedBars: table.movedBars ?? base.movedBars,
     contentColors: table.contentColors ?? base.contentColors,
+    animations: table.animations ?? base.animations,
+    tabPages: table.tabPages ?? base.tabPages,
+    fieldCounter: table.fieldCounter ?? base.fieldCounter,
   };
 }
 const tables = new Map();

@@ -1191,6 +1191,20 @@ Some views of Compose stand in the tree of the page and show in a window of thei
 - A menu shows only while `expanded` is true. Without that argument it does not show, and the reason is written. It stands under the start of the layout around it, under its end when it has no room there, and over it when there is none below. dui-layout chooses the place. In a part of a control it needs the only other view there. The menu of an `ExposedDropdownMenuBox` is as wide as the box.
 - `expand`, `partialExpand`, `hide`, `open`, `close`, `collapse` and `toggle` on a state object say where it stands.
 
+The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](../../adapters/native-map/route-bars.mjs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
+
+- The app gives `canPop` or `isFirst` as an argument of the route, or the `pages` of its `Navigator`. Without them the way back stays open, and a bar without any route shows none.
+- `AppBar` shows a back button, or a close button on a full-screen dialog. The bars of Cupertino show an arrow with the title of the page below, or "Cancel" in the language of the app. What the app gives itself (`leading`, `middle`) stands instead of it, also of `previousPageTitle`.
+- The arrow of Cupertino starts 14 points from the edge and its label 33.25 points, while a widget of the app starts at 16 (`implied-back`). On a `CupertinoPageScaffold` that is not scrolled the bar has neither a background nor a line (`resting`).
+- `CupertinoSliverNavigationBar` shows its large title in portrait only. With the `orientation` landscape it is the small bar, with that title in the middle.
+
+Values that move or come from above are read at the moment on show:
+
+- An animation of Flutter (`AlwaysStoppedAnimation`, `AnimationController`, `CurvedAnimation`, `ReverseAnimation` and the others of `flutter-animations.v1.json`) is its `value`, or follows from the animations it is made of ([`stopped-animations.mjs`](../../adapters/native-map/stopped-animations.mjs)). One without either stays open.
+- `flutter-handed-down.v1.json` names what a widget hands down: `MediaQueryData.alwaysUse24HourFormat` decides over the language in a time picker, and `DefaultTabController` gives its position to the tabs and pages without a controller. `TabBarView` and `CupertinoTabScaffold` show the page of that tab only.
+- A field with `maxLength` writes its counter, such as "3/10", unless the decoration or the `result` of `buildCounter` gives one.
+- A widget of the application stands for the `result` that its code returned. Without it the widget is reported.
+
 A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`share-previews.mjs`](../../adapters/native-map/share-previews.mjs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
 
 A range of selected text becomes the `textSelection` of the screen's state ([`text-selection.mjs`](../../adapters/native-map/text-selection.mjs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `convert.mjs --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:
