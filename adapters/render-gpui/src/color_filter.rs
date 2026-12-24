@@ -342,12 +342,18 @@ thread_local! {
 /// Paints `paint` with `matrix` applied to every colour, after any filter already active
 /// for an ancestor.
 pub(crate) fn with<R>(matrix: Matrix, paint: impl FnOnce() -> R) -> R {
-    let previous = ACTIVE.with(|active| {
-        let previous = *active.borrow();
-        let total = previous.map_or(matrix, |outer| outer.after(&matrix));
-        *active.borrow_mut() = Some(total);
-        previous
-    });
+    let total = active().map_or(matrix, |outer| outer.after(&matrix));
+    under(Some(total), paint)
+}
+
+/// Paints a raster whose colours went through the filter before they were drawn into it, so
+/// that the filter does not change them again.
+pub(crate) fn settled<R>(paint: impl FnOnce() -> R) -> R {
+    under(None, paint)
+}
+
+fn under<R>(matrix: Option<Matrix>, paint: impl FnOnce() -> R) -> R {
+    let previous = ACTIVE.with(|active| active.replace(matrix));
     let out = paint();
     ACTIVE.with(|active| *active.borrow_mut() = previous);
     out
@@ -580,6 +586,10 @@ mod tests {
         let color = with(invert, || with(half, || apply_u32(0xff0000ff)));
         // The inner element halves first, the ancestor inverts after.
         assert_eq!(color, 0x80ffffff);
+        let settled = with(half, || {
+            (settled(|| apply_u32(0xff0000ff)), apply_u32(0xff0000ff))
+        });
+        assert_eq!(settled, (0xff0000ff, 0x800000ff));
         assert_eq!(apply_u32(0xff0000ff), 0xff0000ff);
     }
 
