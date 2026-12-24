@@ -40,7 +40,6 @@ mod nearest;
 mod page_fonts;
 mod paint_order;
 mod placement_limits;
-mod placement_visibility;
 mod raster;
 mod settled;
 mod shared;
