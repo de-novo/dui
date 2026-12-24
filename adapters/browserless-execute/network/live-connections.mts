@@ -17,6 +17,16 @@ const waiting: Delivery[] = [];
 let wake: (() => void) | null = null;
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
+let lost = false;
+/** Whether the server, not the page, ended the last open connection. */
+export function serverLost(): boolean {
+  return lost && connections.open === 0;
+}
+/** An open connection ended. */
+function ended(byPage: boolean) {
+  connections.open -= 1;
+  if (!byPage) lost = true;
+}
 
 function deliver(delivery: Delivery) {
   waiting.push(delivery);
@@ -87,6 +97,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     readyState = 0;
     binaryType = "blob";
     #socket!: WebSocket;
+    /** Among the open connections. */
+    #counted = false;
+    /** Who ended the connection first: a page often closes what has failed already. */
+    #endedBy: "page" | "server" | null = null;
     constructor(url: string, protocols?: string | string[]) {
       super();
       const target = new URL(String(url), window.document.baseURI);
@@ -104,6 +118,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.#socket.addEventListener("open", () =>
         deliver(() => {
           this.readyState = 1;
+          this.#counted = true;
           connections.open += 1;
           this.dispatchEvent(new window.Event("open"));
         }),
@@ -119,16 +134,19 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
           );
         }),
       );
-      this.#socket.addEventListener("error", () =>
-        deliver(() => this.dispatchEvent(new window.Event("error"))),
-      );
-      this.#socket.addEventListener("close", ({ code, reason, wasClean }) =>
+      this.#socket.addEventListener("error", () => {
+        this.#endedBy ??= "server";
+        deliver(() => this.dispatchEvent(new window.Event("error")));
+      });
+      this.#socket.addEventListener("close", ({ code, reason, wasClean }) => {
+        this.#endedBy ??= "server";
         deliver(() => {
-          if (this.readyState === 1) connections.open -= 1;
+          if (this.#counted) ended(this.#endedBy === "page");
+          this.#counted = false;
           this.readyState = 3;
           this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
-        }),
-      );
+        });
+      });
     }
     /** The payload as an object of the page: text, or bytes in the form `binaryType` asks for. */
     #received(data: unknown) {
@@ -146,6 +164,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {
+      this.#endedBy ??= "page";
       this.readyState = 2;
       this.#socket.close(code, reason);
     }
@@ -184,7 +203,9 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         "cache-control": "no-store",
         ...(id ? { "last-event-id": encodeURIComponent(id) } : {}),
       };
-      const ended = () => deliver(() => this.#lost(target));
+      const lostStream = () => {
+        if (this.readyState !== 2) deliver(() => this.#lost(target));
+      };
       this.#request = http.get(target, { headers }, (response) => {
         const type = (response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (response.statusCode !== 200 || type !== "text/event-stream") {
@@ -198,10 +219,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
           for (const event of this.#parser.push(part))
             deliver(() => this.#received(event, target.origin));
         });
-        response.on("close", ended);
+        response.on("close", lostStream);
       });
       this.#request.on("error", () => {
-        if (this.readyState === 0) ended();
+        if (this.readyState === 0) lostStream();
       });
     }
     #opened() {
@@ -218,7 +239,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     // The stream ended: the browser connects again after the reconnection time.
     #lost(target: URL) {
       if (this.readyState === 2) return;
-      if (this.readyState === 1) connections.open -= 1;
+      if (this.readyState === 1) ended(false);
       this.readyState = 0;
       this.#parser.reset();
       setTimeout(() => {
@@ -233,7 +254,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       this.dispatchEvent(new window.Event("error"));
     }
     close() {
-      if (this.readyState === 1) connections.open -= 1;
+      if (this.readyState === 1) ended(true);
       this.readyState = 2;
       this.#request?.destroy();
     }

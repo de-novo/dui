@@ -140,3 +140,31 @@ fn a_session_of_the_project_comes_before_a_sample() {
     assert!(execution["evidence"]["sessionStates"].is_null());
     assert!(!expanded.to_string().contains("sample-1"), "{expanded}");
 }
+
+/// An application that keeps its routes behind the hash. Signed in it changes no address, so at the
+/// plain address of a route it draws its start page and nothing in the run says that it is wrong.
+#[test]
+fn a_route_behind_the_hash_is_not_replaced_by_the_start_page() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = r##"
+addEventListener('popstate', () => {});
+const account = localStorage.getItem('account');
+if (account === null) history.replaceState(null, '', '#/login');
+const main = document.createElement('main');
+main.textContent = 'At ' + (location.hash.slice(1) || 'the start page');
+document.body.replaceChildren(main);
+"##;
+    write_observed_redirect_fixture(
+        root,
+        script,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        json!({"default":{}}),
+    );
+    let read = compiler_session_read(json!("account"), json!({"kind":"string"}));
+    patch_session_model(root, json!([read]), json!([]));
+    let (execution, expanded) = show_admin(root, None);
+    assert_shows(&execution, &expanded, "At /admin");
+    let (execution, expanded) = show_admin(root, Some("default"));
+    assert_shows(&execution, &expanded, "At /login");
+}
