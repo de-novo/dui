@@ -71,7 +71,11 @@ pub(crate) fn follow(
 ) -> Result<FollowEnd, Box<dyn Error>> {
     let directory = worker_directory(job)?;
     let mut command = worker_command(node, job, directory.path());
-    command.arg("--follow").stderr(Stdio::null());
+    // The worker ends when this pipe closes, also when dui is killed and drops nothing.
+    command
+        .arg("--follow")
+        .stdin(Stdio::piped())
+        .stderr(Stdio::null());
     let mut child = command.spawn()?;
     let lines = child.stdout.take();
     let _worker = Worker::new(child, job.cancellation.clone());
