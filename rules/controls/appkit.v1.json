@@ -2526,27 +2526,7 @@
     },
     "switchKnob": {
       "light": "#ffffff",
-      "dark": "#e1e1e1",
-      "source": "measured"
-    },
-    "switchKnobOn": {
-      "light": "#ffffff",
-      "dark": "#daecff",
-      "source": "measured"
-    },
-    "switchKnobOnDisabled": {
-      "light": "#ffffff",
-      "dark": "#dce4ec",
-      "source": "measured"
-    },
-    "switchKnobOnDisabledInactive": {
-      "light": "#ffffff",
-      "dark": "#e0e0e0",
-      "source": "measured"
-    },
-    "switchKnobOnInactive": {
-      "light": "#ffffff",
-      "dark": "#e2e2e2",
+      "dark": "#ffffffd9",
       "source": "measured"
     },
     "switchOff": {
@@ -36035,36 +36015,7 @@
                       "checked"
                     ],
                     "style": {
-                      "left": 20,
-                      "background": "$switchKnobOn"
-                    }
-                  },
-                  {
-                    "if": [
-                      "checked",
-                      "inactive"
-                    ],
-                    "style": {
-                      "background": "$switchKnobOnInactive"
-                    }
-                  },
-                  {
-                    "if": [
-                      "checked",
-                      "disabled"
-                    ],
-                    "style": {
-                      "background": "$switchKnobOnDisabled"
-                    }
-                  },
-                  {
-                    "if": [
-                      "checked",
-                      "disabled",
-                      "inactive"
-                    ],
-                    "style": {
-                      "background": "$switchKnobOnDisabledInactive"
+                      "left": 20
                     }
                   },
                   {
