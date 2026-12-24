@@ -12,6 +12,7 @@ mod load;
 pub mod manifest;
 mod page_font_files;
 mod paint;
+mod rest;
 mod status;
 mod ui;
 pub mod value_sets;
@@ -233,6 +234,7 @@ pub struct Viewer {
     tab: InspectorTab,
     comment_source: Option<String>,
     drag: Option<(Pos, Pos)>,
+    rest: rest::Rest,
     filter: String,
     searching: bool,
     status: fn(Value),
@@ -344,6 +346,7 @@ impl Viewer {
             tab: InspectorTab::Inspect,
             comment_source: None,
             drag: None,
+            rest: rest::Rest::default(),
             filter: String::new(),
             searching: false,
             status,
