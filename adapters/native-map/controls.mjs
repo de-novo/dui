@@ -222,9 +222,10 @@ const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed"
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 
 /** The control of an entry that is an object, not a widget. `inside` names another kind for one
- * that stands in a certain control. */
-function entryControl({ inside = {}, ...control }, parent) {
-  return { ...control, kind: own(inside, parent.shownAs) ?? control.kind };
+ * that stands in a certain control, and `follows` the variants of that control that it has too. */
+function entryControl({ inside = {}, follows = [], ...control }, parent) {
+  const { kind, variant } = parent.shown ?? {};
+  return { ...control, kind: own(inside, kind) ?? control.kind, ...(follows.includes(variant) && { variant }) };
 }
 
 // A control with the states and numbers that its content decided.
@@ -361,7 +362,7 @@ export function controlScreen(root, convert) {
     }
     node.texts = colored.texts;
     node.look = read?.control.look ?? parent.look;
-    node.shownAs = read?.control.kind;
+    node.shown = read?.control;
     const children = [];
     const iconsIn = (control, slot) => iconsInside(rules.icons, node, parent.icons, { control, slot, nameOf, location });
     // The names that the source gives the views beside each other.

@@ -208,7 +208,11 @@
       "types": {
         "MenuItem.action": {
           "$control": {
-            "kind": "toolbar-button"
+            "kind": "toolbar-button",
+            "follows": [
+              "primary",
+              "primary-surface"
+            ]
           },
           "title": {
             "slot": "label"
@@ -224,7 +228,11 @@
         },
         "MenuItem.overflow": {
           "$control": {
-            "kind": "menu-button"
+            "kind": "menu-button",
+            "follows": [
+              "primary",
+              "primary-surface"
+            ]
           },
           "$opens": {
             "while": "isOverflowMenuShowing",
