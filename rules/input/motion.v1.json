@@ -222,7 +222,11 @@
           "bezier": [0.61, 1, 0.88, 1]
         },
         "$fling": {
-          "bezier": [0.175, 0.5, 0.35, 1]
+          "call": "spline",
+          "samples": 100,
+          "handles": [0.175, 0.35],
+          "tension": 0.5,
+          "near": 0.00001
         }
       },
       "timings": {
@@ -327,6 +331,7 @@
           "easing": "$fling",
           "friction": "$friction",
           "velocity": "initialVelocity",
+          "wholeMs": true,
           "ignore": ["density"],
           "defaults": {"$friction": 0.015}
         },
@@ -851,7 +856,12 @@
         "Animatable.stop": {"moves": "stops"},
         "AnimationScope.cancelAnimation": {"moves": "stops"},
         "SeekableTransitionState.seekTo": {"moves": "seeks", "fraction": "fraction", "spec": "transitionSpec", "default": "spring", "threshold": 0.01},
-        "SeekableTransitionState.animateTo": {"moves": "seeksOn", "spec": "animationSpec", "default": "spring", "threshold": 0.01}
+        "SeekableTransitionState.animateTo": {"moves": "seeksOn", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
+        "ScrollableDefaults.flingBehavior": {"moves": "flings", "default": "splineBasedDecay"},
+        "FlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
+        "TargetedFlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
+        "Animatable.animateDecay": {"moves": "flings", "spec": "animationSpec"},
+        "AnimationStateKt.animateDecay": {"moves": "flings", "spec": "animationSpec"}
       }
     },
     "ios": {

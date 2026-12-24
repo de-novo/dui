@@ -157,7 +157,19 @@ function seeksOn(fact, rule) {
   return { ...run, from, timing: later({ ...timing, fill: "both" }, fact) };
 }
 
-const MOVES = { goes, snaps, stops, seeks, seeksOn };
+/** A fling goes on from the speed of the finger by the decay of the spec, and the decay says how
+ * far it goes. */
+function flings(fact, rule) {
+  if (fact.velocity === undefined) gap("flingSpeed");
+  if (fact.values?.from === undefined) gap("startedValues");
+  const spec = specOf(fact, rule);
+  const { timing, distance } = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: fact.velocity } });
+  if (distance === undefined) gap("The spec of a fling is not a decay", spec.type);
+  const from = numberOf(fact.platform, fact.values.from, "from");
+  return { timing: later({ ...timing, fill: "both" }, fact), property: fact.input, from, to: from + distance };
+}
+
+const MOVES = { goes, snaps, stops, seeks, seeksOn, flings };
 
 function startedRun(fact) {
   const rule =

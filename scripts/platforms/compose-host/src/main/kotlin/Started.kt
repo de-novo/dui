@@ -15,6 +15,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.createChildTransition
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,7 +23,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
@@ -54,15 +58,16 @@ import java.io.File
 
 private const val STEP_NANOS = 16_000_000L
 private const val STEPS = 40
+private const val FLING_STEPS = 120
 
 /** The values that `read` gives at each frame of a scene with `content`, which `start` may change
  * after the first frame. */
-private fun sampled(content: @Composable (Reader) -> Unit): List<Double> {
+private fun sampled(steps: Int = STEPS, content: @Composable (Reader) -> Unit): List<Double> {
     val reader = Reader()
     val time = FrameTime()
     val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f), coroutineContext = time) { content(reader) }
     try {
-        return (0..STEPS).map { step ->
+        return (0..steps).map { step ->
             time.moveTo(step * STEP_NANOS)
             scene.render(step * STEP_NANOS)
             if (step == 0) reader.start()
@@ -121,7 +126,7 @@ private fun calls() = mapOf(
         reader.read = { state.value }
         LaunchedEffect(Unit) { state.animateTo(100f) }
     },
-) + transitions() + states()
+) + transitions() + states() + flings()
 
 private fun transitions() = mapOf(
     "TransitionKt.updateTransition" to sampled { reader ->
@@ -226,6 +231,24 @@ private fun states() = mapOf(
         val state = rememberPullToRefreshState()
         reader.read = { state.distanceFraction * 100f }
         LaunchedEffect(Unit) { state.snapTo(0.5f) }
+    },
+)
+
+/** A fling of 2000 px a second on a list without ends, by the default behavior of a scrollable and
+ * by a decay spec of Material's scroll behaviors. */
+private fun flings() = mapOf(
+    "ScrollableDefaults.flingBehavior" to sampled(FLING_STEPS) { reader ->
+        var place by remember { mutableStateOf(0f) }
+        val scrollable = rememberScrollableState { delta -> place += delta; delta }
+        val behavior = ScrollableDefaults.flingBehavior()
+        reader.read = { place }
+        LaunchedEffect(Unit) { scrollable.scroll { with(behavior) { performFling(2000f) } } }
+    },
+    "TopAppBarDefaults.flingAnimationSpec" to sampled(FLING_STEPS) { reader ->
+        val decay = rememberSplineBasedDecay<Float>()
+        val value = remember { Animatable(0f) }
+        reader.read = { value.value }
+        LaunchedEffect(Unit) { value.animateDecay(-1500f, decay) }
     },
 )
 

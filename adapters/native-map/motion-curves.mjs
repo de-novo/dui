@@ -11,6 +11,27 @@ export function flipped(easing) {
 }
 const split = (at, first, second) => ({ kind: "split", at, first, second });
 
+/** Android's fling curve as a table that is read in straight lines: at each of `samples` even
+ * shares of the time, the Bézier curve with the handles `handles` and the start `tension`, found
+ * to `near` of that time by halving (AndroidFlingSpline.kt). */
+function splineTable({ samples, handles: [one, two], tension, near }) {
+  const along = (a, b, x, coef) => coef * ((1 - x) * a + x * b) + x ** 3;
+  const points = Array.from({ length: samples }, (_, index) => {
+    const time = index / samples;
+    let [low, high, x, coef] = [0, 1, 0.5, 0.75];
+    for (;;) {
+      x = low + (high - low) / 2;
+      coef = 3 * x * (1 - x);
+      const found = along(one, two, x, coef);
+      if (Math.abs(found - time) < near) break;
+      if (found > time) high = x;
+      else low = x;
+    }
+    return { input: time, output: along(tension, 1, x, coef) };
+  });
+  return { kind: "points", points: [...points, { input: 1, output: 1 }] };
+}
+
 /** A curve given for one end of the way at the end a platform asks for. */
 const ENDS = {
   in: (curve) => curve,
@@ -48,6 +69,7 @@ const member = (values, path) =>
   path in values ? values[path] : path.split(".").reduce((value, key) => (value == null ? value : value[key]), values);
 
 const CALLS = {
+  spline: ({ rule }) => splineTable(rule),
   bezier({ points, numbers }) {
     return bezier(points.map(numbers));
   },

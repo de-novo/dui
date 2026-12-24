@@ -52,6 +52,7 @@ test("a started value moves as Compose moves it", () => {
     name,
     facts: [fact],
     at,
+    tolerance = 0.001,
   } of rows) {
     const { animations, unresolved } = convert(fact);
     assert.deepEqual(unresolved, [], name);
@@ -59,7 +60,7 @@ test("a started value moves as Compose moves it", () => {
     for (const [time, { matrix }] of at) {
       const value = valueAt(animations[0], time);
       assert.ok(
-        Math.abs(value - matrix[4]) < 0.001,
+        Math.abs(value - matrix[4]) < tolerance,
         `${name}, ${time} ms: ${value}, not ${matrix[4]}`,
       );
     }
@@ -151,4 +152,12 @@ test("only a spring takes the speed the value has when it starts", () => {
     unresolved: [fixed],
   } = convert({ ...fact, arguments: { animationSpec: { type: "tween", arguments: {} } } });
   assert.match(fixed.reason, /Only a spring starts with the speed/);
+});
+
+test("a fling without the speed of the finger stays unresolved", () => {
+  for (const { name, facts: [fact] } of rows.filter(({ facts: [fact] }) => fact.call.includes("ling") || fact.call.includes("Decay"))) {
+    const { animations, unresolved } = convert({ ...fact, velocity: undefined });
+    assert.deepEqual(animations, [], name);
+    assert.match(unresolved[0].reason, /speed at the start/, name);
+  }
 });

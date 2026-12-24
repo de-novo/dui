@@ -18,6 +18,9 @@ const call = (type, given = {}) => ({ type, arguments: given });
 const linear = call("tween", { durationMillis: 300, easing: "LinearEasing" });
 const up = { from: 0, to: 100 };
 
+/** How far Compose's flings may be off: it computes them in 32-bit floats. */
+const FLOATS = 0.03;
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -117,6 +120,8 @@ export const CASES = {
     startsAfterMs: 32,
     framesLate: 1,
   },
+  "ScrollableDefaults.flingBehavior": { call: "ScrollableDefaults.flingBehavior", values: { from: 0 }, velocity: 2000, tolerance: FLOATS },
+  "TopAppBarDefaults.flingAnimationSpec": { call: "Animatable.animateDecay", values: { from: 0 }, velocity: -1500, arguments: { animationSpec: "TopAppBarDefaults.flingAnimationSpec" }, tolerance: FLOATS },
   "AnchoredDraggableKt.animateTo": { call: "AnchoredDraggableKt.animateTo", values: up },
   "AnchoredDraggableKt.animateTo.tween": {
     call: "AnchoredDraggableKt.animateTo",
@@ -201,7 +206,7 @@ function measure() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { stepMs, calls } = measure();
-  const rows = Object.entries(CASES).map(([name, { framesLate = 0, scale = 1, ...fact }]) => {
+  const rows = Object.entries(CASES).map(([name, { framesLate = 0, scale = 1, tolerance, ...fact }]) => {
     if (!calls[name]) throw new Error(`the host did not sample ${name}`);
     const facts = [{ motion: "started", input: "translationX", unit: "px", ...fact }];
     const samples = calls[name];
@@ -211,6 +216,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       facts,
       framesLate,
       scale,
+      ...(tolerance ? { tolerance } : {}),
       animations: animationsOf(name, facts[0]),
       at: placesOf(samples, framesLate, scale, stepMs),
     };
