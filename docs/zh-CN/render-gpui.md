@@ -80,7 +80,7 @@
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
-> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
+> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。此外，单元证明测试框架会在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。该 macOS 窗口捕获框架不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
@@ -91,7 +91,7 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 
 每个屏幕都可以声明自己的模型。加载器依次尝试声明的 `expandedModel`、`source-model.json` 旁的 `expanded-model.json`、原始源模型。运行图也可在屏幕的 `sourceModel` 中写入展开模型文件名。展开模型缺失或无效时，回退至该运行的原始模型。查看器会在使用前校验模型，并将包括 fragment 根在内的完整屏幕组件传入 `dui-layout`。在桌面端，`dui desktop`（`apps/desktop`）使用相同的共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`。对比图像不参与此选择。
 
-Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay` 为每种卡片尺寸分别展开保留的屏幕。该命令使用同目录下 `source-inputs.json` 的默认状态。`graph.json` 中可选的 `viewportModels` 数组将精确的 `width` 和 `height` 与相对路径 `expandedModel` JSON 文件关联。初始 390×844 模型为 `expanded-model.json`，1440×920 模型为 `expanded-model-1440x920.json`。查看器打开项目时加载两者，离线切换尺寸时保留选中的卡片和输入。缺少对应尺寸时标为无法渲染。没有该数组的归档仍使用上述选择规则。
+Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay` 为每种卡片尺寸分别展开保留的屏幕。同时传入 `--execute-timeout-ms 20000`，让每个屏幕最多使用 20 秒 CPU 时间，而不是默认的 10 秒。该命令使用同目录下 `source-inputs.json` 的默认状态。`graph.json` 中可选的 `viewportModels` 数组将精确的 `width` 和 `height` 与相对路径 `expandedModel` JSON 文件关联。初始 390×844 模型为 `expanded-model.json`，1440×920 模型为 `expanded-model-1440x920.json`。查看器打开项目时加载两者，离线切换尺寸时保留选中的卡片和输入。缺少对应尺寸时标为无法渲染。没有该数组的归档仍使用上述选择规则。
 
 仅演示显式请求叠加式滚动条。CLI 默认不指定此设置。Pages 在两种尺寸下都通过 `--execute` 请求在沙箱中执行所有项目，包括构建类型未知的新项目。没有脚本的页面仍会运行文档生命周期。映射的对话框必须由原始按钮打开。模态显示仍标记为 `unverified`。诊断分别统计已执行的屏幕、未经验证的结果和静态回退。私有执行输入不进入归档。
 
@@ -104,7 +104,7 @@ npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
 
-Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
+Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
 
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行

@@ -80,7 +80,7 @@
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
-> 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 이 렌더러는 모든 상호작용 화면(`dui open`, `dui desktop`, `dui.sh/demo/`)에서 `apps/canvas`의 기존 HTML 근사 렌더러와 기본 캡처 PNG 카드를 대체하며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 HTML로 남는다. `--capture` PNG는 선택적 픽셀 검증 증거로 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
+> 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 이 렌더러는 모든 상호작용 화면(`dui open`, `dui desktop`, `dui.sh/demo/`)에서 `apps/canvas`의 기존 HTML 근사 렌더러와 기본 캡처 PNG 카드를 대체하며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 정적 `dui.sh` 랜딩·문서 페이지(`site/src/pages/index.astro`, `site/public/ko.html`, `site/public/zh-CN.html`, `site/public/architecture.html`, `site/public/cli.html`, `site/public/examples.html`, `site/public/showcase.html`)만 HTML로 남는다. `--capture` PNG는 선택적 픽셀 검증 증거로 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 별도로 셀 증명 하네스는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. 그 macOS 창 캡처 하네스는 GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
 
@@ -91,7 +91,7 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 
 화면은 자체 모델을 지정할 수 있습니다. 로더는 선언된 `expandedModel`, `source-model.json` 옆의 `expanded-model.json`, 원래 소스 모델 순으로 시도합니다. 실행 그래프는 화면의 `sourceModel`에 확장 모델 파일명을 기록할 수도 있습니다. 확장이 없거나 유효하지 않으면 실행의 원래 모델이 폴백으로 남습니다. 뷰어는 사용하기 전에 모델을 검증하고 프래그먼트 루트를 포함한 완전한 화면 컴포넌트를 `dui-layout`에 전달합니다. 데스크톱에서는 `dui desktop`(`apps/desktop`)이 같은 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링합니다. 비교 이미지는 이 선택에 관여하지 않습니다.
 
-Pages는 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`로 카드 크기마다 유지한 화면을 한 번씩 확장한다. 이 명령은 같은 디렉터리의 `source-inputs.json` 기본 상태를 사용한다. `graph.json`의 선택적 `viewportModels` 배열은 정확한 `width`와 `height`를 상대 경로의 `expandedModel` JSON 파일에 연결한다. 초기 390×844 모델은 `expanded-model.json`이고 1440×920 모델은 `expanded-model-1440x920.json`이다. 뷰어는 프로젝트를 열 때 둘 다 로드하므로 오프라인에서 크기를 전환해도 선택한 카드와 입력을 유지한다. 해당 크기가 없으면 렌더링 불가로 표시한다. 배열이 없는 아카이브에는 위의 선택 규칙을 적용한다.
+Pages는 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`로 카드 크기마다 유지한 화면을 한 번씩 확장한다. `--execute-timeout-ms 20000`을 함께 넘겨 화면마다 CPU 시간을 기본 10초 대신 20초까지 쓸 수 있게 한다. 이 명령은 같은 디렉터리의 `source-inputs.json` 기본 상태를 사용한다. `graph.json`의 선택적 `viewportModels` 배열은 정확한 `width`와 `height`를 상대 경로의 `expandedModel` JSON 파일에 연결한다. 초기 390×844 모델은 `expanded-model.json`이고 1440×920 모델은 `expanded-model-1440x920.json`이다. 뷰어는 프로젝트를 열 때 둘 다 로드하므로 오프라인에서 크기를 전환해도 선택한 카드와 입력을 유지한다. 해당 크기가 없으면 렌더링 불가로 표시한다. 배열이 없는 아카이브에는 위의 선택 규칙을 적용한다.
 
 데모만 오버레이 스크롤바를 요청한다. CLI 기본값은 미지정이다. Pages는 두 크기 모두에서 `--execute`로 빌드 유형을 알 수 없는 새 프로젝트를 포함한 모든 프로젝트의 샌드박스 실행을 요청한다. 스크립트가 없는 페이지도 문서 생명 주기를 실행한다. 매핑된 대화 상자는 원래 버튼으로 열려야 한다. 모달 표시는 `unverified`로 유지한다. 진단은 실행 화면, 미검증 결과, 정적 대체 화면을 별도로 집계한다. 비공개 실행 입력은 아카이브에 포함하지 않는다.
 
@@ -104,7 +104,7 @@ npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
 
-Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉터리에 단일 스레드 앱을 출력합니다. 정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 연결됩니다. 내보낸 근거와 조작 규칙은 [Pages 계약](web-viewer.md#github-pages-demo)을 참고하세요.
+Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉터리에 단일 스레드 앱을 출력합니다. 정적 랜딩 페이지(`site/src/pages/index.astro`, `site/public/ko.html`, `site/public/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 연결됩니다. 내보낸 근거와 조작 규칙은 [Pages 계약](web-viewer.md#github-pages-demo)을 참고하세요.
 
 <a id="serve-a-saved-run"></a>
 ### 저장된 실행 열기

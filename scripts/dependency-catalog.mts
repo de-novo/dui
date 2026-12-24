@@ -26,6 +26,9 @@ for (const [name, version] of Object.entries(catalog)) {
   }
 }
 
+/** Packages that live in this repository have no registry version to pin. */
+const isLocal = (version: string) => version.startsWith("file:") || version.startsWith("$");
+
 function lockMatches(file: string, manifest: Manifest): boolean {
   if (!existsSync(file)) return false;
   const { packages } = JSON.parse(readFileSync(file, "utf8")) as {
@@ -35,19 +38,21 @@ function lockMatches(file: string, manifest: Manifest): boolean {
     const versions = manifest[group] ?? {};
     if (!isDeepStrictEqual(packages[""]?.[group] ?? {}, versions)) return false;
     for (const [name, version] of Object.entries(versions)) {
+      if (isLocal(version)) continue;
       if (packages[`node_modules/${name}`]?.version !== version) return false;
     }
   }
   for (const [path, pkg] of Object.entries(packages)) {
     const name = path.split("node_modules/").at(-1)!;
     const override = manifest.overrides?.[name];
-    if (override && pkg.version !== override) return false;
+    if (override && !isLocal(override) && pkg.version !== override) return false;
   }
   return true;
 }
 
 const manifests = [
   "package.json",
+  "site/package.json",
   ...globSync("{adapters,apps,fixtures,packages}/**/package.json")
     .filter((file) => !file.includes("node_modules/"))
     .sort(),
@@ -68,6 +73,7 @@ for (const file of manifests) {
     const versions = manifest[group];
     if (!versions) continue;
     for (const [name, current] of Object.entries(versions)) {
+      if (isLocal(current)) continue;
       const version = catalog[name];
       if (!version) throw new Error(`${file}: add ${name} to dependency-catalog.json`);
       unused.delete(name);

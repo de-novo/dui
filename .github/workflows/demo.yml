@@ -1,0 +1,63 @@
+name: Build the demo
+# Builds and verifies the demo that pages.yml adds to dui.sh. It builds every showcase application
+# and takes about 45 minutes, so it runs only by hand: gh workflow run demo.yml
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      DUI_SKIP_CANVAS: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Enable pnpm via corepack
+        run: |
+          npm install -g pnpm@10
+      - name: Install JS dependencies
+        run: |
+          npm ci
+      - name: Verify pinned demo inputs and gallery links
+        run: |
+          node --test scripts/*showcase*.test.mts
+          node scripts/showcase-site.mts --check
+      - name: Ensure Korean glyphs are available for the bilingual demo
+        run: |
+          if [ -z "$(fc-list :lang=ko family)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+      - name: Install the GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install trunk --version '=0.22.2' --locked
+      - name: Build dui and verify the GPUI WebAssembly demo
+        run: |
+          unset ANDROID_HOME ANDROID_SDK_ROOT
+          export DUI_CHROMIUM="$(command -v google-chrome)"
+          cargo build --release --locked
+          export DUI_REMOTE_CACHE="$(mktemp -d "$RUNNER_TEMP/dui-pages-images.XXXXXXXX")"
+          cargo run --release --locked -p dui-built-css --example prepare_pages_images
+          DUI_OFFLINE=1 cargo run --release --locked -p dui-built-css --example prepare_pages_images
+          npm run build:pages-demo
+          node scripts/stage-pages.mts target/pages
+          DUI_SITE_DIR=target/pages npm run verify:pages-demo
+      - name: Keep the demo for pages.yml
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo
+          path: site/demo
+          retention-days: 90
+          if-no-files-found: error
