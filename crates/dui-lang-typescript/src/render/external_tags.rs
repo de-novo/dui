@@ -145,6 +145,7 @@ impl Context<'_> {
             control: None,
             symbol: None,
             particles: None,
+            embedded_document: None,
             children: vec![],
             shadow_root: None,
             location,

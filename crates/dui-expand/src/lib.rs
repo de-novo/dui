@@ -14,6 +14,7 @@ mod document_ancestry;
 mod document_defaults;
 mod dom_facts;
 mod drawability;
+mod embedded;
 mod environment;
 mod environment_layer;
 mod equality_conditions;

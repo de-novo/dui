@@ -20,6 +20,9 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
         crate::string_prop(node, name)
             .is_some_and(|text| !text.trim().is_empty() && text.trim() != "about:blank")
     };
+    if super::embedded_document::document(node).is_some() {
+        return None;
+    }
     let (property, reason) = match tag.as_str() {
         "iframe" if names_document("srcdoc") || names_document("src") => {
             ("embeddedDocument", DOCUMENT_REASON)
@@ -107,6 +110,10 @@ mod tests {
             Some("embeddedDocument")
         );
         assert_eq!(frame(json!({"src": text("about:blank")})), None);
+        // A document that was read is drawn, and reports for itself.
+        let read = json!({"kind": "element", "tag": "iframe", "embeddedDocument": {},
+            "props": {"srcdoc": text("<p>x")}});
+        assert!(issue(&read).is_none());
         assert_eq!(frame(json!({})), None);
         let marquee = issue(&json!({"kind": "element", "tag": "marquee"}));
         assert_eq!(marquee.expect("motion").property, "motion");

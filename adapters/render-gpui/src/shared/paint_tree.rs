@@ -389,6 +389,7 @@ impl<'a> SharedPainter<'a> {
 
     fn paint_content(&self, of: &Painted<'a>, window: &mut Window, cx: &mut App) {
         let Painted { node, opacity } = *of;
+        self.paint_embedded_document(node, window, cx);
         // An inline box is drawn with the block container that holds its text.
         if node.inline_fragments.is_empty() {
             self.paint_inline_boxes(node, opacity, window, cx);

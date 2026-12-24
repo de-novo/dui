@@ -24,6 +24,9 @@ impl Expander<'_> {
         };
         target.symbol.clone_from(&element.symbol);
         target.particles.clone_from(&element.particles);
+        target
+            .embedded_document
+            .clone_from(&element.embedded_document);
         let Some(control) = &element.control else {
             return;
         };

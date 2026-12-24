@@ -12,7 +12,7 @@ use crate::motion::probe::Marks;
 use crate::options::{ExpandError, ExpandOptions, ExpandedModel, error};
 use crate::page_styles::select_page_styles;
 use crate::refinements::strip_model_refinements;
-use crate::{cascade, controls, document_ancestry, html_content, published, viewport};
+use crate::{cascade, controls, document_ancestry, embedded, html_content, published, viewport};
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -193,6 +193,7 @@ fn single_root(
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         children,
         shadow_root: None,
         location,
@@ -300,6 +301,11 @@ pub(crate) fn expand_model_inner(
         options.viewport,
         options.values.environment.safe_area.unwrap_or_default(),
     );
+    for component in &mut output.components {
+        if component.id == options.component {
+            embedded::expand_documents(&mut component.root, options)?;
+        }
+    }
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
