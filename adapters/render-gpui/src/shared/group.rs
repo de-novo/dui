@@ -554,6 +554,16 @@ impl SharedPainter<'_> {
             // Nothing of it shows, in either engine.
             return true;
         }
+        turns::group(|| self.paint_as_one((of, property), steps, window, cx))
+    }
+
+    fn paint_as_one(
+        &self,
+        (of, property): (&Painted<'_>, &'static str),
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
         if property == projected_layer::PROPERTY && holds_projected_layer(steps) {
             // Without an effect that needs its picture, each layer goes to the screen by itself.
             return false;
@@ -565,7 +575,7 @@ impl SharedPainter<'_> {
             }
             return false;
         }
-        turns::group(|| self.draw_group((of, property), steps, window, cx))
+        self.draw_group((of, property), steps, window, cx)
     }
 
     /// Draws the group on the CPU and paints its picture; `false` when it cannot be drawn.

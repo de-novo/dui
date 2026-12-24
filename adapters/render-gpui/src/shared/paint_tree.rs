@@ -163,7 +163,8 @@ impl<'a> SharedPainter<'a> {
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
-        for step in steps {
+        turns::walk(steps.len(), |at| {
+            let step = &steps[at];
             if let Step::Group(of, clips, steps) = step {
                 if of.opacity > 0.0 {
                     self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
@@ -174,7 +175,7 @@ impl<'a> SharedPainter<'a> {
             } else if crate::transform::in_plane() {
                 turns::step(|| self.paint_step(step, window, cx));
             }
-        }
+        });
     }
 
     fn paint_step(&self, step: &Step<'a>, window: &mut Window, cx: &mut App) {
@@ -304,11 +305,11 @@ impl<'a> SharedPainter<'a> {
         let Some(order) = crate::transform::depth_order(of.node) else {
             return self.paint_transformed(of, steps, window, cx);
         };
-        for index in 0..order.len() {
+        turns::walk(order.len(), |index| {
             crate::transform::with_plane(of.node, order, index, || {
                 self.paint_transformed(of, steps, window, cx);
             });
-        }
+        });
     }
 
     fn paint_transformed(
