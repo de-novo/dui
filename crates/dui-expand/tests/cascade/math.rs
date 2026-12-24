@@ -119,7 +119,7 @@ fn infinite_calculations_end_in_lengths() {
         ("calc(infinity * 1rem)", LENGTH_LIMIT),
         ("calc(infinity * 1px)", LENGTH_LIMIT),
         ("min(infinity * 1rem, 2rem + 10vw)", 71.0),
-        ("max(NaN * 1rem, 2rem)", 0.0),
+        ("max(NaN * 1px, 2rem)", 0.0),
     ] {
         let target = math_eval_case("width", "width", raw);
         assert_length_px(&target, sm::StyleProperty::Width, wanted);
