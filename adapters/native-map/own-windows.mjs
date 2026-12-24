@@ -16,13 +16,16 @@ const ruleOf = (rules, node) => (isNode(node) && !node.isWindow ? own(rules?.vie
 /** The view while it is closed: it has no box, and its control none either. */
 const hidden = (node, unknown) => ({ type: "closed window", location: node.location, declares: [["display", "none"]], ...(unknown && { unknown }) });
 
+/** The color with only a `share` of its opacity. */
+const thinned = (shade, share) => (share === 1 ? shade : shade && `${shade.slice(0, 7)}${byteOf((share * parseInt(shade.slice(7) || "ff", 16)) / 255)}`);
+
 /** What dims the page: the color that the app gives, that of its theme (`token`), or black. */
-function scrimOf({ argument, token, opacity }, given, theme) {
+function scrimOf({ argument, token, opacity }, given, theme, share = 1) {
   const said = own(given, argument);
-  if (said !== undefined && said !== null) return color(said);
+  if (said !== undefined && said !== null) return thinned(color(said), share);
   const themed = own(theme?.colors, token);
   const shade = typeof themed === "object" ? themed[theme.scheme ?? "light"] : themed;
-  return `${(shade ?? "#000000").slice(0, 7)}${byteOf(opacity)}`;
+  return `${(shade ?? "#000000").slice(0, 7)}${byteOf(opacity * share)}`;
 }
 
 /** The value that a state object holds: the one it has now, or the one it began with. One that says

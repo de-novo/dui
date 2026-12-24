@@ -1108,8 +1108,7 @@
     ],
     "Compose": [
       {"verdict":"needs-context","where":"the position of the bar","note":"how far the bar is scrolled away is part of the state (milestone 6)","inputs":["*AppBarKt.*AppBarState","*FloatingToolbarState"]},
-      {"verdict":"needs-context","where":"the position of the drawer","note":"how far the drawer is out while it moves (milestone 6)","inputs":["*DrawerState.currentOffset"]},
-      {"verdict":"needs-context","where":"the position of the row","note":"how far the row is dragged is part of the state (milestone 6)","inputs":["*SwipeToDismissBoxState*","*AnchoredDraggableState.progress"]},
+      {"verdict":"needs-context","where":"the position of the row","note":"how far the row is dragged is part of the state (milestone 6)","inputs":["*SwipeToDismissBoxState*"]},
       {"verdict":"needs-context","where":"the position of the indicator","note":"how far the content is pulled is part of the state (milestone 6)","inputs":["*PullToRefreshState"]},
       {"verdict":"needs-context","where":"the search page","note":"open or closed is part of the state","inputs":["*SearchBarKt.remember*"]},
       {"verdict":"needs-context","where":"the menu button that opens","note":"how far the change has come (milestone 6)","inputs":["*ToggleFloatingActionButtonScope.checkedProgress","*TextFieldLabelScope.labelMinimizedProgress"]},
