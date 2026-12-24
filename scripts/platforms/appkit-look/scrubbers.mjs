@@ -41,6 +41,8 @@ export function scrubber(facts) {
   return {
     source: "scrubber",
     hands: ["variant"],
+    // The items draw the outline of the chosen one.
+    plain: ["outlined"],
     // The spacing of a new flow layout.
     defaults: { gap: 0 },
     open: [

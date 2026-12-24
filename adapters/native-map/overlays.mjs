@@ -76,5 +76,11 @@ export function layered(view, items, { place, alignment = "center", fills = () =
   return { declares: own, children: [layer, { type: "content", declares: [["position", "relative"]], children: [view] }] };
 }
 
+/** A view at one of the nine places of the whole room around it, or nothing for another name. */
+export function standing(view, alignment) {
+  const [justify, align] = CORNERS[alignment] ?? [];
+  return justify && { type: "place", declares: [["display", "flex"], ["width", "100%"], ["height", "100%"], ["justifyContent", justify], ["alignItems", align]], children: [view] };
+}
+
 /** Whether the content of an overlay needs its widget as the box it is placed in. */
 export const isAnchored = (place) => PLACES[place][0][1] === "absolute";

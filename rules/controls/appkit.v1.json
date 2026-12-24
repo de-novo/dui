@@ -8542,6 +8542,9 @@
       "hands": [
         "variant"
       ],
+      "plain": [
+        "outlined"
+      ],
       "defaults": {
         "gap": 0
       },

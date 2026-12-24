@@ -7,7 +7,7 @@ import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
-import { beside, isAnchored, overlay } from "./overlays.mjs";
+import { beside, isAnchored, overlay, standing } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
@@ -159,6 +159,12 @@ export const ACTIONS = {
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // A view that fills the widget behind all that it shows.
+  // Where the content of a slot stands in the room of the slot.
+  standsIn(found, value, { rule }) {
+    const placed = (found.slots[rule.standsIn] ?? []).map((view) => standing(view, lastName(value)));
+    if (!placed.length || !placed.every(Boolean)) return false;
+    found.slots[rule.standsIn] = placed;
+  },
   behind(found, value) {
     if (!isNode(value)) return false;
     found.children = [overlay("filled", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
