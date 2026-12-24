@@ -1,5 +1,5 @@
 # dui 源码模型
-> 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
+> 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 `textFitStep` 的 `auto` 所尝试的字号（0.25 像素的整数倍）、按每个尝试的字号重新测量文字宽度的规则，以及 `alignContent` 也会移动块自身文字的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `animations` 的 `speed`、样式属性 `activityOffset`，以及 `marquee` 和无值 `progress` 的动作说明。本译文尚未同步。

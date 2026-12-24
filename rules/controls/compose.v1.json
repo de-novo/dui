@@ -5800,7 +5800,8 @@
                 "type": "labelMedium",
                 "style": {
                   "whiteSpace": "nowrap",
-                  "color": "$onSurfaceVariant"
+                  "color": "$onSurfaceVariant",
+                  "pixelSnapping": "round-half-down"
                 },
                 "when": [
                   {
@@ -11249,7 +11250,8 @@
                 "type": "labelMedium",
                 "style": {
                   "whiteSpace": "nowrap",
-                  "color": "$onSurfaceVariant"
+                  "color": "$onSurfaceVariant",
+                  "pixelSnapping": "round-half-down"
                 },
                 "when": [
                   {

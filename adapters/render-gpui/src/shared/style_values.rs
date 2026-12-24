@@ -43,6 +43,7 @@ pub(super) fn frame(node: &BoxNode) -> Bounds<Pixels> {
     let chrome = match node.pixel_snapping {
         PixelSnapping::Auto
         | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
         | PixelSnapping::TextPoint
         | PixelSnapping::TextNearestPoint
         | PixelSnapping::TextPixel => true,

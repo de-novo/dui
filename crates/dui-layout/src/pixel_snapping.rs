@@ -18,6 +18,8 @@ pub enum PixelSnapping {
     Auto,
     /// The box itself has its edges on whole device pixels, and its text with it.
     Round,
+    /// As `Round`, but an edge halfway between two device pixels goes to the nearer one.
+    RoundHalfDown,
     /// As `Auto`, but an edge halfway between two device pixels goes to the nearer one.
     HalfDown,
     /// As `Auto`, but a text starts at the whole point before its place, on both axes.
@@ -35,6 +37,7 @@ impl PixelSnapping {
     pub(crate) fn of(value: Option<&str>) -> Self {
         match value {
             Some("round") => Self::Round,
+            Some("round-half-down") => Self::RoundHalfDown,
             Some("half-down") => Self::HalfDown,
             Some("text-point") => Self::TextPoint,
             Some("text-nearest-point") => Self::TextNearestPoint,

@@ -1,5 +1,5 @@
 # dui 소스 모델
-> 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`가, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `textFitStep`의 `auto`가 시도하는 크기(0.25픽셀의 배수)와 시도하는 크기마다 글자 폭을 다시 재는 규칙, 블록 자신의 글자도 옮기는 `alignContent`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `animations`의 `speed`, 스타일 속성 `activityOffset`, `marquee`와 값 없는 `progress`의 움직임이 추가되었다. 이 번역은 아직 동기화되지 않았다.

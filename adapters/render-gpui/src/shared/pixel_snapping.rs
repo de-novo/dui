@@ -1,7 +1,7 @@
 //! `pixelSnapping`. dui-layout marks each box with its value
 //! ([`dui_layout::BoxNode::pixel_snapping`]); the device scale is known only here.
 //!
-//! - `round`: after the card is projected the painter moves the box's edges, and the origins
+//! - `round` and `round-half-down`: after the card is projected the painter moves the box's edges, and the origins
 //!   and baselines of its text lines, to the nearest device pixels. What `textAlign` and
 //!   `textIndent` put before a line inside the width of its text stays a part of a pixel.
 //! - `auto` and `half-down` leave the box where it is; [`super::style_values::frame`] and the
@@ -134,6 +134,7 @@ fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Op
         PixelSnapping::TextPixel
         | PixelSnapping::Auto
         | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
         | PixelSnapping::HalfDown
         | PixelSnapping::None => return None,
     };
@@ -144,6 +145,7 @@ fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Op
         | PixelSnapping::TextPixel
         | PixelSnapping::Auto
         | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
         | PixelSnapping::HalfDown
         | PixelSnapping::None => before(x),
     };
@@ -261,8 +263,14 @@ fn settle(
         node.pixel_snapping = PixelSnapping::Auto;
     }
     let own = styles.get(&node.id);
-    if node.pixel_snapping == PixelSnapping::Round && device > 0.0 {
-        let edge = |at: f64| (at * device).round() / device;
+    let half_down = node.pixel_snapping == PixelSnapping::RoundHalfDown;
+    if (half_down || node.pixel_snapping == PixelSnapping::Round) && device > 0.0 {
+        // The noise of sums, such as that of seven shares of a row, does not turn a half.
+        let farther = |at: f64| (at * device + 0.5 + ON_PLACE).floor() / device;
+        let edge = |at: f64| match half_down {
+            true => (at * device - 0.5 - ON_PLACE).ceil() / device,
+            false => farther(at),
+        };
         let (left, top) = (edge(node.x), edge(node.y));
         let (right, bottom) = (edge(node.x + node.width), edge(node.y + node.height));
         let (dx, dy) = (node.x - left, node.y - top);
@@ -275,7 +283,7 @@ fn settle(
             // then snap them.
             let inside = inside_text(own, line, device);
             line.x = edge(left + line.x + dx - inside) - left + inside;
-            let baseline = edge(top + line.baseline + dy) - top;
+            let baseline = farther(top + line.baseline + dy) - top;
             line.y += baseline - line.baseline;
             line.baseline = baseline;
         }
@@ -406,6 +414,25 @@ mod tests {
             apply(&mut free, &BTreeMap::new(), 2.0, false);
             assert_eq!((free.x, free.width), (10.3, 30.4));
         }
+    }
+
+    #[test]
+    fn half_a_pixel_goes_to_the_farther_or_the_nearer_one() {
+        let start = |snapping, x: f64| {
+            let mut snapped = node(snapping);
+            (snapped.x, snapped.width) = (x, 35.0);
+            apply(&mut snapped, &BTreeMap::new(), 1.0, false);
+            (snapped.x, snapped.width)
+        };
+        // Seven shares of 14.2857% bring a half a hair less.
+        for x in [10.5, 10.4998] {
+            assert_eq!(start(PixelSnapping::Round, x), (11.0, 35.0));
+        }
+        // The label under an icon of a Compose bar (`tab-bar-item.short-compose`).
+        for x in [10.5, 10.5002] {
+            assert_eq!(start(PixelSnapping::RoundHalfDown, x), (10.0, 35.0));
+        }
+        assert_eq!(start(PixelSnapping::RoundHalfDown, 10.6), (11.0, 35.0));
     }
 
     #[test]
