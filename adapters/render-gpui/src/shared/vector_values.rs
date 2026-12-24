@@ -90,7 +90,7 @@ fn styles(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Value {
     let color = computed.values.get("color");
-    let mut winners: Vec<(&str, Value)> = Vec::new();
+    let mut winners: Vec<(&str, Value, &Value)> = Vec::new();
     for declaration in node
         .get("style")
         .and_then(Value::as_array)
@@ -125,24 +125,31 @@ fn styles(
         };
         let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
         let value = super::lighting::in_filter_space(tag, property, value, &computed.values);
-        winners.retain(|(name, _)| *name != property);
-        winners.push((property, value));
+        winners.retain(|(name, ..)| *name != property);
+        winners.push((property, value, &declaration["from"]["text"]));
     }
     if root {
         for (property, value) in &computed.values {
             let property = property.as_str();
             if (INHERITED.contains(&property) || FROM_PAGE.contains(&property))
-                && !winners.iter().any(|(name, _)| *name == property)
+                && !winners.iter().any(|(name, ..)| *name == property)
                 && !own_attribute(node, property)
                 && let Some(value) = declared(value, color)
             {
-                winners.push((property, value));
+                winners.push((property, value, &Value::Null));
             }
         }
     }
     winners
         .into_iter()
-        .map(|(property, value)| json!({"property": property, "value": value}))
+        .map(|(property, value, source)| {
+            // The text of a transform without a type tells whether the attribute stands.
+            if property == "transform" && value["kind"] == "unresolved" {
+                json!({"property": property, "value": value, "from": {"text": source}})
+            } else {
+                json!({"property": property, "value": value})
+            }
+        })
         .collect()
 }
 

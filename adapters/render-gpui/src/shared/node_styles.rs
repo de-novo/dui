@@ -540,6 +540,43 @@ mod tests {
         assert!(always_empty(&clip));
     }
 
+    /// The text of the drawing `d`, as it is painted.
+    fn painted_drawing(outer: Value, part: Value) -> String {
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","style":outer,
+            "children":[{"kind":"element","id":"d","tag":"svg","children":[part]}]}}]});
+        let env = RenderEnv::default();
+        let context = shared_paint_context(&model, &env).expect("context");
+        let text = crate::inline_svg::RootText::new();
+        crate::serialized_inline_svg_in_box(&context.nodes["d"], None, &env, (None, text))
+            .expect("text")
+    }
+
+    #[test]
+    fn a_painted_drawing_keeps_an_authored_transform_that_has_no_type() {
+        let turned = |source: &str| {
+            let style = json!([{"property":"transform","value":{"kind":"unresolved",
+                "text":"rotate(180 16 8)","reason":"test"},"from":{"syntax":"inline","text":source}}]);
+            painted_drawing(
+                json!([]),
+                json!({"kind":"element","id":"r","tag":"rect","style":style,"props":{
+                    "transform":{"kind":"literal","value":"rotate(180 16 8)"}}}),
+            )
+        };
+        assert!(turned("transform:rotate(180 16 8);").contains("rotate(180 16 8)"));
+        assert!(!turned("transform:rotate(var(--turn));").contains("rotate("));
+    }
+
+    #[test]
+    fn painted_drawings_that_differ_in_an_inherited_color_differ() {
+        let drawing = |color: &str| {
+            painted_drawing(
+                json!([{"property":"fillPaint","value":{"kind":"color","value":color}}]),
+                json!({"kind":"element","id":"r","tag":"rect"}),
+            )
+        };
+        assert_ne!(drawing("#ff0000"), drawing("#0000ff"));
+    }
+
     #[test]
     fn the_first_line_colour_reaches_the_first_line_and_the_first_letter() {
         let color = |hex: &str| json!([{"property":"color","value":{"kind":"color","value":hex}}]);
