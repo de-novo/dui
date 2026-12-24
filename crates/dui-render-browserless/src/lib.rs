@@ -29,7 +29,19 @@ pub struct BrowserlessRenderer {
 }
 
 impl BrowserlessRenderer {
+    /// The renderer of this process. With the `v8` feature, `DUI_JS_ENGINE=v8` runs the client
+    /// worker in V8 embedded in `dui` (step A of the V8 plan, beside Node): `DUI_V8_PROGRAM` names
+    /// that `dui` binary, else this executable is it. Otherwise Node runs the worker.
     pub fn new() -> Self {
+        #[cfg(feature = "v8")]
+        if std::env::var_os("DUI_JS_ENGINE").is_some_and(|engine| engine == "v8") {
+            let program = std::env::var_os("DUI_V8_PROGRAM")
+                .map(PathBuf::from)
+                .or_else(|| std::env::current_exe().ok());
+            if let Some(program) = program {
+                return Self::with_v8(program);
+            }
+        }
         Self::default()
     }
 

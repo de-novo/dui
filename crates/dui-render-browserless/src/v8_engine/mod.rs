@@ -159,7 +159,9 @@ fn run_main<'s>(
 
 fn run_shims(scope: &mut v8::PinScope<'_, '_>) -> bool {
     let code = bind::string(scope, NODE_SHIMS);
-    let name = bind::string(scope, "dui-node-shims");
+    // A `node:` name: these scripts stand in for Node's own, whose frames the worker leaves out of
+    // the stacks it records, as it does in Node.
+    let name = bind::string(scope, "node:internal/dui-node-shims");
     let origin = v8::ScriptOrigin::new(
         scope,
         name.into(),

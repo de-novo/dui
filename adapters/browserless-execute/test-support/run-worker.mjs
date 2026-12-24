@@ -9,6 +9,20 @@ import { fileURLToPath } from 'node:url';
 const worker = fileURLToPath(new URL('../worker.mjs', import.meta.url));
 const serverWorker = fileURLToPath(new URL('../server-worker.mjs', import.meta.url));
 
+/**
+ * The program and arguments that run `line` (Node flags, the worker's source, its arguments).
+ * `DUI_JS_ENGINE=v8` runs the same worker, bundled for V8 (`DUI_V8_WORKER`), in V8 embedded in dui
+ * (`DUI_V8_PROGRAM`), so these tests check both engines.
+ */
+function engineCommand(line) {
+  if (process.env.DUI_JS_ENGINE !== 'v8' || line[0] === serverWorker) return [process.execPath, ...line];
+  const { DUI_V8_PROGRAM: program, DUI_V8_WORKER: bundle } = process.env;
+  assert.ok(program && bundle, 'DUI_JS_ENGINE=v8 needs DUI_V8_PROGRAM and DUI_V8_WORKER');
+  const at = line.indexOf(worker);
+  assert.ok(at >= 0, 'only the client worker runs in V8');
+  return [program, '__browserless-v8', '--battery-saver-mode', bundle, ...line.slice(at + 1)];
+}
+
 function inFixture(files, state, commandLine) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'dui-worker-test-')));
   try {
@@ -17,8 +31,9 @@ function inFixture(files, state, commandLine) {
       writeFileSync(path.join(root, name), content);
     }
     const out = path.join(root, 'out.json');
-    const run = spawnSync(process.execPath, [
-      ...commandLine(root), '--root', root, '--state-json', path.join(root, 'state.json'), '--out', out,
+    const [program, ...line] = engineCommand(commandLine(root));
+    const run = spawnSync(program, [
+      ...line, '--root', root, '--state-json', path.join(root, 'state.json'), '--out', out,
     ], { encoding: 'utf8', env: { ...process.env, TZ: 'UTC', LC_ALL: 'en_US.UTF-8' } });
     assert.equal(run.status, 0, run.stderr + run.stdout);
     return JSON.parse(readFileSync(out, 'utf8'));

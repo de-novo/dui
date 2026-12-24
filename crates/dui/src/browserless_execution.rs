@@ -24,18 +24,6 @@ pub(crate) fn node_program() -> String {
     "node".into()
 }
 
-/// The renderer of browserless execution. `DUI_JS_ENGINE=v8` runs the worker in the V8 that this
-/// binary embeds (step A of the V8 plan, beside Node); otherwise Node runs it.
-pub(crate) fn browserless_renderer() -> dui_render_browserless::BrowserlessRenderer {
-    #[cfg(feature = "v8")]
-    if std::env::var_os("DUI_JS_ENGINE").is_some_and(|engine| engine == "v8")
-        && let Ok(dui) = std::env::current_exe()
-    {
-        return dui_render_browserless::BrowserlessRenderer::with_v8(dui);
-    }
-    dui_render_browserless::BrowserlessRenderer::new()
-}
-
 /// Run `command` inside a CPU-time work budget (see `dui_render_browserless::budget`). A hit
 /// returns `<reason> (<label>)`, whose reason starts with the limit's machine-readable code.
 pub(crate) fn run_bounded(
@@ -109,7 +97,7 @@ pub(crate) fn execute_browserless_probe_with_state(
     budget: budget::ProcessBudget,
     state: serde_json::Value,
 ) -> Result<BrowserlessExecutionOutput, String> {
-    let mut renderer = browserless_renderer();
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let job = BrowserlessExecutionJob {
         artifact_root,
         html,
