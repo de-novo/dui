@@ -70,10 +70,17 @@ private func segments(_ change: (UISegmentedControl) -> Void) -> UIView {
   return control
 }
 
+/// A segment with a picture behind it.
+private func grounded(_ title: String, _ color: String, _ state: [String] = []) -> Facts {
+  var facts: Facts = ["kind": "segment", "slots": ["label": [title], "background-image": wide(32, color)] as Facts]
+  if !state.isEmpty { facts["state"] = state }
+  return facts
+}
+
 private let segmentSpecs: [Spec] = [
   Spec(kind: "segmented-control", variant: nil, example: "images", source: "UISegmentedControl.setBackgroundImage(_:for:barMetrics:)",
        ownProbes: { view in rows(["selected": CGPoint(x: 6, y: 3), "ground": CGPoint(x: view.bounds.midX, y: 3), "divider": CGPoint(x: view.bounds.width / 3, y: 3)])(view) },
-       slots: ["background-image": wide(32, green), "selected-image": wide(32, red), "divider-image": entry(4, 32, blue)],
+       slots: ["content": [grounded("One", red, ["selected"]), grounded("Two", green), grounded("Three", green)]], numbers: ["index": 0, "own-grounds": 1, "divider": 4],
        make: {
          segments {
            $0.setBackgroundImage(picture(4, 32, green, stretched: true), for: .normal, barMetrics: .default)

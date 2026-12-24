@@ -23,26 +23,30 @@ test("an image for the state that shows counts, or the one for normal", () => {
   assert.deepEqual(inSlot(tree("UISlider", calls, { isSelected: true }), "thumb-image"), [["on", 4, 10]]);
 });
 
-test("the images of a track are as wide as it and keep their height", () => {
+test("the images on the track of a slider keep their height, and those of a progress bar fill it", () => {
   const slider = tree("UISlider", [normal("setMinimumTrackImage(_:for:)", image("filled")), normal("setMaximumTrackImage(_:for:)", image("rest", 6))]);
   assert.deepEqual([inSlot(slider, "filled-image"), inSlot(slider, "track-image")], [[["filled", "100%", 10]], [["rest", "100%", 6]]]);
   const bar = tree("UIProgressView", [], { progress: 0.4, progressImage: image("filled"), trackImage: image("rest", 6) });
-  assert.deepEqual([inSlot(bar, "filled-image"), inSlot(bar, "track-image")], [[["filled", "100%", 10]], [["rest", "100%", 6]]]);
+  assert.deepEqual([inSlot(bar, "filled-image"), inSlot(bar, "track-image")], [[["filled", "100%", "100%"]], [["rest", "100%", "100%"]]]);
 });
 
-test("a stepper has images for its ground, its line and its marks", () => {
+test("a stepper shows no image of the application", () => {
   const between = { forLeftSegmentState: ".normal", rightSegmentState: ".normal" };
   const calls = [normal("setBackgroundImage(_:for:)", image("ground")), set("setDividerImage(_:forLeftSegmentState:rightSegmentState:)", image("line", 32), between), normal("setIncrementImage(_:for:)", image("more")), normal("setDecrementImage(_:for:)", image("less"))];
-  const stepper = tree("UIStepper", calls);
-  const found = ["background-image", "divider-image", "increment-image", "decrement-image"].map((slot) => inSlot(stepper, slot)[0]);
-  assert.deepEqual(found, [["ground", "100%", "100%"], ["line", 4, 32], ["more", 4, 10], ["less", 4, 10]]);
+  const { control, unresolvedStyle } = tree("UIStepper", calls);
+  assert.deepEqual([control, unresolvedStyle], [{ kind: "stepper", look: "uikit" }, undefined]);
 });
 
-test("a segmented control has an image behind its segments and one behind the selected one", () => {
+test("each segment has the image for its state behind it, and the divider only takes room", () => {
   const behind = (name, state) => set("setBackgroundImage(_:for:barMetrics:)", image(name), { for: state, barMetrics: ".default" });
-  const line = set("setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)", image("line", 32), { forLeftSegmentState: ".normal", rightSegmentState: ".normal", barMetrics: ".default" });
-  const control = tree("UISegmentedControl", [behind("all", ".normal"), behind("one", ".selected"), line], { items: ["Day", "Week"], selectedSegmentIndex: 0 });
-  assert.deepEqual(["background-image", "selected-image", "divider-image"].map((slot) => inSlot(control, slot)[0]), [["all", "100%", "100%"], ["one", "100%", "100%"], ["line", 4, 32]]);
+  const line = (size) => set("setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)", { type: "UIKit.UIImage", arguments: { named: "line", size } }, { forLeftSegmentState: ".normal", rightSegmentState: ".normal", barMetrics: ".default" });
+  const segments = (...calls) => tree("UISegmentedControl", calls, { items: ["Day", "Week"], selectedSegmentIndex: 0 });
+  const { control, children } = segments(behind("all", ".normal"), behind("one", ".selected"), line({ width: 4, height: 32 }));
+  assert.deepEqual(children.map((segment) => inSlot(segment, "background-image")[0][0]), ["one", "all"]);
+  assert.deepEqual(control.numbers, { "own-grounds": 1, divider: 4 });
+  assert.deepEqual(segments(behind("all", ".normal")).children.map((segment) => inSlot(segment, "background-image")[0][0]), ["all", "all"]);
+  // The room is not known without the size of the image.
+  assert.equal(segments(line(undefined)).unresolvedStyle.length, 1);
 });
 
 test("fields and buttons have an image behind them", () => {

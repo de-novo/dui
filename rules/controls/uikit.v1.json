@@ -594,6 +594,11 @@
       "dark": "#ffffff",
       "source": "measured"
     },
+    "fieldBezel": {
+      "light": "#808080",
+      "dark": "#808080",
+      "source": "measured"
+    },
     "fieldBorder": {
       "light": "#cccccc",
       "dark": "#333333",
@@ -607,6 +612,11 @@
     "fieldIcon": {
       "light": "$tint",
       "dark": "$tint",
+      "source": "measured"
+    },
+    "fieldLineOff": {
+      "light": "#808080",
+      "dark": "#808080",
       "source": "measured"
     },
     "filesChosen": {
@@ -1528,6 +1538,11 @@
     "segmentOff": {
       "dark": "#8c8c8c59",
       "light": "#86868673",
+      "source": "measured"
+    },
+    "segmentOnImage": {
+      "light": "#ffffff",
+      "dark": "#000000",
       "source": "measured"
     },
     "segmentSelected": {
@@ -12120,6 +12135,7 @@
           {
             "name": "track",
             "style": {
+              "position": "relative",
               "width": "fill",
               "height": 4,
               "borderRadius": 2,
@@ -12130,7 +12146,46 @@
                 "else": "$systemFill"
               }
             },
+            "when": [
+              {
+                "if": [
+                  "variant:bar"
+                ],
+                "style": {
+                  "height": 2.6667,
+                  "borderRadius": 0,
+                  "background": "#00000000"
+                }
+              },
+              {
+                "if": [
+                  "slot:track-image|filled-image"
+                ],
+                "style": {
+                  "borderRadius": 0
+                }
+              },
+              {
+                "if": [
+                  "slot:track-image"
+                ],
+                "style": {
+                  "background": "#00000000"
+                }
+              }
+            ],
             "parts": [
+              {
+                "name": "track-image",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "bottom": 0
+                },
+                "slot": "track-image"
+              },
               {
                 "name": "fill",
                 "only": [
@@ -12139,6 +12194,7 @@
                 "style": {
                   "height": 4,
                   "borderRadius": 2,
+                  "position": "relative",
                   "width": {
                     "times": "value",
                     "percent": 100
@@ -12153,6 +12209,41 @@
                     "style": {
                       "background": "$tintInactive"
                     }
+                  },
+                  {
+                    "if": [
+                      "variant:bar"
+                    ],
+                    "style": {
+                      "height": 2.6667,
+                      "borderRadius": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:filled-image"
+                    ],
+                    "style": {
+                      "borderRadius": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:filled-image"
+                    ],
+                    "style": {
+                      "background": "#00000000"
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "filled-image",
+                    "style": {
+                      "width": "fill",
+                      "height": "fill"
+                    },
+                    "slot": "filled-image"
                   }
                 ]
               }
@@ -13158,6 +13249,7 @@
             "kind": "number",
             "value": 1.230769
           },
+          "position": "relative",
           "alignItems": "center",
           "justifyContent": "center",
           "width": "fill",
@@ -13178,6 +13270,25 @@
           },
           {
             "if": [
+              "slot:background-image"
+            ],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "slot:background-image"
+            ],
+            "style": {
+              "color": "$segmentOnImage",
+              "fontWeight": 500
+            }
+          },
+          {
+            "if": [
               "has:off"
             ],
             "style": {
@@ -13187,20 +13298,36 @@
         ],
         "parts": [
           {
+            "name": "background-image",
+            "only": [
+              "slot:background-image"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "background-image"
+          },
+          {
             "name": "icon",
             "slot": "icon"
           },
           {
             "name": "label",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "position": "relative"
             },
             "slot": "label"
           },
           {
             "name": "content",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "position": "relative"
             },
             "slot": "content"
           }
@@ -13209,6 +13336,9 @@
     },
     "segmented-control": {
       "source": "segmented",
+      "defaults": {
+        "divider": 0
+      },
       "open": [
         {
           "what": "The selected capsule's shadow"
@@ -13231,6 +13361,19 @@
             "style": {
               "opacity": 0.53
             }
+          },
+          {
+            "if": [
+              "has:own-grounds"
+            ],
+            "style": {
+              "background": "#00000000",
+              "borderRadius": 0,
+              "gap": {
+                "times": "divider",
+                "dp": 1
+              }
+            }
           }
         ],
         "parts": [
@@ -13244,6 +13387,24 @@
               "direction": "column",
               "padding": 2
             },
+            "when": [
+              {
+                "if": [
+                  "has:own-grounds"
+                ],
+                "style": {
+                  "padding": 0
+                }
+              },
+              {
+                "if": [
+                  "has:by-content"
+                ],
+                "style": {
+                  "flexBasis": "auto"
+                }
+              }
+            ],
             "repeat": "slot:content",
             "slot": "item"
           }
@@ -13283,6 +13444,14 @@
             ],
             "style": {
               "opacity": 0.5
+            }
+          },
+          {
+            "if": [
+              "slot:filled-image|track-image"
+            ],
+            "style": {
+              "height": 31
             }
           },
           {
@@ -13331,6 +13500,16 @@
               "shrink": 1,
               "minWidth": 0
             },
+            "when": [
+              {
+                "if": [
+                  "slot:filled-image|track-image"
+                ],
+                "style": {
+                  "height": 31
+                }
+              }
+            ],
             "parts": [
               {
                 "name": "tick-places",
@@ -13412,6 +13591,21 @@
               },
               {
                 "name": "track",
+                "only": [
+                  "!slot:track-image"
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "has:no-thumb"
+                    ],
+                    "style": {
+                      "top": 13.5,
+                      "height": 7,
+                      "borderRadius": 3.5
+                    }
+                  }
+                ],
                 "style": {
                   "position": "absolute",
                   "top": 14,
@@ -13434,11 +13628,22 @@
                   "top": 0,
                   "height": 34
                 },
+                "when": [
+                  {
+                    "if": [
+                      "has:no-thumb"
+                    ],
+                    "style": {
+                      "right": 0
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "fill",
                     "only": [
-                      "!has:neutral"
+                      "!has:neutral",
+                      "!slot:filled-image"
                     ],
                     "style": {
                       "position": "absolute",
@@ -13460,6 +13665,20 @@
                         ],
                         "style": {
                           "background": "$sliderFillInactive"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:no-thumb"
+                        ],
+                        "style": {
+                          "top": 13.5,
+                          "height": 7,
+                          "borderRadius": 3.5,
+                          "width": {
+                            "times": "value",
+                            "percent": 100
+                          }
                         }
                       }
                     ]
@@ -13534,6 +13753,11 @@
                   },
                   {
                     "name": "thumb",
+                    "only": [
+                      "!slot:thumb-image",
+                      "!slot:filled-image|track-image",
+                      "!has:no-thumb"
+                    ],
                     "style": {
                       "position": "absolute",
                       "left": {
@@ -13547,6 +13771,125 @@
                       "background": {
                         "author": "controlThumbColor",
                         "else": "$sliderThumb"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "track-image",
+                "only": [
+                  "slot:track-image"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "height": 32,
+                  "alignItems": "center",
+                  "left": 3,
+                  "right": 3
+                },
+                "slot": "track-image"
+              },
+              {
+                "name": "filled",
+                "only": [
+                  "slot:filled-image"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "height": 32,
+                  "alignItems": "center",
+                  "left": 0,
+                  "right": 31
+                },
+                "parts": [
+                  {
+                    "name": "filled-image",
+                    "style": {
+                      "alignItems": "center",
+                      "shrink": 0,
+                      "marginStart": 3,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": 12.5
+                      }
+                    },
+                    "slot": "filled-image"
+                  }
+                ]
+              },
+              {
+                "name": "older-thumb",
+                "only": [
+                  "slot:filled-image|track-image",
+                  "!slot:thumb-image"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 31,
+                  "top": 0,
+                  "height": 31
+                },
+                "parts": [
+                  {
+                    "name": "disc",
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": 2
+                      },
+                      "top": 1.5,
+                      "width": 27,
+                      "height": 27,
+                      "borderRadius": 13.5,
+                      "background": "#ffffff",
+                      "boxShadow": "0px 3px 8px 0px #00000026, 0px 0px 1px 0px #0000000a"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "thumb-place",
+                "only": [
+                  "slot:thumb-image"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "height": "fill",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "before",
+                    "style": {
+                      "flexBasis": 0,
+                      "grow": {
+                        "times": "value"
+                      }
+                    }
+                  },
+                  {
+                    "name": "thumb-image",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "slot": "thumb-image"
+                  },
+                  {
+                    "name": "after",
+                    "style": {
+                      "flexBasis": 0,
+                      "grow": {
+                        "times": "rest"
                       }
                     }
                   }
@@ -15526,6 +15869,7 @@
             "kind": "number",
             "value": 1.196076
           },
+          "position": "relative",
           "alignItems": "center",
           "width": "fill",
           "height": 34,
@@ -15561,6 +15905,42 @@
           },
           {
             "if": [
+              "variant:line"
+            ],
+            "style": {
+              "height": 31,
+              "paddingStart": 2,
+              "paddingEnd": 2,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $label"
+            }
+          },
+          {
+            "if": [
+              "variant:line",
+              "disabled"
+            ],
+            "style": {
+              "boxShadow": "inset 0px 0px 0px 1px $fieldLineOff"
+            }
+          },
+          {
+            "if": [
+              "variant:bezel"
+            ],
+            "style": {
+              "height": 33,
+              "paddingStart": 7,
+              "paddingEnd": 7,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $fieldBezel, inset 1px 1px 0px 1px $label/0.33",
+              "paddingTop": 3
+            }
+          },
+          {
+            "if": [
               "slot:leading-icon"
             ],
             "style": {
@@ -15578,8 +15958,42 @@
         ],
         "parts": [
           {
+            "name": "background-image",
+            "only": [
+              "slot:background-image",
+              "!disabled or !slot:disabled-background-image",
+              "variant:borderless"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "background-image"
+          },
+          {
+            "name": "disabled-background-image",
+            "only": [
+              "disabled",
+              "slot:disabled-background-image",
+              "slot:background-image",
+              "variant:borderless"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "disabled-background-image"
+          },
+          {
             "name": "leading-icon",
             "style": {
+              "position": "relative",
               "marginEnd": 7,
               "color": "$fieldIcon"
             },
@@ -15588,6 +16002,7 @@
           {
             "name": "words",
             "style": {
+              "position": "relative",
               "alignItems": "center",
               "grow": 1,
               "shrink": 1,
@@ -15631,6 +16046,7 @@
           {
             "name": "trailing-icon",
             "style": {
+              "position": "relative",
               "color": "$fieldIcon"
             },
             "slot": "trailing-icon"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Images of an application in place of the parts of a UIKit control. The image for the state that shows counts, or the one for `normal`. An image behind a part is as wide as the part; one of a track keeps its own height.",
+  "description": "Images of an application in place of the parts of a UIKit control. The image for the state that shows counts, or the one for `normal`. An image behind a part, and one of a progress bar, is as large as the part; one on the track of a slider keeps its own height. Measured on an iPhone with iOS 26.5 and under Mac Catalyst (uikit-host/CasesImages.swift): a stepper draws none of them, and a segmented control leaves the room of its divider empty.",
   "platforms": {
     "ios": {
       "calls": {
@@ -24,9 +24,9 @@
       ],
       "types": {
         "UIKit.UISlider": {"thumbImage":{"slot":"thumb-image","sized":"own"},"minimumTrackImage":{"slot":"filled-image","sized":"across"},"maximumTrackImage":{"slot":"track-image","sized":"across"}},
-        "UIKit.UIProgressView": {"progressImage":{"slot":"filled-image","sized":"across"},"trackImage":{"slot":"track-image","sized":"across"}},
-        "UIKit.UIStepper": {"backgroundImage":{"slot":"background-image","sized":"fills"},"dividerImage":{"slot":"divider-image","sized":"own"},"incrementImage":{"slot":"increment-image","sized":"own"},"decrementImage":{"slot":"decrement-image","sized":"own"}},
-        "UIKit.UISegmentedControl": {"backgroundImage":{"slot":"background-image","sized":"fills"},"selectedBackgroundImage":{"slot":"selected-image","sized":"fills"},"dividerImage":{"slot":"divider-image","sized":"own"}},
+        "UIKit.UIProgressView": {"progressImage":{"slot":"filled-image","sized":"fills"},"trackImage":{"slot":"track-image","sized":"fills"}},
+        "UIKit.UIStepper": {"backgroundImage":null,"dividerImage":null,"incrementImage":null,"decrementImage":null},
+        "UIKit.UISegmentedControl": {"backgroundImage":{"behindEach":"normal"},"selectedBackgroundImage":{"behindEach":"selected"},"dividerImage":{"roomFor":"divider"}},
         "UIKit.UITextField": {"background":{"slot":"background-image","sized":"fills"},"disabledBackground":{"slot":"disabled-background-image","sized":"fills"}},
         "UIKit.UISearchBar": {"backgroundImage":{"slot":"background-image","sized":"fills"},"searchFieldBackgroundImage":{"slot":"field-image","sized":"fills"}},
         "UIKit.UIButton": {"backgroundImage":{"slot":"background-image","sized":"fills"}}

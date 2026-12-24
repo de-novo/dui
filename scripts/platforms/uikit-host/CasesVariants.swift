@@ -46,12 +46,15 @@ private func field(_ change: (UITextField) -> Void) -> UIView {
   return field
 }
 
+/// The round button at the end of a new field fades in.
+private let clearFades: TimeInterval = 0.7
+
 private let borderedSpecs: [Spec] = [
   Spec(kind: "text-field", variant: "line", source: "UITextField.BorderStyle.line", states: [[], ["disabled"]], frame: fieldSize, make: { field { $0.borderStyle = .line } }),
   Spec(kind: "text-field", variant: "bezel", source: "UITextField.BorderStyle.bezel", states: [[], ["disabled"]], frame: fieldSize, make: { field { $0.borderStyle = .bezel } }),
-  Spec(kind: "text-field", variant: nil, example: "clear", source: "UITextField.clearButtonMode", frame: fieldSize, ownProbes: clearProbes, numbers: ["clear-button": 1],
+  Spec(kind: "text-field", variant: nil, example: "clear", source: "UITextField.clearButtonMode", frame: fieldSize, ownProbes: clearProbes, numbers: ["clear-button": 1], moves: clearFades,
        make: { field { $0.borderStyle = .roundedRect; $0.clearButtonMode = .always } }),
-  Spec(kind: "text-field", variant: "borderless", example: "clear", source: "UITextField.clearButtonMode", frame: fieldSize, ownProbes: clearProbes, numbers: ["clear-button": 1],
+  Spec(kind: "text-field", variant: "borderless", example: "clear", source: "UITextField.clearButtonMode", frame: fieldSize, ownProbes: clearProbes, numbers: ["clear-button": 1], moves: clearFades,
        make: { field { $0.clearButtonMode = .always } }),
 ]
 
@@ -83,19 +86,27 @@ private let searchStyleSpecs: [Spec] = [
   searchSpec("opaque", "isTranslucent", ["opaque": 1]) { $0.isTranslucent = false },
 ]
 
+/// Segments that are as wide as their words ask for, in a control of this width or its own.
+private func sharedByContent(_ example: String, _ titles: [String], width: CGFloat?) -> Spec {
+  Spec(kind: "segmented-control", variant: nil, example: example, source: "UISegmentedControl.apportionsSegmentWidthsByContent", frame: width.map { CGSize(width: $0, height: 0) },
+       numbers: ["by-content": 1],
+       make: {
+         let control = UISegmentedControl(items: titles)
+         control.selectedSegmentIndex = 0
+         control.apportionsSegmentWidthsByContent = true
+         return control
+       })
+}
+
 private let numberSpecs: [Spec] = [
   Spec(kind: "progress-bar", variant: "bar", source: "UIProgressView.Style.bar", frame: fieldSize,
        make: { let bar = UIProgressView(progressViewStyle: .bar); bar.progress = 0.4; return bar }),
   Spec(kind: "slider", variant: nil, example: "no-thumb", source: "UISlider.Style.thumbless", states: [[], ["disabled"]], frame: CGSize(width: 240, height: 0), numbers: ["no-thumb": 1],
        make: { let slider = UISlider(); slider.value = 0.3; slider.sliderStyle = .thumbless; return slider }),
-  Spec(kind: "segmented-control", variant: nil, example: "by-content", source: "UISegmentedControl.apportionsSegmentWidthsByContent", frame: CGSize(width: 240, height: 0),
-       numbers: ["by-content": 1],
-       make: {
-         let control = UISegmentedControl(items: ["One", "A longer one", "3"])
-         control.selectedSegmentIndex = 0
-         control.apportionsSegmentWidthsByContent = true
-         return control
-       }),
+  sharedByContent("by-content", ["One", "A longer one", "3"], width: 240),
+  sharedByContent("by-content-wide", ["One", "A longer one", "3"], width: 340),
+  sharedByContent("by-content-own", ["One", "A longer one", "3"], width: nil),
+  sharedByContent("by-content-four", ["One", "Some", "A longer one", "Three"], width: 340),
 ]
 
 private func calendar(_ design: UIFontDescriptor.SystemDesign) -> UIView {

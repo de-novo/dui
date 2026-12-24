@@ -78,6 +78,10 @@ export function progress(facts) {
   const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
+  // The style for bars is thinner and has no track. Images fill the bar, whose ends are straight then.
+  const thin = { height: facts.frame("progress-bar.bar").height, borderRadius: 0 };
+  const straight = { if: ["variant:bar"], style: thin };
+  const image = (part) => ({ if: [`slot:${part}`], style: { background: "#00000000" } });
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -89,12 +93,16 @@ export function progress(facts) {
         word("label", label, { marginTop: round(top(label)), marginBottom: round(track.y - top(label) - label.lineHeight), color: "$label" }),
         {
           name: "track",
-          style: { width: "fill", ...bar, shrink: 0, overflow: "hidden", background: chosen("controlTrackColor", facts.color("progressTrack", "progress-bar", "track")) },
+          style: { position: "relative", width: "fill", ...bar, shrink: 0, overflow: "hidden", background: chosen("controlTrackColor", facts.color("progressTrack", "progress-bar", "track")) },
+          when: [{ if: ["variant:bar"], style: { ...thin, background: "#00000000" } }, { if: ["slot:track-image|filled-image"], style: { borderRadius: 0 } }, image("track-image")],
           parts: [
+            { name: "track-image", style: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }, slot: "track-image" },
             {
               name: "fill",
               only: ["has:value"],
-              style: { ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+              style: { ...bar, position: "relative", width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+              when: [straight, { if: ["slot:filled-image"], style: { borderRadius: 0 } }, image("filled-image")],
+              parts: [{ name: "filled-image", style: { width: "fill", height: "fill" }, slot: "filled-image" }],
             },
           ],
         },

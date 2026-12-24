@@ -16,6 +16,7 @@ import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
 import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
+import { withGrounds } from "./control-images.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
@@ -312,7 +313,7 @@ function filledControl(node, read, own, rest) {
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
-  if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+  if (filled.content) filled.content = withGrounds(withSelected(filled.content, own.select ?? rest.select), own.behindEach);
   filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }

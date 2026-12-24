@@ -5,13 +5,13 @@ import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
-import { ownPicture, stretchedPicture } from "./bar-appearance.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { beside, isAnchored, overlay } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
+import { controlImageActions, fitted, SIZED } from "./control-images.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
@@ -110,11 +110,6 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 
 /// How UIKit's content modes that scale place a picture.
 const FITS = { scaleToFill: "fill", scaleAspectFit: "contain", scaleAspectFill: "cover", center: "none" };
-const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height", "100%"], ["replacedContentFit", fit]] });
-
-/// The size of a picture in place of a part of a control: that of the part, as wide as the part with
-/// its own height, or its own.
-const SIZED = { fills: (item) => fitted(item, "fill"), across: (item) => stretchedPicture(item), own: ownPicture };
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
@@ -129,6 +124,7 @@ function addMark(found, mark) {
 }
 
 export const ACTIONS = {
+  ...controlImageActions,
   accessories,
   tabs,
   stack,

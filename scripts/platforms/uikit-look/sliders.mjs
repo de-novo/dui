@@ -1,6 +1,7 @@
 // The slider: its track and thumb, the ticks under it, and what stands at its ends.
 import { round } from "../look-facts.mjs";
 import { chosen, opacity, seen, text, tinted } from "./shared.mjs";
+import { imageHeight, OWN_THUMB, sliderImages, thumbless } from "./track-images.mjs";
 
 const end = ({ x, width }) => x + width;
 
@@ -16,13 +17,13 @@ function spaces(facts) {
 
 /// The part of the track between the thumb and the value from which it counts, when the
 /// application gives one, or the start.
-function fills(bar, half, background) {
+function fills(bar, half, background, bare) {
   // `right` counts from the end of the thumb's space, half a thumb before the end of the track.
   const from = (name) => ({ times: name, percent: 100, plus: half });
   const to = (name) => ({ times: name, percent: 100, plus: -half });
   const part = (name, only, place) => ({ name, only, style: { ...bar, ...place, background } });
   return [
-    part("fill", ["!has:neutral"], { left: 0, width: { times: "value", percent: 100, plus: half } }),
+    { ...part("fill", ["!has:neutral", "!slot:filled-image"], { left: 0, width: { times: "value", percent: 100, plus: half } }), when: [bare] },
     part("fill-after", ["has:neutral", "above:neutral"], { left: from("neutral"), right: to("rest") }),
     part("fill-before", ["has:neutral", "!above:neutral"], { left: from("value"), right: to("neutral-rest") }),
   ];
@@ -64,24 +65,29 @@ function ticks(facts, { width: thumb }) {
 /// which moves over the width less its own.
 function rail(facts, height) {
   const { trackRect: track, thumbRect: thumb } = facts.case("slider").parts;
+  const bare = thumbless(facts);
   const bar = { position: "absolute", top: track.y, height: track.height, borderRadius: track.height / 2 };
   return {
     name: "rail",
     style: { position: "relative", height, grow: 1, shrink: 1, minWidth: 0 },
+    when: [imageHeight(facts)],
     parts: [
       ...ticks(facts, thumb),
-      { name: "track", style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", facts.color("sliderTrack", "slider", "empty", "color")) } },
+      { name: "track", only: ["!slot:track-image"], when: [bare.track], style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", facts.color("sliderTrack", "slider", "empty", "color")) } },
       {
         name: "space",
         style: { position: "absolute", left: 0, right: thumb.width, top: 0, height },
+        when: [bare.space],
         parts: [
-          ...fills(bar, thumb.width / 2, facts.color("sliderFill", "slider", "filled", "color")),
+          ...fills(bar, thumb.width / 2, facts.color("sliderFill", "slider", "filled", "color"), bare.fill),
           {
             name: "thumb",
+            only: OWN_THUMB,
             style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: chosen("controlThumbColor", facts.color("sliderThumb", "slider", "thumb", "color")) },
           },
         ],
       },
+      ...sliderImages(facts),
     ],
   };
 }
@@ -108,6 +114,7 @@ export function slider(facts) {
       style: { alignItems: "center", width: "fill", height },
       when: [
         { if: ["disabled"], style: { opacity: opacity(filled, dimmed, facts.system.window.light) } },
+        imageHeight(facts),
         // In a row of a list the thumb reaches into the space around the content of the row.
         { if: ["has:inRow"], style: { height: IN_ROW } },
       ],
