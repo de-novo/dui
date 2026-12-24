@@ -14,7 +14,9 @@ mod hsv;
 mod moves;
 mod numbers;
 mod repetition;
+mod selected_text;
 mod shapes;
+mod size_class;
 mod table;
 mod value;
 
@@ -226,6 +228,7 @@ pub fn expand_with(
         animations: Vec::new(),
     };
     for component in &mut model.components {
+        size_class::spread(&mut component.root, None, looks);
         drawing.expand(&mut component.root)?;
     }
     if !drawing.animations.is_empty() {

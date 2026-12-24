@@ -54,12 +54,12 @@
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"textStorage":{"type":"Foundation.NSAttributedString","arguments":{"string":"Notes"}}}},
       "proves": {"arguments/textStorage":["UIKit.UITextView.textStorage"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}}
     },
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"layoutManager":{"type":"UIKit.NSLayoutManager","arguments":{"textStorage":{"type":"Foundation.NSAttributedString","arguments":{"string":"Notes"}}}}}},
       "proves": {"arguments/layoutManager/arguments/textStorage":["UIKit.NSLayoutManager.textStorage","UIKit.NSTextStorageObserving.textStorage"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}}
     },
     {
       "widget": {"type":"UIKit.UILabel","arguments":{"attributedText":{"type":"Foundation.NSAttributedString","arguments":{"runs":["Rain ",{"type":"Foundation.NSAttributedString","arguments":{"attachment":{"type":"UIKit.NSTextAttachment","arguments":{"contents":"cloud.png","fileType":"public.png"}}}}]}}}},
@@ -74,12 +74,12 @@
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"textContentStorage":{"type":"UIKit.NSTextContentStorage","arguments":{"attributedString":{"type":"Foundation.NSAttributedString","arguments":{"string":"Notes"}}}}}},
       "proves": {"arguments/textContentStorage/arguments/attributedString":["UIKit.NSTextContentStorage.attributedString"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":[{"tag":"UIKit.NSTextContentStorage","content":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":[{"tag":"UIKit.NSTextContentStorage","content":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]}]}}
     },
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"textContentStorage":{"type":"UIKit.NSTextContentStorage","arguments":{"textElements":[{"type":"UIKit.NSTextParagraph","arguments":{"attributedString":{"type":"Foundation.NSAttributedString","arguments":{"string":"Notes"}}}},{"type":"UIKit.NSTextListElement","arguments":{"contents":{"type":"Foundation.NSAttributedString","arguments":{"string":"Milk"}}}},{"type":"UIKit.NSTextListElement","arguments":{"attributedString":{"type":"Foundation.NSAttributedString","arguments":{"string":"Bread"}}}}]}}}},
       "proves": {"arguments/textContentStorage/arguments/textElements/0":["UIKit.NSTextParagraph.init(attributedString:)"],"arguments/textContentStorage/arguments/textElements/0/arguments/attributedString":["UIKit.NSTextParagraph.attributedString"],"arguments/textContentStorage/arguments/textElements/1/arguments/contents":["UIKit.NSTextListElement.contents"],"arguments/textContentStorage/arguments/textElements/2/arguments/attributedString":["UIKit.NSTextListElement.attributedString"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":[{"tag":"UIKit.NSTextContentStorage","content":[{"tag":"UIKit.NSTextParagraph","content":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]},{"tag":"UIKit.NSTextListElement","content":[{"tag":"Foundation.NSAttributedString","content":["Milk"]}]},{"tag":"UIKit.NSTextListElement","content":[{"tag":"Foundation.NSAttributedString","content":["Bread"]}]}]}]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":[{"tag":"UIKit.NSTextContentStorage","content":[{"tag":"UIKit.NSTextParagraph","content":[{"tag":"Foundation.NSAttributedString","content":["Notes"]}]},{"tag":"UIKit.NSTextListElement","content":[{"tag":"Foundation.NSAttributedString","content":["Milk"]}]},{"tag":"UIKit.NSTextListElement","content":[{"tag":"Foundation.NSAttributedString","content":["Bread"]}]}]}]}}
     }
   ]
 }

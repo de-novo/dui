@@ -4,11 +4,12 @@
 //! - `spacePriority` (SwiftUI `layoutPriority`): a stack gives its space to the children of
 //!   the highest priority first. The others give way until they are at their least size.
 //!
-//! `shrinkOrder` needs a first layout and is in [`super::shrink_order`].
+//! `shrinkOrder` and a text that keeps to its longest line need a first layout and are in
+//! [`super::shrink_order`] and [`super::hugging_text`].
 //! `subtreeFit` is fitted after layout ([`crate::subtree_fit`]).
 
 use super::{
-    html_boxes,
+    html_boxes, hugging_text,
     layout_pass::{Layout, layout_impl},
     output::{LayoutError, LayoutInput},
     root_sizing::RootSizing,
@@ -194,40 +195,45 @@ pub(super) fn layout(
         .iter()
         .position(|c| c.id == input.component);
     let root = component.map(|index| &model.components[index].root);
-    let mut lay_out =
-        |model: &sm::SourceModel| layout_impl(model, input, measurer, ids, true, sizing);
-    let (Some(index), Some(root)) = (component, root) else {
-        return lay_out(model);
+    let lay_out = |model: &sm::SourceModel, measurer: &mut dyn TextMeasurer| {
+        layout_impl(model, input, measurer, ids, true, sizing)
     };
-    if !any(root, &|node| {
+    let (Some(index), Some(root)) = (component, root) else {
+        return lay_out(model, measurer);
+    };
+    let hugs = any(root, &hugging_text::applies);
+    let orders = any(root, &|node| {
         declares(node, &[P::SpacePriority, P::ShrinkOrder])
-    }) {
-        return lay_out(model);
+    });
+    if !hugs && !orders {
+        return lay_out(model, measurer);
     }
     let mut prepared = model.clone();
     let root = &mut prepared.components[index].root;
     spell_out_inherited(root, &BTreeMap::new());
-    let ranked = any(root, &|node| priority(node).is_some());
+    if any(root, &|node| priority(node).is_some()) {
+        prepare(root);
+    }
     let ordered = any(root, &shrink_order::applies);
-    if ranked {
-        prepare(&mut prepared.components[index].root);
+    if ordered {
+        shrink_order::keep_sizes(root);
     }
-    if !ordered {
-        return lay_out(&prepared);
-    }
-    shrink_order::keep_sizes(&mut prepared.components[index].root);
-    let mut layout = lay_out(&prepared)?;
+    let mut layout = lay_out(&prepared, measurer)?;
     // A box that gives way changes the room of the ones inside it, so each round goes deeper.
     let mut served = BTreeSet::new();
     let mut give_way = |model: &mut sm::SourceModel, laid: &Layout| {
-        shrink_order::give_way(
-            &mut model.components[index].root,
-            &laid.tree.root,
-            &mut served,
-        )
+        let root = &mut model.components[index].root;
+        shrink_order::give_way(root, &laid.tree.root, &mut served)
     };
-    while give_way(&mut prepared, &layout) {
-        layout = lay_out(&prepared)?;
+    while ordered && give_way(&mut prepared, &layout) {
+        layout = lay_out(&prepared, measurer)?;
+    }
+    if hugs {
+        let pixel = measurer.device_scale().recip();
+        let root = &mut prepared.components[index].root;
+        if hugging_text::limit(root, &layout.tree.root, pixel) {
+            layout = lay_out(&prepared, measurer)?;
+        }
     }
     Ok(layout)
 }

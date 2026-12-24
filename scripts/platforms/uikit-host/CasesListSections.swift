@@ -9,7 +9,7 @@ final class HostedList: UIView {
   private let controller: UIHostingController<AnyView>
 
   init(_ list: some View) {
-    controller = UIHostingController(rootView: AnyView(list))
+    controller = UIHostingController(rootView: appTint.map { AnyView(list.tint(Color(cgColor: $0))) } ?? AnyView(list))
     super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 1000))
     controller.safeAreaRegions = []
     controller.view.frame = bounds

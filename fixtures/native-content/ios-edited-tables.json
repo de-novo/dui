@@ -1,0 +1,15 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UITableViewController","arguments":{"view":{"type":"UIKit.UITableView","arguments":{"subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Ada"}},{"type":"UIKit.UITableViewCell","arguments":{"text":"Bob"}}]}},"isEditing":true}},
+      "proves": {"arguments/isEditing":["UIKit.UIViewController.isEditing"]},
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"editing":1,"delete":1}},"slots":{"title":["Ada"]}},{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"editing":1,"delete":1}},"slots":{"title":["Bob"]}}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewController","arguments":{"view":{"type":"UIKit.UITableView","arguments":{"subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Ada"}},{"type":"UIKit.UITableViewCell","arguments":{"text":"Bob"}}]}}},"calls":[{"name":"setEditing(_:animated:)","arguments":{"_":true,"animated":false}}]},
+      "proves": {"calls/0":["UIKit.UIViewController.setEditing(_:animated:)"]},
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"editing":1,"delete":1}},"slots":{"title":["Ada"]}},{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"editing":1,"delete":1}},"slots":{"title":["Bob"]}}]}]}
+    }
+  ]
+}

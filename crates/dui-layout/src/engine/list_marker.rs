@@ -8,7 +8,7 @@ use super::{
     },
     marker_image, marker_text,
     output::ListMarkerSymbol,
-    text_rules,
+    text_rules::{self, Share},
     text_style::first_font_layout_metrics,
     zoom::positive_zoom,
 };
@@ -156,7 +156,7 @@ impl MarkerMetrics {
     pub(super) fn of(
         text: &str,
         style: &TextStyle,
-        leading_share: Option<f64>,
+        leading_share: Share,
         measurer: &mut dyn TextMeasurer,
     ) -> Self {
         let natural_style = TextStyle {
@@ -333,7 +333,7 @@ fn shown_text(
 pub(super) fn prepare_list_marker(
     element: &sm::Element,
     env: LayoutEnvironment,
-    leading_share: Option<f64>,
+    leading_share: Share,
     right_to_left: bool,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<Option<PreparedListMarker>, String> {

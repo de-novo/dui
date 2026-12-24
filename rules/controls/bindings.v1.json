@@ -1440,8 +1440,22 @@
             }
           }
         },
+        "widgets.BannerPainter": {
+          "kind": "corner-ribbon",
+          "arguments": {
+            "message": {"slot": "label"},
+            "location": {"variant": {"topStart": "top-start", "topEnd": "top-end", "bottomStart": "bottom-start", "bottomEnd": "bottom-end"}}
+          }
+        },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
+        "painting.FlutterLogoDecoration": {
+          "kind": "brand-logo",
+          "arguments": {
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"}
+          }
+        },
         "widgets.FlutterLogo": {
           "kind": "brand-logo",
           "arguments": {
@@ -1552,7 +1566,7 @@
           "numbers": {"maximum": 100}
         },
         "GtkCellRendererSpinner": {"kind": "progress-ring"},
-        "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}}},
+        "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
         "GtkColorButton": {"kind": "color-button"},
         "GtkColorChooserDialog": {"kind": "color-picker"},
@@ -1593,7 +1607,14 @@
         },
         "GtkInscription": {"kind": "text-label"},
         "GtkLabel": {"kind": "text-label"},
-        "GtkLevelBar": {"kind": "gauge"},
+        "GtkLevelBar": {
+          "kind": "gauge",
+          "arguments": {
+            "mode": {
+              "variant": {"continuous": null, "GTK_LEVEL_BAR_MODE_CONTINUOUS": null, "discrete": "discrete", "GTK_LEVEL_BAR_MODE_DISCRETE": "discrete"}
+            }
+          }
+        },
         "GtkLinkButton": {"kind": "link", "arguments": {"visited": {"numberWhen": ["visited", true]}}},
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
@@ -1611,7 +1632,7 @@
         "GtkPrintDialog": {"kind": "print-dialog"},
         "GtkPrintUnixDialog": {"kind": "print-dialog"},
         "GtkProgressBar": {"kind": "progress-bar"},
-        "GtkScale": {"kind": "slider"},
+        "GtkScale": {"kind": "slider", "arguments": {"orientation": {"variant": {"horizontal": null, "vertical": "vertical"}}}},
         "GtkScaleButton": {"kind": "volume-button"},
         "GtkScrollbar": {"kind": "scrollbar"},
         "GtkScrolledWindow": {"kind": "scrollbar"},
@@ -2081,7 +2102,7 @@
         "UIKit.UITextFormattingViewController.FormattingStyle": {"kind": "text-format-style"},
         "UIKit.UITextLoupeSession": {"kind": "text-magnifier"},
         "UIKit.UITextSelectionDisplayInteraction": {"kind": "text-cursor"},
-        "UIKit.UITextView": {"kind": "text-area", "variant": "borderless"},
+        "UIKit.UITextView": {"kind": "text-area"},
         "UIKit.UIToolTipInteraction": {"kind": "tooltip"},
         "UIKit.UIToolbar": {"kind": "toolbar"},
         "UIKit.UIVideoEditorController": {"kind": "video-editor"}

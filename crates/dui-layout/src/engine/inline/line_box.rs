@@ -2,7 +2,11 @@
 
 use super::items::{InlineLineEntry, InlineToken};
 use crate::{
-    engine::{inline_align, text_fit, text_rules, text_style::container_fallback_line_height},
+    engine::{
+        inline_align, text_fit,
+        text_rules::{self, Share},
+        text_style::container_fallback_line_height,
+    },
     measure::{TextMeasurer, TextStyle},
 };
 
@@ -15,6 +19,8 @@ pub(in crate::engine) struct InlineStrut {
     pub(in crate::engine) trim: text_rules::BoxTrim,
     /// The block's own `lineSpacing` and `paragraphSpacing`.
     pub(in crate::engine) spacing: (f64, f64),
+    /// What the padding of the font adds under the first line, when others follow it.
+    pub(in crate::engine) under_first: f64,
     /// The free space above the block that a ruby annotation of its first line may use.
     pub(in crate::engine) above: f64,
     /// Every line is exactly as tall as the strut (`lineStrutMode: exact`).
@@ -47,6 +53,7 @@ pub(in crate::engine) fn fallback_inline_strut(line_height: f64) -> InlineStrut 
         leading: None,
         trim: text_rules::BoxTrim::default(),
         spacing: (0.0, 0.0),
+        under_first: 0.0,
         above: 0.0,
         exact: false,
     }
@@ -59,7 +66,7 @@ pub(in crate::engine) fn inline_strut_metrics(
     style: &TextStyle,
     normal_line_height: Option<f64>,
     relative: bool,
-    leading_share: Option<f64>,
+    leading_share: Share,
     measurer: &mut dyn TextMeasurer,
 ) -> InlineStrut {
     let leading = inline_align::Leading::of(style, relative, leading_share, measurer)
@@ -74,6 +81,7 @@ pub(in crate::engine) fn inline_strut_metrics(
         leading: Some(leading),
         trim: text_rules::BoxTrim::default(),
         spacing: (0.0, 0.0),
+        under_first: 0.0,
         above: 0.0,
         exact: false,
     }

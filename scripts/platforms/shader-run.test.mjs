@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { canvasCommands, canvasPrograms, confined, drawing, runShaders, sameRun, sha256 } from "./shader-run.mjs";
+import { confined, sha256 } from "./confined.mjs";
+import { canvasCommands, canvasPrograms, drawing, runShaders, sameRun } from "./shader-run.mjs";
 
 const recorded = JSON.parse(readFileSync(new URL("../../fixtures/native-shaders/drawings.json", import.meta.url), "utf8"));
 const record = (name) => recorded.cases[name].commands[0].image.execution;

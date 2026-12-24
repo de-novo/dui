@@ -8,7 +8,7 @@ use super::{
     },
     ruby,
     style_values::{keyword, vertical_align_length_offset},
-    text_rules,
+    text_rules::{self, Share},
     text_style::{specified_font_size_of, text_style},
 };
 use crate::{
@@ -218,7 +218,7 @@ enum LineHeight {
 pub(super) struct Leading {
     font: (f64, f64),
     line_height: LineHeight,
-    share: Option<f64>,
+    share: Share,
     /// The ascent and descent with the leading.
     line: (f64, f64),
     /// How far under the baseline nothing else may be.
@@ -230,7 +230,7 @@ impl Leading {
     pub fn of(
         style: &TextStyle,
         relative: bool,
-        share: Option<f64>,
+        share: Share,
         measurer: &mut dyn TextMeasurer,
     ) -> Self {
         let natural = TextStyle {
@@ -247,7 +247,10 @@ impl Leading {
         };
         let first = measurer.first_available_font_metrics(&natural);
         let (ascent, descent) = first.unwrap_or_else(|| shaped(measurer));
-        let font = (ascent.round(), descent.round());
+        let font = match style.line_height {
+            Some(_) => share.around((ascent, descent)),
+            None => (ascent.round(), descent.round()),
+        };
         let line = match style.line_height {
             Some(height) => text_rules::leading(font.0, font.1, height.max(0.0), share),
             None => shaped(measurer),
@@ -260,7 +263,7 @@ impl Leading {
         font: (f64, f64),
         line_height: Option<f64>,
         relative: bool,
-        share: Option<f64>,
+        share: Share,
         line: (f64, f64),
     ) -> Self {
         let line_height = line_height.map(|height| height.max(0.0));
@@ -303,7 +306,7 @@ impl Leading {
             LineHeight::Times(height) => height * scale,
         };
         let share = match self.line_height {
-            LineHeight::Normal => Some(0.5),
+            LineHeight::Normal => Share::Half,
             LineHeight::Length(_) | LineHeight::Times(_) => self.share,
         };
         text_rules::leading(self.font.0 * scale, self.font.1 * scale, height, share)

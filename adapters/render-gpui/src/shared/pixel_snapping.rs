@@ -85,17 +85,17 @@ fn smoothed(values: &Values) -> Option<[bool; 4]> {
 
 /// Puts the edges that `edgeAntialiasing` leaves rough on whole device pixels, and lets the
 /// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
-/// two rough edges, so an edge on a middle goes up or left (measured with `CARenderer`).
+/// two rough edges. An edge on a middle goes up or left when the layer smooths no edge, and
+/// down or right when it smooths another one (`edges-*` in scripts/platforms/value-cases).
 pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
     if device > 0.0
         && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
     {
-        let edge = |at: f64, smooth: bool| {
-            if smooth {
-                at
-            } else {
-                (at * device - 0.5).ceil() / device
-            }
+        let any = top || right || bottom || left;
+        let edge = |at: f64, smooth: bool| match (smooth, any) {
+            (true, _) => at,
+            (false, true) => (at * device + 0.5).floor() / device,
+            (false, false) => (at * device - 0.5).ceil() / device,
         };
         let (from_x, from_y) = (edge(node.x, left), edge(node.y, top));
         let to_x = edge(node.x + node.width, right);
@@ -107,7 +107,7 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
         }
         (node.x, node.y) = (from_x, from_y);
         (node.width, node.height) = (to_x - from_x, to_y - from_y);
-        node.pixel_snapping = if top || right || bottom || left {
+        node.pixel_snapping = if any {
             PixelSnapping::None
         } else {
             PixelSnapping::Auto
@@ -290,6 +290,19 @@ mod tests {
         assert_eq!((left.x, left.y, left.height), (10.3, 10.0, 11.0));
         assert!((left.x + left.width - 21.0).abs() < 1e-9);
         assert_eq!(left.pixel_snapping, PixelSnapping::None);
+    }
+
+    #[test]
+    fn an_edge_on_the_middle_of_a_pixel_goes_right_beside_a_smoothed_one() {
+        let right_edge = |edges: &str| {
+            let mut settled = node(PixelSnapping::Auto);
+            (settled.x, settled.width) = (10.5, 10.0);
+            let value = crate::RValue::Keyword(edges.into());
+            let values = Values::from([("edgeAntialiasing".into(), value)]);
+            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settled.x + settled.width
+        };
+        assert_eq!([right_edge("none"), right_edge("top")], [20.0, 21.0]);
     }
 
     #[test]

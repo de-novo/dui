@@ -42,7 +42,8 @@ private fun wavyStyle(linear: Boolean): Map<String, Any> = WavyProgressIndicator
     )
 }
 
-private fun wavy(linear: Boolean, form: String?, value: Double) = Spec(
+/** @param amplitude what the app says about the height of the waves, instead of Compose */
+private fun wavy(linear: Boolean, form: String?, value: Double, amplitude: (Float) -> Float = WavyProgressIndicatorDefaults.indicatorAmplitude) = Spec(
     kind = if (linear) "progress-bar" else "progress-ring",
     variant = "wavy",
     form = form,
@@ -50,8 +51,11 @@ private fun wavy(linear: Boolean, form: String?, value: Double) = Spec(
     style = { wavyStyle(linear) },
     width = WIDE.takeIf { linear },
     states = listOf(emptyList()),
-    numbers = known(value),
-    build = { _, _ -> if (linear) LinearWavyProgressIndicator({ value.toFloat() }, wide) else CircularWavyProgressIndicator({ value.toFloat() }) },
+    numbers = known(value) + if (form == "flat") mapOf("flat" to 1) else emptyMap(),
+    build = { _, _ ->
+        if (linear) LinearWavyProgressIndicator({ value.toFloat() }, wide, amplitude = amplitude)
+        else CircularWavyProgressIndicator({ value.toFloat() }, amplitude = amplitude)
+    },
 )
 
 /** The cubic curves between two shapes, each as its eight coordinates. */
@@ -114,5 +118,5 @@ private val pull = Spec(
     },
 )
 
-val progressSpecs: List<Spec> = listOf(true, false).flatMap { listOf(wavy(it, null, 0.4), wavy(it, "low", 0.05), wavy(it, "most", 0.94)) } +
+val progressSpecs: List<Spec> = listOf(true, false).flatMap { listOf(wavy(it, null, 0.4), wavy(it, "low", 0.05), wavy(it, "most", 0.94), wavy(it, "flat", 0.4) { 0f }) } +
     listOf(false, true).flatMap { contained -> listOf(loading(contained, null, null), loading(contained, "known", 0.3), loading(contained, "full", 1.0)) } + pull

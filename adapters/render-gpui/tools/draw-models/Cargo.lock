@@ -1242,6 +1242,7 @@ dependencies = [
 name = "dui-render-gpui"
 version = "0.1.0"
 dependencies = [
+ "block2 0.6.2",
  "damascene-fonts-roboto",
  "data-url",
  "dui-core",

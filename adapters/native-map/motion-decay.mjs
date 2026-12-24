@@ -21,15 +21,16 @@ const EXPONENT = Math.log(0.78) / Math.log(0.9);
 const INFLEXION = 0.35;
 
 /** A fling: a faster start goes further and longer. `stretch` is the length of the curve as
- * a share of Android's. */
+ * a share of Android's, and `wholeMs` cuts it to whole milliseconds, as Compose does. */
 export function flingOf({ platform, rule, values }, curve) {
   if (values[rule.velocity] === undefined) gap("flingSpeed");
   const speed = numberOf(platform, values[rule.velocity], rule.velocity);
   const drag = numberOf(platform, values[rule.friction], rule.friction) * PULL;
   if (!speed) return { timing: { durationMs: 0 }, distance: 0 };
   const strength = Math.log((INFLEXION * Math.abs(speed)) / drag) / (EXPONENT - 1);
+  const durationMs = 1000 * Math.exp(strength) * (rule.stretch ?? 1);
   return {
-    timing: { durationMs: 1000 * Math.exp(strength) * (rule.stretch ?? 1), easing: curve },
+    timing: { durationMs: rule.wholeMs ? Math.floor(durationMs) : durationMs, easing: curve },
     distance: Math.sign(speed) * drag * Math.exp(EXPONENT * strength),
   };
 }

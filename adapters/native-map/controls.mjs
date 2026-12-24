@@ -2,6 +2,7 @@
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
+import { tintAt } from "./app-tint.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
@@ -13,8 +14,10 @@ import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
+import { withLastLetter } from "./hidden-text.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
+import { selectIn } from "./text-selection.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -245,17 +248,24 @@ function filledControl(node, read, own, rest) {
   const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
+  filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
   return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
  * widget into its declarations. A child is a text or another widget of the same platform. */
-export function controlTree(root, convert) {
+export const controlTree = (root, convert) => controlScreen(root, convert).node;
+
+/** The same with what the state of the screen says beside its tree: the selected text
+ * (`textSelection`), when there is any. */
+export function controlScreen(root, convert) {
+  const screen = {};
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const theme = tintAt(parent.platform, item, parent.theme);
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
     const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -275,7 +285,8 @@ export function controlTree(root, convert) {
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
-    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
+    const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style, ...lastLetter], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;
@@ -311,8 +322,11 @@ export function controlTree(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
-    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
     if (children.length) element.children = children;
+    const selected = own.selected ?? rest.selected;
+    const reason = selected && selectIn(screen, element, selected);
+    if (reason) unresolvedStyle.push({ ...from, reason });
+    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
@@ -323,5 +337,5 @@ export function controlTree(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return build(ready, root.id ?? "root", root);
+  return { node: build(ready, root.id ?? "root", root), ...screen };
 }

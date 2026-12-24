@@ -115,6 +115,14 @@ impl Scene<'_> {
                 }
                 Some(_) | None => false,
             },
+            // `given:trackGap=none`: the app gives a style of the control this keyword.
+            // `given:textShadow`: it gives the style any value.
+            "given" => match test.split_once('=') {
+                None => self.author(property(test)?).is_some(),
+                Some((name, wanted)) => {
+                    matches!(self.author(property(name)?), Some(V::Keyword { value }) if value == wanted)
+                }
+            },
             // `styled:fontSize`: the app gives the control this style itself.
             "styled" => {
                 let mut given = false;

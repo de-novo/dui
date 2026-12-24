@@ -66,3 +66,27 @@ fn each_box_multiplies_the_normal_line_height_of_its_own_font() {
     assert_eq!(line(20.0, Some(2.0)), line(20.0, None) * 2.0);
     assert_eq!(line(40.0, Some(2.0)), line(40.0, None) * 2.0);
 }
+
+#[test]
+fn an_android_line_height_stands_between_the_lines() {
+    use sm::StyleProperty as P;
+    let between = || {
+        (
+            P::LineHeightMode,
+            sm::StyleValue::Keyword {
+                value: "between".to_owned(),
+            },
+        )
+    };
+    let normal = two_lines(&[]);
+    // Two lines have one place between them.
+    assert_eq!(
+        two_lines(&[(P::LineHeightMultiple, number(1.5)), between()]),
+        normal * 1.25
+    );
+    assert_eq!(
+        two_lines(&[(P::LineHeight, px(normal / 2.0 + 7.0)), between()]),
+        normal + 7.0
+    );
+    assert_eq!(two_lines(&[between()]), normal);
+}

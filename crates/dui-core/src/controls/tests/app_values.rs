@@ -217,6 +217,37 @@ fn a_look_counts_a_part_of_the_range_and_draws_a_square_end() {
     assert_eq!((width(0.0, "before"), width(0.0, "after")), (0.0, 100.0));
 }
 
+/// A look asks whether the app gives a style, and takes a color of the app as thin as it wants.
+#[test]
+fn a_look_follows_the_styles_that_the_app_gives() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "switch": { "source": "own", "root": { "name": "root", "parts": [
+            { "name": "track", "style": { "background": { "author": "controlTrackColor", "else": "#112233", "opacity": 0.5 } } },
+            { "name": "any", "only": ["given:controlTrackColor"] },
+            { "name": "whole", "only": ["!given:trackGap=none"] },
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let drawn = |style: Value| {
+        let mut model = model(json!({ "kind": "switch", "look": "test" }), &[], style);
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the switch is drawn");
+        let track = serde_json::to_value(value(all(&model, "track")[0], P::Background));
+        let color = track.expect("json")["value"].clone();
+        (color, all(&model, "any").len(), all(&model, "whole").len())
+    };
+    let given = |property: &str, value: Value| json!([{ "property": property, "value": value, "from": { "syntax": "inline", "text": "a", "location": location() } }]);
+    assert_eq!(drawn(json!([])), (json!("#112233"), 0, 1));
+    let color = given(
+        "controlTrackColor",
+        json!({ "kind": "color", "value": "#ff0000" }),
+    );
+    assert_eq!(drawn(color), (json!("#ff000080"), 1, 1));
+    let gap = given("trackGap", json!({ "kind": "keyword", "value": "none" }));
+    assert_eq!(drawn(gap), (json!("#112233"), 0, 0));
+}
+
 #[test]
 fn one_of_several_conditions_is_enough() {
     let look = json!({
@@ -342,4 +373,44 @@ fn a_gradient_follows_the_numbers_of_the_control() {
         ends(json!({ "interval": 60, "divisions": 3 })),
         (Some(20.0), Some(60.0))
     );
+}
+
+/// `View.controlSize(_:)` of SwiftUI sets the size of every control in a view.
+#[test]
+fn a_size_class_is_the_size_of_a_control_that_states_none() {
+    let class = |value: &str| {
+        json!([{ "property": "controlSize", "value": { "kind": "keyword", "value": value },
+                 "from": { "syntax": "inline", "text": "own", "location": location() } }])
+    };
+    let taken = |look: &str, kind: &str, own: Option<&str>, value: &str| {
+        let mut control = json!({ "kind": kind, "look": look });
+        if let Some(own) = own {
+            control["size"] = json!(own);
+        }
+        let mut model = model(control, &[], class(value));
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        root(&model)
+            .control
+            .as_ref()
+            .and_then(|one| one.size.clone())
+    };
+    assert_eq!(
+        taken("appkit", "switch", None, "mini").as_deref(),
+        Some("mini")
+    );
+    assert_eq!(
+        taken("appkit", "switch", Some("large"), "mini").as_deref(),
+        Some("large")
+    );
+    // UIKit has a button of a middle size and no size of a switch.
+    assert_eq!(
+        taken("uikit", "button", None, "regular").as_deref(),
+        Some("medium")
+    );
+    assert_eq!(
+        taken("uikit", "button", None, "extra-large").as_deref(),
+        Some("large")
+    );
+    assert_eq!(taken("uikit", "switch", None, "large"), None);
+    assert_eq!(taken("appkit", "switch", None, "auto"), None);
 }

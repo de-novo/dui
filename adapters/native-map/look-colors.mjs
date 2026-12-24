@@ -33,10 +33,22 @@ function* namedIn(value) {
   }
 }
 
+const VARIANT = /^(!?)variant:(.*)$/;
+/** Whether an entry of a description can stand for a control of this variant, in any state. */
+const suits = (conditions, variant) =>
+  conditions.every((one) => {
+    const [, not, names] = VARIANT.exec(one) ?? [];
+    return names === undefined || names.split("|").includes(variant) !== Boolean(not);
+  });
+
+/** A description without the entries for other variants. */
+const forVariant = (look, variant) => JSON.parse(JSON.stringify(look, (_, value) => (Array.isArray(value) ? value.filter((one) => suits([...(one?.if ?? []), ...(one?.only ?? [])], variant)) : value)));
+
 const found = new Map();
-/** The names of the colors that a look uses for a kind of control. */
-export function colorsOf(look, kind) {
-  const key = `${look}/${kind}`;
+/** The names of the colors that a look uses for a kind of control; of one variant when it is
+ * given, as a string or as null for none. */
+export function colorsOf(look, kind, variant) {
+  const key = `${look}/${kind}/${variant}`;
   if (found.has(key)) return found.get(key);
   const layers = tablesOf(look);
   const seen = new Set();
@@ -46,7 +58,7 @@ export function colorsOf(look, kind) {
     if (!entry || seen.has(`${field}/${name}`)) return;
     seen.add(`${field}/${name}`);
     if (field === "colors") colors.add(name);
-    follow(entry);
+    follow(variant !== undefined && field === "controls" && name === kind ? forVariant(entry, variant) : entry);
   };
   const follow = (entry) => {
     for (const [, name] of JSON.stringify(entry).matchAll(TOKEN)) read("colors", name);

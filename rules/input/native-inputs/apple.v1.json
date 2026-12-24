@@ -3188,7 +3188,8 @@
       "UIKit.NSTextList.init(markerFormat:options:)",
       "UIKit.NSTextList.init(markerFormat:options:startingItemNumber:)",
       "UIKit.NSTextList.listOptions",
-      "UIKit.NSTextList.marker(forItemNumber:)"
+      "UIKit.NSTextList.marker(forItemNumber:)",
+      "UIKit.NSTextList.startingItemNumber"
      ]
     },
     {
@@ -3785,7 +3786,6 @@
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
       "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)",
       "UIKit.UIActivityIndicatorView.hidesWhenStopped",
       "UIKit.UIButton.adjustsImageWhenDisabled",
       "UIKit.UIButton.adjustsImageWhenHighlighted",
@@ -7606,8 +7606,7 @@
       "AppKit.NSView.focusRingType",
       "SwiftUICore.BackgroundProminence.increased",
       "SwiftUICore.BackgroundProminence.standard",
-      "SwiftUICore.View.disabled(_:)",
-      "SwiftUICore.View.privacySensitive(_:)"
+      "SwiftUICore.View.disabled(_:)"
      ]
     },
     {

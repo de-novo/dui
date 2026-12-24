@@ -52,6 +52,11 @@
    "reason": "the app draws the layer's picture with its own Metal commands, which only the running app gives",
    "iOS": ["QuartzCore.CAMetalLayer.nextDrawable()", "QuartzCore.CAMetalDrawable.texture", "QuartzCore.CAMetalLayer.allowsNextDrawableTimeout", "QuartzCore.CAMetalLayer.colorspace", "QuartzCore.CAMetalLayer.developerHUDProperties", "QuartzCore.CAMetalLayer.drawableSize", "QuartzCore.CAMetalLayer.edrMetadata", "QuartzCore.CAMetalLayer.framebufferOnly", "QuartzCore.CAMetalLayer.maximumDrawableCount", "QuartzCore.CAMetalLayer.preferredDevice", "QuartzCore.CAMetalLayer.residencySet"],
    "macOS": ["QuartzCore.CAMetalDrawable.texture", "QuartzCore.CAMetalLayer.colorspace", "QuartzCore.CAMetalLayer.drawableSize", "QuartzCore.CAMetalLayer.framebufferOnly"]
+  },
+  {
+   "reason": "the app draws with the graphics interface itself, or into a texture of its own, so only the running app gives the picture",
+   "iOS": ["QuartzCore.CARenderer.init(MTLTexture:options:)", "QuartzCore.CARenderer.init(mtlTexture:options:)"],
+   "macOS": ["QuartzCore.CAOpenGLLayer.colorspace"]
   }
  ]
 }

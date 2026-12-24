@@ -19,8 +19,8 @@ use super::{
     float_lines::{float_line_constraints, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, line_clamp, margin_trim, math, max_items_per_line, multicol,
-    optical_insets, orthogonal,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, margin_trim, math, max_items_per_line,
+    multicol, optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks,
@@ -437,6 +437,7 @@ fn settle_placement(
     optical_insets::report(builder);
     size_steps::apply(builder, root, available)?;
     quarter_turns::apply(builder, root, available)?;
+    leaf_baselines::apply(builder, root, available)?;
     baseline_group::apply(builder, root, available)?;
     fitting_alternative::apply(builder, root, available)?;
     max_items_per_line::apply(builder, root, available)?;

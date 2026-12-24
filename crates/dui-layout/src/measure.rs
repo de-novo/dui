@@ -86,6 +86,9 @@ pub struct GlyphShape {
     /// (`fontLeading: none`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub without_line_gap: bool,
+    /// The line gap of the font lies under its line and is not rounded (`fontLeading: below`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub line_gap_below: bool,
 }
 
 fn one() -> f64 {
@@ -106,6 +109,7 @@ impl Default for GlyphShape {
             whole_places: false,
             whole_advances: false,
             without_line_gap: false,
+            line_gap_below: false,
         }
     }
 }

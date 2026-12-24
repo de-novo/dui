@@ -1,0 +1,23 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="120dp"
+    android:layout_height="90dp"
+    android:background="#eeeeee">
+    <View
+        android:id="@+id/anchor"
+        android:layout_width="40dp"
+        android:layout_height="20dp"
+        android:layout_centerInParent="true"
+        android:background="#204080" />
+    <View
+        android:layout_width="24dp"
+        android:layout_height="16dp"
+        android:layout_above="@id/anchor"
+        android:layout_toEndOf="@id/anchor"
+        android:background="#c04020" />
+    <View
+        android:layout_width="30dp"
+        android:layout_height="12dp"
+        android:layout_below="@id/anchor"
+        android:layout_alignEnd="@id/anchor"
+        android:background="#208040" />
+</RelativeLayout>

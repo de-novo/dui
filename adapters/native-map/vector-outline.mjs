@@ -20,6 +20,8 @@ export function pathOutline(value, unit, { space, yAxis }) {
   if (Array.isArray(value)) value = { segments: value };
   if (typeof value !== "object" || (!Array.isArray(value.segments) && typeof value.data !== "string"))
     return;
+  // The shadow of a layer is filled where its path winds: a `CGPath` has no fill rule.
+  if (space === "layer") value = { ...value, fillType: "nonzero" };
   const outline = pathOf(value, { angle: "radians" });
   if (typeof outline === "string" || outline.path.segments.length === 0) return;
   const segments = pathShapeSegments(outline.path.segments);

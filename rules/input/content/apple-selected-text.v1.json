@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "description": "The selected text of a field. iOS shows it while the field has the keyboard, and so do the fields of a Mac; a text view of AppKit always shows it, in gray while its window is not in use.",
+  "platforms": {
+    "ios": {
+      "kinds": {
+        "text-field": {"selection":{"selects":"focused"},"selectedTextRange":{"selects":"focused"}},
+        "search-field": {"selection":{"selects":"focused"},"selectedTextRange":{"selects":"focused"}},
+        "text-area": {"selection":{"selects":"focused"},"selectedRange":{"selects":"focused"},"selectedRanges":{"selects":"focused"},"selectedTextRange":{"selects":"focused"},"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null}
+      },
+      "modifiers": {
+        "searchSelection": {"on":"navigation-bar","belongs":"search","gives":{"_":"selection"}},
+        "searchFocused": {"on":"navigation-bar","belongs":"search","gives":{"_":"focusState"}},
+        "searchFocused(_:equals:)": {"on":"navigation-bar","belongs":"search","gives":{"_":"focusedValue","equals":"ownFocusValue"}}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSTextView": {"selectedRange":{"selects":"always"},"selectedRanges":{"selects":"always"}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"needs-context","where":"the text cursor","note":"a place without a length shows only the text cursor, which no look draws","inputs":["*TextSelection.init(insertionPoint:*"]},
+      {"verdict":"converted","where":"`textSelection`","note":"shown while the field has the keyboard, and one range of a screen","inputs":["*TextSelection.init(range*","UIKit.UITextView.selectedRange*","*.searchSelection(_:)"]}
+    ],
+    "macOS": [
+      {"verdict":"same-as","where":"NSTextView","note":"the text view answers the find bar with its own ranges","inputs":["AppKit.NSTextFinderClient.selectedRanges"]},
+      {"verdict":"converted","where":"`textSelection`","note":"one range of a screen","inputs":["*TextSelection.init(range*","AppKit.NSText.selectedRange","AppKit.NSTextView.selectedRange*","*.searchSelection(_:)"]}
+    ]
+  }
+}
