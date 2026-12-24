@@ -1,0 +1,30 @@
+{
+  "description": "The calls that fill a lazy list or grid of Compose. `one`: the argument with the content of a single item. `each`: the argument whose code makes each item; its `result` has the views of every item. `layout`: the views of one item follow each other along the container, or lie over each other (`over`). `rows`: the containers that go along a line.",
+  "sources": [
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListMeasuredItem.kt", "facts": "the views of an item of a list stand one after the other"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/grid/LazyGridMeasuredItem.kt", "facts": "an item of a grid is as large as the largest of its views, which start at the same point"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridMeasure.kt", "facts": "an item of a staggered grid is as large as the largest of its views, which start at the same point"}
+  ],
+  "platforms": {
+    "compose": {
+      "lazyItems": {
+        "platform": "Compose",
+        "rows": ["LazyRow", "LazyHorizontalGrid", "LazyHorizontalStaggeredGrid"],
+        "calls": {
+          "androidx.compose.foundation.lazy.LazyListScope.item": {"one": "content"},
+          "androidx.compose.foundation.lazy.LazyListScope.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.LazyDslKt.items": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.LazyDslKt.itemsIndexed": {"each": "itemContent"},
+          "androidx.compose.foundation.lazy.grid.LazyGridScope.item": {"one": "content", "layout": "over"},
+          "androidx.compose.foundation.lazy.grid.LazyGridScope.items": {"each": "itemContent", "layout": "over"},
+          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.items": {"each": "itemContent", "layout": "over"},
+          "androidx.compose.foundation.lazy.grid.LazyGridDslKt.itemsIndexed": {"each": "itemContent", "layout": "over"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.item": {"one": "content", "layout": "over"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.items": {"each": "itemContent", "layout": "over"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.items": {"each": "itemContent", "layout": "over"},
+          "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.itemsIndexed": {"each": "itemContent", "layout": "over"}
+        }
+      }
+    }
+  }
+}

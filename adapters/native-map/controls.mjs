@@ -19,6 +19,7 @@ import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
+import { withLazyItems } from "./lazy-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
@@ -366,7 +367,8 @@ export function controlScreen(root, convert) {
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
-    const inside = [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])];
+    if (node.unknown) unresolvedStyle.push({ ...from, reason: node.unknown });
+    const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location });
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     node.icons = iconsIn(read?.control, "content");
