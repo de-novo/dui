@@ -262,6 +262,43 @@ export function textLinePictures(): void {
     ]);
   }
 
+  // A line that is wider than its box starts at the start edge, whatever its alignment, and
+  // only overflows the end (CSS Text 3 §text-align).
+  for (const align of ["center", "right", "end"]) {
+    const line = { width: "110px", background: "#eeeeee", whiteSpace: "nowrap", textAlign: align };
+    const inside = { marginStart: "60px" };
+    picture("textAlign", `overlong-${align}`, [
+      div({ ...line, ...inside }, "one two three four"),
+      div({ ...line, ...inside, writingDirection: "rtl" }, "אבג דהו זחט יכל מנס"),
+      div({ ...line, ...inside, writingDirection: "rtl" }, "one two three four"),
+      div({ ...line, ...inside, whiteSpace: "normal" }, "a unbreakableword b"),
+    ]);
+  }
+
+  // Each text takes whole units of 1/64px, so a box that fits its texts exactly cuts none.
+  picture("inlineTruncation", "fits-several-texts", [
+    div({ display: "flex", direction: "column", alignItems: "start" }, [
+      ...["start", "center", "end"].map((align) =>
+        div(
+          {
+            background: "#eeeeee",
+            whiteSpace: "nowrap",
+            overflowX: "hidden",
+            overflowY: "hidden",
+            inlineTruncation: "ellipsis",
+            textAlign: align,
+          },
+          [
+            run("shorter "),
+            span({ fontWeight: 700 }, "bold"),
+            run(" one"),
+            span({ fontStyle: "italic" }, "s"),
+          ],
+        ),
+      ),
+    ]),
+  ]);
+
   // The text of a block container moves as one thing (CSS Box Alignment 3 §5.1.1).
   for (const align of ["center", "end", "spaceAround", "spaceBetween"]) {
     const box = { background: "#eeeeee", alignContent: align };

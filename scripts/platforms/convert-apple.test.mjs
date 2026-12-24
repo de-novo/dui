@@ -990,3 +990,28 @@ test("NSParagraphStyle lineHeightMultiple: a multiple of the font's natural line
     assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none", leadingDistribution: 1 });
   }
 });
+
+test("a line that is too long wraps, runs on or starts at the left edge by its owner", () => {
+  // Measured with scripts/platforms/value-cases (`text-clipped-…`, `text-wrapped-…`).
+  const placed = (type, mode, lines, platform = "iOS", limit = "numberOfLines") => {
+    const facts = [[`${platform}/${type}.lineBreakMode`, mode]];
+    if (lines !== undefined) facts.push([`${platform}/${type}.${limit}`, lines]);
+    const { whiteSpace, overlongLineAlign, truncationPosition } = drawn(facts);
+    return [whiteSpace, overlongLineAlign, truncationPosition];
+  };
+  const oneLine = ["pre", "left"];
+  // One line is what a label has when nothing says otherwise. A list text has no limit.
+  assert.deepEqual(placed("UIKit.UILabel", "byClipping"), [...oneLine, "end-filled"]);
+  assert.deepEqual(placed("UIKit.UILabel", "byWordWrapping", 1), [...oneLine, undefined]);
+  for (const lines of [0, 2])
+    assert.deepEqual(placed("UIKit.UILabel", "byClipping", lines), [undefined, "aligned", "end-filled"]);
+  assert.deepEqual(placed("UIKit.UILabel", "byWordWrapping", 2), [undefined, undefined, undefined]);
+  const list = "UIKit.UIListContentConfiguration.TextProperties";
+  assert.deepEqual(placed(list, "byClipping"), [undefined, "aligned", "end-filled"]);
+  assert.deepEqual(placed("UIKit.NSTextContainer", "byClipping", 2, "iOS", "maximumNumberOfLines"), [undefined, "left", "end-filled"]);
+  for (const [platform, type] of [["iOS", "UIKit.NSParagraphStyle"], ["macOS", "AppKit.NSParagraphStyle"], ["macOS", "AppKit.NSCell"]]) {
+    assert.deepEqual(placed(type, "byClipping", undefined, platform), [...oneLine, undefined]);
+    assert.deepEqual(placed(type, "byTruncatingTail", undefined, platform), ["pre", undefined, "end-filled"]);
+    assert.deepEqual(placed(type, "byWordWrapping", undefined, platform), [undefined, undefined, undefined]);
+  }
+});

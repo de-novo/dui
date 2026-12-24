@@ -177,6 +177,7 @@ export const WITHOUT_PROOF: Group[] = [
     properties: [
       "fontExtentPadding",
       "truncationPosition",
+      "overlongLineAlign",
       "truncationTightening",
       "listMarkerFormat",
       "fontLeading",

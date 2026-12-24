@@ -39796,6 +39796,39 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.truncationPosition=unresolved"
     },
     {
+      "cell": "style.overlongLineAlign=left",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overlongLineAlign=start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overlongLineAlign=aligned",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overlongLineAlign=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overlongLineAlign=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overlongLineAlign=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.overlong.json#style.overlongLineAlign=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overlongLineAlign=unresolved"
+    },
+    {
       "cell": "style.textWidthBasis=available",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS construction of the same meaning",

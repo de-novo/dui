@@ -51928,6 +51928,76 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSParagraphStyle.lineBreakMode",
+  "value": "byTruncatingHead",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.lineBreakMode",
+  "value": "byClipping",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "overlongLineAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSParagraphStyle.lineBreakStrategy",
   "value": "hangulWordPriority",
   "style": [
@@ -52224,6 +52294,69 @@
        }
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextContainer.lineBreakMode",
+  "value": "byTruncatingHead",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextContainer.lineBreakMode",
+  "value": "byClipping",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "end-filled"
+    }
+   ],
+   [
+    "overlongLineAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -54245,8 +54378,21 @@
  },
  {
   "input": "iOS/UIKit.UILabel.lineBreakMode",
+  "with": [
+   [
+    "iOS/UIKit.UILabel.numberOfLines",
+    1
+   ]
+  ],
   "value": "byTruncatingHead",
   "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
    [
     "inlineTruncation",
     {
@@ -54266,6 +54412,61 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.lineBreakMode",
+  "with": [
+   [
+    "iOS/UIKit.UILabel.numberOfLines",
+    1
+   ]
+  ],
+  "value": "byClipping",
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "end-filled"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "overlongLineAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -54429,6 +54630,102 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.lineBreakMode",
+  "with": [
+   [
+    "iOS/UIKit.UILabel.numberOfLines",
+    1
+   ]
+  ],
+  "value": "byTruncatingHead",
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.lineBreakMode",
+  "with": [
+   [
+    "iOS/UIKit.UILabel.numberOfLines",
+    1
+   ]
+  ],
+  "value": "byClipping",
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "end-filled"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "overlongLineAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -57761,6 +58058,48 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSControl.lineBreakMode",
+  "value": "byClipping",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ],
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "overlongLineAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],

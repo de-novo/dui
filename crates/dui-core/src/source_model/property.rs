@@ -783,6 +783,9 @@ pub enum StyleProperty {
     FontExtentPadding,
     /// Where truncated text shows its ellipsis (Android `ellipsize`, SwiftUI `truncationMode`).
     TruncationPosition,
+    /// Where a line begins that is wider than its box: at the start edge, at the left edge, or
+    /// where its alignment puts it (`UILabel`, `NSTextField` and the text systems of Apple).
+    OverlongLineAlign,
     /// Whether wrapped text is as wide as its box or its longest line (Flutter
     /// `TextWidthBasis`).
     TextWidthBasis,

@@ -247,6 +247,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "baselineSource",
     "textIndent",
     "truncationPosition",
+    "overlongLineAlign",
     "whiteSpace",
     "writingDirection",
     "writingMode",

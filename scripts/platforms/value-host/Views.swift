@@ -42,9 +42,7 @@ let viewSetters: [String: Setter] = [
     $0.setContentCompressionResistancePriority(try priorityOf(try $1.part("priority")), for: try axis($1))
   },
   "UIKit.UILabel.numberOfLines": on(UILabel.self) { $0.numberOfLines = Int(try $1.number()) },
-  "UIKit.UILabel.lineBreakMode": on(UILabel.self) {
-    $0.lineBreakMode = try named(["byTruncatingMiddle": .byTruncatingMiddle, "byTruncatingTail": .byTruncatingTail], $1)
-  },
+  "UIKit.UILabel.lineBreakMode": on(UILabel.self) { $0.lineBreakMode = try named(lineBreaks, $1) },
   "UIKit.UILabel.textAlignment": on(UILabel.self) { $0.textAlignment = try named(alignments, $1) },
   "UIKit.UILabel.adjustsFontSizeToFitWidth": on(UILabel.self) { $0.adjustsFontSizeToFitWidth = try $1.number() != 0 },
   "UIKit.UILabel.minimumScaleFactor": on(UILabel.self) { $0.minimumScaleFactor = try $1.number() },

@@ -46,8 +46,17 @@ const marked = (kind) => text("NSLayoutManager", "one two\tthree\nfour", [160, 4
 const system = (size) => ["UIKit.UILabel.font", { pointSize: { value: size, unit: "dp" }, design: { value: "default" } }];
 const label = (content, size, facts, first) => text("UILabel", content, size, [["UIKit.UILabel.numberOfLines", 1], ...facts], first);
 const DAWN = "Harbour lights at dawn";
-/// A line that is wider than its label and cut with an ellipsis.
-const wide = (content, lineBreakMode, textAlignment) => label(content, [120, 20], [["UIKit.UILabel.lineBreakMode", lineBreakMode], ["UIKit.UILabel.textAlignment", textAlignment], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]);
+const HEBREW = "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd \u05d8\u05d5\u05d1 \u05de\u05d0\u05d5\u05d3";
+/// Helvetica Neue has no Hebrew letters.
+const fontOf = (content) => font(17, content.startsWith(HEBREW) ? "Arial" : undefined);
+/// A line that is wider than its label, clipped or cut with an ellipsis.
+const wide = (content, lineBreakMode, textAlignment) => label(content, [content === HEBREW ? 90 : 120, 20], [["UIKit.UILabel.lineBreakMode", lineBreakMode], ["UIKit.UILabel.textAlignment", textAlignment], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]], fontOf(content));
+/// Two lines of a label whose text needs more of them.
+const HARBOUR = "The harbour lights go out one after another when morning comes";
+const rows = (content, lineBreakMode, textAlignment, size = [168, 40]) => text("UILabel", content, size, [["UIKit.UILabel.numberOfLines", 2], ["UIKit.UILabel.lineBreakMode", lineBreakMode], ["UIKit.UILabel.textAlignment", textAlignment], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]], fontOf(content));
+/// The same lines as a paragraph style and as the last line of a text container have them.
+const paragraph = (lineBreakMode, alignment, content = HARBOUR, more = []) => text("NSAttributedString", content, [content === HARBOUR ? 168 : 90, 40], [[`${PARAGRAPH}.lineBreakMode`, lineBreakMode], [`${PARAGRAPH}.alignment`, alignment], ...more], fontOf(content));
+const contained = (alignment) => text("NSLayoutManager", HARBOUR, [168, 44], [["UIKit.NSTextContainer.lineBreakMode", "byClipping"], ["UIKit.NSTextContainer.maximumNumberOfLines", 2], [`${PARAGRAPH}.alignment`, alignment]]);
 /// A line that a label or SwiftUI makes smaller until it fits, or cuts at the smallest size.
 const fitted = (first, size, scale, content = DAWN, more = []) => label(content, size, [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.adjustsFontSizeToFitWidth", true], ["UIKit.UILabel.minimumScaleFactor", scale], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false], ...more], first);
 const scaled = (px, size, scale, content = DAWN) => swift(content, size, { size: dp(px), design: { value: "default" } }, [["lineLimit(_:)", 1], ["minimumScaleFactor(_:)", scale]]);
@@ -75,6 +84,27 @@ export const texts = {
   "text-list-roman": listed("roman"),
   "text-cut-tail": text("UILabel", "The harbour lights go out one after another when morning comes", [168, 40], [["UIKit.UILabel.numberOfLines", 2], ["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]),
   "text-tightened": text("UILabel", "Harbour lights at dawn", [168, 20], [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.numberOfLines", 1], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", true]]),
+  "text-clipped-center": wide(DAWN, "byClipping", "center"),
+  "text-clipped-right": wide(DAWN, "byClipping", "right"),
+  "text-clipped-rtl": wide(HEBREW, "byClipping", "natural"),
+  "text-clipped-rtl-center": wide(HEBREW, "byClipping", "center"),
+  "text-clipped-rtl-left": wide(HEBREW, "byClipping", "left"),
+  "text-clipped-paragraphs": rows(`${DAWN}\nand at dusk`, "byClipping", "right", [120, 40]),
+  "text-clipped-last": rows(HARBOUR, "byClipping", "natural"),
+  "text-clipped-last-center": rows(HARBOUR, "byClipping", "center"),
+  "text-clipped-last-right": rows(HARBOUR, "byClipping", "right"),
+  "text-clipped-last-rtl": rows(`${HEBREW} ${HEBREW}`, "byClipping", "natural", [100, 40]),
+  "text-wrapped-last": rows(HARBOUR, "byWordWrapping", "natural"),
+  "text-wrapped-last-right": rows(HARBOUR, "byWordWrapping", "right"),
+  "text-wrapped-one-line": wide(DAWN, "byWordWrapping", "natural"),
+  "text-wrapped-one-right": wide(DAWN, "byWordWrapping", "right"),
+  "text-clipped-paragraph-right": paragraph("byClipping", "right"),
+  "text-clipped-paragraph-rtl": paragraph("byClipping", "natural", HEBREW, [[`${PARAGRAPH}.baseWritingDirection`, "rightToLeft"]]),
+  "text-clipped-container": contained("natural"),
+  "text-clipped-container-right": contained("right"),
+  "text-cut-paragraph": paragraph("byTruncatingTail", "right", HARBOUR, [[`${PARAGRAPH}.allowsDefaultTighteningForTruncation`, false]]),
+  "text-cut-space": label(HARBOUR, [168, 20], [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.textAlignment", "right"], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]),
+  "text-scaled-space": scaled(20, [184, 28], 1, HARBOUR),
   "text-cut-center": wide(DAWN, "byTruncatingTail", "center"),
   "text-cut-right": wide(DAWN, "byTruncatingTail", "right"),
   "text-fitted": fitted(font(24), [160, 28], 0.4),

@@ -569,23 +569,20 @@
      ]
     },
     {
-     "as": "UIKit.UILabel.lineBreakMode",
+     "as": "UIKit.UIListContentConfiguration.TextProperties.lineBreakMode",
      "inputs": [
-      "UIKit.NSParagraphStyle.lineBreakMode",
-      "UIKit.NSTextContainer.lineBreakMode",
-      "UIKit.UIContentUnavailableConfiguration.TextProperties.lineBreakMode",
-      "UIKit.UIListContentConfiguration.TextProperties.lineBreakMode"
+      "UIKit.UIContentUnavailableConfiguration.TextProperties.lineBreakMode"
      ]
     },
     {
-     "as": "UIKit.UILabel.lineBreakMode",
+     "as": "UIKit.NSParagraphStyle.lineBreakMode",
      "on": "title",
      "inputs": [
       "UIKit.UIButton.Configuration.titleLineBreakMode"
      ]
     },
     {
-     "as": "UIKit.UILabel.lineBreakMode",
+     "as": "UIKit.NSParagraphStyle.lineBreakMode",
      "on": "subtitle",
      "inputs": [
       "UIKit.UIButton.Configuration.subtitleLineBreakMode"

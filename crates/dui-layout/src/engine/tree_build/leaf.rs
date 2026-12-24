@@ -15,6 +15,7 @@ use crate::{
         glyph_space, hyphenation,
         inline::{
             items::{InlineItem, InlineToken},
+            line_align::Overlong,
             line_box::{InlineStrut, inline_strut_metrics},
             tokens::{anywhere_min_width, has_anywhere, has_soft_break},
             white_space::collapse_leaf_white_space,
@@ -431,6 +432,7 @@ impl Builder<'_> {
             inline_align: placed.horizontal,
             inline_align_last: placed.last,
             inline_justify: glyph_space::Justify::of(style),
+            inline_overlong: Overlong::of(style),
             inline_vertical_align: placed.vertical,
             inline_no_wrap: no_wrap,
             container_strut: strut.strut,
