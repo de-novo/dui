@@ -94,6 +94,16 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
 export const ACTIONS = {
+/** Adds `state checked`, `variant outlined` or `number depth=1`. */
+function addMark(found, mark) {
+  const [field, fact] = mark?.split(" ") ?? [];
+  if (field === "state") found.states.push(fact);
+  if (field === "variant") found.variant = fact;
+  if (field !== "number") return;
+  const [name, number = 1] = fact.split("=");
+  found.numbers[name] = Number(number);
+}
+
   tabs,
   stack,
   column,
@@ -295,16 +305,17 @@ export const ACTIONS = {
     for (const given of [value].flat()) {
       const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
-      const [field, fact] = mark?.split(" ") ?? [];
-      if (field === "state") found.states.push(fact);
-      if (field === "variant") found.variant = fact;
-      if (field !== "number") continue;
-      const [name, number = 1] = fact.split("=");
-      found.numbers[name] = Number(number);
+      addMark(found, mark);
     }
   },
   // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
   // on a side is the number `NAME-1` of the control, and its text the slot of that name.
+  // A size that is larger than another one, such as a screen that is wider than high.
+  exceeds(found, value, { rule, given }) {
+    const other = given[rule.exceeds];
+    if (![value, other].every(Number.isFinite)) return false;
+    if (value > other) addMark(found, rule.mark);
+  },
   ticks(found, value, { rule, given }) {
     if (!Array.isArray(value)) return false;
     const counts = {};

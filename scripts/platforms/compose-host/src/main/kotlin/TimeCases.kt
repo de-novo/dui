@@ -15,6 +15,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TimePickerDialogDefaults
 import androidx.compose.material3.TimePickerDisplayMode
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.TimePickerSelectionMode
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.TimeScroll
@@ -32,6 +33,8 @@ private class Time(
 
 private val times = listOf(Time(null, 9, 30, 9), Time("pm", 21, 30, 9), Time("twenty-four", 19, 5, 19))
 private val timeScreen = Screen(width = 420, height = 640)
+/** High enough for the largest dial: Compose draws a smaller one where the height is under 384dp. */
+private val wideTimeScreen = Screen(width = 640, height = 480)
 
 private fun pad(number: Int) = number.toString().padStart(2, '0')
 
@@ -67,16 +70,17 @@ private fun scrollColors(): Map<String, Any> = ScrollFieldDefaults.colors().run 
 private fun beside(at: Time): List<Piece> =
     listOf("hour-before", "hour-after", "minute-before", "minute-after").zip(at.beside) { slot, value -> words(pad(value)).at(slot) }
 
-/** @param minute whether the minutes are being chosen, not the hours */
-private fun time(kind: String, source: String, at: Time, minute: Boolean, style: @Composable () -> Map<String, Any>, make: @Composable (TimePickerState) -> Unit) = Spec(
+/** @param minute whether the minutes are being chosen, not the hours
+ *  @param given what else the app says, as numbers of the control */
+private fun time(kind: String, source: String, at: Time, minute: Boolean, style: @Composable () -> Map<String, Any>, given: Map<String, Number> = emptyMap(), make: @Composable (TimePickerState) -> Unit) = Spec(
     kind = kind,
     frames = if (kind == "time-input") CARET_FRAMES else FRAMES,
     variant = at.variant,
     form = at.form ?: "minute${at.minute}".takeIf { minute },
     source = source,
     states = listOf(emptyList()),
-    screen = timeScreen,
-    numbers = mapOf<String, Number>("hour" to at.shown, "minute" to at.minute) + if (minute) mapOf("minute-dial" to 1) else emptyMap(),
+    screen = if ("horizontal" in given) wideTimeScreen else timeScreen,
+    numbers = mapOf<String, Number>("hour" to at.shown, "minute" to at.minute) + (if (minute) mapOf("minute-dial" to 1) else emptyMap()) + given,
     content = { listOf(words(pad(at.shown)).at("hour"), words(pad(at.minute)).at("minute")) + if (kind == "time-scroll") beside(at) else emptyList() },
     described = true,
     style = { style() },
@@ -88,6 +92,11 @@ private fun time(kind: String, source: String, at: Time, minute: Boolean, style:
 )
 
 private fun dial(at: Time, minute: Boolean = false) = time("time-picker", "TimePicker", at, minute, { pickerColors(TimePickerDefaults.colors()) }) { TimePicker(it) }
+
+/** The dial beside the time, as on a screen that is wider than high. */
+private fun wide(at: Time) = Time(at.variant, at.hour, at.minute, at.shown, form = "horizontal").let { shown ->
+    time("time-picker", "TimePicker(layoutType = Horizontal)", shown, false, { pickerColors(TimePickerDefaults.colors()) }, mapOf("horizontal" to 1)) { TimePicker(it, layoutType = TimePickerLayoutType.Horizontal) }
+}
 private fun input(at: Time, minute: Boolean = false) = time("time-input", "TimeInput", at, minute, { inputColors() }) { TimeInput(it) }
 private fun scroll(at: Time) = time("time-scroll", "TimeScroll", at, false, { pickerColors(TimePickerDefaults.colors()) + mapOf("field" to scrollColors()) }) {
     TimeScroll(it, TimePickerDefaults.shapes())
@@ -130,7 +139,7 @@ private fun dialog(vibrant: Boolean, form: String, mode: TimePickerDisplayMode) 
     },
 )
 
-val timeSpecs: List<Spec> = times.flatMap { listOf(dial(it), input(it), scroll(it)) } +
+val timeSpecs: List<Spec> = times.flatMap { listOf(dial(it), input(it), scroll(it)) } + times.map(::wide) +
     listOf(dial(times[0], minute = true), dial(Time(null, 9, 32, 9), minute = true), input(times[0], minute = true)) +
     // The columns have no ends: the last value stands above the first one.
     listOf(scroll(Time(null, 0, 0, 12, listOf(11, 1, 59, 1), "midnight")), scroll(Time("twenty-four", 23, 59, 23, listOf(22, 0, 58, 0), "last"))) +

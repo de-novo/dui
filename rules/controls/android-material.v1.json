@@ -4973,13 +4973,39 @@
             "when": [{"if": ["variant:wavy"], "style": {"top": 3}}]
           },
           {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9",
+              "has:flat"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 4,
+              "borderRadius": 2,
+              "left": 0,
+              "width": {
+                "times": "value",
+                "percent": 100,
+                "plus": 0
+              },
+              "background": "$primary"
+            },
+            "when": [{"if": ["variant:wavy"], "style": {"top": 3}}]
+          },
+          {
             "name": "wave",
             "only": [
               "has:value",
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9"
+              "!above:0.9",
+              "!has:flat"
             ],
             "style": {
               "position": "absolute",
@@ -5276,7 +5302,27 @@
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9"
+              "!above:0.9",
+              "has:flat"
+            ],
+            "style": {"inset": 0, "color": "$primary"},
+            "arc": {
+              "size": 48,
+              "stroke": 4,
+              "from": 0.0145,
+              "to": {"times": "value", "plus": -0.0145},
+              "round": true
+            }
+          },
+          {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate",
+              "variant:wavy",
+              "above:0.1",
+              "!above:0.9",
+              "!has:flat"
             ],
             "style": {"inset": 0, "color": "$primary"},
             "arc": {

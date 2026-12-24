@@ -290,6 +290,7 @@
         "TimePickerDialogDefaults.DisplayModeToggle": {"displayMode":{"stands":{"Picker":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Keyboard"}}},"Input":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Schedule"}}},"Scroll":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Schedule"}}}}},"onDisplayModeChange":null},
         "TimePickerDialogDefaults.ScrollDisplayModeToggle": {"displayMode":{"stands":{"Picker":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.SwipeVertical"}}},"Input":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.SwipeVertical"}}},"Scroll":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Keyboard"}}}}},"onDisplayModeChange":null},
         "BasicSecureTextField": {"state":{"spread":true},"text":{"masked":"•","by":"textObfuscationCharacter"},"initialText":{"as":"text"},"textObfuscationCharacter":null,"initialSelection":null,"selection":null},
+        "WideNavigationRailItemDefaults.iconPositionFor": {"railExpanded":{"as":"iconBeside"}},
         "WideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
         "rememberWideNavigationRailState": {"initialValue":{"as":"railValue"},"currentValue":{"as":"railValue"}},
         "SheetState": {"initialValue":{"as":"sheetValue"},"currentValue":{"as":"sheetValue"}},
@@ -297,7 +298,7 @@
         "rememberBottomSheetState": {"initialValue":{"as":"sheetValue"},"currentValue":{"as":"sheetValue"}}
       },
       "kinds": {
-        "text-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"labelPosition":{"spread":true},"isAlwaysMinimized":{"amount":"label-minimized"}},
+        "text-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"labelPosition":{"spread":true},"isAlwaysMinimized":{"amount":"label-minimized"},"alwaysMinimize":{"amount":"label-minimized"}},
         "text-area": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null},
         "password-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null},
         "search-field": {"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"supportingText":{"slot":"supporting-text"},"isError":{"state":"error"},"state":{"spread":true},"textFieldState":{"spread":true},"initialSelection":null,"selection":null,"query":{"slot":"text"},"inputField":{"spread":true}},
@@ -309,7 +310,7 @@
         "snack-bar": {"action":{"slot":"action"},"dismissAction":{"slot":"action"},"hostState":{"spread":true},"snackbarData":{"spread":true},"actionLabel":{"slot":"action"},"withDismissAction":{"amount":"close"},"duration":null},
         "switch": {"thumbContent":{"slot":"icon"}},
         "date-picker": {"state":{"spread":true},"dateFormatter":{"spread":true},"selectedDateMillis":{"calendar":"selected"},"selectedStartDateMillis":{"calendar":"selected"},"selectedEndDateMillis":{"calendar":"end"},"displayedMonthMillis":{"calendar":"shown"},"locale":{"calendar":"locale"},"displayMode":{"calendar":"mode"},"yearRange":null,"headline":{"slot":"headline"},"selectedDateSkeleton":{"calendar":"selectedFormat"},"yearSelectionSkeleton":{"calendar":"shownFormat"},"selectedDateDescriptionSkeleton":null,"showModeToggle":{"amount":"mode-toggle"}},
-        "time-picker": {"state":{"spread":true},"hour":{"calendar":"hour"},"minute":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"hourInput":{"calendar":"hour"},"minuteInput":{"calendar":"minute"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
+        "time-picker": {"state":{"spread":true},"layoutType":{"marks":{"Vertical":null,"Horizontal":"number horizontal=1","layoutType":null}},"screenWidthDp":{"exceeds":"screenHeightDp","mark":"number horizontal=1","when":{"layoutType":"layoutType"},"default":{"layoutType":"layoutType"}},"screenHeightDp":null,"hour":{"calendar":"hour"},"minute":{"calendar":"minute"},"is24Hour":{"calendar":"is24Hour"},"hourInput":{"calendar":"hour"},"minuteInput":{"calendar":"minute"},"selection":{"marks":{"Hour":"number minute-dial=0","Minute":"number minute-dial=1"}}},
         "slider": {"state":{"spread":true},"steps":{"amount":"steps"},"interactionSource":null,"track":{"marks":{"Track":null,"CenteredTrack":"variant centered"}},"topToBottom":{"marks":{"true":null,"false":"variant vertical-reversed"}}},
         "range-slider": {"state":{"spread":true},"steps":{"amount":"steps"},"activeRangeStart":{"amount":"start"},"activeRangeEnd":{"amount":"value"}},
         "refresh-indicator": {"state":null},
@@ -320,9 +321,19 @@
         "list-row": {"shapes":{"spread":true},"index":{"amount":"index"},"count":{"amount":"count"}},
         "menu-group": {"shapes":{"spread":true},"index":{"amount":"index"},"count":{"amount":"count"}},
         "tab-bar-item": {"iconPosition":{"marks":{"Top":null,"Start":"variant short-start"}}},
+        "floating-action-button-menu": {"horizontalAlignment":{"marks":{"End":null,"Start":"variant start","CenterHorizontally":"variant center"}}},
+        "progress-ring": {"amplitude":{"marks":{"indicatorAmplitude":null,"0":"number flat=1"}}},
+        "progress-bar": {"amplitude":{"marks":{"indicatorAmplitude":null,"0":"number flat=1"}}},
+        "tab-bar": {"arrangement":{"marks":{"EqualWeight":null,"Centered":"number centered=1","arrangement":null}}},
         "navigation-rail": {"state":{"spread":true},"railValue":{"marks":{"Collapsed":null,"Expanded":"state expanded"}}},
-        "navigation-rail-item": {"railExpanded":{"state":"expanded"}},
+        "navigation-rail-item": {"railExpanded":{"state":"expanded","unless":"iconPosition"},"iconPosition":{"spread":true,"marks":{"Top":null,"Start":"state expanded"}},"iconBeside":{"state":"expanded"}},
         "scrim": {"contentDescription":null,"onClick":null}
+      },
+      "environment": {
+        "values": {
+          "screenWidthDp": {"argument":["TimePicker"]},
+          "screenHeightDp": {"argument":["TimePicker"]}
+        }
       }
     },
     "android": {
