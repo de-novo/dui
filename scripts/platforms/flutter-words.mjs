@@ -90,6 +90,17 @@ export function sparse(languages) {
   return Object.fromEntries(Object.entries(languages).map(([name, words]) => [name, differing(name, words)]));
 }
 
+// The usual localizations of an app, which have English words of their own.
+const USUAL = { material: "material/material_localizations.dart", cupertino: "cupertino/localizations.dart", widgets: "widgets/localizations.dart" };
+
+/** The words of a `Default…Localizations` that a picture can show and that differ from those of English in the package. */
+export function differingDefaults(library, text, english) {
+  const [, body] = new RegExp(`^class Default\\w+Localizations implements ([\\s\\S]*?)^\\}`, "m").exec(text) ?? [];
+  const words = [...(body ?? "").matchAll(/String get (\w+) =>\s*('(?:[^'\\]|\\.)*');/g)].map(([, label, word]) => [label, textsOf(word)[0]]);
+  if (!words.length) throw new Error(`No words of the usual localizations of ${library}`);
+  return words.filter(([label, word]) => isSeen(label) && english[label] !== word).map(([label]) => `${library}.${label}`);
+}
+
 function tableFrom(sdk) {
   const folder = join(sdk, SOURCE);
   const files = readdirSync(folder)
@@ -99,6 +110,9 @@ function tableFrom(sdk) {
   const digest = createHash("sha256");
   for (const [name, text] of files) digest.update(`${name}\n${text}`);
   const { frameworkRevision, flutterVersion } = JSON.parse(readFileSync(join(sdk, "bin/cache/flutter.version.json"), "utf8"));
+  const languages = sparse(wordsIn(files));
+  const differing = Object.entries(USUAL).flatMap(([library, name]) => differingDefaults(library, readFileSync(join(sdk, "packages/flutter/lib/src", name), "utf8"), languages.en[library]));
+  if (differing.length) throw new Error(`The usual localizations have other words than the table: ${differing.join(", ")}`);
   return {
     schemaVersion: 1,
     description:
@@ -110,7 +124,7 @@ function tableFrom(sdk) {
       files: files.length,
       sha256: digest.digest("hex"),
     },
-    languages: sparse(wordsIn(files)),
+    languages,
   };
 }
 
