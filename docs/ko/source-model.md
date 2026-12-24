@@ -187,7 +187,7 @@
 
 > 2026-12-24: 영어판의 `fontExtentPadding` 설명이 화면 픽셀 단위로 바깥쪽 반올림하는 것으로 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 
-> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 `edgeAntialiasing`의 반올림 방향, SF Symbols의 너비와 multicolor 색 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `fontLeading`의 `below` 값과 길이 값, `tabStops`의 모든 정렬과 `invisibleCharacterMarks`의 공백 표시, `edgeAntialiasing`의 반올림 방향, SF Symbols의 너비와 multicolor 색 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.

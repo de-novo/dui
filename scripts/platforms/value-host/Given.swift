@@ -27,7 +27,11 @@ struct Given {
     return list
   }
 
+  /// The part of this name, or of the names between the dots one after another.
   func part(_ name: String) throws -> Given {
+    if (value as? [String: Any])?[name] == nil, let dot = name.firstIndex(of: ".") {
+      return try part(String(name[..<dot])).part(String(name[name.index(after: dot)...]))
+    }
     guard let part = (value as? [String: Any])?[name] else { throw HostError("no \(name): \(value)") }
     return Given(part)
   }

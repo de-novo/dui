@@ -58,6 +58,9 @@ pub(super) struct TextRules {
     /// The text has a word that automatic hyphenation has no rules for.
     pub unhyphenated: bool,
     pub ruby: ruby::Rules,
+    /// `invisibleCharacterMarks`: a space is drawn as `␣`, with the advance of that glyph
+    /// (measured with `NSLayoutManager.showsInvisibleCharacters`).
+    pub shows_spaces: bool,
 }
 
 impl Default for TextRules {
@@ -79,6 +82,7 @@ impl Default for TextRules {
             trim: glyph_space::SpacingTrim::default(),
             unhyphenated: false,
             ruby: ruby::Rules::default(),
+            shows_spaces: false,
         }
     }
 }
@@ -99,12 +103,17 @@ impl TextRules {
     pub fn of(style: &ComputedStyle, env: LayoutEnvironment) -> Self {
         let font_size = specified_font_size_of(style, env, env.root_font_size);
         // A percentage is of the font size, as for the line height.
-        let spacing = |property| {
+        let length = |property| {
             style
                 .values
                 .get(&property)
                 .and_then(|value| value_length_px(value, env, font_size, font_size))
-                .filter(|value| value.is_finite() && *value >= 0.0)
+                .filter(|value| value.is_finite())
+                .unwrap_or(0.0)
+        };
+        let spacing = |property| {
+            Some(length(property))
+                .filter(|value| *value >= 0.0)
                 .unwrap_or(0.0)
         };
         let strictness = match keyword(&style.values, sm::StyleProperty::LineBreakStrictness) {
@@ -140,7 +149,11 @@ impl TextRules {
             phrases: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("auto-phrase")
                 && matches!(language.as_str(), "ja" | "ko"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing)
-                + super::font_leading::between_lines(style, env.zoom),
+                + super::font_leading::between_lines(
+                    style,
+                    length(sm::StyleProperty::FontLeading),
+                    env.zoom,
+                ),
             // The room after a paragraph and the room before the next add up (TextKit).
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing)
                 + spacing(sm::StyleProperty::ParagraphSpacingBefore),
@@ -156,6 +169,17 @@ impl TextRules {
             trim: glyph_space::SpacingTrim::of(style),
             unhyphenated: false,
             ruby: ruby::Rules::of(style),
+            shows_spaces: keyword(&style.values, sm::StyleProperty::InvisibleCharacterMarks)
+                .is_some_and(|marks| marks.split(' ').any(|mark| mark == "spaces")),
+        }
+    }
+
+    /// The character that is drawn for `ch`.
+    pub fn shown(&self, ch: char) -> char {
+        if self.shows_spaces && ch == ' ' {
+            '␣'
+        } else {
+            ch
         }
     }
 }

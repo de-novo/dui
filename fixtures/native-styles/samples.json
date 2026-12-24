@@ -47405,15 +47405,17 @@
   "input": "iOS/SwiftUICore.View.font(_:)",
   "value": {
    "leading": {
-    "value": "standard"
+    "value": 1.5,
+    "unit": "dp"
    }
   },
   "style": [
    [
     "fontLeading",
     {
-     "kind": "keyword",
-     "value": "standard"
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],
@@ -50796,7 +50798,7 @@
     "invisibleCharacterMarks",
     {
      "kind": "keyword",
-     "value": "spaces tabs line-breaks"
+     "value": "spaces"
     }
    ]
   ],
@@ -53078,6 +53080,26 @@
        "value": 2
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UILabel.font",
+  "value": {
+   "leading": {
+    "value": 1.5,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],
@@ -56342,6 +56364,26 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSControl.font",
+  "value": {
+   "leading": {
+    "value": 1.5,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSControl.lineBreakMode",
   "value": "byTruncatingHead",
   "style": [
@@ -59411,15 +59453,17 @@
   "input": "macOS/SwiftUICore.View.font(_:)",
   "value": {
    "leading": {
-    "value": "standard"
+    "value": 1.5,
+    "unit": "dp"
    }
   },
   "style": [
    [
     "fontLeading",
     {
-     "kind": "keyword",
-     "value": "standard"
+     "kind": "length",
+     "value": 1.5,
+     "unit": "dp"
     }
    ]
   ],

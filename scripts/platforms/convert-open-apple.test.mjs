@@ -161,7 +161,7 @@ test("the two switches of a layout manager join into one set of marks", () => {
   const marks = (...facts) => drawn(...facts).invisibleCharacterMarks;
   assert.equal(
     marks(shows("InvisibleCharacters", true), shows("ControlCharacters", true)),
-    "spaces tabs line-breaks controls",
+    "spaces controls",
   );
   assert.equal(marks(shows("InvisibleCharacters", false)), "none");
 });
@@ -207,7 +207,8 @@ test("a text style carries its leading to the text that takes it", () => {
   const reader = { environment: { contentSize: "large" } };
   const title = tight({ api: "SwiftUICore.Font.title2" });
   const style = drawn(fact(S + "View.font(_:)", title, reader));
-  assert.equal(style.fontLeading, "tight");
+  // 28 points from line to line, of which the font fills 25.91; two less when it is tight.
+  assert.equal(style.fontLeading.value, 0.0899);
   // A font of a given size has one leading (measured with NSFont on macOS 26).
   const fixed = { api: "SwiftUICore.Font.system(size:weight:design:)", args: { size: dp(17) } };
   const plain = drawn(fact(S + "View.font(_:)", tight(fixed)));

@@ -488,6 +488,8 @@ How the light along the edge of a pane mixes with content under it was measured 
 - `shadowPath` casts the shadow of the whole path in place of the layer's own, and always fills by the nonzero rule.
 - `byWord` leaves out the spaces only with `NSLayoutManager`. `UILabel`, `NSAttributedString.draw` and `NSTextLayoutManager` draw through them.
 - A line is as tall as its rounded ascent and its rounded descent together. `lineHeightMultiple`, `minimumLineHeight` and `maximumLineHeight` change it above the glyphs only. The line gap of the font follows below, not rounded. A `UILabel` leaves it out.
+- A text style of Apple has a gap of its own between two lines, which labels keep: `body` is 17 points large, 20 high and 22 from line to line. `Font.leading(_:)` takes 2 points off or adds 2, but `subheadline` and `footnote` have no loose form.
+- Mac Catalyst sets the system font wider below 20 points than macOS does, by 0.31 points a letter at 17. Whether an iPhone does the same is not measured, so the cases use larger text.
 
 A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
 

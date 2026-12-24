@@ -86,25 +86,24 @@ test("fonts: system sizes, weights and text styles of the Human Interface Guidel
           undefined,
           light,
         ];
-  for (const [platform, name, size, weight] of [
-    ["iOS", "largeTitle", 34, 400],
-    ["iOS", "title1", 28, 400],
-    ["iOS", "headline", 17, 600],
-    ["iOS", "body", 17, 400],
-    ["iOS", "callout", 16, 400],
-    ["iOS", "footnote", 13, 400],
-    ["iOS", "caption2", 11, 400],
-    ["macOS", "largeTitle", 26, 400],
-    ["macOS", "headline", 13, 700],
-    ["macOS", "body", 13, 400],
-    ["macOS", "caption1", 10, 400],
-  ])
-    assert.deepEqual(
-      drawn([style(platform, name)]),
-      // A label leaves out the line gap of its font.
-      { ...(platform === "iOS" ? { fontLeading: "none" } : {}), fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight },
-      platform + " " + name,
-    );
+  for (const [platform, name, size, weight, line] of [
+    ["iOS", "largeTitle", 34, 400, 41],
+    ["iOS", "title1", 28, 400, 34],
+    ["iOS", "headline", 17, 600, 22],
+    ["iOS", "body", 17, 400, 22],
+    ["iOS", "callout", 16, 400, 21],
+    ["iOS", "footnote", 13, 400, 18],
+    ["iOS", "caption2", 11, 400, 13],
+    ["macOS", "largeTitle", 26, 400, 32],
+    ["macOS", "headline", 13, 700, 16],
+    ["macOS", "body", 13, 400, 16],
+    ["macOS", "caption1", 10, 400, 13],
+  ]) {
+    const { fontLeading, ...font } = drawn([style(platform, name)]);
+    assert.deepEqual(font, { fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight }, platform + " " + name);
+    // The gap fills the font, 1.1777 of its size high, up to the line height of the guidelines.
+    assert.ok(Math.abs(Number.parseFloat(fontLeading) + size * 1.177734 - line) < 0.02, `${platform} ${name}: ${fontLeading}`);
+  }
   const system = (name, args) => [U + "UILabel.font", api("UIKit.UIFont." + name, args)];
   assert.equal(
     drawn([

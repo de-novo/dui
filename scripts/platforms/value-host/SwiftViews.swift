@@ -27,8 +27,17 @@ private func variant(_ given: Given) throws -> SymbolVariants {
 }
 
 private let weights: [String: Font.Weight] = ["regular": .regular, "semibold": .semibold, "bold": .bold, "light": .light]
+private let styles: [String: Font] = ["body": .body, "footnote": .footnote, "title": .title, "largeTitle": .largeTitle]
 private func font(_ given: Given) throws -> Font {
-  Font.system(size: try given.part("size").number(), weight: try given.maybe("weight").map { try named(weights, $0) } ?? .regular)
+  if let call = try? given.part("api").text() {
+    let arguments = given.maybe("args")
+    if call == "SwiftUICore.Font.leading(_:)", let own = try arguments?.part("self.value"), let more = try arguments?.part("leading") {
+      return try font(own).leading(try named(["tight": .tight, "loose": .loose, "standard": .standard], more))
+    }
+    guard let style = styles[String(call.dropFirst("SwiftUICore.Font.".count))] else { throw HostError("no font \(call)") }
+    return style
+  }
+  return Font.system(size: try given.part("size").number(), weight: try given.maybe("weight").map { try named(weights, $0) } ?? .regular)
 }
 
 private let modifiers: [String: Modifier] = [
@@ -41,6 +50,7 @@ private let modifiers: [String: Modifier] = [
     AnyView($0.foregroundStyle(
       try color(try $1.part("primary.color")), try color(try $1.part("secondary.color")), try color(try $1.part("tertiary.color"))))
   },
+  "textScale(_:isEnabled:)": { AnyView($0.textScale(try $1.part("scale").text() == "secondary" ? .secondary : .default)) },
   "imageScale(_:)": { AnyView($0.imageScale(try named(["small": .small, "medium": .medium, "large": .large], $1))) },
   "symbolVariant(_:)": { AnyView($0.symbolVariant(try variant($1))) },
   "symbolRenderingMode(_:)": {

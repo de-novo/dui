@@ -7,7 +7,7 @@ use super::{
     white_space::wrapping_space,
 };
 use crate::{
-    engine::{static_position, text_rules},
+    engine::{static_position, tab_stops, text_rules},
     measure::TextMeasurer,
 };
 
@@ -136,5 +136,6 @@ pub(super) fn tokenize(
         tokenizer.step(breaks);
     }
     tokenizer.end_word();
+    tab_stops::read_columns(&mut tokenizer.out.tokens, tokenizer.measurer);
     tokenizer.out
 }

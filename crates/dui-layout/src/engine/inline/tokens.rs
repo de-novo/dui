@@ -400,7 +400,7 @@ fn measured_segment(
     let text: String = chars
         .iter()
         .filter(|part| part.edge.is_none())
-        .map(|part| part.ch)
+        .map(|part| part.rules.shown(part.ch))
         .collect();
     let whitespace_style;
     let measure_style = if space {

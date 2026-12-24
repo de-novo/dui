@@ -16,6 +16,7 @@ import { throughFamilies } from "./native-inputs.mjs";
 import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
 import { textTab } from "./tab-stops.mjs";
+import { gapAt, gapWith, styleGap } from "./text-style-gaps.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 
@@ -154,6 +155,7 @@ function textStyle(platform, style, environment, fields = {}) {
     weight: { value: weightName(platform, weight) },
     boldWeight: bold === undefined ? undefined : { value: weightName(platform, bold) },
     textStyle: { value: alias },
+    leading: styleGap(sizes[category], fields.design?.value),
     ...fields,
   });
 }
@@ -261,7 +263,10 @@ const RECIPES = {
     if (typeOf(base) !== "font") return;
     if (args.isActive?.value === false) return { value: base };
     // Only text styles come in several leadings; a font of a given size stays as it is.
-    if (set.leading && !base.textStyle) return { value: base };
+    if (set.leading)
+      return base.textStyle
+        ? font({ ...base, leading: gapWith(base.leading, base.textStyle.value, args.leading?.value) })
+        : { value: base };
     const next = { ...base };
     for (const [field, from] of Object.entries(set)) {
       if (field === "features") {
@@ -287,13 +292,14 @@ const RECIPES = {
     const base = own(args)?.value;
     const factor = finite(args.factor);
     if (typeOf(base) !== "font" || !(factor > 0) || base.size?.unit !== "dp") return;
-    return font({ ...base, size: dp(base.size.value * factor) });
+    return font({ ...base, size: dp(base.size.value * factor), leading: gapAt(base.leading, factor) });
   },
   // A font for a descriptor. A size of 0 keeps the descriptor's own size (UIFont.h).
   descriptorFont: (args) => {
     const base = args.descriptor?.value;
     if (typeOf(base) !== "font" || args.size?.unit !== "dp" || !(args.size.value >= 0)) return;
-    return font(args.size.value === 0 ? base : { ...base, size: args.size });
+    if (args.size.value === 0) return font(base);
+    return font({ ...base, size: args.size, leading: gapAt(base.leading, args.size.value / base.size?.value) });
   },
   glassTint: (args) => {
     const base = own(args)?.value;

@@ -4,7 +4,8 @@
 //! Measured on macOS 26 by drawing a capital I of the system font in nine weights at twelve
 //! sizes. The line and the baseline stay, the glyphs are smaller by the shares below, and they
 //! have the strokes of the next heavier weight. The share is the same up to 17 pixels and
-//! from 80 pixels on. Fonts other than the system's do not change.
+//! from 80 pixels on. Fonts other than the system's do not change. Every letter has the same
+//! room after it besides, measured in lines of 400 of `n`, `i`, `W` and `o`.
 
 use crate::{
     measure::{GlyphShape, TextFont},
@@ -55,7 +56,47 @@ const SHARES: [(f64, [f64; 9]); 6] = [
     ),
 ];
 
-/// Makes the glyphs of secondary text smaller and heavier.
+/// A font weight and the pixels after each letter of secondary text at each of `SIZES`.
+const SPACES: [(f64, [f64; 9]); 6] = [
+    (
+        400.0,
+        [
+            0.251, 0.231, 0.218, 0.209, 0.198, 0.222, 0.269, 0.419, 0.676,
+        ],
+    ),
+    (
+        500.0,
+        [
+            0.414, 0.391, 0.364, 0.333, 0.340, 0.343, 0.376, 0.527, 0.774,
+        ],
+    ),
+    (
+        600.0,
+        [
+            0.001, -0.005, -0.016, -0.011, -0.007, 0.041, 0.148, 0.401, 0.806,
+        ],
+    ),
+    (
+        700.0,
+        [
+            -0.050, -0.054, -0.066, -0.064, -0.084, -0.041, 0.031, 0.210, 0.502,
+        ],
+    ),
+    (
+        800.0,
+        [
+            0.135, 0.112, 0.073, 0.023, -0.020, -0.069, -0.095, -0.075, -0.033,
+        ],
+    ),
+    (
+        900.0,
+        [
+            0.350, 0.322, 0.282, 0.237, 0.182, 0.104, -0.014, -0.183, -0.374,
+        ],
+    ),
+];
+
+/// Makes the glyphs of secondary text smaller, heavier and a little wider apart.
 pub(super) fn apply(style: &ComputedStyle, font: &mut TextFont) {
     let scale = super::style_values::keyword(&style.values, sm::StyleProperty::TextScale);
     if scale != Some("secondary") || !is_system_font(&font.family) {
@@ -63,9 +104,10 @@ pub(super) fn apply(style: &ComputedStyle, font: &mut TextFont) {
     }
     let glyphs = font.glyphs.unwrap_or_default();
     font.glyphs = Some(GlyphShape {
-        size: glyphs.size * share(font.size, font.weight),
+        size: glyphs.size * measured(&SHARES, font.size, font.weight),
         ..glyphs
     });
+    font.letter_spacing += measured(&SPACES, font.size, font.weight);
     font.weight = (font.weight + 100.0).min(900.0);
 }
 
@@ -83,12 +125,11 @@ pub(super) fn is_system_font(family: &str) -> bool {
     .any(|name| name.eq_ignore_ascii_case(first))
 }
 
-/// The size of secondary text as a share of `size`, between the measured ones by proportion.
-fn share(size: f64, weight: f64) -> f64 {
-    let at = |shares: &[f64; 9]| between(&SIZES, shares, size);
-    let weights = SHARES.map(|(weight, _)| weight);
-    let shares = SHARES.map(|(_, shares)| at(&shares));
-    between(&weights, &shares, weight)
+/// The value of `table` at a font size and weight, between the measured ones by proportion.
+fn measured(table: &[(f64, [f64; 9]); 6], size: f64, weight: f64) -> f64 {
+    let weights = table.map(|(weight, _)| weight);
+    let values = table.map(|(_, values)| between(&SIZES, &values, size));
+    between(&weights, &values, weight)
 }
 
 /// The value at `x` of the line through the points (`xs`, `ys`), level outside them.
@@ -111,6 +152,7 @@ mod tests {
 
     #[test]
     fn the_share_follows_the_measured_sizes_and_weights() {
+        let share = |size, weight| measured(&SHARES, size, weight);
         assert_eq!(share(13.0, 400.0), 0.8);
         assert_eq!(share(34.0, 700.0), 0.738);
         assert_eq!(share(120.0, 300.0), 0.46);

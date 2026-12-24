@@ -7,6 +7,9 @@
 //!   puts a half of it above, as the reference engine does.
 //! - `tight` and `loose` are the variants of a text style. Core Text gives every text style a
 //!   gap 2 points smaller or larger there, on macOS and in UIKit.
+//! - A length is the gap itself, between two lines only. The system font has no gap in its
+//!   file, but each text style gives it one: 17 points of `body` are 20 high and 22 apart
+//!   (`UIFont.leading`, 1.9868), and `UILabel` and SwiftUI keep the gap between lines.
 //! - `fallbackFontSpacing: none` keeps the lines as high as the first font makes them, however
 //!   tall the glyphs of another font are (Android `TextView.setFallbackLineSpacing(false)`).
 //!
@@ -23,7 +26,12 @@ const STEP: f64 = 2.0;
 /// knows every font of a line: a taller fallback font still makes the line higher, by its own
 /// ascent and descent (measured with TextKit for Thai and Devanagari in three families).
 pub(super) fn without_line_gap(style: &ComputedStyle) -> bool {
-    keyword(&style.values, sm::StyleProperty::FontLeading) == Some("none")
+    match style.values.get(&sm::StyleProperty::FontLeading) {
+        Some(sm::StyleValue::Keyword { value }) => value == "none",
+        // A length stands in for the gap of the font.
+        Some(sm::StyleValue::Length { .. }) => true,
+        Some(_) | None => false,
+    }
 }
 
 /// Whether the whole gap lies under each line.
@@ -58,11 +66,12 @@ pub(super) fn used(style: &ComputedStyle, zoom: f64) -> Option<f64> {
         .map(|height| height * zoom)
 }
 
-/// What the variant of the font adds between two lines.
-pub(super) fn between_lines(style: &ComputedStyle, zoom: f64) -> f64 {
+/// What the text style or the variant of the font adds between two lines. `given` is the
+/// length that `fontLeading` holds, 0 where it holds a keyword.
+pub(super) fn between_lines(style: &ComputedStyle, given: f64, zoom: f64) -> f64 {
     match keyword(&style.values, sm::StyleProperty::FontLeading) {
         Some("tight") => -STEP * zoom,
         Some("loose") => STEP * zoom,
-        Some(_) | None => 0.0,
+        Some(_) | None => given,
     }
 }

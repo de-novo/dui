@@ -11,12 +11,13 @@ import { pictures } from "../../../scripts/platforms/value-cases/pictures.mjs";
 
 const from = { syntax: "inline", text: "host", location };
 const keyword = (value) => ({ kind: "keyword", value });
+const environment = { contentSize: "large" };
 const PLATFORM = { uikit: "iOS", appkit: "macOS" };
 
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
 /// error: such a case would compare a picture without the value it is there for.
 function styleOf({ facts, view }, platform, id) {
-  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(([input, value, unit]) => ({ platform, path: input, value, ...(unit ? { unit } : {}), owner: view, from })));
+  const { style = [], unresolvedStyle = [], ...rest } = convertElement(facts.map(([input, value, unit]) => ({ platform, path: input, value, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from })));
   if (unresolvedStyle.length) throw new Error(`${id}: ${unresolvedStyle.map((one) => one.reason).join("; ")}`);
   return { style, ...rest };
 }
@@ -33,12 +34,13 @@ function symbolOf({ name, value }, { style, ...node }) {
   return { kind: "element", tag: "Image", location, ...node, style, symbol: { set: "sf-symbols", name } };
 }
 
-/// The places of the texts of a node, from the frames that its facts give.
-function textPlaces(one, [x, y] = [0, 0]) {
-  const frame = one.facts.find(([input]) => input.endsWith(".frame"))?.[1];
-  const [left, top] = frame ? [x + frame.x.value, y + frame.y.value] : [x, y];
-  const own = one.text === undefined ? [] : [{ text: one.text, frame: { x: left, y: top, width: frame.width.value, height: frame.height.value } }];
-  return own.concat((one.children ?? []).flatMap((child) => textPlaces(child, [left, top])));
+/// The places of the texts of a node, from the frames that its facts give. A view of SwiftUI
+/// has no frame of its own: its text is somewhere in the box around it.
+function textPlaces(one, around = { x: 0, y: 0 }) {
+  const own = one.facts.find(([input]) => input.endsWith(".frame"))?.[1];
+  const frame = own ? { x: around.x + own.x.value, y: around.y + own.y.value, width: own.width.value, height: own.height.value } : around;
+  const texts = one.text === undefined ? [] : [{ text: one.text, frame }];
+  return texts.concat((one.children ?? []).flatMap((child) => textPlaces(child, frame)));
 }
 
 function nodeOf(one, platform, id) {

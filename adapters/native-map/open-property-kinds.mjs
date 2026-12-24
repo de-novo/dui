@@ -2,6 +2,7 @@
 // change across the box, list markers, lights, and the color matrices of filters.
 import { hex, isColor } from "./native-shapes.mjs";
 import { chainedMaterial, lightFromAngles } from "./open-android-kinds.mjs";
+import { fontLeading } from "./text-style-gaps.mjs";
 import { pathOutline } from "./vector-outline.mjs";
 
 const word = (value) => ({ kind: "keyword", value });
@@ -167,7 +168,8 @@ export function styleShadow(value) {
 function invisibleMarks(entries) {
   const { blanks = { value: false }, controls = { value: false } } = partsOf(entries);
   if (typeof blanks.value !== "boolean" || typeof controls.value !== "boolean") return;
-  const marks = [blanks.value && "spaces tabs line-breaks", controls.value && "controls"].filter(Boolean).join(" ");
+  // TextKit draws a space as an open box, and nothing for a tab or a line break.
+  const marks = [blanks.value && "spaces", controls.value && "controls"].filter(Boolean).join(" ");
   return [{ property: "invisibleCharacterMarks", value: word(marks || "none") }];
 }
 
@@ -312,6 +314,7 @@ export const OPEN_PROPERTY_GROUPS = {
 
 export const OPEN_PROPERTY_KINDS = {
   markPositions,
+  fontLeading,
   hundredths,
   multiplyFilter,
   luminanceFilter,

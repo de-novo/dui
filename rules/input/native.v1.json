@@ -26105,12 +26105,7 @@
         },
         {
           "property": "fontLeading",
-          "kind": "keyword",
-          "values": {
-            "standard": "standard",
-            "tight": "tight",
-            "loose": "loose"
-          },
+          "kind": "fontLeading",
           "field": "leading",
           "unset": true
         }
@@ -29287,6 +29282,12 @@
           "kind": "fontFeatures",
           "field": "features",
           "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "fontLeading",
+          "field": "leading",
+          "unset": true
         }
       ]
     },
@@ -31205,6 +31206,12 @@
           "kind": "fontFeatures",
           "field": "features",
           "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "fontLeading",
+          "field": "leading",
+          "unset": true
         }
       ]
     },
@@ -32851,12 +32858,7 @@
         },
         {
           "property": "fontLeading",
-          "kind": "keyword",
-          "values": {
-            "standard": "standard",
-            "tight": "tight",
-            "loose": "loose"
-          },
+          "kind": "fontLeading",
           "field": "leading",
           "unset": true
         }

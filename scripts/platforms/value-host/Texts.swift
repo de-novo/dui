@@ -9,6 +9,8 @@ final class TextValues: NSObject {
   let paragraph = NSMutableParagraphStyle()
   var attributes: [NSAttributedString.Key: Any] = [:]
   var exclusion: [UIBezierPath] = []
+  var spacesShown = false
+  var controlsShown = false
   /// Whether a text system keeps the line gap of the font.
   var gaps = true
   var options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
@@ -60,6 +62,16 @@ private func trait(_ trait: UIFontDescriptor.SymbolicTraits) -> Setter {
   }
 }
 
+private func tab(_ given: Any) throws -> NSTextTab {
+  let tab = try Given(given).part("args")
+  let sides: [String: NSTextAlignment] = ["natural": .natural, "left": .left, "right": .right, "center": .center]
+  let side = try tab.part("textAlignment").text()
+  guard let alignment = sides[side] else { throw HostError("no tab \(side)") }
+  let ends = try tab.maybe("options.value.columnTerminators")?.text()
+  let options = ends.map { [NSTextTab.OptionKey.columnTerminators: CharacterSet(charactersIn: $0)] } ?? [:]
+  return NSTextTab(textAlignment: alignment, location: try tab.part("location").number(), options: options)
+}
+
 let textSetters: [String: Setter] = [
   "UIKit.UILabel.font": on(font),
   "UIKit.UILabel.textColor": attribute(.foregroundColor) { try $0.color() },
@@ -67,6 +79,7 @@ let textSetters: [String: Setter] = [
   "UIKit.UIFontDescriptor.SymbolicTraits.traitTightLeading": trait(.traitTightLeading),
   "UIKit.UIFontDescriptor.SymbolicTraits.traitLooseLeading": trait(.traitLooseLeading),
   "UIKit.NSParagraphStyle.paragraphSpacingBefore": on { $0.paragraph.paragraphSpacingBefore = try $1.number() },
+  "UIKit.NSParagraphStyle.tabStops": on { $0.paragraph.tabStops = try $1.list().map(tab) },
   "UIKit.NSParagraphStyle.lineHeightMultiple": on { $0.paragraph.lineHeightMultiple = try $1.number() },
   "UIKit.NSParagraphStyle.textLists": on { $0.paragraph.textLists = try $1.list().map(list) },
   "UIKit.NSAttributedString.Key.underlineStyle": attribute(.underlineStyle, line),
@@ -76,6 +89,8 @@ let textSetters: [String: Setter] = [
     if try given.number() == 0 { text.options.remove(.usesFontLeading) }
   },
   "UIKit.NSLayoutManager.usesFontLeading": on { $0.gaps = try $1.number() != 0 },
+  "UIKit.NSLayoutManager.showsInvisibleCharacters": on { $0.spacesShown = try $1.number() != 0 },
+  "UIKit.NSLayoutManager.showsControlCharacters": on { $0.controlsShown = try $1.number() != 0 },
   "UIKit.NSTextContainer.exclusionPaths": on { $0.exclusion = try $1.list().map { try Given($0).path() } },
 ]
 
@@ -106,6 +121,8 @@ private let systems: [String: (NSAttributedString, TextValues, CGRect) -> Void] 
     let storage = NSTextStorage(attributedString: text)
     let manager = NSLayoutManager()
     manager.usesFontLeading = values.gaps
+    manager.showsInvisibleCharacters = values.spacesShown
+    manager.showsControlCharacters = values.controlsShown
     manager.addTextContainer(container(bounds.size, values))
     storage.addLayoutManager(manager)
     let glyphs = manager.glyphRange(for: manager.textContainers[0])
