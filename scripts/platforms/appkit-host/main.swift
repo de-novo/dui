@@ -111,13 +111,17 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   // Moving the layers of the first picture moves no view, so every probe is made before.
   let probes = spec.probes(view)
   drawn["shadows"] = shadows(view)
+  // Reading the answers can lay a view out again, which empties its layer until the next display.
+  stage.window.displayIfNeeded()
+  var inks: [Facts?] = []
   for scale in scales {
     let rep = try stage.taken?.pictures[scale] ?? layerPicture(stage, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
+    inks.append(inkBox(rep, scale: scale))
     if scale == scales.max() {
-      drawn["ink"] = inkBox(rep, scale: scale)
+      drawn["ink"] = inks.last!
       var measured = measure(probes, in: rep, scale: scale)
       if let field = view as? NSSecureTextField {
         measured["fontBullet"] = fontBullet(measured, count: field.stringValue.count, scale: scale)
@@ -129,6 +133,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
       if let box = view as? NSBox { drawn["text"] = titlePlacement(box, in: rep, scale: scale) }
     }
   }
+  if Set(inks.map { $0 == nil }).count > 1 { throw HostError("\(name)-\(scene.name): one of its pictures is empty") }
   return drawn
 }
 
