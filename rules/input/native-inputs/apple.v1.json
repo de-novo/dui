@@ -3557,22 +3557,14 @@
      "reason": "context",
      "needs": "the function: the caller resolves the color or attributes it returns",
      "inputs": [
-      "UIKit.UIBackgroundConfiguration.backgroundColorTransformer",
-      "UIKit.UIBackgroundConfiguration.strokeColorTransformer",
       "UIKit.UIButton.Configuration.activityIndicatorColorTransformer",
       "UIKit.UIButton.Configuration.imageColorTransformer",
       "UIKit.UIButton.Configuration.indicatorColorTransformer",
       "UIKit.UIButton.Configuration.subtitleTextAttributesTransformer",
       "UIKit.UIButton.Configuration.titleTextAttributesTransformer",
-      "UIKit.UIConfigurationColorTransformer.grayscale",
-      "UIKit.UIConfigurationColorTransformer.monochromeTint",
       "UIKit.UIConfigurationColorTransformer.preferredTint",
       "UIKit.UIConfigurationColorTransformer.transform",
-      "UIKit.UIConfigurationTextAttributesTransformer.transform",
-      "UIKit.UIListContentConfiguration.ImageProperties.strokeColorTransformer",
-      "UIKit.UIListContentConfiguration.ImageProperties.tintColorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.colorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.transform"
+      "UIKit.UIConfigurationTextAttributesTransformer.transform"
      ]
     },
     {

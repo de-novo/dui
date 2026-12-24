@@ -13,7 +13,8 @@ const wordOf = (value) => (typeof value === "string" ? value.split(".").at(-1) :
 const argument = ({ value }, name) => (isObject(value) ? value[name] : undefined);
 
 /** The color of a measured part in the appearance around the view. */
-const schemeColor = (colors, { rule, around }) => own(colors, around(rule.scheme, "the appearance around the view"));
+/** The color of a pair for the appearance around the view. */
+export const schemeColor = (colors, { rule, around }) => own(colors, around(rule.scheme, "the appearance around the view"));
 
 /** The first letter with a direction decides that of the line, as Unicode's bidirectional rules say. */
 const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
