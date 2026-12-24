@@ -341,6 +341,11 @@
       "dark": "#f4f3f4",
       "source": "measured"
     },
+    "browserPage": {
+      "light": "#ffffff",
+      "dark": "#000000",
+      "source": "measured"
+    },
     "browserPrompt": {
       "light": "#848488",
       "dark": "#98989f",
@@ -608,6 +613,11 @@
     "filesTint": {
       "light": "#007ff5",
       "dark": "#23b4ff",
+      "source": "measured"
+    },
+    "filesTitle": {
+      "light": "#000000",
+      "dark": "#ffffff",
       "source": "measured"
     },
     "filesTools": {
@@ -1117,6 +1127,11 @@
       "dark": "#21b2ff",
       "source": "measured"
     },
+    "launchTitle": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "launchTool": {
       "light": "#eff0ef",
       "dark": "#222222",
@@ -1466,6 +1481,11 @@
       "dark": "#2b2d2b",
       "source": "measured"
     },
+    "shareInk": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "shareLine": {
       "light": "#dfdfe0",
       "dark": "#313234",
@@ -1519,6 +1539,11 @@
     "sheetGrabberFloating": {
       "light": "#b0b0b4",
       "dark": "#646468",
+      "source": "measured"
+    },
+    "sheetInk": {
+      "light": "#000000",
+      "dark": "#ffffff",
       "source": "measured"
     },
     "sheetPage": {
@@ -15854,7 +15879,7 @@
                   "fontSize": 17,
                   "fontWeight": 600,
                   "whiteSpace": "nowrap",
-                  "color": "$pickedInk"
+                  "color": "$label"
                 }
               },
               {
@@ -15901,7 +15926,7 @@
                   "fontSize": 13,
                   "fontWeight": 500,
                   "whiteSpace": "nowrap",
-                  "color": "$pickedInk",
+                  "color": "$label",
                   "background": "$pickedWay",
                   "borderRadius": 14
                 }
@@ -15924,7 +15949,7 @@
                   "fontSize": 13,
                   "fontWeight": 400,
                   "whiteSpace": "nowrap",
-                  "color": "$pickedInk",
+                  "color": "$label",
                   "paddingEnd": 1
                 }
               },
@@ -15946,7 +15971,7 @@
                   "fontSize": 13,
                   "fontWeight": 400,
                   "whiteSpace": "nowrap",
-                  "color": "$pickedInk",
+                  "color": "$label",
                   "paddingEnd": 1
                 }
               }
@@ -17681,7 +17706,7 @@
                   "fontSize": 17,
                   "fontWeight": 500,
                   "whiteSpace": "nowrap",
-                  "color": "$pickedInk",
+                  "color": "$label",
                   "background": "$pickedField"
                 }
               }
@@ -17901,7 +17926,7 @@
                   "right": 60,
                   "top": 27.5,
                   "justifyContent": "center",
-                  "color": "$label"
+                  "color": "$sheetInk"
                 },
                 "text": "Choose Font"
               },
@@ -18313,7 +18338,7 @@
                   "right": 60,
                   "top": 27.5,
                   "justifyContent": "center",
-                  "color": "$label"
+                  "color": "$sheetInk"
                 },
                 "slot": "title"
               },
@@ -19089,7 +19114,7 @@
             ],
             "style": {
               "height": 812,
-              "background": "$systemBackground",
+              "background": "$browserPage",
               "borderTopLeftRadius": 0,
               "borderTopRightRadius": 0
             }
