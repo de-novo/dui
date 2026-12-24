@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 멈춰 있는 Compose 캐러셀(`compose-carousels.v1.json`), Flutter의 확장 패널·검색 화면·컨트롤 안쪽 버튼의 툴팁(`visibleTooltip`), GTK의 정렬 화살표·단축키 구역·편집 중인 숫자 칸이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 모델을 보이는 GTK 목록·격자·표의 부분(구역 제목, 트리 화살표, 정렬 표시), 글꼴 선택기, GTK 렌더러별 글자 기준선이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK의 정보·앱 선택 대화상자와 트리의 펼침 그림, Linux에서 Flutter 호스트를 돌리는 방법, 날짜·시간 대화상자에 입력한 글자를 검사하는 규칙(`entered`), 새 GTK와 Flutter 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤에 따라 움직이는 Compose 막대(`compose-moved-bars.v1.json`), 다 들어가지 않는 항목을 표시 버튼과 메뉴로 보이는 Compose 행(`compose-overflow.v1.json`), 자기 창에 나타나는 Compose의 대화상자·시트·메뉴(`compose-windows.v1.json`), 경로에서 뒤로 가기·서랍 버튼·제목을 얻는 Flutter 막대(`flutter-routes.v1.json`), 닫힌 GTK 위젯과 한 순간의 그림(`gtk-shown.v1.json`), 다른 레이아웃·메뉴·시계·시작 화면에서 오는 Android 부분(`android-parts.v1.json`), 멈춘 순간의 Flutter 애니메이션 값과 위에서 물려받는 값(`flutter-animations.v1.json`, `flutter-handed-down.v1.json`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
