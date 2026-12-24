@@ -89,7 +89,7 @@ fn a_refused_file_marks_the_picture_old_and_its_repair_needs_no_loading() {
 #[test]
 fn a_page_that_opens_without_a_script_of_the_picture_takes_no_place() {
     let mut screens = screens();
-    let mut opened = || {
+    let opened = || {
         let mut opened = outcome(Ok(()), &[("/b?t=5", None), ("/shared", Some("1"))]);
         opened.picture = Ok((Arc::from(&b"[]"[..]), Value::Null));
         opened.refused = opened
