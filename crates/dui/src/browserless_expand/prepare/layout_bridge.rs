@@ -4,8 +4,7 @@ use super::{
     super::{
         canvas_sizes::attach_canvas_layout_evidence,
         container_fixed_point::{
-            ContainerFixedPointExpansion, expand_container_query_fixed_point,
-            expand_container_query_fixed_point_with,
+            ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
         },
         evidence_values::record_evidence,
         grid_preview::preview_grid_slots,
