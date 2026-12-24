@@ -149,7 +149,8 @@ impl SharedPaintContext {
     }
 }
 
-/// Gives the paint context the highlights layout placed and the `::selection` styles.
+/// Gives the paint context the highlights layout placed and the `::selection` styles of a
+/// settled model.
 pub(super) fn prepare(
     context: &mut SharedPaintContext,
     model: &Value,
@@ -165,8 +166,6 @@ pub(super) fn prepare(
             "part of the selection could not be placed in the laid-out text",
         );
     }
-    let settled = crate::settled::settled(model);
-    let model = settled.as_ref().unwrap_or(model);
     let tokens = crate::collect_tokens(model);
     let mut styles = BTreeMap::new();
     for component in model

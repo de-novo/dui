@@ -93,8 +93,8 @@ pub(crate) fn simple_style_shows_nothing(
     values: &BTreeMap<String, RValue>,
     property: &str,
 ) -> bool {
-    use dui_core::source_model::{SIMPLE_STYLES, SimpleInitial};
-    let Some(style) = SIMPLE_STYLES.iter().find(|style| style.name == property) else {
+    use dui_core::source_model::SimpleInitial;
+    let Some(style) = crate::computed_style::simple_style(property) else {
         return false;
     };
     let initial = |style: &dui_core::source_model::SimpleStyle| {
@@ -544,7 +544,11 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let settled = settled::settled(model);
-    let model = settled.as_ref().unwrap_or(model);
+    analyze_settled(settled.as_ref().unwrap_or(model), env)
+}
+
+/// The same for a model that is settled already.
+pub(crate) fn analyze_settled(model: &Value, env: &RenderEnv) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);

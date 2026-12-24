@@ -40,6 +40,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) table_roles: BTreeMap<u64, TableRole>,
     pub(in crate::engine) table_caption_bottom: BTreeSet<u64>,
     pub(in crate::engine) child_item_context: ItemContext,
+    /// The builder is inside an element with `display: none`, which has no lines to measure.
+    pub(in crate::engine) undisplayed: bool,
     pub(in crate::engine) root_id: Option<String>,
     pub(in crate::engine) root_line_height: Option<f64>,
     pub(in crate::engine) root_font_units: RootFontUnits,
@@ -139,6 +141,7 @@ impl<'a> Builder<'a> {
             table_roles: BTreeMap::new(),
             table_caption_bottom: BTreeSet::new(),
             child_item_context: ItemContext::Flow,
+            undisplayed: false,
             root_id: None,
             root_line_height: scope.root.and_then(|(line_height, _)| line_height),
             root_font_units: scope.root.map(|(_, font)| font).unwrap_or_default(),
