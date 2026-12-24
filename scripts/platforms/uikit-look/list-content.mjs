@@ -3,6 +3,7 @@
 // `header()`, `background-clear` for `clear()`. The host draws each content
 // alone and with a picture and a second text. UIKit answers for the room around and between the
 // parts, the labels for their fonts and colors.
+import { round } from "../look-facts.mjs";
 import { cornerAt, label, type } from "./shared.mjs";
 
 const FAMILIES = [
@@ -32,20 +33,31 @@ const BESIDE = [["has:side-by-side"], ["has:content-value-cell", "!has:stacked"]
 
 const tokenOf = (family, part) => `list${family.replaceAll(/(?:^|-)([a-z])/g, (_, letter) => letter.toUpperCase())}${part}`;
 
+/// The color of the picture before a content, where it is not the tint: in a sidebar on an iPhone it has
+/// the color of the title.
+function pictureColor(facts, id, title) {
+  const seen = (one) => facts.case(one).scenes.light.measured.icon;
+  if (seen(id) === undefined || seen(id) === seen("list-row.image")) return {};
+  if (seen(id) !== title.color.light) throw new Error(`${id}: the picture has neither the tint nor the title's color`);
+  return { color: "$label" };
+}
+
 /// What one content has of its own, by the part of the row that it belongs to.
 function contentOf(facts, family) {
   const [alone, stacked] = [ALONE[family] ?? `list-row.${family}`, STACKED[family] ?? `list-row.${family}-full`];
   const [title, detail] = [label(facts, alone, "Title"), label(facts, stacked, "Detail")];
   const { margins, imageToText, textBelow } = facts.case(stacked).parts;
   const is = `has:content-${family}`;
+  // A cell leaves at least 8 points at its sides, whatever margins its content asks for.
+  const start = title.frame.x;
   // UIKit adds up the heights of the texts in whole points and centers them in the sum.
-  const root = { minHeight: facts.frame(alone).height, paddingStart: margins.leading, paddingEnd: margins.trailing, paddingTop: margins.top, paddingBottom: margins.bottom };
+  const root = { minHeight: facts.frame(alone).height, paddingStart: start, paddingEnd: round(margins.trailing + start - margins.leading), paddingTop: margins.top, paddingBottom: margins.bottom };
   return {
     root: [
       { if: [is], style: { ...root, ...type(facts, tokenOf(family, "Title"), title) } },
       { if: [is, "slot:supporting-text"], style: { minHeight: facts.frame(stacked).height } },
     ],
-    leading: [{ if: [is], style: { marginEnd: imageToText } }],
+    leading: [{ if: [is], style: { marginEnd: imageToText, ...pictureColor(facts, stacked, title) } }],
     title: [{ if: [is], style: { lineHeight: title.frame.height } }],
     supporting: [{ if: [is], style: { ...type(facts, tokenOf(family, "Detail"), detail), lineHeight: detail.frame.height, marginTop: textBelow } }],
   };

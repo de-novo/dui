@@ -9,6 +9,7 @@ import { more } from "./file-panel.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
 import { chosen } from "./shared.mjs";
 import { bent, floats, sheetCorners, words } from "./sheets.mjs";
+import { apart } from "./shared.mjs";
 
 const ID = "document-launch-screen";
 /// The top of the page, of the one behind it, and how far they stand from the sides.
@@ -70,8 +71,8 @@ function tools(facts) {
 }
 
 export function launchScreen(facts) {
-  facts.named("launchPage", ID, "page");
-  facts.named("launchTitle", ID, "words.title", "color");
+  apart(facts, "launchPage", ID, "page");
+  apart(facts, "launchTitle", ID, "words.title", "color");
   const { height } = facts.frame(ID);
   const fills = (name, slot) => ({ name, only: [`slot:${slot}`], style: { ...FULL }, slot });
   return {

@@ -16,8 +16,7 @@
         "UIKit.UISlider": {
           "minimumTrackImage": {"across":"start-track"},
           "maximumTrackImage": {"across":"end-track"},
-          "thumbImage": {"slot":"thumb"},
-          "sliderStyle": {"marks":{"default":null,"thumbless":"number thumbless"}}
+          "thumbImage": {"slot":"thumb"}
         },
         "UIKit.UIProgressView": {
           "trackImage": {"slot":"track","fitted":"backgroundContentMode"},
@@ -36,8 +35,8 @@
         {
           "classes": ["UIButton"],
           "calls": {
-            "setBackgroundImage(_:for:)": {"gives":{"_":"backgroundImage"},"when":{"for":"normal"}},
-            "setTitleShadowColor(_:for:)": {"gives":{"_":"titleShadowColor"},"when":{"for":"normal"}}
+            "setBackgroundImage(_:for:)": {"gives":{"_":"backgroundImage"},"inState":"for"},
+            "setTitleShadowColor(_:for:)": {"gives":{"_":"titleShadowColor"},"inState":"for"}
           }
         },
         {
@@ -52,9 +51,9 @@
         {
           "classes": ["UISlider"],
           "calls": {
-            "setMinimumTrackImage(_:for:)": {"gives":{"_":"minimumTrackImage"},"when":{"for":"normal"}},
-            "setMaximumTrackImage(_:for:)": {"gives":{"_":"maximumTrackImage"},"when":{"for":"normal"}},
-            "setThumbImage(_:for:)": {"gives":{"_":"thumbImage"},"when":{"for":"normal"}}
+            "setMinimumTrackImage(_:for:)": {"gives":{"_":"minimumTrackImage"},"inState":"for"},
+            "setMaximumTrackImage(_:for:)": {"gives":{"_":"maximumTrackImage"},"inState":"for"},
+            "setThumbImage(_:for:)": {"gives":{"_":"thumbImage"},"inState":"for"}
           }
         },
         {

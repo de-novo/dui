@@ -4,12 +4,47 @@
     {
       "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.ForEach","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Ada"}},{"type":"SwiftUICore.Text","arguments":{"_":"Bob"}}]},"modifiers":[{"name":"onDelete","arguments":{"perform":"closure"}},{"name":"onMove","arguments":{"perform":"closure"}}]}]},"modifiers":[{"name":"environment","arguments":{"_":"\\.editMode","value":"active"}}]},
       "proves": {"modifiers/0":["SwiftUI.EnvironmentValues.editMode"]},
-      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit","variant":"inset-grouped","numbers":{"sections":1}},"content":[{"tag":"SwiftUI.Section","control":{"look":"uikit","kind":"list-section","variant":"inset-grouped"},"content":[{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"editing":1,"delete":1,"reorder":1}},"content":[{"tag":"SwiftUICore.Text","content":["Ada"]}]},{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"editing":1,"delete":1,"reorder":1}},"content":[{"tag":"SwiftUICore.Text","content":["Bob"]}]}]}]}
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit","variant":"inset-grouped","numbers":{"sections":1}},"content":[{"tag":"SwiftUI.Section","control":{"look":"uikit","kind":"list-section","variant":"inset-grouped"},"content":[{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"editing":1,"delete":1}},"slots":{"trailing":[{"tag":"UIKit.UICellAccessory.reorder","control":{"look":"uikit","kind":"row-handle"},"style":{"display":"flex"}}]},"content":[{"tag":"SwiftUICore.Text","content":["Ada"]}]},{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"editing":1,"delete":1}},"slots":{"trailing":[{"tag":"UIKit.UICellAccessory.reorder","control":{"look":"uikit","kind":"row-handle"},"style":{"display":"flex"}}]},"content":[{"tag":"SwiftUICore.Text","content":["Bob"]}]}]}]}
     },
     {
       "widget": {"type":"SwiftUI.EditButton","arguments":{},"modifiers":[{"name":"environment","arguments":{"_":"\\.editMode","value":"active"}}]},
       "proves": {"modifiers/0":["SwiftUI.EnvironmentValues.editMode"]},
       "gives": {"tag":"SwiftUI.EditButton","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["Done"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"isEditing":true,"allowsMultipleSelectionDuringEditing":true,"subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Ada"}},{"type":"UIKit.UITableViewCell","arguments":{"text":"Bob","isSelected":true,"selectedBackgroundView":{"type":"UIKit.UILabel","arguments":{"text":"one"}},"multipleSelectionBackgroundView":{"type":"UIKit.UILabel","arguments":{"text":"several"}}}}]}},
+      "proves": {"arguments/allowsMultipleSelectionDuringEditing":["UIKit.UITableView.allowsMultipleSelectionDuringEditing"],"arguments/subviews/1/arguments/multipleSelectionBackgroundView":["UIKit.UITableViewCell.multipleSelectionBackgroundView"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"choosing":1}},"slots":{"leading-accessory":[{"tag":"UIKit.UITableViewCellEditControl","control":{"look":"uikit","kind":"row-check","variant":"table"}}],"title":["Ada"]}},{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["selected"],"variant":"plain","numbers":{"line":1,"choosing":1}},"slots":{"background":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["several"]}],"leading-accessory":[{"tag":"UIKit.UITableViewCellEditControl","control":{"look":"uikit","kind":"row-check","variant":"table","state":["selected"]}}],"title":["Bob"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Bob","isSelected":true,"selectedBackgroundView":{"type":"UIKit.UILabel","arguments":{"text":"one"}},"multipleSelectionBackgroundView":{"type":"UIKit.UILabel","arguments":{"text":"several"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/selectedBackgroundView":["UIKit.UITableViewCell.selectedBackgroundView"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["selected"],"variant":"plain","numbers":{"line":1}},"slots":{"background":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["one"]}],"title":["Bob"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"isEditing":true,"subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Ada","showsReorderControl":true}}]}},
+      "proves": {"arguments/subviews/0/arguments/showsReorderControl":["UIKit.UITableViewCell.showsReorderControl"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"editing":1,"delete":1}},"slots":{"title":["Ada"],"trailing":[{"tag":"UIKit.UITableViewCellReorderControl","control":{"look":"uikit","kind":"row-handle","variant":"table"}}]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"separatorInsetReference":"fromAutomaticInsets","subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Ada"}}]}},
+      "proves": {"arguments/separatorInsetReference":["UIKit.UITableView.separatorInsetReference"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"line-automatic":1}},"slots":{"title":["Ada"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"accessories":[{"type":"UIKit.UICellAccessory.multiselect","arguments":{"displayed":"always"}}],"indentsAccessories":false,"indentationLevel":2}},
+      "proves": {"arguments/indentsAccessories":["UIKit.UICollectionViewListCell.indentsAccessories"]},
+      "gives": {"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","numbers":{"indent":20}},"slots":{"leading-accessory":[{"tag":"UIKit.UICellAccessory.multiselect","control":{"look":"uikit","kind":"row-check"},"style":{"display":"flex"}}],"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"indentationLevel":2,"indentationWidth":30}},
+      "proves": {"arguments/indentationLevel":["UIKit.UICollectionViewListCell.indentationLevel"],"arguments/indentationWidth":["UIKit.UICollectionViewListCell.indentationWidth"]},
+      "gives": {"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","numbers":{"indent":60}},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"text":"Ada","indentationLevel":2,"indentationWidth":30}},
+      "proves": {"arguments/indentationLevel":["UIKit.UITableViewCell.indentationLevel"],"arguments/indentationWidth":["UIKit.UITableViewCell.indentationWidth"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","numbers":{"indent":60}},"slots":{"title":["Ada"]}}
     }
   ]
 }

@@ -56978,6 +56978,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.transform",
+  "value": "uppercase",
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "uppercase"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
   "on": "texts",
   "value": 2,

@@ -30786,6 +30786,16 @@
       "assigns": true
     },
     {
+      "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.transform",
+      "property": "textTransform",
+      "kind": "keyword",
+      "values": {
+        "uppercase": "uppercase",
+        "lowercase": "lowercase",
+        "none": "none"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
       "property": "columnGap",
       "kind": "dp",

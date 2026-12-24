@@ -11,6 +11,7 @@ import UIKit
 
 #if targetEnvironment(simulator)
 standsAlone = true
+takeScreenOfPhone()
 #endif
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -52,6 +53,7 @@ appTint = {
 }()
 
 func build(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String]) -> UIView? {
+  fits = [:]
   let view = spec.make()
   if let size, let button = view as? UIButton { button.configuration?.buttonSize = size }
   for state in states where !apply(state, to: view) { return nil }
@@ -59,6 +61,7 @@ func build(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String]) -
 }
 
 func frameSize(_ view: UIView, _ spec: Spec) -> CGSize {
+  if spec.frame == nil, let fit = fits[ObjectIdentifier(view)] { return fit() }
   let fitting = view.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
   guard let frame = spec.frame else {
     return view.frame.size == .zero ? fitting : view.frame.size

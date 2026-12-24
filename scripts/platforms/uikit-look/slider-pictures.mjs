@@ -1,13 +1,13 @@
 // A slider with pictures of the application: its thumb, and the track before and after it; and the
 // slider without a thumb. UIKit stretches a picture of the track to its place and keeps its height.
 import { round } from "../look-facts.mjs";
-import { chosen } from "./shared.mjs";
+import { apart, chosen } from "./shared.mjs";
 
 const at = (name) => `slider.${name}`;
 const TRACKS = "slot:start-track|end-track";
-const OWN = "slot:start-track|end-track|thumb or has:thumbless";
+const OWN = "slot:start-track|end-track|thumb or has:no-thumb";
 /// The slider as UIKit draws it by itself.
-export const PLAIN_SLIDER = ["!slot:start-track|end-track|thumb", "!has:thumbless"];
+export const PLAIN_SLIDER = ["!slot:start-track|end-track|thumb", "!has:no-thumb"];
 
 const middle = (height) => ({ top: "50%", marginTop: -height / 2, height });
 const VALUE = { times: "value", percent: 100 };
@@ -33,7 +33,7 @@ export function ownRail(facts, height) {
   const { trackRect: legacy } = facts.case(at("start-picture")).parts;
   const { trackRect: usual } = facts.case(at("thumb-picture")).parts;
   const { trackRect: bare } = facts.case(at("thumbless")).parts;
-  facts.named("sliderEndTrack", at("start-picture"), "empty", "color");
+  apart(facts, "sliderEndTrack", at("start-picture"), "empty", "color");
   const inset = legacy.x;
   const picture = (name, place) => ({ name, only: [`slot:${name}`], slot: name, style: { ...place, top: 0, bottom: 0, alignItems: "center" } });
   // The track that UIKit draws itself where the application gives no picture. It is thinner beside a
@@ -44,7 +44,7 @@ export function ownRail(facts, height) {
     style: { ...place(0), ...middle(usual.height), background, ...corners(usual.height / 2) },
     when: [
       { if: [TRACKS], style: { ...place(inset), ...middle(legacy.height), ...corners(legacy.height / 2) } },
-      { if: ["has:thumbless"], style: { ...middle(bare.height), ...corners(bare.height / 2) } },
+      { if: ["has:no-thumb"], style: { ...middle(bare.height), ...corners(bare.height / 2) } },
     ],
   });
   const starts = (radius) => ({ borderRadius: [radius, 0, 0, radius] });
@@ -56,7 +56,7 @@ export function ownRail(facts, height) {
     parts: [
       drawn("own-empty", "end-track", after, chosen("controlTrackColor", "$sliderTrack"), ends),
       drawn("own-fill", "start-track", before, "$sliderFill", starts),
-      { name: "own-fill-end", only: ["has:thumbless", "!slot:start-track"], style: { ...before(0), ...middle(bare.height), borderRadius: bare.height / 2, background: "$sliderFill" } },
+      { name: "own-fill-end", only: ["has:no-thumb", "!slot:start-track"], style: { ...before(0), ...middle(bare.height), borderRadius: bare.height / 2, background: "$sliderFill" } },
       picture("end-track", after(inset)),
       picture("start-track", before(inset)),
       thumb(facts),
@@ -68,5 +68,5 @@ export function ownRail(facts, height) {
 
 export const SLIDER_PICTURES_OPEN = [
   { if: ["slot:start-track", "slot:end-track"], what: "The height of a slider whose track is all pictures: UIKit makes it as high as the thumb" },
-  { if: ["has:thumbless", TRACKS], what: "Pictures of the track of a slider without a thumb, which the UIKit host has not measured" },
+  { if: ["has:no-thumb", TRACKS], what: "Pictures of the track of a slider without a thumb, which the UIKit host has not measured" },
 ];

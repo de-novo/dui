@@ -14,36 +14,44 @@ const loop = (rows, ...modifiers) => node("SwiftUICore.ForEach", { content: rows
 const list = (content, given = {}) => node("SwiftUI.List", { content, ...given });
 const nodes = (one) => [one, ...(one.children ?? []).flatMap(nodes)];
 
-/** The numbers of each row, which its look draws as signs. */
-const rows = (widget) => nodes(tree(widget)).filter(({ control }) => control?.kind === "list-row").map(({ control }) => control.numbers ?? {});
+/** For each row the numbers and the controls in each of its slots. */
+function rows(widget) {
+  const found = nodes(tree(widget)).filter(({ control }) => control?.kind === "list-row");
+  return found.map((row) => {
+    const controls = (ids) => nodes(row).filter(({ id }) => ids.includes(id)).flatMap(nodes).flatMap(({ control }) => (control ? [control.kind, ...(control.state ?? [])] : []));
+    const slots = Object.entries(row.control.slots ?? {}).map(([name, ids]) => [name, controls(ids).join(" ")]);
+    return [row.control.numbers ?? {}, Object.fromEntries(slots.filter(([, names]) => names))];
+  });
+}
 
 const DELETES = { editing: 1, delete: 1 };
-const MOVES = { reorder: 1 };
+const MARKED = { choosing: 1 };
+const HANDLE = { trailing: "row-handle" };
 
 test("a loop whose rows can be deleted or moved shows how while the list is edited", () => {
   const both = [loop([text("Ada")], DELETE, MOVE)];
-  assert.deepEqual(rows(list(both)), [{}]);
-  for (const editMode of ["active", "transient"]) assert.deepEqual(rows(list(both, { editMode })), [{ ...DELETES, ...MOVES }]);
-  assert.deepEqual(rows(list(both, { editMode: "inactive" })), [{}]);
-  assert.deepEqual(rows(list([loop([text("Ada")], MOVE), text("Bob")], { editMode: "active" })), [MOVES, {}]);
+  assert.deepEqual(rows(list(both)), [[{}, {}]]);
+  for (const editMode of ["active", "transient"]) assert.deepEqual(rows(list(both, { editMode })), [[DELETES, HANDLE]]);
+  assert.deepEqual(rows(list(both, { editMode: "inactive" })), [[{}, {}]]);
+  assert.deepEqual(rows(list([loop([text("Ada")], MOVE), text("Bob")], { editMode: "active" })), [[{}, HANDLE], [{}, {}]]);
 });
 
 test("a row can say that it is not deleted or not moved", () => {
   const off = (name) => text("Ada", call(name, { _: true }));
-  assert.deepEqual(rows(list([loop([off("deleteDisabled"), off("moveDisabled")], DELETE, MOVE)], { editMode: "active" })), [MOVES, DELETES]);
+  assert.deepEqual(rows(list([loop([off("deleteDisabled"), off("moveDisabled")], DELETE, MOVE)], { editMode: "active" })), [[{}, HANDLE], [DELETES, {}]]);
 });
 
 test("rows are marked where several can be chosen, and not where one can", () => {
   const content = [text("Ada", call("tag", { _: "a" })), text("Bob", call("tag", { _: "b" }))];
-  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [{ choose: 1 }, { choose: 1, chosen: 1 }]);
-  assert.deepEqual(rows(list(content, { editMode: "active", selection: "b" })), [{}, {}]);
+  assert.deepEqual(rows(list(content, { editMode: "active", selection: ["b"] })), [[MARKED, { "leading-accessory": "row-check" }], [MARKED, { "leading-accessory": "row-check selected" }]]);
+  assert.deepEqual(rows(list(content, { editMode: "active", selection: "b" })), [[{}, {}], [{}, {}]]);
 });
 
 test("a row that is a control already keeps its own parts", () => {
   const link = node("SwiftUI.NavigationLink", { _: "Ada", badge: "3" });
-  const [numbers] = rows(list([loop([link], DELETE, MOVE)], { editMode: "active", selection: [] }));
-  assert.deepEqual(numbers, { ...numbers, ...DELETES, ...MOVES, choose: 1 });
-  assert.ok(Object.keys(numbers).length > 4);
+  const [[numbers, slots]] = rows(list([loop([link], DELETE, MOVE)], { editMode: "active", selection: [] }));
+  assert.equal(numbers.delete, 1);
+  assert.deepEqual([slots["leading-accessory"], slots.trailing], ["row-check", "row-handle"]);
 });
 
 test("an edit button names the mode in a page and shows a checkmark in a bar", () => {

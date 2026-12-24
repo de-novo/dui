@@ -306,6 +306,7 @@ function filledControl(node, read, own, rest) {
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
     Object.assign(own.numbers, arranged.numbers);
+    rest.unresolved.push(...(arranged.unread ?? []));
   }
   // What the widget around it says comes after what it says itself.
   const { numbers, variant, states = [] } = node.gives ?? {};

@@ -107,7 +107,7 @@ export function tabBarItem(facts) {
           name: "label",
           only: ["!variant:search"],
           style: { position: "absolute", top: from(first.frame.y), left: 0, right: 0, justifyContent: "center", whiteSpace: "nowrap", ...font(plain), lineHeight: plain.frame.height },
-          when: [{ if: ["selected"], style: font(first) }],
+          when: [{ if: ["selected"], style: { ...font(first), lineHeight: first.frame.height } }],
           slot: "label",
         },
         {

@@ -1,7 +1,7 @@
 // The rolling wheel of UIPickerView, of which UIDatePicker sets several side by side. UIKit
 // answers where it projects the corners of every row; four corners name one projection.
 import { round } from "../look-facts.mjs";
-import { opacity } from "./shared.mjs";
+import { evenDigits, opacity } from "./shared.mjs";
 
 /// How many rows show on each side of the chosen one.
 export const SIDE = 4;
@@ -155,7 +155,7 @@ function row(facts) {
           paddingStart: { times: "chosenBefore" }, paddingEnd: { times: "chosenAfter" }, ...type(chosen),
         },
       },
-      { if: ["has:equal-digits"], style: { fontFeatures: { kind: "fontFeatures", settings: [{ tag: "tnum", value: 1 }] } } },
+      { if: ["has:equal-digits"], style: evenDigits },
       { if: ["!variant:column"], style: middleOf(own.rows[0]) },
       { if: ["!variant:column", "from:index=0"], style: middleOf(own.chosen[0]) },
     ],

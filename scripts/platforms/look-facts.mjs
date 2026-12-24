@@ -110,14 +110,6 @@ export class Facts {
     return `$${token}`;
   }
 
-  /// A color token of its own name from the light and dark pictures of a case, whether a color of the
-  /// system looks like it or not: for a color that parts of the look name themselves.
-  named(token, id, name, field) {
-    const [light, dark] = ["light", "dark"].map((scheme) => this.probe(id, name, scheme)).map((value) => (field ? value[field] : value));
-    this.add(token, { light, dark, source: "measured" });
-    return `$${token}`;
-  }
-
   /// The first system token that, painted over `under`, shows `seen` in both schemes.
   systemToken(seen, under) {
     if (!this.system) return null;

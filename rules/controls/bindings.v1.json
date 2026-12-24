@@ -2026,6 +2026,7 @@
         "SwiftUI.RenameButton": {"like": "SwiftUI.Button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
         "SwiftUI.ShareLink": {"like": "SwiftUI.Button"},
+        "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.Slider": {"kind": "slider", "arguments": {"label": null}},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
@@ -2104,8 +2105,8 @@
           }
         },
         "UIKit.UIPickerView": {"kind": "picker-wheel"},
-        "UIKit.UIPopoverController": {"kind": "popover"},
-        "UIKit.UIPopoverPresentationController": {"kind": "popover"},
+        "UIKit.UIPopoverController": {"kind": "popover", "absent": {"arrowDirection": {"variant": "below"}}, "arguments": {"arrowDirection": {"variant": {"down": "above", "up": "below", "left": "right", "right": "left"}}}},
+        "UIKit.UIPopoverPresentationController": {"kind": "popover", "absent": {"arrowDirection": {"variant": "below"}}, "arguments": {"arrowDirection": {"variant": {"down": "above", "up": "below", "left": "right", "right": "left"}}}},
         "UIKit.UIPrintInteractionController": {"kind": "print-dialog"},
         "UIKit.UIPrinterPickerController": {"kind": "print-dialog"},
         "UIKit.UIProgressView": {
@@ -2136,7 +2137,7 @@
             "apportionsSegmentWidthsByContent": {"numberWhen": ["by-content", true]}
           }
         },
-        "UIKit.UISheetPresentationController": {"kind": "bottom-sheet"},
+        "UIKit.UISheetPresentationController": {"kind": "bottom-sheet", "numbers": {"full": 1}},
         "UIKit.UISlider": {
           "kind": "slider",
           "arguments": {

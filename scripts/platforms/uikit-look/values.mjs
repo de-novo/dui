@@ -2,6 +2,7 @@
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
 import { round } from "../look-facts.mjs";
+import { reachingOver } from "./in-row.mjs";
 import { chosen, opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
@@ -31,7 +32,7 @@ export function toggle(facts) {
           style: { width, height },
           when: [
             { if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } },
-            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW } },
+            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW, ...reachingOver(facts, "switch", height) } },
           ],
           parts: [
             {

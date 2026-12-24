@@ -91,8 +91,6 @@ private let ends: [(String, String, Options)] = [
 ]
 
 let setValueSpecs: [Spec] = fills + [
-  Spec(kind: "button", variant: "glass", example: "clear", source: "UIButton.Configuration.clearGlass()", sizes: [.medium], states: pressable, numbers: ["clear": 1], make: { button(.clearGlass()) }),
-  Spec(kind: "button", variant: "prominent-glass", example: "clear", source: "UIButton.Configuration.prominentClearGlass()", sizes: [.medium], states: pressable, numbers: ["clear": 1], make: { button(.prominentClearGlass()) }),
   Spec(kind: "search-field", variant: nil, example: "token-ground", source: "UISearchTextField.tokenBackgroundColor",
        slots: ["tokens": [inner("chip", ["label": ["One"]]).merging(["given": ["background": RED]]) { $1 }]], make: { tokens() }),
   Spec(kind: "search-field", variant: "bar", example: "cancel", source: "UISearchBar.showsCancelButton", slots: ["placeholder": ["Search"]], numbers: ["cancel": 1], inset: 0, make: { cancelled() }),

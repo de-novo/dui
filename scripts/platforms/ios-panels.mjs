@@ -1,7 +1,8 @@
 // Takes the pictures of the panels that iOS itself lays out: colors, fonts, files, sharing,
 // text formats. Opt-in: it needs a Mac with Xcode and a simulator that is booted already, named
 // by DUI_SIMULATOR; it boots, creates and downloads none. The simulator needs no window. Its
-// status bar and its language are those of the device.
+// status bar is that of the device, which must speak English: iOS writes the words of its panels in
+// the language of the device, and a new one takes that of the Mac.
 //
 //   DUI_SIMULATOR=<udid> node scripts/platforms/ios-panels.mjs [--only id,id] [--built] [--missing]
 //
@@ -17,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const HOST = path("scripts/platforms/ios-panels-host/");
 /// Every Swift file of the application; `caseIds` reads the cases from the same list.
-const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Knobs.swift", "LaunchScenes.swift", "ScreenEdges.swift", "Files.swift", "Popovers.swift", "SystemParts.swift", "main.swift"].map((file) => `${HOST}${file}`);
+const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Columns.swift", "Popovers.swift", "Knobs.swift", "StatusBar.swift", "LaunchScenes.swift", "ScreenEdges.swift", "Files.swift", "SystemParts.swift", "main.swift"].map((file) => `${HOST}${file}`);
 const TARGET = path("target/ios-panels/");
 const APP = "dui.reference.ios-panels";
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...options });
@@ -37,9 +38,24 @@ const caseIds = () => [...SOURCES.map((file) => readFileSync(file, "utf8")).join
 
 const pictureOf = (id, scheme) => `${TARGET}screens/${id}-${scheme}.png`;
 
+/// How long the simulator may take to open the application, which it now and then never answers for.
+const OPENS = { tries: 3, timeout: 60_000 };
+
+/// Opens the application anew, with a panel when `env` names one.
+function open(device, env = {}) {
+  for (let left = OPENS.tries; left > 0; left -= 1) {
+    try {
+      run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP], { env: { ...process.env, ...env }, timeout: OPENS.timeout });
+      return;
+    } catch (error) {
+      if (error.code !== "ETIMEDOUT" || left === 1) throw error;
+    }
+  }
+}
+
 /// A picture of the page without a panel, which a panel that is late still shows.
 function emptyPage(device) {
-  run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP]);
+  open(device);
   let last;
   for (let count = 1; count <= 20; count += 1) {
     wait(700);
@@ -60,7 +76,7 @@ function picture(device) {
 function take(device, data, id, scheme, empty) {
   const [facts, thrown] = ["json", "txt"].map((end) => `${data}/Documents/${id}.${end}`);
   for (const file of [facts, thrown]) rmSync(file, { force: true });
-  run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP], { env: { ...process.env, SIMCTL_CHILD_DUI_PANEL: id } });
+  open(device, { SIMCTL_CHILD_DUI_PANEL: id });
   let last;
   for (let count = 1; count <= 20; count += 1) {
     wait(700);
@@ -78,9 +94,16 @@ function take(device, data, id, scheme, empty) {
   throw new Error(!existsSync(facts) ? "it did not open" : last.equals(empty) ? "it opened and drew nothing" : "its picture never stood still");
 }
 
+/// The recorded words are English ones.
+function checkLanguage(device) {
+  const [first] = run("xcrun", ["simctl", "spawn", device, "defaults", "read", "-g", "AppleLanguages"]).match(/[a-z]{2}(?=[-"\s,)])/) ?? [];
+  if (first !== "en") throw new Error(`the simulator speaks ${first}, not English: set AppleLanguages and boot it again`);
+}
+
 function main() {
   const device = process.env.DUI_SIMULATOR;
   if (!device) throw new Error("DUI_SIMULATOR must name a booted simulator");
+  checkLanguage(device);
   const at = process.argv.indexOf("--only");
   const only = at < 0 ? undefined : process.argv[at + 1].split(",");
   mkdirSync(`${TARGET}screens`, { recursive: true });
@@ -89,6 +112,8 @@ function main() {
   const missed = `${TARGET}missed.txt`;
   rmSync(missed, { force: true });
   const isWanted = (id, scheme) => (!only || only.includes(id)) && !(process.argv.includes("--missing") && existsSync(pictureOf(id, scheme)));
+  // The same clock and a full battery in every picture.
+  run("xcrun", ["simctl", "status_bar", device, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100"]);
   for (const scheme of ["light", "dark"]) {
     const wanted = caseIds().filter((id) => isWanted(id, scheme));
     if (!wanted.length) continue;

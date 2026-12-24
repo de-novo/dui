@@ -104,7 +104,7 @@
     {
       "widget": {"type":"UIKit.UISlider","arguments":{"value":0.3,"sliderStyle":"thumbless"}},
       "proves": {"arguments/sliderStyle":["UIKit.UISlider.sliderStyle"]},
-      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"value":0.3,"thumbless":1}}}
+      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"no-thumb":1,"value":0.3}}}
     },
     {
       "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"trackImage":{"type":"UIKit.UIImage","arguments":{"named":"paper"}}}},

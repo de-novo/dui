@@ -74,9 +74,12 @@ private func segmentSpec(_ example: String, _ source: String, titles: [String] =
        })
 }
 
-private func fieldSpec(_ example: String, _ source: String, states: [[String]] = [[], ["disabled"]], bordered: Bool = false, slots: [String: [Any]] = [:], _ change: @escaping (UITextField) -> Void) -> Spec {
+/// The round button at the end of a new field fades in.
+private let clearFades: TimeInterval = 0.7
+
+private func fieldSpec(_ example: String, _ source: String, states: [[String]] = [[], ["disabled"]], bordered: Bool = false, slots: [String: [Any]] = [:], moves: TimeInterval = 0, _ change: @escaping (UITextField) -> Void) -> Spec {
   Spec(kind: "text-field", variant: bordered ? nil : "borderless", example: example, source: "UITextField.\(source)", states: states, frame: CGSize(width: 160, height: 0),
-       ownProbes: across(["row": 0.5, "top": 0.05]), slots: slots,
+       ownProbes: across(["row": 0.5, "top": 0.05]), slots: slots, moves: moves,
        make: {
          let field = UITextField()
          field.text = "Text"
@@ -123,7 +126,7 @@ let partImageSpecs: [Spec] = [
     $0.setMinimumTrackImage(plate(0, 0.6, 0.4, CGSize(width: 20, height: 6)), for: .normal)
     $0.setMaximumTrackImage(plate(1, 0.6, 0, CGSize(width: 20, height: 6)), for: .normal)
   },
-  sliderSpec("thumbless", "sliderStyle", numbers: ["thumbless": 1]) { $0.sliderStyle = .thumbless },
+  sliderSpec("thumbless", "sliderStyle", numbers: ["no-thumb": 1]) { $0.sliderStyle = .thumbless },
   barSpec("track-picture", "trackImage", slots: ["track": [block(orangeColor)]]) { $0.trackImage = orange },
   barSpec("progress-picture", "progressImage", slots: ["progress": [block(greenColor)]]) { $0.progressImage = green },
   barSpec("both-pictures", "trackImage, progressImage", slots: ["track": [block(orangeColor)], "progress": [block(greenColor)]]) { ($0.trackImage, $0.progressImage) = (orange, green) },
@@ -165,8 +168,8 @@ let partImageSpecs: [Spec] = [
   fieldSpec("background-rounded", "background, borderStyle", bordered: true, slots: ["background": [block(paleColor)]]) { ($0.background, $0.borderStyle) = (pale, .roundedRect) },
   fieldSpec("backgrounds", "background, disabledBackground", slots: ["background": [block(paleColor)], "background-disabled": [block(orangeColor)]]) { ($0.background, $0.disabledBackground) = (pale, orange) },
   fieldSpec("disabled-background", "disabledBackground", slots: ["background-disabled": [block(orangeColor)]]) { $0.disabledBackground = orange },
-  fieldSpec("clear", "clearButtonMode", bordered: true) { ($0.borderStyle, $0.clearButtonMode) = (.roundedRect, .always) },
-  fieldSpec("clear-borderless", "clearButtonMode") { $0.clearButtonMode = .always },
+  fieldSpec("clear", "clearButtonMode", bordered: true, moves: clearFades) { ($0.borderStyle, $0.clearButtonMode) = (.roundedRect, .always) },
+  fieldSpec("clear-borderless", "clearButtonMode", moves: clearFades) { $0.clearButtonMode = .always },
   growing("rounded-lines", long, style: .roundedBorder), growing("rounded-line", "One", style: .roundedBorder),
   growing("lines", long, style: .plain), growing("line", "One", style: .plain), growing("limited", long, style: .plain, lines: 1...2),
   growing("reserved", "One", style: .plain, lines: 3...5),
