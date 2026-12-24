@@ -5,6 +5,7 @@
 
 import { BAR_PLACES } from "./ios-bar-places.mjs";
 import { KNOBS } from "./ios-knob-places.mjs";
+import { PASTE_PLACES } from "./ios-paste-places.mjs";
 import { POPOVER_PLACES } from "./ios-popover-places.mjs";
 import { SHEET_PLACES } from "./ios-sheet-places.mjs";
 
@@ -201,4 +202,5 @@ export const PANELS = {
   ...BAR_PLACES,
   ...POPOVER_PLACES,
   ...KNOBS,
+  ...PASTE_PLACES,
 };

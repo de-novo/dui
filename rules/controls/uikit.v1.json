@@ -14,6 +14,7 @@
       "value": 1.196076
     },
     "textWidthRounding": "device-pixel",
+    "glyphSmoothing": "grayscale",
     "fontMetricsRounding": "none",
     "glyphPlacement": "row-under"
   },
@@ -50,6 +51,7 @@
     "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "alert": "https://developer.apple.com/documentation/uikit/uialertcontroller",
     "label": "https://developer.apple.com/documentation/uikit/uilabel",
+    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol",
     "popover": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller",
     "sheet": "https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller",
     "colorWell": "https://developer.apple.com/documentation/uikit/uicolorwell",
@@ -1260,6 +1262,11 @@
       "dark": "#ffffff3f",
       "source": "measured"
     },
+    "pasteInk": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "pickedAdd": {
       "light": "#d9d9d9",
       "dark": "#d9d9d9",
@@ -2407,6 +2414,11 @@
       "d": "M3.89 3.2a2.45 2.45 0 0 1 4.9 0v6a2.45 2.45 0 0 1 -4.9 0ZM0.75 7.1v1.2a5.59 5.59 0 0 0 11.17 0v-1.2M6.34 13.88V17.58M2.34 17.58h8",
       "source": "drawn",
       "stroke": 1.5
+    },
+    "paste": {
+      "viewBox": "0 0 40.1 49.45",
+      "d": "M9.4 9.75V5A5 5 0 0 1 14.4 0H35.1A5 5 0 0 1 40.1 5V34.5A5 5 0 0 1 35.1 39.5H30.9V28L14.75 9.75ZM20.849999999999998 4.1A1.45 1.45 0 0 0 20.849999999999998 7H28.55A1.45 1.45 0 0 0 28.55 4.1ZM5 10H14.5L30.65 28V44.45A5 5 0 0 1 25.65 49.45H5A5 5 0 0 1 0 44.45V15A5 5 0 0 1 5 10ZM5 13.55A1.4500000000000002 1.4500000000000002 0 0 0 3.55 15V44.45A1.4500000000000002 1.4500000000000002 0 0 0 5 45.900000000000006H25.65A1.4500000000000002 1.4500000000000002 0 0 0 27.099999999999998 44.45V28.35H15.45A3 3 0 0 1 12.45 25.35V13.55ZM15.75 14V25.1H26.4Z",
+      "source": "drawn"
     },
     "bubbleArrow-top": {
       "viewBox": "0 0 27 13",
@@ -22820,6 +22832,113 @@
                 ],
                 "style": {
                   "color": "$tintInactive"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "paste-button": {
+      "source": "paste",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "The button while it is touched: another process draws it, and nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "source": "measured",
+        "style": {
+          "direction": "row",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "gap": 4,
+          "height": 34.3333,
+          "paddingStart": 12,
+          "paddingEnd": 12,
+          "background": "$tint",
+          "color": "$pasteInk"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": "$tintInactive"
+            }
+          },
+          {
+            "if": [
+              "has:small-corners"
+            ],
+            "style": {
+              "borderRadius": 4.29
+            }
+          },
+          {
+            "if": [
+              "has:medium-corners"
+            ],
+            "style": {
+              "borderRadius": 6.01
+            }
+          },
+          {
+            "if": [
+              "has:large-corners"
+            ],
+            "style": {
+              "borderRadius": 8.58
+            }
+          },
+          {
+            "if": [
+              "has:capsule"
+            ],
+            "style": {
+              "borderRadius": 17.17
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "only": [
+              "!has:label-only"
+            ],
+            "glyph": "paste",
+            "style": {
+              "shrink": 0,
+              "width": 13.67,
+              "height": 16.67,
+              "marginStart": 1.33,
+              "marginEnd": 2
+            }
+          },
+          {
+            "name": "label",
+            "only": [
+              "!has:icon-only"
+            ],
+            "text": "Paste",
+            "style": {
+              "whiteSpace": "nowrap",
+              "marginStart": -0.13,
+              "marginEnd": 0.13
+            },
+            "when": [
+              {
+                "if": [
+                  "has:label-only"
+                ],
+                "style": {
+                  "marginStart": -0.47,
+                  "marginEnd": 0.47
                 }
               }
             ]

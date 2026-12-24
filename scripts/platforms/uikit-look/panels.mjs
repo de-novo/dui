@@ -7,6 +7,7 @@ import { dictionarySheet } from "./dictionary-sheet.mjs";
 import { filePanel } from "./file-panel.mjs";
 import { fontSheet } from "./font-sheet.mjs";
 import { launchScreen } from "./launch-screen.mjs";
+import { pasteButton } from "./paste.mjs";
 import { popover } from "./popover.mjs";
 import { shareSheet } from "./share-sheet.mjs";
 import { formatItem, formatPanel, formatRow, formatStyle } from "./formats.mjs";
@@ -20,6 +21,7 @@ export const PANELS = {
   "color-picker": colorSheet,
   "font-picker": fontSheet,
   "dictionary-panel": dictionarySheet,
+  "paste-button": pasteButton,
   popover,
   "share-sheet": shareSheet,
   "file-picker": filePanel,

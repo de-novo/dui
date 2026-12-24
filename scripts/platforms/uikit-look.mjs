@@ -68,6 +68,7 @@ export const SOURCES = {
   split: `${DOCS}uikit/uisplitviewcontroller`,
   alert: `${DOCS}uikit/uialertcontroller`,
   label: `${DOCS}uikit/uilabel`,
+  paste: `${DOCS}uikit/uipastecontrol`,
   popover: `${DOCS}uikit/uipopoverpresentationcontroller`,
   sheet: `${DOCS}uikit/uisheetpresentationcontroller`,
   colorWell: `${DOCS}uikit/uicolorwell`,
@@ -140,7 +141,7 @@ const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-fiel
 
 /// An iPhone keeps the fractions of a font's ascent and puts each baseline on the next device pixel; Mac
 /// Catalyst has whole points.
-const IPHONE_TEXT = { fontMetricsRounding: "none", glyphPlacement: "row-under" };
+const IPHONE_TEXT = { glyphSmoothing: "grayscale", fontMetricsRounding: "none", glyphPlacement: "row-under" };
 
 /// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
 /// inactive window.
