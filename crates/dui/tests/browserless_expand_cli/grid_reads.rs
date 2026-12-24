@@ -211,7 +211,7 @@ fn later_rows_do_not_taint_independent_observers_or_resolve_their_own_unknowns()
         ("", columns, "grid-column:1 / 3", "", "320,NaN"),
         ("", "row-gap:5%", "", "", "320,NaN"),
         ("", "justify-content:center", "", "", "320,NaN"),
-        ("", columns, "", "", "320,NaN"),
+        ("", columns, "", "", "320,160"),
         (
             "",
             "grid-template-columns:1fr 1fr",
