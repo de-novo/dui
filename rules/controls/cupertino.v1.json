@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "look": "cupertino",
   "system": "Flutter 3.50.4",
-  "base": {"pixelSnapping": "none", "fontFamily": "\"SF Pro Text\", -apple-system, system-ui"},
+  "base": {"pixelSnapping": "none", "fontFamily": "\"SF Pro Text\", -apple-system, system-ui", "fontOpticalSize": 17, "fontTracking": "none"},
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test): CupertinoColors, the inks of CupertinoCheckbox and CupertinoRadio, and the places of the wheels",
     "colors": "https://api.flutter.dev/flutter/cupertino/CupertinoColors-class.html",
@@ -576,68 +576,82 @@
             "name": "month",
             "place": {"times": "month-at"},
             "only": ["slot:month"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119,
-              "grow": 1,
-              "wheelOffAxis": -0.3
-            },
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1},
             "when": [
-              {"if": ["is:month-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
-              {"if": ["is:month-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
-              {"if": ["is:month-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}},
-              {"if": ["!slot:day"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
-              {"if": ["!slot:day", "is:year-at=0"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+              {"if": ["is:month-at=0"], "style": {"grow": 1}},
+              {"if": ["is:month-at=1"], "style": {"grow": 0}},
+              {"if": ["is:month-at=2"], "style": {"grow": 1}},
+              {"if": ["!slot:day"], "style": {"grow": 1}},
+              {"if": ["!slot:day", "is:year-at=0"], "style": {"grow": 1}}
             ],
             "parts": [
               {
-                "name": "month-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                "name": "month-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": -0.3
+                },
                 "when": [
-                  {"if": ["is:month-at=0"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:month-at=1"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:month-at=2"], "style": {"justifyContent": "start"}},
-                  {"if": ["!slot:day"], "style": {"justifyContent": "end"}},
-                  {"if": ["!slot:day", "is:year-at=0"], "style": {"justifyContent": "start"}},
-                  {"if": ["!current:month-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "month-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:month-closed", "!before:month-closed", "!after:month-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:month-closed-2", "!before:month-closed-2", "!after:month-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
+                  {"if": ["is:month-at=0"], "style": {"wheelOffAxis": -0.3}},
+                  {"if": ["is:month-at=1"], "style": {"wheelOffAxis": 0}},
+                  {"if": ["is:month-at=2"], "style": {"wheelOffAxis": 0.3}},
+                  {"if": ["!slot:day"], "style": {"wheelOffAxis": -0.3}},
+                  {"if": ["!slot:day", "is:year-at=0"], "style": {"wheelOffAxis": 0.5}}
                 ],
-                "repeat": "slot:month",
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "start"},
+                    "name": "month-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
                     "when": [
-                      {"if": ["is:month-at=0"], "style": {"alignItems": "start"}},
-                      {"if": ["is:month-at=1"], "style": {"alignItems": "end"}},
-                      {"if": ["is:month-at=2"], "style": {"alignItems": "end"}},
-                      {"if": ["!slot:day"], "style": {"alignItems": "start"}},
-                      {"if": ["!slot:day", "is:year-at=0"], "style": {"alignItems": "end"}}
+                      {"if": ["is:month-at=0"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:month-at=1"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:month-at=2"], "style": {"justifyContent": "start"}},
+                      {"if": ["!slot:day"], "style": {"justifyContent": "end"}},
+                      {"if": ["!slot:day", "is:year-at=0"], "style": {"justifyContent": "start"}},
+                      {"if": ["!current:month-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "month-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:month-closed", "!before:month-closed", "!after:month-closed-end"], "style": {"color": "$inactiveGray"}},
+                      {
+                        "if": ["has:month-closed-2", "!before:month-closed-2", "!after:month-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      }
                     ],
+                    "repeat": "slot:month",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "slot": "month-widest",
-                        "copies": true
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "start"},
+                        "when": [
+                          {"if": ["is:month-at=0"], "style": {"alignItems": "start"}},
+                          {"if": ["is:month-at=1"], "style": {"alignItems": "end"}},
+                          {"if": ["is:month-at=2"], "style": {"alignItems": "end"}},
+                          {"if": ["!slot:day"], "style": {"alignItems": "start"}},
+                          {"if": ["!slot:day", "is:year-at=0"], "style": {"alignItems": "end"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "month-widest",
+                            "copies": true
+                          },
+                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "month-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "month-selection"
               }
             ]
           },
@@ -645,60 +659,70 @@
             "name": "day",
             "place": {"times": "day-at"},
             "only": ["slot:day"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119
-            },
+            "style": {"direction": "column", "height": 216, "position": "relative"},
             "when": [
-              {"if": ["is:day-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
-              {"if": ["is:day-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
-              {"if": ["is:day-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+              {"if": ["is:day-at=0"], "style": {"grow": 1}},
+              {"if": ["is:day-at=1"], "style": {"grow": 0}},
+              {"if": ["is:day-at=2"], "style": {"grow": 1}}
             ],
             "parts": [
               {
-                "name": "day-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                "name": "day-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119
+                },
                 "when": [
-                  {"if": ["is:day-at=0"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:day-at=1"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:day-at=2"], "style": {"justifyContent": "start"}},
-                  {"if": ["!current:day-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "day-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:day-closed", "!before:day-closed", "!after:day-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:day-closed-2", "!before:day-closed-2", "!after:day-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
+                  {"if": ["is:day-at=0"], "style": {"wheelOffAxis": -0.3}},
+                  {"if": ["is:day-at=1"], "style": {"wheelOffAxis": 0}},
+                  {"if": ["is:day-at=2"], "style": {"wheelOffAxis": 0.3}}
                 ],
-                "repeat": "slot:day",
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "end"},
+                    "name": "day-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
                     "when": [
-                      {"if": ["is:day-at=0"], "style": {"alignItems": "start"}},
-                      {"if": ["is:day-at=1"], "style": {"alignItems": "end"}},
-                      {"if": ["is:day-at=2"], "style": {"alignItems": "end"}}
+                      {"if": ["is:day-at=0"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:day-at=1"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:day-at=2"], "style": {"justifyContent": "start"}},
+                      {"if": ["!current:day-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "day-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:day-closed", "!before:day-closed", "!after:day-closed-end"], "style": {"color": "$inactiveGray"}},
+                      {"if": ["has:day-closed-2", "!before:day-closed-2", "!after:day-closed-2-end"], "style": {"color": "$inactiveGray"}}
                     ],
+                    "repeat": "slot:day",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:day-row or !is:day-at=1"],
-                        "text": "10"
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "end"},
+                        "when": [
+                          {"if": ["is:day-at=0"], "style": {"alignItems": "start"}},
+                          {"if": ["is:day-at=1"], "style": {"alignItems": "end"}},
+                          {"if": ["is:day-at=2"], "style": {"alignItems": "end"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "only": ["current:day-row or !is:day-at=1"],
+                            "text": "10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31"
+                          },
+                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "day-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "day-selection"
               }
             ]
           },
@@ -706,113 +730,140 @@
             "name": "year",
             "place": {"times": "year-at"},
             "only": ["slot:year"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119,
-              "grow": 1,
-              "wheelOffAxis": 0.3
-            },
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1},
             "when": [
-              {"if": ["!slot:day"], "style": {"wheelCompactness": 1.45}},
-              {"if": ["is:year-at=0"], "style": {"grow": 1, "wheelOffAxis": -0.3}},
-              {"if": ["is:year-at=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
-              {"if": ["is:year-at=2"], "style": {"grow": 1, "wheelOffAxis": 0.3}}
+              {"if": ["is:year-at=0"], "style": {"grow": 1}},
+              {"if": ["is:year-at=1"], "style": {"grow": 0}},
+              {"if": ["is:year-at=2"], "style": {"grow": 1}}
             ],
             "parts": [
               {
-                "name": "year-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
+                "name": "year-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": 0.3
+                },
                 "when": [
-                  {"if": ["is:year-at=0"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:year-at=1"], "style": {"justifyContent": "end"}},
-                  {"if": ["is:year-at=2"], "style": {"justifyContent": "start"}},
-                  {"if": ["!current:year-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "year-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:year-closed", "!before:year-closed", "!after:year-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:year-closed-2", "!before:year-closed-2", "!after:year-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
+                  {"if": ["!slot:day"], "style": {"wheelCompactness": 1.45}},
+                  {"if": ["is:year-at=0"], "style": {"wheelOffAxis": -0.3}},
+                  {"if": ["is:year-at=1"], "style": {"wheelOffAxis": 0}},
+                  {"if": ["is:year-at=2"], "style": {"wheelOffAxis": 0.3}},
+                  {"if": ["!slot:day", "!is:year-at=0"], "style": {"wheelOffAxis": 0.5}}
                 ],
-                "repeat": "slot:year",
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "start"},
+                    "name": "year-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
                     "when": [
-                      {"if": ["is:year-at=0"], "style": {"alignItems": "start"}},
-                      {"if": ["is:year-at=1"], "style": {"alignItems": "end"}},
-                      {"if": ["is:year-at=2"], "style": {"alignItems": "end"}}
+                      {"if": ["is:year-at=0"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:year-at=1"], "style": {"justifyContent": "end"}},
+                      {"if": ["is:year-at=2"], "style": {"justifyContent": "start"}},
+                      {"if": ["!current:year-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "year-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:year-closed", "!before:year-closed", "!after:year-closed-end"], "style": {"color": "$inactiveGray"}},
+                      {
+                        "if": ["has:year-closed-2", "!before:year-closed-2", "!after:year-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      }
                     ],
+                    "repeat": "slot:year",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:year-row"],
-                        "text": "2018"
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "start"},
+                        "when": [
+                          {"if": ["is:year-at=0"], "style": {"alignItems": "start"}},
+                          {"if": ["is:year-at=1"], "style": {"alignItems": "end"}},
+                          {"if": ["is:year-at=2"], "style": {"alignItems": "end"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "text": "2018"
+                          },
+                          {
+                            "name": "overhang",
+                            "style": {"width": 0, "justifyContent": "start"},
+                            "when": [
+                              {"if": ["is:year-at=1"], "style": {"justifyContent": "end"}},
+                              {"if": ["is:year-at=2"], "style": {"justifyContent": "end"}}
+                            ],
+                            "parts": [{"name": "label", "style": {"whiteSpace": "nowrap", "shrink": 0}, "slot": "item"}]
+                          }
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "year-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "year-selection"
               }
             ]
           },
           {
             "name": "date",
             "only": ["slot:date"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119,
-              "grow": 1,
-              "wheelOffAxis": -0.45
-            },
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1},
             "parts": [
               {
-                "name": "date-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
-                "when": [
-                  {"if": ["!current:date-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "date-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:date-closed", "!before:date-closed", "!after:date-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:date-closed-2", "!before:date-closed-2", "!after:date-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
-                ],
-                "repeat": "slot:date",
+                "name": "date-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": -0.45
+                },
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "end"},
+                    "name": "date-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                    "when": [
+                      {"if": ["!current:date-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "date-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:date-closed", "!before:date-closed", "!after:date-closed-end"], "style": {"color": "$inactiveGray"}},
+                      {
+                        "if": ["has:date-closed-2", "!before:date-closed-2", "!after:date-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      }
+                    ],
+                    "repeat": "slot:date",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:date-row"],
-                        "slot": "date-widest",
-                        "copies": true
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "end"},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "only": ["current:date-row"],
+                            "slot": "date-widest",
+                            "copies": true
+                          },
+                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "date-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "date-selection"
               }
             ]
           },
@@ -820,50 +871,61 @@
             "name": "hour",
             "place": 1,
             "only": ["slot:hour"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119
-            },
-            "when": [{"if": ["!slot:date"], "style": {"grow": 1, "wheelOffAxis": -0.45}},
-              {"if": ["!slot:date", "is:period-first=1"], "style": {"grow": 0, "wheelOffAxis": 0}},
-              {"if": ["slot:date", "is:period-first=1"], "style": {"wheelOffAxis": 0.45}}],
+            "style": {"direction": "column", "height": 216, "position": "relative"},
+            "when": [{"if": ["!slot:date"], "style": {"grow": 1}}, {"if": ["!slot:date", "is:period-first=1"], "style": {"grow": 0}}],
             "parts": [
               {
-                "name": "hour-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                "name": "hour-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119
+                },
                 "when": [
-                  {"if": ["!current:hour-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "hour-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:hour-closed", "!before:hour-closed", "!after:hour-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:hour-closed-2", "!before:hour-closed-2", "!after:hour-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
+                  {"if": ["!slot:date"], "style": {"wheelOffAxis": -0.45}},
+                  {"if": ["!slot:date", "is:period-first=1"], "style": {"wheelOffAxis": 0}},
+                  {"if": ["slot:date", "is:period-first=1"], "style": {"wheelOffAxis": 0.45}}
                 ],
-                "repeat": "slot:hour",
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "end"},
+                    "name": "hour-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                    "when": [
+                      {"if": ["!current:hour-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "hour-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:hour-closed", "!before:hour-closed", "!after:hour-closed-end"], "style": {"color": "$inactiveGray"}},
+                      {
+                        "if": ["has:hour-closed-2", "!before:hour-closed-2", "!after:hour-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      }
+                    ],
+                    "repeat": "slot:hour",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:hour-row"],
-                        "text": "10"
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "end"},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "only": ["current:hour-row"],
+                            "text": "10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23"
+                          },
+                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "hour-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "hour-selection"
               }
             ]
           },
@@ -871,103 +933,125 @@
             "name": "minute",
             "place": 1,
             "only": ["slot:minute"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119,
-              "wheelOffAxis": 0.45
-            },
-            "when": [
-              {"if": ["!slot:date", "slot:period"], "style": {"wheelOffAxis": 0}},
-              {"if": ["!slot:period"], "style": {"grow": 1}},
-              {"if": ["is:period-first=1"], "style": {"grow": 1, "wheelOffAxis": 0.45}}
-            ],
+            "style": {"direction": "column", "height": 216, "position": "relative"},
+            "when": [{"if": ["!slot:period"], "style": {"grow": 1}}, {"if": ["is:period-first=1"], "style": {"grow": 1}}],
             "parts": [
               {
-                "name": "minute-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                "name": "minute-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": 0.45
+                },
                 "when": [
-                  {"if": ["!current:minute-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "minute-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:minute-closed", "!before:minute-closed", "!after:minute-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {"if": ["!slot:period"], "style": {"justifyContent": "start"}},
-                  {"if": ["is:period-first=1"], "style": {"justifyContent": "start"}}
+                  {"if": ["!slot:date", "slot:period"], "style": {"wheelOffAxis": 0}},
+                  {"if": ["is:period-first=1"], "style": {"wheelOffAxis": 0.45}}
                 ],
-                "repeat": "slot:minute",
                 "parts": [
                   {
-                    "name": "cell",
-                    "style": {"direction": "column", "alignItems": "end"},
+                    "name": "minute-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "end", "paddingX": 12},
+                    "when": [
+                      {"if": ["!current:minute-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "minute-row", "by": -32, "plus": 92}}},
+                      {
+                        "if": ["has:minute-closed", "!before:minute-closed", "!after:minute-closed-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {
+                        "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {"if": ["!slot:period"], "style": {"justifyContent": "start"}},
+                      {"if": ["is:period-first=1"], "style": {"justifyContent": "start"}}
+                    ],
+                    "repeat": "slot:minute",
                     "parts": [
                       {
-                        "name": "room",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "only": ["current:minute-row"],
-                        "text": "00"
-                      },
-                      {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        "name": "cell",
+                        "style": {"direction": "column", "alignItems": "end"},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "only": ["current:minute-row"],
+                            "text": "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59"
+                          },
+                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                        ]
+                      }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "minute-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "minute-selection"
               }
             ]
           },
           {
             "name": "period",
             "place": {"times": "period-first", "by": -1, "plus": 1},
-            "when": [
-              {"if": ["is:period-first=1"], "style": {"wheelOffAxis": -0.45}},
-              {"if": ["is:period-first=1", "slot:date"], "style": {"grow": 0, "wheelOffAxis": 0}}
-            ],
             "only": ["slot:period"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.119,
-              "grow": 1,
-              "wheelOffAxis": 0.45
-            },
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1},
+            "when": [{"if": ["is:period-first=1", "slot:date"], "style": {"grow": 0}}],
             "parts": [
               {
-                "name": "period-row",
-                "type": "datePicker",
-                "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
+                "name": "period-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": 0.45
+                },
                 "when": [
-                  {"if": ["is:period-first=1"], "style": {"justifyContent": "end"}},
-                  {"if": ["!current:period-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "period-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:period-closed", "!before:period-closed", "!after:period-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:period-closed-2", "!before:period-closed-2", "!after:period-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  }
+                  {"if": ["is:period-first=1"], "style": {"wheelOffAxis": -0.45}},
+                  {"if": ["is:period-first=1", "slot:date"], "style": {"wheelOffAxis": 0}}
                 ],
-                "repeat": "slot:period",
-                "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                "parts": [
+                  {
+                    "name": "period-row",
+                    "type": "datePicker",
+                    "style": {"alignItems": "center", "height": 32, "justifyContent": "start", "paddingX": 12},
+                    "when": [
+                      {"if": ["is:period-first=1"], "style": {"justifyContent": "end"}},
+                      {"if": ["!current:period-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "period-row", "by": -32, "plus": 92}}},
+                      {
+                        "if": ["has:period-closed", "!before:period-closed", "!after:period-closed-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {
+                        "if": ["has:period-closed-2", "!before:period-closed-2", "!after:period-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      }
+                    ],
+                    "repeat": "slot:period",
+                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                  }
+                ]
+              },
+              {
+                "name": "period-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "period-selection"
               }
             ]
           },
           {
             "name": "overlay",
             "place": 3,
-            "only": ["!slot:selection"],
+            "only": ["!has:banded"],
             "style": {
               "position": "absolute",
               "left": 9,
@@ -981,6 +1065,7 @@
         ]
       }
     },
+
     "dialog-action": {
       "source": "alert",
       "root": {
@@ -1431,7 +1516,7 @@
                   "flexBasis": 0,
                   "shrink": 1,
                   "minWidth": 0,
-                  "color": "$tint"
+                  "paddingEnd": 16, "color": "$tint"
                 },
                 "parts": [
                   {
@@ -1647,7 +1732,8 @@
         "name": "band",
         "style": {
           "marginX": 9,
-          "height": 32,
+          "minHeight": 32,
+          "grow": 1,
           "borderRadius": 8,
           "background": "$tertiarySystemFill",
           "alignSelf": "stretch",
@@ -2759,194 +2845,259 @@
           {
             "name": "hour",
             "only": ["slot:hour"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.0625,
-              "grow": 1,
-              "flexBasis": 0,
-              "wheelOffAxis": -0.397
-            },
-            "when": [{"if": ["!slot:second"], "style": {"wheelOffAxis": -0.334}}],
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
-                "name": "hour-row",
-                "type": "timer",
-                "style": {"alignItems": "center", "height": 32},
-                "when": [
-                  {"if": ["!current:hour-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "hour-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:hour-closed", "!before:hour-closed", "!after:hour-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:hour-closed-2", "!before:hour-closed-2", "!after:hour-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {"if": ["!slot:second"], "style": {"paddingEnd": 4}}
-                ],
-                "repeat": "slot:hour",
+                "name": "hour-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": -0.273
+                },
+                "when": [{"if": ["!slot:second"], "style": {"wheelOffAxis": -0.25}}],
                 "parts": [
-                  {"name": "start", "only": ["slot:second"], "style": {"shrink": 0, "width": 30}},
                   {
-                    "name": "start",
-                    "only": ["!slot:second"],
-                    "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
-                  },
-                  {
-                    "name": "number",
-                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
-                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
-                  },
-                  {
-                    "name": "name",
-                    "style": {"shrink": 0, "marginStart": 6},
-                    "parts": [
+                    "name": "hour-row",
+                    "type": "timer",
+                    "style": {"alignItems": "center", "height": 32},
+                    "when": [
+                      {"if": ["!current:hour-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "hour-row", "by": -32, "plus": 92}}},
+                      {"if": ["has:hour-closed", "!before:hour-closed", "!after:hour-closed-end"], "style": {"color": "$inactiveGray"}},
                       {
-                        "name": "room",
-                        "type": "timer",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "slot": "hour-widest",
-                        "copies": true
+                        "if": ["has:hour-closed-2", "!before:hour-closed-2", "!after:hour-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {"if": ["!slot:second"], "style": {"paddingEnd": 4}}
+                    ],
+                    "repeat": "slot:hour",
+                    "parts": [
+                      {"name": "start", "only": ["slot:second"], "style": {"shrink": 0, "width": 30}},
+                      {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}},
+                      {
+                        "name": "number",
+                        "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                        "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                      },
+                      {
+                        "name": "name",
+                        "style": {"shrink": 0, "marginStart": 6},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "hour-widest",
+                            "copies": true
+                          }
+                        ]
                       }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "hour-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "hour-selection"
               }
             ]
           },
           {
             "name": "minute",
             "only": ["slot:minute"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.0625,
-              "grow": 1,
-              "flexBasis": 0,
-              "wheelOffAxis": 0.023
-            },
-            "when": [
-              {"if": ["!slot:second"], "style": {"wheelOffAxis": 0.359}},
-              {"if": ["!slot:hour"], "style": {"wheelOffAxis": -0.379}}
-            ],
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
-                "name": "minute-row",
-                "type": "timer",
-                "style": {"alignItems": "center", "height": 32},
+                "name": "minute-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": 0.151
+                },
                 "when": [
-                  {"if": ["!current:minute-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "minute-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:minute-closed", "!before:minute-closed", "!after:minute-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {"if": ["slot:hour", "slot:second"], "style": {"justifyContent": "center"}},
-                  {"if": ["!slot:hour"], "style": {"paddingEnd": 4}}
+                  {"if": ["!slot:second"], "style": {"wheelOffAxis": 0.445}},
+                  {"if": ["!slot:hour"], "style": {"wheelOffAxis": -0.294}}
                 ],
-                "repeat": "slot:minute",
                 "parts": [
                   {
-                    "name": "start",
-                    "only": ["!slot:hour"],
-                    "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
-                  },
-                  {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "width": 4}},
-                  {
-                    "name": "number",
-                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
-                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
-                  },
-                  {
-                    "name": "name",
-                    "style": {"shrink": 0, "marginStart": 6},
-                    "parts": [
+                    "name": "minute-row",
+                    "type": "timer",
+                    "style": {"alignItems": "center", "height": 32},
+                    "when": [
+                      {"if": ["!current:minute-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "minute-row", "by": -32, "plus": 92}}},
                       {
-                        "name": "room",
-                        "type": "timer",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "slot": "minute-widest",
-                        "copies": true
+                        "if": ["has:minute-closed", "!before:minute-closed", "!after:minute-closed-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {
+                        "if": ["has:minute-closed-2", "!before:minute-closed-2", "!after:minute-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {"if": ["slot:hour", "slot:second"], "style": {"justifyContent": "center"}},
+                      {"if": ["!slot:hour"], "style": {"paddingEnd": 4}}
+                    ],
+                    "repeat": "slot:minute",
+                    "parts": [
+                      {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}},
+                      {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "width": 4}},
+                      {
+                        "name": "number",
+                        "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                        "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                      },
+                      {
+                        "name": "name",
+                        "style": {"shrink": 0, "marginStart": 6},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "minute-widest",
+                            "copies": true
+                          }
+                        ]
                       }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "minute-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "minute-selection"
               }
             ]
           },
           {
             "name": "second",
             "only": ["slot:second"],
-            "style": {
-              "direction": "column",
-              "height": 216,
-              "overflow": "hidden",
-              "wheelCurvature": 1.07,
-              "wheelCompactness": 1.25,
-              "lensMagnification": 1.0625,
-              "grow": 1,
-              "flexBasis": 0,
-              "wheelOffAxis": 0.322
-            },
-            "when": [{"if": ["!slot:hour"], "style": {"wheelOffAxis": 0.284}}],
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
-                "name": "second-row",
-                "type": "timer",
-                "style": {"alignItems": "center", "height": 32},
-                "when": [
-                  {"if": ["!current:second-row"], "style": {"opacity": 0.447}},
-                  {"if": ["first"], "style": {"marginTop": {"times": "second-row", "by": -32, "plus": 92}}},
-                  {
-                    "if": ["has:second-closed", "!before:second-closed", "!after:second-closed-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {
-                    "if": ["has:second-closed-2", "!before:second-closed-2", "!after:second-closed-2-end"],
-                    "style": {"color": "$inactiveGray"}
-                  },
-                  {"if": ["slot:hour"], "style": {"paddingEnd": 30}}
-                ],
-                "repeat": "slot:second",
+                "name": "second-wheel",
+                "style": {
+                  "direction": "column",
+                  "height": 216,
+                  "overflow": "hidden",
+                  "wheelCurvature": 1.07,
+                  "wheelCompactness": 1.25,
+                  "lensMagnification": 1.119,
+                  "wheelOffAxis": 0.568
+                },
+                "when": [{"if": ["!slot:hour"], "style": {"wheelOffAxis": 0.448}}],
                 "parts": [
-                  {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
-                  {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
                   {
-                    "name": "number",
-                    "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
-                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
-                  },
-                  {
-                    "name": "name",
-                    "style": {"shrink": 0, "marginStart": 6},
-                    "parts": [
+                    "name": "second-row",
+                    "type": "timer",
+                    "style": {"alignItems": "center", "height": 32},
+                    "when": [
+                      {"if": ["!current:second-row"], "style": {"opacity": 0.447}},
+                      {"if": ["first"], "style": {"marginTop": {"times": "second-row", "by": -32, "plus": 92}}},
                       {
-                        "name": "room",
-                        "type": "timer",
-                        "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                        "slot": "second-widest",
-                        "copies": true
+                        "if": ["has:second-closed", "!before:second-closed", "!after:second-closed-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {
+                        "if": ["has:second-closed-2", "!before:second-closed-2", "!after:second-closed-2-end"],
+                        "style": {"color": "$inactiveGray"}
+                      },
+                      {"if": ["slot:hour"], "style": {"paddingEnd": 30}}
+                    ],
+                    "repeat": "slot:second",
+                    "parts": [
+                      {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
+                      {
+                        "name": "names",
+                        "only": ["!slot:hour"],
+                        "style": {"position": "relative", "height": 32, "shrink": 0},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre", "marginStart": 4},
+                            "slot": "second-widest",
+                            "copies": true
+                          },
+                          {
+                            "name": "before",
+                            "style": {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": 32},
+                            "parts": [
+                              {"name": "start", "style": {"grow": 1, "flexBasis": 0}},
+                              {
+                                "name": "number-place",
+                                "style": {"position": "relative", "shrink": 0, "height": 32},
+                                "parts": [
+                                  {
+                                    "name": "room",
+                                    "type": "timer",
+                                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                                    "slot": "minute-widest",
+                                    "copies": true
+                                  },
+                                  {
+                                    "name": "number",
+                                    "style": {
+                                      "position": "absolute",
+                                      "left": 0,
+                                      "top": 0,
+                                      "height": 32,
+                                      "width": 27.52,
+                                      "alignItems": "center",
+                                      "justifyContent": "end"
+                                    },
+                                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "number",
+                        "only": ["slot:hour"],
+                        "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
+                        "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                      },
+                      {
+                        "name": "name",
+                        "only": ["slot:hour"],
+                        "style": {"shrink": 0, "marginStart": 6},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "second-widest",
+                            "copies": true
+                          }
+                        ]
                       }
                     ]
                   }
                 ]
+              },
+              {
+                "name": "second-selection",
+                "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
+                "slot": "second-selection"
               }
             ]
           },
           {
             "name": "overlay",
+            "only": ["!has:banded"],
             "style": {
               "position": "absolute",
               "left": 9,
@@ -2961,17 +3112,10 @@
             "name": "hour-name",
             "only": ["slot:hour"],
             "style": {"overflow": "hidden", "position": "absolute", "left": 0, "top": 100.1, "width": 106.67},
-            "when": [
-              {"if": ["!slot:second"], "style": {"width": 160}},
-              {"if": ["!slot:second"], "style": {"paddingEnd": 4}}
-            ],
+            "when": [{"if": ["!slot:second"], "style": {"width": 160}}, {"if": ["!slot:second"], "style": {"paddingEnd": 4}}],
             "parts": [
               {"name": "start", "only": ["slot:second"], "style": {"shrink": 0, "width": 30}},
-              {
-                "name": "start",
-                "only": ["!slot:second"],
-                "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
-              },
+              {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}},
               {
                 "name": "name",
                 "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
@@ -2979,15 +3123,72 @@
                   {
                     "name": "room",
                     "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                     "slot": "hour-widest"
                   },
+                  {"name": "hour-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "hour-label"}
+                ]
+              }
+            ]
+          },
+          {
+            "name": "second-name",
+            "only": ["slot:second"],
+            "style": {"overflow": "hidden", "position": "absolute", "left": 213.34, "top": 100.1, "width": 106.67},
+            "when": [{"if": ["!slot:hour"], "style": {"left": 160, "width": 160}}, {"if": ["slot:hour"], "style": {"paddingEnd": 30}}],
+            "parts": [
+              {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
+              {
+                "name": "names",
+                "only": ["!slot:hour"],
+                "style": {"position": "relative", "height": 24, "shrink": 0},
+                "parts": [
                   {
-                    "name": "hour-label",
-                    "type": "timerLabel",
-                    "style": {"whiteSpace": "nowrap"},
-                    "slot": "hour-label"
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre", "marginStart": 4},
+                    "slot": "second-widest"
+                  },
+                  {
+                    "name": "before",
+                    "style": {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": 24},
+                    "parts": [
+                      {"name": "start", "style": {"grow": 1, "flexBasis": 0}},
+                      {
+                        "name": "number-place",
+                        "style": {"position": "relative", "shrink": 0, "height": 24},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "minute-widest",
+                            "copies": true
+                          },
+                          {
+                            "name": "second-label",
+                            "type": "timerLabel",
+                            "style": {"position": "absolute", "left": 33.52, "top": 0, "whiteSpace": "nowrap"},
+                            "slot": "second-label"
+                          }
+                        ]
+                      }
+                    ]
                   }
+                ]
+              },
+              {
+                "name": "name",
+                "only": ["slot:hour"],
+                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                    "slot": "second-widest"
+                  },
+                  {"name": "second-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "second-label"}
                 ]
               }
             ]
@@ -3003,11 +3204,7 @@
               {"if": ["!slot:hour"], "style": {"paddingEnd": 4}}
             ],
             "parts": [
-              {
-                "name": "start",
-                "only": ["!slot:hour"],
-                "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}
-              },
+              {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0, "minWidth": 30}},
               {"name": "start", "only": ["!slot:second"], "style": {"shrink": 0, "width": 4}},
               {
                 "name": "name",
@@ -3016,46 +3213,10 @@
                   {
                     "name": "room",
                     "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                     "slot": "minute-widest"
                   },
-                  {
-                    "name": "minute-label",
-                    "type": "timerLabel",
-                    "style": {"whiteSpace": "nowrap"},
-                    "slot": "minute-label"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "name": "second-name",
-            "only": ["slot:second"],
-            "style": {"overflow": "hidden", "position": "absolute", "left": 213.34, "top": 100.1, "width": 106.67},
-            "when": [
-              {"if": ["!slot:hour"], "style": {"left": 160, "width": 160}},
-              {"if": ["slot:hour"], "style": {"paddingEnd": 30}}
-            ],
-            "parts": [
-              {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
-              {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
-              {
-                "name": "name",
-                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
-                "parts": [
-                  {
-                    "name": "room",
-                    "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                    "slot": "second-widest"
-                  },
-                  {
-                    "name": "second-label",
-                    "type": "timerLabel",
-                    "style": {"whiteSpace": "nowrap"},
-                    "slot": "second-label"
-                  }
+                  {"name": "minute-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "minute-label"}
                 ]
               }
             ]
@@ -3063,6 +3224,7 @@
         ]
       }
     },
+
     "toolbar": {
       "source": "nav",
       "open": [

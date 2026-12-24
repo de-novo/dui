@@ -139,7 +139,6 @@ function counted(label, locale, { words, say }) {
   };
 }
 
-const longest = (texts) => texts.reduce((most, text) => (text.length > most.length ? text : most), "");
 /** All forms of a word that goes with a count: those of the app (`timerPickerHourLabels`), or of its language. */
 const formsOf = (label, locale, words) =>
   own(words, `${label}s`) ??
@@ -174,7 +173,7 @@ function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown, 
   if (rule.timer) {
     const columns = Object.entries(rule.timer);
     found.words.timer = Object.fromEntries(columns.map(([column, label]) => [column, counted(label, named, { words, say })]));
-    found.words.timer.widest = Object.fromEntries(columns.map(([column, label]) => [column, longest(formsOf(label, named, words))]));
+    found.words.timer.widest = Object.fromEntries(columns.map(([column, label]) => [column, [...new Set(formsOf(label, named, words))].join("\n")]));
   }
   return found;
 }

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "description": "Places and sizes that an app or its window hands over. Measured on macOS 26.5 by laying out and drawing the views in windows that are never shown.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSScrubber": {"$also": true, "automaticallyMirrorsInRightToLeftLayout": {"keyword": "writingDirection", "values": {"true": null, "false": "ltr"}}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict": "converted", "where": "the padding of the insets", "inputs": ["SwiftUICore.EdgeInsets.inset(by:edges:)"]}
+    ],
+    "macOS": [
+      {"verdict": "converted", "where": "the padding of the insets", "inputs": ["SwiftUICore.EdgeInsets.inset(by:edges:)"]},
+      {"verdict": "converted", "where": "`transform` or the padding", "note": "with how far the corners of the window reach into the view", "inputs": ["SwiftUICore.View.containerCornerOffset(_:sizeToFit:)"]},
+      {"verdict": "converted", "where": "the box that the popover points at", "note": "with the size of the view and the way of its y axis", "inputs": ["AppKit.NSPopover.positioningRect"]},
+      {"verdict": "converted", "where": "`fontSize`", "note": "with the scale that the drawing context holds after the text is drawn", "inputs": ["AppKit.NSStringDrawingContext.minimumScaleFactor"]},
+      {"verdict": "converted", "where": "the size of the attachment", "note": "with its own size and the width of the text; only a cell shrinks, an image alone does not", "inputs": ["AppKit.NSLayoutManager.defaultAttachmentScaling"]},
+      {"verdict": "converted", "where": "`gridTemplateColumns` and `gridAutoRows`", "note": "an item takes the estimated size unless its class answers another one", "inputs": ["AppKit.NSCollectionViewFlowLayout.estimatedItemSize"]},
+      {"verdict": "converted", "where": "`writingDirection` of the strip", "note": "a flow layout mirrors itself unless its class says otherwise", "inputs": ["AppKit.NSScrubberLayout.automaticallyMirrorsInRightToLeftLayout"]},
+      {"verdict": "converted", "where": "the paint of a drawing command", "inputs": ["SwiftUICore.GraphicsContext.meshGradient(_:)"]},
+      {"verdict": "not-visual", "note": "measured on macOS 26: an item of text, of an image and a plain one are the same picture with it, with each selection style, chosen or not", "inputs": ["AppKit.NSScrubberArrangedView.highlighted"]},
+      {"verdict": "not-visual", "note": "measured on macOS 26: a sheet and a popover keep their form and size with every adaptation, also in a compact environment", "inputs": ["SwiftUI.SwiftUICore.View.presentationCompactAdaptation(_:)", "SwiftUI.SwiftUICore.View.presentationCompactAdaptation(horizontal:vertical:)"]}
+    ]
+  }
+}
