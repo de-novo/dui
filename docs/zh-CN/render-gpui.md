@@ -84,7 +84,7 @@
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
-> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
+> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。此外，单元证明测试框架会在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。该 macOS 窗口捕获框架不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
@@ -108,7 +108,7 @@ npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
 
-Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
+Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
 
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
