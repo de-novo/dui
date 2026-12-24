@@ -6541,14 +6541,8 @@
         },
         {
           "property": "fontFamily",
-          "kind": "keyword",
+          "kind": "composeFamily",
           "unset": true,
-          "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
-          },
           "field": "fontFamily"
         },
         {
@@ -6664,14 +6658,8 @@
         },
         {
           "property": "fontFamily",
-          "kind": "keyword",
+          "kind": "composeFamily",
           "unset": true,
-          "values": {
-            "SansSerif": "sans-serif",
-            "Serif": "serif",
-            "Monospace": "monospace",
-            "Cursive": "cursive"
-          },
           "field": "style.fontFamily",
           "precedence": -1
         },
@@ -9685,13 +9673,7 @@
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.fontFamily",
       "property": "fontFamily",
-      "kind": "keyword",
-      "values": {
-        "SansSerif": "sans-serif",
-        "Serif": "serif",
-        "Monospace": "monospace",
-        "Cursive": "cursive"
-      }
+      "kind": "composeFamily"
     },
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.fontFeatureSettings",

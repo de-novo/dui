@@ -310,6 +310,9 @@ function prepareFact(fact, facts) {
 
 function convertTarget(facts, sourceForGroup, { unordered = false }, others) {
   const output = { style: [], unresolvedStyle: [] };
+  // What a rule of the surroundings calculated for the model, which no input of a platform says.
+  const ready = facts.filter((fact) => fact.model).map((fact) => ({ style: { ...fact.model, from: fact.from }, index: facts.indexOf(fact) }));
+  facts = facts.filter((fact) => !fact.model);
   // A `derived` input computes its value from other inputs of the element, such as a tint
   // over the surface color, so it follows them whatever the declaration order.
   const derived = (fact) => !!ruleFor(fact.platform + "/" + fact.path)?.derived;
@@ -319,7 +322,7 @@ function convertTarget(facts, sourceForGroup, { unordered = false }, others) {
   if (!unordered) ({ results, facts } = arrangeModifiers(results, facts));
   results = modifierBoxSizing(results, facts);
   results = unordered ? orderByPrecedence(results) : orderFacts(composeModifiers(results), facts);
-  for (const result of results) {
+  for (const result of [...ready, ...results]) {
     for (const key of ["style", "unresolvedStyle"]) {
       const item = result[key];
       if (!item) continue;

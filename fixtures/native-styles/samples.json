@@ -14475,7 +14475,7 @@
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
    "fontFamily": {
-    "value": "SansSerif"
+    "value": "Inter"
    }
   },
   "style": [
@@ -14483,7 +14483,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
@@ -14702,7 +14702,7 @@
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
    "style.fontFamily": {
-    "value": "SansSerif"
+    "value": "Inter"
    }
   },
   "style": [
@@ -14710,7 +14710,7 @@
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
@@ -19721,13 +19721,13 @@
  },
  {
   "input": "Compose/androidx.compose.ui.text.TextStyle.fontFamily",
-  "value": "SansSerif",
+  "value": "Inter",
   "style": [
    [
     "fontFamily",
     {
      "kind": "keyword",
-     "value": "sans-serif"
+     "value": "Inter"
     }
    ]
   ],
