@@ -4069,6 +4069,35 @@
           },
           {
             "if": [
+              "!variant:segmented"
+            ],
+            "style": {
+              "background": "$surface"
+            }
+          },
+          {
+            "if": [
+              "!variant:segmented",
+              "slot:overline"
+            ],
+            "style": {
+              "minHeight": 72
+            }
+          },
+          {
+            "if": [
+              "!variant:segmented",
+              "slot:overline",
+              "slot:supporting-text"
+            ],
+            "style": {
+              "minHeight": 88,
+              "paddingY": 12,
+              "alignItems": "start"
+            }
+          },
+          {
+            "if": [
               "variant:segmented"
             ],
             "style": {
@@ -4354,10 +4383,9 @@
           },
           {
             "name": "leading",
-            "type": "labelSmall",
+            "type": "bodyLarge",
             "style": {
-              "color": "$onSurfaceVariant",
-              "minWidth": 24
+              "color": "$onSurfaceVariant"
             },
             "slot": "leading",
             "when": [
@@ -4387,6 +4415,48 @@
                   "color": "$onSurface/0.38"
                 }
               }
+            ],
+            "only": [
+              "!variant:segmented"
+            ]
+          },
+          {
+            "name": "leading",
+            "type": "titleMedium",
+            "style": {
+              "color": "$onSurfaceVariant"
+            },
+            "slot": "leading",
+            "when": [
+              {
+                "if": [
+                  "variant:segmented"
+                ],
+                "style": {
+                  "color": "$onSurfaceVariant"
+                }
+              },
+              {
+                "if": [
+                  "variant:segmented",
+                  "selected"
+                ],
+                "style": {
+                  "color": "$onSecondaryContainer"
+                }
+              },
+              {
+                "if": [
+                  "variant:segmented",
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$onSurface/0.38"
+                }
+              }
+            ],
+            "only": [
+              "variant:segmented"
             ]
           },
           {
