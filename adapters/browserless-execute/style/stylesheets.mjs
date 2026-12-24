@@ -7,7 +7,7 @@ import { window } from '../host/sandbox.mjs';
 import {
   remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
-import { cssomModifiedSheets } from './cssom-writes.mjs';
+import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
 const initialStylesheetOwners = new WeakMap(
   [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
@@ -70,7 +70,7 @@ export function cssomStylesheetText(sheet) {
   }
   if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
   try {
-    const parts = [...rules].map((rule) => rule.cssText);
+    const parts = [...rules].map(ruleText);
     // `@import` rules stay in the serialized text; expansion resolves them against the
     // remote stylesheet input or keeps the sheet unknown.
     return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length };

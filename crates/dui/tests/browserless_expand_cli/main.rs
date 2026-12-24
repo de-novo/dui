@@ -25,6 +25,7 @@ mod fixture;
 mod flow_reads;
 mod grid_reads;
 mod inert_declarations;
+mod inserted_rules;
 mod intersections;
 mod list_markers;
 mod live_rectangles;
