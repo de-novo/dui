@@ -210,11 +210,19 @@ impl Vector {
         let mut parts = Vec::new();
         let large = sheet.size.0 * sheet.size.1 > LARGE;
         if !large || elements(tree.root(), sheet.transform, &mut parts).is_none() {
+            if large {
+                eprintln!("WHOLE");
+            }
             resvg::render(tree, sheet.transform, canvas);
             return true;
         }
         for (element, transform) in parts.iter().skip(sheet.drawn) {
+            let t0 = web_time::Instant::now();
             resvg::render_node(element, *transform, canvas);
+            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            if ms > 5.0 {
+                eprintln!("ELEMENT {ms:.1} {:?} {:?}", element.id(), element.abs_layer_bounding_box());
+            }
             sheet.drawn += 1;
             if sheet.drawn < parts.len() && late() {
                 return false;
