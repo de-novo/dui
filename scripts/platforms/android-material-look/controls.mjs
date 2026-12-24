@@ -32,6 +32,7 @@ import {
   tabStrip,
   tooltip,
 } from "./panes.mjs";
+import { menuButton, toolbarButton } from "./menu-actions.mjs";
 import { carousel, searchView } from "./pages.mjs";
 import { materialWave, progressBar, progressRing, rangeSlider, slider } from "./ranges.mjs";
 import { timeInput, timePicker } from "./times.mjs";
@@ -49,6 +50,7 @@ export const CONTROLS = {
   "floating-action-button": floatingButton,
   "icon-button": iconButton,
   "list-row": listRow,
+  "menu-button": menuButton,
   "menu-item": menuItem,
   "navigation-bar": navigationBar,
   "navigation-drawer": navigationDrawer,
@@ -76,6 +78,7 @@ export const CONTROLS = {
   "text-field": textField,
   "time-input": timeInput,
   "time-picker": timePicker,
+  "toolbar-button": toolbarButton("$onSurface"),
   toolbar: toolbar,
   tooltip: tooltip,
 };

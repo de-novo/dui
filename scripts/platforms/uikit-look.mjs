@@ -99,7 +99,7 @@ const SYSTEM_COLORS = {
   systemGray: ["systemGray", "colors"],
 };
 /// The style property with which an app replaces a color on one control.
-const AUTHOR = { tint: "accentColor", tintInactive: "accentColor" };
+const AUTHOR = { tint: "accentColor", tintInactive: "accentColor", progressFill: "accentColor" };
 
 /// The values the HIG documents for iOS 26 (Color, "System colors"). A measured value that
 /// differs is what Mac Catalyst draws.

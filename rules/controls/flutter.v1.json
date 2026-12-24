@@ -36,6 +36,7 @@
     "flutterMenuItem": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MenuItemButton-class.html: at least 48dp with 12dp at the sides; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterListTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ListTile-class.html: 56, 72 or 88dp for one, two or three lines and 48, 64 or 76dp when dense, with the baselines of the two texts at fixed heights while they fit, and 8dp above and below the texts when they do not; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open",
+    "flutterPanels": "rules/controls/measured/flutter.v1.json, https://api.flutter.dev/flutter/material/ExpansionPanelList-class.html and https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/expansion_panel.dart: cards with corners of 2dp and an elevation of 2, 16dp apart around an open panel; a header of 48dp at least, with 16dp more above and below while it is open, and an arrow of 48dp with 8dp behind it",
     "flutterRangeSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RangeSlider-class.html: until year2023 is false a range slider has the colors of Material 2 with the shapes of the 2023 slider",
     "flutterSnackBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/SnackBar-class.html: a fixed bar takes the whole width with 24dp at its sides, a floating one has round corners, 16dp at its sides and 15dp of window around it",
     "flutterBanner": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MaterialBanner-class.html: one action stands beside the message, several and forceActionsBelow put them below it",
@@ -1770,7 +1771,8 @@
                       "square": 24
                     },
                     "glyph": "chevronLeft"
-                  }
+                  },
+                  {"name": "tooltip", "only": ["slot:previous-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "previous-tooltip"}
                 ]
               },
               {
@@ -1800,7 +1802,8 @@
                       "square": 24
                     },
                     "glyph": "chevronRight"
-                  }
+                  },
+                  {"name": "tooltip", "only": ["slot:next-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "next-tooltip"}
                 ]
               }
             ]
@@ -2283,7 +2286,8 @@
                           "square": 24
                         },
                         "slot": "mode-icon"
-                      }
+                      },
+                      {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                     ]
                   }
                 ]
@@ -2381,7 +2385,8 @@
                           "square": 24
                         },
                         "slot": "mode-icon"
-                      }
+                      },
+                      {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                     ]
                   }
                 ]
@@ -2418,6 +2423,8 @@
                 "last-enabled"
               ],
               "slots": {
+                "previous-tooltip": "previous-tooltip",
+                "next-tooltip": "next-tooltip",
                 "month": "month",
                 "weekdays": "weekdays",
                 "day-1": "day-1", "day-2": "day-2", "day-3": "day-3", "day-4": "day-4",
@@ -4344,7 +4351,8 @@
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
                   {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "keyboard"},
-                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"},
+                  {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                 ]
               },
               {"name": "space", "style": {"grow": 1}},
@@ -4599,7 +4607,8 @@
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
                   {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "clock"},
-                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"},
+                  {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                 ]
               },
               {"name": "space", "style": {"grow": 1}},
@@ -4658,7 +4667,15 @@
                     "only": ["slot:page-size"],
                     "style": {"alignItems": "center", "justifyContent": "end", "minWidth": 64, "shrink": 0},
                     "parts": [
-                      {"name": "number", "slot": "page-size"},
+                      {
+                        "name": "number",
+                        "style": {"alignItems": "center"},
+                        "parts": [
+                          {"name": "widest", "only": ["slot:page-size-widest"], "style": {"visibility": "hidden"}, "slot": "page-size-widest"},
+                          {"name": "own", "only": ["slot:page-size-widest"], "style": {"position": "absolute", "left": 0}, "slot": "page-size"},
+                          {"name": "own", "only": ["!slot:page-size-widest"], "slot": "page-size"}
+                        ]
+                      },
                       {
                         "name": "arrow",
                         "style": {"square": 24, "color": "#616161"},
@@ -4672,26 +4689,38 @@
                     "name": "first-page", "only": ["has:end-buttons"],
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "firstPage"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "firstPage"},
+                      {"name": "tooltip", "only": ["slot:first-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "first-page-tooltip"}
+                    ]
                   },
                   {
                     "name": "previous-page",
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronLeft"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "chevronLeft"},
+                      {"name": "tooltip", "only": ["slot:previous-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "previous-page-tooltip"}
+                    ]
                   },
                     {"name": "gap", "style": {"width": 24, "shrink": 0}},
                   {
                     "name": "next-page",
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronRight"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "chevronRight"},
+                      {"name": "tooltip", "only": ["slot:next-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "next-page-tooltip"}
+                    ]
                   },
                   {
                     "name": "last-page", "only": ["has:end-buttons"],
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "lastPage"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "lastPage"},
+                      {"name": "tooltip", "only": ["slot:last-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "last-page-tooltip"}
+                    ]
                   }
                 ]
               }
@@ -4717,7 +4746,8 @@
             "when": [
               {"if": ["variant:docked"], "style": {"minHeight": 56}},
               {"if": ["variant:page"], "style": {"minHeight": 56, "paddingX": 0, "gap": 16, "background": "#ffffff"}},
-              {"if": ["variant:page", "scheme:dark"], "style": {"background": "#212121"}}
+              {"if": ["variant:page", "scheme:dark"], "style": {"background": "#212121"}},
+              {"if": ["variant:page", "is:alone=1", "!slot:leading-icon"], "style": {"paddingStart": 16}}
             ],
             "parts": [
               {
@@ -4728,7 +4758,7 @@
               },
               {
                 "name": "back",
-                "only": ["!slot:leading-icon"],
+                "only": ["!slot:leading-icon", "!is:alone=1"],
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "shrink": 0},
                 "when": [{"if": ["variant:page"], "style": {"width": 56, "color": "$searchIcon"}}],
                 "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "back"}]
@@ -4760,7 +4790,10 @@
                 "name": "clear",
                 "only": ["!variant:page", "slot:text", "!slot:trailing-icon"],
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant"},
-                "parts": [{"name": "cross", "style": {"square": 24}, "glyph": "close"}]
+                "parts": [
+                  {"name": "cross", "style": {"square": 24}, "glyph": "close"},
+                  {"name": "tooltip", "only": ["slot:clear-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "clear-tooltip"}
+                ]
               }
             ]
           },
@@ -5716,13 +5749,17 @@
           },
           {
             "name": "trailing-icon",
+            "only": ["slot:trailing-icon"],
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
               "square": 20,
               "overflow": "hidden"
             },
-            "slot": "trailing-icon"
+            "parts": [
+              {"name": "own", "slot": "trailing-icon"},
+              {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
+            ]
           },
           {
             "name": "remove",
@@ -5733,7 +5770,10 @@
               "square": 20,
               "overflow": "hidden"
             },
-            "parts": [{"name": "cross", "style": {"square": 18}, "glyph": "close"}]
+            "parts": [
+              {"name": "cross", "style": {"square": 18}, "glyph": "close"},
+              {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
+            ]
           }
         ]
       }
@@ -6200,6 +6240,58 @@
             "style": {"square": 24, "color": "$primary"},
             "glyph": "expandLess"
           }
+        ]
+      }
+    },
+    "panel-list": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "list",
+        "style": {"direction": "column", "width": "fill", "gap": 16},
+        "slot": "content"
+      }
+    },
+    "panel-card": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "card",
+        "style": {"direction": "column", "width": "fill", "background": "$surface", "borderRadius": 2, "elevation": 2},
+        "parts": [
+          {
+            "name": "place",
+            "style": {"direction": "column", "width": "fill"},
+            "when": [{"if": ["!first"], "style": {"borderTop": 1, "borderTopColor": "$outlineVariant"}}],
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "panel": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "panel",
+        "type": "bodyMedium",
+        "style": {"direction": "column", "width": "fill", "color": "$onSurface"},
+        "parts": [
+          {
+            "name": "header",
+            "style": {"alignItems": "center"},
+            "parts": [
+              {
+                "name": "title",
+                "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0, "minHeight": 48},
+                "when": [{"if": ["expanded"], "style": {"marginY": 16}}],
+                "slot": "header"
+              },
+              {
+                "name": "arrow",
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "marginEnd": 8, "shrink": 0},
+                "use": {"kind": "icon-button", "variant": "expand", "inherit": ["expanded"]}
+              }
+            ]
+          },
+          {"name": "body", "only": ["expanded"], "style": {"direction": "column", "alignItems": "center"}, "slot": "body"}
         ]
       }
     },
@@ -8397,7 +8489,8 @@
               }
             ],
             "slot": "label"
-          }
+          },
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },
@@ -8611,7 +8704,8 @@
             "only": ["!variant:toggle"]
           },
           {"name": "content", "only": ["variant:toggle"], "slot": "content"},
-          {"name": "label", "only": ["variant:toggle"], "slot": "label"}
+          {"name": "label", "only": ["variant:toggle"], "slot": "label"},
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },

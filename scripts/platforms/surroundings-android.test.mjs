@@ -76,3 +76,15 @@ test("an animator of states gives each state its own height", () => {
   const results = convert([["elevation", 2, dp], ["stateListAnimator", file]]);
   assert.equal(styleOf(results, undefined, "pressed").elevation.value, 6);
 });
+
+test("a line reaches up and down as far as the font of the user's language", () => {
+  const strut = (locale, own = { size: 10, ascent: 9, descent: 3 }) =>
+    convert([["useLocalePreferredLineHeightForMinimum", true]], [...(locale ? [["font.localeMetrics", locale]] : []), ...(own ? [["font.metrics", own]] : [])]);
+  const values = (results) => Object.values(styleOf(results)).map(({ value }) => value);
+  assert.deepEqual(values(strut({ ascent: 12, descent: 4 })), [1.6, 0.75, 0]);
+  // A side that the font of the view already reaches keeps its length.
+  assert.deepEqual(values(strut({ ascent: 8, descent: 5 })), [1.4, 0, 0]);
+  assert.deepEqual(values(strut({ ascent: 8, descent: 3 })), []);
+  assert.match(reason(strut()), /do not include font\.localeMetrics$/);
+  assert.match(reason(strut({ ascent: 12, descent: 4 }, null)), /do not include font\.metrics$/);
+});

@@ -3665,11 +3665,17 @@
                 "when": [
                   {
                     "if": [
+                      "!variant:outlined"
+                    ],
+                    "style": {"paddingTop": 1}
+                  },
+                  {
+                    "if": [
                       "!variant:outlined",
                       "!slot:label"
                     ],
                     "style": {
-                      "paddingTop": 14
+                      "paddingTop": 15
                     }
                   },
                   {
@@ -3681,6 +3687,7 @@
                       "!is:label-minimized=1"
                     ],
                     "style": {
+                      "paddingTop": 0,
                       "paddingBottom": 1.5
                     }
                   },
@@ -3703,7 +3710,7 @@
                       "slot:label",
                       "slot:text"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   },
                   {
                     "if": [
@@ -3712,7 +3719,7 @@
                       "slot:label",
                       "focused"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   }
                 ]
               },
@@ -3892,6 +3899,74 @@
       },
       "source": "measured"
     },
+    "menu-button": {
+      "source": "measured",
+      "root": {
+        "name": "button",
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "width": 40,
+          "height": 48,
+          "paddingStart": 6
+        },
+        "parts": [
+          {
+            "name": "place",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 24
+            },
+            "parts": [
+              {
+                "name": "halo",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "top": "50%",
+                  "marginStart": -20,
+                  "marginTop": -20,
+                  "square": 40,
+                  "borderRadius": 20
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "$rowHovered"
+                    }
+                  },
+                  {
+                    "if": ["focused"],
+                    "style": {
+                      "background": "$rowFocused"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "$rowPressed"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "i",
+                "only": ["!slot:icon"],
+                "style": {"square": 24},
+                "glyph": "more"
+              },
+              {
+                "name": "icon",
+                "style": {"square": 24},
+                "slot": "icon"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "menu-item": {
       "source": "measured",
       "root": {
@@ -4044,6 +4119,10 @@
               {
                 "if": ["variant:centered"],
                 "style": {"alignItems": "center"}
+              },
+              {
+                "if": ["slot:content"],
+                "style": {"grow": 0, "marginEnd": 4}
               }
             ],
             "only": ["slot:title|subtitle"],
@@ -4088,8 +4167,14 @@
           },
           {
             "name": "content",
-            "style": {"grow": 1},
-            "slot": "content"
+            "style": {
+              "alignItems": "center",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "content",
+            "only": ["slot:content"]
           },
           {
             "name": "space",
@@ -7909,11 +7994,15 @@
                 ],
                 "when": [
                   {
+                    "if": ["!variant:outlined"],
+                    "style": {"paddingTop": 1}
+                  },
+                  {
                     "if": [
                       "!variant:outlined",
                       "!slot:label"
                     ],
-                    "style": {"paddingTop": 14}
+                    "style": {"paddingTop": 15}
                   },
                   {
                     "if": [
@@ -7924,6 +8013,7 @@
                       "!is:label-minimized=1"
                     ],
                     "style": {
+                      "paddingTop": 0,
                       "paddingBottom": 1.5
                     }
                   },
@@ -7946,7 +8036,7 @@
                       "slot:label",
                       "slot:text"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   },
                   {
                     "if": [
@@ -7955,7 +8045,7 @@
                       "slot:label",
                       "focused"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   }
                 ]
               },
@@ -14488,6 +14578,74 @@
               }
             ]
           }
+        ]
+      }
+    },
+    "toolbar-button": {
+      "source": "measured",
+      "root": {
+        "name": "button",
+        "type": "labelLarge",
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minWidth": 48,
+          "minHeight": 48,
+          "paddingX": 12
+        },
+        "parts": [
+          {
+            "name": "halo",
+            "style": {
+              "position": "absolute",
+              "left": "50%",
+              "top": "50%",
+              "marginStart": -20,
+              "marginTop": -20,
+              "square": 40,
+              "borderRadius": 20
+            },
+            "when": [
+              {
+                "if": ["hovered"],
+                "style": {"background": "$rowHovered"}
+              },
+              {
+                "if": ["focused"],
+                "style": {"background": "$rowFocused"}
+              },
+              {
+                "if": ["pressed"],
+                "style": {"background": "$rowPressed"}
+              }
+            ]
+          },
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {
+            "name": "label",
+            "slot": "label",
+            "only": ["!slot:icon"],
+            "style": {
+              "color": "$textPrimary",
+              "textTransform": "uppercase",
+              "letterSpacing": 0
+            },
+            "when": [
+              {
+                "if": ["variant:primary"],
+                "style": {"color": "$onPrimary"}
+              },
+              {
+                "if": [
+                  "variant:primary-surface",
+                  "!scheme:dark"
+                ],
+                "style": {"color": "$onPrimary"}
+              }
+            ]
+          },
+          {"name": "content", "slot": "content"}
         ]
       }
     },

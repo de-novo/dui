@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mjs";
 import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { numbersOfItems } from "./look-places.mjs";
 import { convertWidget, proofFiles, proofOf, provenInputs, readCases } from "./input-proofs.mjs";
 
 for (const name of proofFiles())
@@ -22,6 +23,15 @@ test("every recorded widget converts to a node of the model", () => {
     const node = controlTree({ platform, ...widget, location }, () => ({ style: [], unresolvedStyle: [] }));
     assert.ok(isNode(node), `${platform} ${widget.type}: ${ajv.errorsText(isNode.errors)}`);
   }
+});
+
+test("a length of a recorded widget has its unit", () => {
+  // The schema has one form for the values of all properties; the core refuses a plain number here.
+  const isLength = (property) => /^(top|right|bottom|left|gap|flexBasis|fontSize)$|^(margin|padding)|radius$|width$|(?<!line)height$/i.test(property);
+  const location = { file: "app", line: 1, column: 1, start: 0, end: 1 };
+  const bare = (node) => [...(node.style ?? []).filter(({ property, value }) => isLength(property) && value.kind === "number").map(({ property }) => property), ...(node.children ?? []).flatMap(bare)];
+  for (const { platform, widget } of proofFiles().flatMap((name) => readCases(name).cases))
+    assert.deepEqual(bare(controlTree({ platform, ...widget, location }, () => ({ style: [], unresolvedStyle: [] }))), [], `${platform} ${widget.type}`);
 });
 
 test("a case names the input it stands for, and the place it stands for is in the widget", () => {
@@ -121,4 +131,9 @@ test("content over the screen or beside its widget is placed there", () => {
   assert.deepEqual([styles.position, styles.top, styles.right, styles.bottom, styles.left], ["fixed", 0, 0, 0, 0]);
   args.drawerState.arguments.currentValue = "Closed";
   assert.equal(controlTree({ platform: "compose", type: "ModalNavigationDrawer", arguments: args, location }, convert).children.length, 1);
+});
+
+test("a number of a row counts when the list around it draws it", () => {
+  const list = { root: { repeat: "slot:content", when: [{ if: ["item:has:line-start", "!next:has:hidden"], style: { left: { times: "item:indent", dp: 1 } } }, { if: ["item:selected", "has:own"], style: {} }] } };
+  assert.deepEqual([...numbersOfItems({ list })], ["number line-start", "number hidden", "number indent"]);
 });

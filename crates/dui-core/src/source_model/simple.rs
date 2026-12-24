@@ -702,7 +702,7 @@ simple_styles! {
     OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "round", "half-down", "text-point", "text-pixel", "none"]);
+        SimpleValue::Keywords(&["auto", "round", "round-half-down", "half-down", "text-point", "text-nearest-point", "text-pixel", "none"]);
     PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
     WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
@@ -985,6 +985,10 @@ simple_styles! {
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
     ActivityOffset, "activityOffset", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
+    SelectionHandles, "selectionHandles", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "drops", "pins"]);
+    SelectionHandleColor, "selectionHandleColor", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

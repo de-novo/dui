@@ -84,7 +84,7 @@
     {
       "widget": {"type":"UIKit.UISearchBar","arguments":{"placeholder":"Search","showsScopeBar":true,"scopeButtonTitles":["One","Two"]},"calls":[{"name":"setScopeBarButtonDividerImage(_:forLeftSegmentState:rightSegmentState:)","arguments":{"_":{"type":"UIKit.UIImage","arguments":{"named":"line","size":{"width":6,"height":20}}},"forLeftSegmentState":"normal","rightSegmentState":"normal"}}]},
       "proves": {"calls/0":["UIKit.UISearchBar.setScopeBarButtonDividerImage(_:forLeftSegmentState:rightSegmentState:)"]},
-      "gives": {"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar","numbers":{"scope-divider":6}},"slots":{"placeholder":["Search"],"scopes":["One","Two"]}}
+      "gives": {"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar"},"slots":{"placeholder":["Search"],"scopes":["One","Two"]},"open":["The argument scopeBarButtonDividerImage of UIKit.UISearchBar is not a known part of the control"]}
     },
     {
       "widget": {"type":"UIKit.UISlider","arguments":{"value":0.3},"calls":[{"name":"setMinimumTrackImage(_:for:)","arguments":{"_":{"type":"UIKit.UIImage","arguments":{"named":"paper"}},"for":"normal"}}]},
@@ -129,7 +129,7 @@
     {
       "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["One","Two"],"selectedSegmentIndex":0},"calls":[{"name":"setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)","arguments":{"_":{"type":"UIKit.UIImage","arguments":{"named":"line","size":{"width":6,"height":32}}},"forLeftSegmentState":"normal","rightSegmentState":"normal","barMetrics":"default"}}]},
       "proves": {"calls/0":["UIKit.UISegmentedControl.setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)"]},
-      "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit","numbers":{"divider":6}},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["One"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":["Two"]}]}
+      "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit"},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["One"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":["Two"]}],"open":["The argument dividerImage of UIKit.UISegmentedControl is not a known part of the control"]}
     },
     {
       "widget": {"type":"UIKit.UITextField","arguments":{"text":"Tea","background":{"type":"UIKit.UIImage","arguments":{"named":"paper"}}}},

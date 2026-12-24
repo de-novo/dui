@@ -31,7 +31,7 @@ use crate::RenderEnv;
 use crate::computed_style::{compute_style_in, condition_applies};
 use crate::decoration::DecoratingBox;
 use crate::hsla;
-use dui_layout::{BoxNode, SelectionBox, TextLineFragment, TextSelectionBoxes};
+use dui_layout::{BoxNode, SelectionBox, SelectionEnd, TextLineFragment, TextSelectionBoxes};
 use gpui::{App, Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -88,6 +88,13 @@ pub(super) struct Highlight<'a> {
 /// Why the CPU raster of an effect group cannot draw a highlight.
 const CPU_STYLE: &str =
     "only the colour and background of selected text inside an effect group are drawn on the CPU";
+
+impl Selection {
+    /// Where the selection starts and ends.
+    pub(super) fn ends(&self) -> Option<&(SelectionEnd, SelectionEnd)> {
+        self.boxes.ends.as_ref()
+    }
+}
 
 impl SharedPaintContext {
     /// The highlight of the fragment `index` of `container`, if its text is selected.

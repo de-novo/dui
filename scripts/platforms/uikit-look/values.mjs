@@ -95,6 +95,8 @@ export function progress(facts) {
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
   const forms = progressForms(facts);
+  // The tint, which it keeps in an inactive window too.
+  facts.add("progressFill", { ...facts.system.tokens.tint, source: "elementColors" });
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -113,7 +115,7 @@ export function progress(facts) {
             {
               name: "fill",
               only: ["has:value", "!slot:progress"],
-              style: { position: "relative", ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+              style: { position: "relative", ...bar, width: { times: "value", percent: 100 }, background: "$progressFill" },
               when: forms.fill,
             },
           ],

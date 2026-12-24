@@ -11,7 +11,7 @@ import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mj
 import { callsOn } from "../../adapters/native-map/widget-changes.mjs";
 import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
-import { placesOf } from "./look-places.mjs";
+import { numbersOfItems, placesOf } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";
 import { differences, openReasons, shortForm } from "./model-facts.mjs";
@@ -47,7 +47,7 @@ function hasPlace([look, kind, place]) {
   const key = `${look}/${kind}`;
   if (!placesByControl.has(key)) {
     const found = controlOf(tables, look, kind);
-    placesByControl.set(key, found && placesOf(found.control));
+    placesByControl.set(key, found && new Set([...placesOf(found.control), ...numbersOfItems(found.table.controls)]));
   }
   const places = placesByControl.get(key);
   // `index-2` is the second of several places that `index` names, and `mark-after-2` is drawn

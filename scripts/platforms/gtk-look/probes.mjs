@@ -241,6 +241,37 @@ const appList = (shot, one) => {
   };
 };
 
+/// The line between the two ends of the search, that around the list, and the chosen font.
+const fontList = (shot, one) => {
+  const [button, frame] = [nodeOf(one, "button"), nodeOf(one, "scrolledwindow")];
+  const chosen = nodesOf(one, "row")[one.numbers.scrolled];
+  return {
+    joint: shot.paint({ x: button.x + 0.5, y: button.height / 2 }),
+    edge: shot.paint({ x: frame.width / 2, y: frame.y + 0.5 }),
+    chosen: shot.paint({ x: frame.width / 2, y: chosen.y + chosen.height / 2 }),
+  };
+};
+
+/// The second cell of an icon view, which draws its cells itself, without nodes: the run of its
+/// own color between the first and the third one, past its corners.
+const iconCell = (shot, height) => {
+  const chosen = shot.color({ x: 90, y: 10 });
+  const filled = (axis, across, from, to) => {
+    const runs = shot.runs(axis, across, from, to).filter(([, , color]) => color === chosen);
+    const [first, last] = [runs[0], runs.at(-1)];
+    return [first[0], last[0] + last[1] - first[0]];
+  };
+  const [x, width] = filled("x", 17, 70, 140);
+  const [y, high] = filled("y", x + 10, 0, height);
+  return { x, y, width, height: high };
+};
+
+/// The view, and the chosen cell beside what it holds.
+const gridView = (shot, one) => {
+  const cell = nodesOf(one, "child")[1] ?? iconCell(shot, one.geometry.frame.height);
+  return { view: shot.paint({ x: 1, y: 1 }), cell, chosen: shot.paint({ x: cell.x + cell.width / 2, y: cell.y + 2 }), radius: shot.radius(cell) };
+};
+
 export const PROBES = {
   "about-dialog": aboutApp,
   "app-picker": appList,
@@ -254,11 +285,13 @@ export const PROBES = {
   "drop-down-list": (shot, one) => ({ ...box(shot, one), arrow: shot.mark(nodeOf(one, "arrow")) }),
   expander: (shot, one) => ({ arrow: shot.mark(nodeOf(one, "expander")) }),
   gauge: bar("block"),
+  "font-picker": fontList,
   "group-box": (shot, one) => ({ edge: shot.paint({ x: 200, y: 0.5 }), radius: shot.radius(whole(one)) }),
   "icon-button": box,
   "keyboard-shortcuts-window": shortcutsWindow,
   link: box,
-  list: (shot) => lined({ view: [200, 10] })(shot),
+  "grid-list": gridView,
+  list: (shot, one) => ({ ...lined({ view: [200, 10] })(shot), ...(nodesOf(one, "expander").length ? { arrow: shot.mark(nodeOf(one, "expander")) } : {}) }),
   "list-row": (shot) => lined({ fill: [200, 11] })(shot),
   menu: popup,
   "menu-bar": (shot) => lined({ line: [150, 26.5], fill: [150, 10] })(shot),
@@ -286,7 +319,7 @@ export const PROBES = {
   slider,
   switch: toggle,
   "tab-strip": (shot) => lined({ header: [200, 20] })(shot),
-  table: (shot) => lined({ view: [230, 15], selected: [230, 47], row: [230, 80] })(shot),
+  table: (shot, one) => ({ ...lined({ view: [230, 15], selected: [230, 47], row: [230, 80] })(shot), ...(nodesOf(one, "sort-indicator").length ? { sorted: shot.mark(nodeOf(one, "sort-indicator")) } : {}) }),
   "text-area": (shot, one) => ({ fill: shot.paint(centre(whole(one))) }),
   "text-field": field,
   "title-bar": lined({ fill: [30, 20], line: [30, 46.5], side: [0.5, 20] }),

@@ -2,33 +2,7 @@
 // blurred it is and how dark a shade lies over it at one moment. It knows what the converter writes for
 // transitions; the model has its own sampler in crates/dui-core.
 
-const bezier = (one, two, at) => 3 * one * at * (1 - at) ** 2 + 3 * two * at ** 2 * (1 - at) + at ** 3;
-
-function cubic([x1, y1, x2, y2], share) {
-  let [low, high] = [0, 1];
-  for (let step = 0; step < 40; step += 1) {
-    const middle = (low + high) / 2;
-    if (bezier(x1, x2, middle) < share) low = middle;
-    else high = middle;
-  }
-  return bezier(y1, y2, low);
-}
-
-function through(points, share) {
-  const next = points.findIndex(({ input }) => input > share);
-  if (next < 1) return points.at(next === 0 ? 0 : -1).output;
-  const [from, to] = [points[next - 1], points[next]];
-  return from.output + ((share - from.input) / (to.input - from.input)) * (to.output - from.output);
-}
-
-/** Joined Bézier curves, each `[x1, y1, x2, y2, x, y]`. */
-function joined(segments, share) {
-  const at = segments.findIndex((segment) => share <= segment[4]);
-  const [x0, y0] = at > 0 ? segments[at - 1].slice(4) : [0, 0];
-  const [x1, y1, x2, y2, x, y] = segments[at];
-  const inside = (value, low, high) => (value - low) / (high - low);
-  return y0 + (y - y0) * cubic([inside(x1, x0, x), inside(y1, y0, y), inside(x2, x0, x), inside(y2, y0, y)], inside(share, x0, x));
-}
+import { eased } from "../../adapters/native-map/eased-shares.mjs";
 
 /** A spring that is damped to its critical amount or less, after `seconds`. */
 function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
@@ -37,18 +11,6 @@ function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
   const turn = Math.sqrt(Math.max(frequency ** 2 - slowed ** 2, 0));
   const swing = turn > 1e-6 ? Math.cos(turn * seconds) + ((slowed - velocity) / turn) * Math.sin(turn * seconds) : 1 + (slowed - velocity) * seconds;
   return 1 - Math.exp(-slowed * seconds) * swing;
-}
-
-function eased(easing, share) {
-  if (!easing || easing.kind === "linear") return easing?.points ? through(easing.points, share) : share;
-  if (easing.kind === "cubicBezier") return cubic(easing.points, share);
-  if (easing.kind === "bezierPath") return joined(easing.segments, share);
-  if (easing.kind === "points") return through(easing.points, share);
-  if (easing.kind === "halfCosine") return (1 - Math.cos(Math.PI * share)) / 2;
-  if (easing.kind === "power") return share ** easing.exponent;
-  if (easing.kind === "flipped") return 1 - eased(easing.easing, 1 - share);
-  if (easing.kind === "steps") return share < 1 ? 0 : 1;
-  throw new Error(`no such easing: ${easing.kind}`);
 }
 
 /** The two keyframes around a moment and how far it is from one to the other. */

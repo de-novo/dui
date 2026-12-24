@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compareTexts, textPlaces } from "./picture-texts.mjs";
+import { compareTexts, textFrames, textPlaces } from "./picture-texts.mjs";
 
 const [WHITE, BLACK, GREY, BLUE] = [[255, 255, 255], [0, 0, 0], [190, 190, 190], [0, 0, 255]];
 
@@ -114,4 +114,23 @@ test("a place has the words of the host only where the host says what it shows t
   // What a screen reader says, and the ink of a mark.
   assert.deepEqual(places({ labels: [], described: [{ text: "Sunday, June 1", frame }] }), [["Sunday, June 1", false]]);
   assert.deepEqual(places({}, {}, { light: { measured: { "words.label": frame } } }), [["words.label", false]]);
+});
+
+test("a mark on the ink of a slot shows the text that the slot was given", () => {
+  const mark = (distance) => ({ x: 0, y: 0, width: 20, height: 10, distance });
+  const places = (slots, measured) => textPlaces({ slots, scenes: { light: { measured } } }, 0).map(({ text, isSaid }) => [text, isSaid]);
+  assert.deepEqual(places({ label: "Speed", "value-label": "40" }, { "words.label": mark(0.7), "words.value": mark(0) }), [["Speed", true], ["40", true]]);
+  // Two texts in one slot, and a mark that no slot has the name of.
+  assert.deepEqual(places({ label: ["One", "Two"] }, { "words.label": mark(0), "words.badge.3": mark(0) }), [["words.label", false], ["words.badge.3", false]]);
+  // Other ink than that of the word, and a mark for which the host looked for no word.
+  assert.deepEqual(places({ label: "Speed", "value-label": "40" }, { "words.label": mark(1.4), "words.value": mark(undefined) }), [["words.label", false], ["words.value", false]]);
+});
+
+test("a control that was given no text has no place of one, whatever the toolkit calls its title", () => {
+  const cell = { titleRect: label };
+  const icon = { slots: { icon: [{ block: { color: "#008080" } }] } };
+  for (const facts of [{ cell, scenes: {} }, { cell, scenes: {}, given: icon }]) {
+    assert.deepEqual([textPlaces(facts, 4), textFrames(facts, 4)], [[], []]);
+  }
+  assert.equal(textPlaces({ cell, scenes: {}, texts: { string: "Text" } }, 4).length, 1);
 });

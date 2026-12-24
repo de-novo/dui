@@ -24,22 +24,22 @@
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"title":"Off","alternateTitle":"On","buttonType":"toggle","state":"on"}},
       "proves": {"arguments/alternateTitle":["AppKit.NSButton.alternateTitle"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"label":["On"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"label":["On"]}}
     },
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"cell":{"type":"AppKit.NSButtonCell","arguments":{"title":"Off","alternateTitle":"On","buttonType":"toggle","state":"on"}}}},
       "proves": {"arguments/cell/arguments/alternateTitle":["AppKit.NSButtonCell.alternateTitle"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"label":["On"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"label":["On"]}}
     },
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"title":"Off","attributedAlternateTitle":"On","buttonType":"toggle","state":"on"}},
       "proves": {"arguments/attributedAlternateTitle":["AppKit.NSButton.attributedAlternateTitle"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"label":["On"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"label":["On"]}}
     },
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"cell":{"type":"AppKit.NSButtonCell","arguments":{"title":"Off","attributedAlternateTitle":"On","buttonType":"toggle","state":"on"}}}},
       "proves": {"arguments/cell/arguments/attributedAlternateTitle":["AppKit.NSButtonCell.attributedAlternateTitle"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"label":["On"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"label":["On"]}}
     },
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"checkboxWithTitle":"Wrap","state":"on"}},
@@ -54,12 +54,12 @@
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"title":"Add","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"plus"}},"alternateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"minus"}},"buttonType":"toggle","state":"on"}},
       "proves": {"arguments/alternateImage":["AppKit.NSButton.alternateImage"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"minus"}],"label":["Add"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"minus"}],"label":["Add"]}}
     },
     {
       "widget": {"type":"AppKit.NSButton","arguments":{"cell":{"type":"AppKit.NSButtonCell","arguments":{"title":"Add","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"plus"}},"alternateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"minus"}},"buttonType":"toggle","state":"on"}}}},
       "proves": {"arguments/cell/arguments/alternateImage":["AppKit.NSButtonCell.alternateImage"]},
-      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit","state":["checked"]},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"minus"}],"label":["Add"]}}
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"toggle-button","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"minus"}],"label":["Add"]}}
     },
     {
       "widget": {"type":"AppKit.NSBox","arguments":{"title":"Paper","contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"A4"}}}},
@@ -304,7 +304,7 @@
     {
       "widget": {"type":"AppKit.NSMenu","arguments":{"itemArray":[{"type":"AppKit.NSMenuItem","arguments":{"title":"Off","offStateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"circle"}}}},{"type":"AppKit.NSMenuItem","arguments":{"title":"On","state":"on","onStateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}},"offStateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"circle"}}}},{"type":"AppKit.NSMenuItem","arguments":{"title":"Mixed","state":"mixed","mixedStateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"minus"}}}},{"type":"AppKit.NSMenuItem","arguments":{"title":"Sort","submenu":{"type":"AppKit.NSMenu","arguments":{"title":"Sort"}}}}]}},
       "proves": {"arguments/itemArray/0/arguments/offStateImage":["AppKit.NSMenuItem.offStateImage"],"arguments/itemArray/1/arguments/onStateImage":[],"arguments/itemArray/2/arguments/mixedStateImage":["AppKit.NSMenuItem.mixedStateImage"],"arguments/itemArray/3/arguments/submenu":[]},
-      "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit","numbers":{"state-column":1}},"content":[{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Off"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"circle"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["checked"]},"slots":{"label":["On"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"star"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["mixed"]},"slots":{"label":["Mixed"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"minus"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","numbers":{"submenu":1}},"slots":{"label":["Sort"]}}]}
+      "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit","numbers":{"state-column":1,"submenu-column":1}},"content":[{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Off"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"circle"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["checked"]},"slots":{"label":["On"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"star"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["mixed"]},"slots":{"label":["Mixed"],"state-icon":[{"tag":"AppKit.NSImage","symbol":"minus"}]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","numbers":{"submenu":1}},"slots":{"label":["Sort"]}}]}
     },
     {
       "widget": {"type":"AppKit.NSMenu","arguments":{"itemArray":[{"type":"AppKit.NSMenuItem","arguments":{"title":"Close","keyEquivalent":"w"}},{"type":"AppKit.NSMenuItem","arguments":{"title":"Close all","keyEquivalent":"w","keyEquivalentModifierMask":["command","option"],"isAlternate":true}}]}},

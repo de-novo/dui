@@ -4416,14 +4416,29 @@
      "Panels Recents"
     ],
     "leading": [
-     "First"
+     {
+      "kind": "toolbar-button",
+      "slots": {
+       "label": [
+        "First"
+       ]
+      }
+     }
     ],
     "trailing": [
      {
-      "block": {
-       "color": "#191919",
-       "width": 20,
-       "height": 20
+      "kind": "toolbar-button",
+      "variant": "shared",
+      "slots": {
+       "icon": [
+        {
+         "block": {
+          "color": "#191919",
+          "width": 20,
+          "height": 20
+         }
+        }
+       ]
       }
      }
     ]

@@ -40,11 +40,22 @@ final class Piece {
     return Map.of("box", new java.util.TreeMap<>(Map.of("width", width, "height", height, "color", HEX)));
   }
 
+  /** What a bar shows of a menu of three: an item with a picture, one with a word, and the button of the rest. */
+  static Object[] actions(int icon) {
+    return new Object[] {control("toolbar-button", "icon", icon(icon)), control("toolbar-button", "label", "Edit"), Map.of("kind", "menu-button")};
+  }
+
+  static void addActions(Context context, android.view.Menu menu, int icon) {
+    menu.add("Find").setIcon(icon(context, icon)).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+    menu.add("Edit").setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+    menu.add("Later").setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+  }
+
   /** Another control inside the view. */
-  static Map<String, Object> control(String kind, String slot, String text) {
+  static Map<String, Object> control(String kind, String slot, Object content) {
     Map<String, Object> piece = new java.util.LinkedHashMap<>();
     piece.put("kind", kind);
-    piece.put("slots", Map.of(slot, java.util.List.of(text)));
+    piece.put("slots", Map.of(slot, java.util.List.of(content)));
     return piece;
   }
 }

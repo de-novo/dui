@@ -12,6 +12,7 @@ pub(crate) mod arc_markers;
 mod fixed_stroke;
 pub(crate) mod linear_light;
 pub(crate) mod object_box;
+pub(crate) mod offset;
 mod stroke_alignment;
 pub(crate) mod stroke_apart;
 mod stroke_wave;
@@ -199,12 +200,15 @@ fn number_prop(node: &Value, name: &str) -> Option<f64> {
     .filter(|value: &f64| value.is_finite() && *value > 0.0)
 }
 
-/// Elements that never paint: metadata, scripts and empty style sheets. A style sheet
-/// with rules may style its siblings, and a sheet that reaches the renderer is one the
-/// cascade has not read, so it is not inert.
+/// Elements that never paint: metadata, scripts, SMIL animation elements and empty style
+/// sheets. A style sheet with rules may style its siblings, and a sheet that reaches the
+/// renderer is one the cascade has not read, so it is not inert.
 pub(crate) fn inert_node(node: &Value, tag: &str) -> bool {
     match tag {
         "metadata" | "script" => true,
+        // SMIL's animation elements draw nothing; what they change is an animation of the model
+        // (dui-expand's motion/smil.rs), or a note that says why not.
+        "animate" | "set" | "animateTransform" | "animateMotion" | "mpath" => true,
         "style" => node["children"]
             .as_array()
             .into_iter()

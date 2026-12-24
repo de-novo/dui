@@ -16631,15 +16631,24 @@
       "affectsGeometry": false,
       "canonicalCssProperty": "text-overflow",
       "cssInputNames": [
+        "all",
         "text-overflow"
       ],
       "directChromeCssInputNames": [
         "text-overflow"
       ],
       "effectClasses": [
+        "conservative",
         "paint"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": false,
           "affectsPaint": true,
@@ -16649,6 +16658,7 @@
         }
       ],
       "effectiveChromeCssInputNames": [
+        "all",
         "text-overflow"
       ],
       "inherited": false,
@@ -34443,7 +34453,7 @@
         },
         "gpui": {
           "supported": 3,
-          "total": 9
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -34463,7 +34473,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 9
+          "total": 11
         }
       },
       "viewerCssProperty": null
@@ -41236,6 +41246,90 @@
         }
       },
       "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "selectionHandles",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "selectionHandleColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": null
     }
   ],
   "nonStyleCells": [
@@ -42999,8 +43093,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 15,
-    "modelProperties": 547,
-    "modelPropertiesWithoutRendererSupport": 59,
+    "modelProperties": 549,
+    "modelPropertiesWithoutRendererSupport": 61,
     "renderers": {
       "android": {
         "supported": 211,
@@ -43008,7 +43102,7 @@
       },
       "gpui": {
         "supported": 6964,
-        "total": 8862
+        "total": 8864
       },
       "gtk": {
         "supported": 448,
@@ -43028,7 +43122,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8862
+        "total": 8864
       }
     },
     "unmappedChromeProperties": 134

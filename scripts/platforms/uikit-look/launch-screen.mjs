@@ -7,6 +7,7 @@ import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
 import { more } from "./file-panel.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
+import { chosen } from "./shared.mjs";
 import { bent, floats, sheetCorners, words } from "./sheets.mjs";
 
 const ID = "document-launch-screen";
@@ -80,15 +81,16 @@ export function launchScreen(facts) {
       DRAWN("Every mark"),
       { if: ["!slot:title"], what: "The name of the application, which iOS writes where it gives no title" },
       { what: "The height of the sheet of files on a screen of another size" },
+      { if: ["slot:background-accessory|foreground-accessory"], what: "What iOS cuts of the views behind and in front of the page, which the simulated iPhone has not been measured with" },
       { what: "The glass material: the light on its edges, and how it goes beyond the strongest colors" },
     ],
     root: {
       name: "screen",
       source: "measured",
-      style: { position: "relative", width: "fill", height, overflow: "hidden", background: facts.color("launchScreen", ID, "window") },
+      style: { position: "relative", width: "fill", height, overflow: "hidden", background: chosen("background", facts.color("launchScreen", ID, "window")) },
       parts: [
         fills("background", "background"),
-        { name: "behind", only: ["!slot:background"], source: "measured", style: page(BEHIND, { background: facts.color("launchBehind", ID, "beside") }) },
+        { name: "behind", only: ["!slot:background", "!styled:background"], source: "measured", style: page(BEHIND, { background: facts.color("launchBehind", ID, "beside") }) },
         fills("behind-page", "background-accessory"),
         { name: "page", source: "measured", style: page(PAGE, { background: "$launchPage", boxShadow: floats("14") }) },
         offer(facts),

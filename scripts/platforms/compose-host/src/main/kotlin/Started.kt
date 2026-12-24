@@ -267,5 +267,5 @@ private fun drawer(snaps: Boolean) = sampled { reader ->
 }
 
 fun main(args: Array<String>) {
-    File(args[0]).writeText(json(mapOf("stepMs" to 16, "calls" to calls() + scrollCalls() + anchoredCalls())))
+    File(args[0]).writeText(json(mapOf("stepMs" to 16, "calls" to calls() + scrollCalls() + anchoredCalls() + momentumCalls())))
 }

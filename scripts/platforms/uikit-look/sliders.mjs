@@ -61,10 +61,17 @@ function ticks(facts, { width: thumb }) {
   return [places, even];
 }
 
+/// Under the thumb, one point down and as soft as ten: met in light, in dark and in an inactive
+/// window to two steps of 255.
+const THUMB_SHADOW = "0px 1px 10px 0px #00000024";
+
 /// The track UIKit's `trackRect` gives, filled up to the thumb, and the thumb at `thumbRect`,
 /// which moves over the width less its own.
 function rail(facts, height) {
   const { trackRect: track, thumbRect: thumb } = facts.case("slider").parts;
+  // A tenth of white or black: over the black window of an iPhone it is #1a1a1a, and #353535 over
+  // the #1e1e1e of a Mac.
+  facts.add("sliderTrack", { light: "#0000001a", dark: "#ffffff1a", source: "measured" });
   const bar = { position: "absolute", top: track.y, height: track.height, borderRadius: track.height / 2 };
   return {
     name: "rail",
@@ -72,7 +79,7 @@ function rail(facts, height) {
     style: { position: "relative", height, grow: 1, shrink: 1, minWidth: 0 },
     parts: [
       ...ticks(facts, thumb),
-      { name: "track", style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", facts.color("sliderTrack", "slider", "empty", "color")) } },
+      { name: "track", style: { ...bar, left: 0, right: 0, background: chosen("controlTrackColor", "$sliderTrack") } },
       {
         name: "space",
         style: { position: "absolute", left: 0, right: thumb.width, top: 0, height },
@@ -80,7 +87,7 @@ function rail(facts, height) {
           ...fills(bar, thumb.width / 2, facts.color("sliderFill", "slider", "filled", "color")),
           {
             name: "thumb",
-            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, background: chosen("controlThumbColor", facts.color("sliderThumb", "slider", "thumb", "color")) },
+            style: { position: "absolute", left: { times: "value", percent: 100 }, top: thumb.y, width: thumb.width, height: thumb.height, borderRadius: thumb.height / 2, boxShadow: THUMB_SHADOW, background: chosen("controlThumbColor", facts.color("sliderThumb", "slider", "thumb", "color")) },
           },
         ],
       },
@@ -101,7 +108,6 @@ export function slider(facts) {
     source: "slider",
     defaults: { value: 0 },
     open: [
-      { what: "The thumb's shadow" },
       ...SLIDER_PICTURES_OPEN,
       { if: ["slot:minimum-label|maximum-label", "inactive"], what: "SwiftUI keeps the fill of its slider colored in an inactive window; the gray of UIKit's is drawn" },
     ],

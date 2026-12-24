@@ -6,6 +6,8 @@ import { numberField, passwordField, searchField, textArea, textField } from "./
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { aboutCredit, aboutDialog } from "./about.mjs";
 import { appPicker, appRow } from "./app-picker.mjs";
+import { fontPicker } from "./font-picker.mjs";
+import { grid, gridCell, sectionTitle, treeExpander } from "./model-lists.mjs";
 import { withLock } from "./lock.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
@@ -57,7 +59,21 @@ export const CONTROLS = {
   divider,
   "drop-down-list": dropDown,
   expander,
+  "font-picker": (facts) => {
+    const { background, color } = button(facts, "icon-button").root.style;
+    // Where the two ends of the search meet, both are painted.
+    facts.paint("font-picker", "joint", "$text/0.1 over $text/0.1");
+    return fontPicker(facts, {
+      edge: facts.paint("font-picker", "edge", "$border"),
+      ink: "$text",
+      chosen: { background: facts.paint("font-picker", "chosen", "$accent/0.25", { ground: "$view" }) },
+      filter: { style: { alignItems: "center", justifyContent: "center", borderRadius: facts.radius("button"), background, color } },
+      bar: windowParts(facts).bar,
+    });
+  },
   gauge,
+  "grid-cell": (facts) => gridCell(facts, { background: facts.paint("grid-list-view", "chosen", "$accent/0.25", { ground: "$view" }) }),
+  "grid-list": (facts) => grid(facts, { background: facts.paint("grid-list-view", "view", "$view"), color: facts.ink("grid-list-view", "label", "$text") }),
   "group-box": groupBox,
   icon: image,
   "icon-button": (facts) => button(facts),
@@ -70,6 +86,7 @@ export const CONTROLS = {
   link,
   list,
   "list-row": listRow,
+  "list-section-header": (facts) => sectionTitle(facts),
   menu,
   "menu-bar": menuBar,
   "menu-bar-item": menuBarItem,
@@ -105,6 +122,7 @@ export const CONTROLS = {
   "toggle-button": (facts) => button(facts),
   toolbar,
   tree: (facts) => table(facts, "tree"),
+  "tree-expander": (facts) => treeExpander(facts),
   "tree-item": treeItem,
   "volume-button": volumeButton,
   "window-controls": windowControls,

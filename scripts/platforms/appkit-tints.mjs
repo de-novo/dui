@@ -26,7 +26,7 @@ const FIRST = "#2e7d32";
 /// None is so dark or so light that the words of a chosen row vanish in one of the schemes.
 const MORE = ["#808080", "#00c7be", "#ff0000", "#00ff00", "#0000ff", "#808000", "#ff9500", "#ffcc00"];
 /// The cases with a color that no mix of the accent and one other color gives.
-const SOME = ["table.source-list-chosen", "list.sidebar-one", "page-sidebar", "progress-ring.determinate", "navigation-bar-prominent"];
+const SOME = ["table.source-list-chosen", "list.sidebar-one", "page-sidebar", "progress-ring.determinate", "navigation-bar-prominent", "button.tinted"];
 /// The cases with words or a mark on the accent, which turn dark on a bright one, and two accents
 /// on either side of that.
 const INKED = ["button.default", "toggle-button", "checkbox", "radio-button", "segmented-control"];

@@ -57,10 +57,23 @@ pub struct SelectionBox {
     pub glyphs: (f64, f64),
 }
 
+/// One end of a selection, in the coordinates of the box with this id.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectionEnd {
+    pub owner: String,
+    /// The text node there.
+    pub text: String,
+    pub x: f64,
+    pub top: f64,
+    pub bottom: f64,
+}
+
 /// The highlights of a selection, by the id of the box that holds the text.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TextSelectionBoxes {
     pub boxes: BTreeMap<String, Vec<SelectionBox>>,
+    /// Where the selection starts and ends: the first and the last highlight in document order.
+    pub ends: Option<(SelectionEnd, SelectionEnd)>,
     /// Text that is selected but not highlighted, and why: `(box id, reason)`.
     pub unresolved: Vec<(String, String)>,
 }
@@ -130,6 +143,17 @@ pub fn text_selection_boxes(
             ));
             continue;
         };
+        let end = |x| SelectionEnd {
+            owner: run.owner.id.clone(),
+            text: run.shown().node_id.clone().unwrap_or_default(),
+            x,
+            top: highlight.top,
+            bottom: highlight.bottom,
+        };
+        out.ends = Some(match out.ends.take() {
+            Some((start, _)) => (start, end(highlight.right)),
+            None => (end(highlight.left), end(highlight.right)),
+        });
         out.boxes
             .entry(run.owner.id.clone())
             .or_default()

@@ -33,13 +33,19 @@ export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[
 /// The knobs of glass that the same runtime leaves out, by the probe that reads them: the rest of the
 /// control is the iPhone's.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
-const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields"];
+const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields", "list.inset-grouped.form-fields-plain"];
 /// Why a picture of the iPhone does not show all of a case.
 export const limitOfPhone = (id, { kind }) => (kind in KNOBS || WITH_KNOBS.includes(id) ? "the bare runtime of an iPhone leaves out the knobs of glass" : undefined);
 
 /// The kinds that an iPhone gives another shape than Mac Catalyst does: nothing of the Mac's says how
 /// they look.
 export const SHAPED_BY_PHONE = ["color-button"];
+const kindsIn = ({ kind, slots = {} }) => [kind, ...Object.values(slots).flat().flatMap((piece) => (isObject(piece) ? kindsIn(piece) : []))];
+/// Why a picture of Mac Catalyst does not show all of a case as an iPhone does.
+export function limitOfMac(id, one) {
+  const other = kindsIn(one).find((kind) => SHAPED_BY_PHONE.includes(kind));
+  return other && `an iPhone gives a ${other} another shape than Mac Catalyst does`;
+}
 
 const SCHEMES = ["light", "dark"];
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);

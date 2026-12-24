@@ -4,7 +4,9 @@
 import { androidChoices } from "./android-choices.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { flutterChoices } from "./flutter-choices.mjs";
+import { changeRules } from "./content-rules.mjs";
 import { Missing } from "./missing-fact.mjs";
+import { stoppedValue } from "./stopped-animations.mjs";
 
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const valueOf = (item) => (isNode(item) && "value" in item ? item.value : item);
@@ -43,6 +45,9 @@ const CHOICES = {
     if (found === undefined) throw new Missing(`The swatch has no shade ${shade}`);
     return found;
   },
+
+  /** What an object of the animation library is worth at the moment on show. */
+  byAnimation: ({ api, args }) => stoppedValue(changeRules("flutter").animations, { api, args }),
 
   /** A color that the system of the user gives. */
   bySystem: ({ api, around }) => around(api, "the colors of the system"),

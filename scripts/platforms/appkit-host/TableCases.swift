@@ -49,10 +49,9 @@ private final class Rows: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     let view = isBlock ? blockView(tall, tall).sized() : NSTextField(labelWithString: rows[row][column])
     view.translatesAutoresizingMaskIntoConstraints = false
     cell.addSubview(view)
-    let bottom = view.bottomAnchor.constraint(equalTo: cell.bottomAnchor)
-    // The text beside the block is not as high as it.
-    if row == 1 && !isBlock { bottom.priority = .defaultLow }
-    NSLayoutConstraint.activate([view.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2), view.topAnchor.constraint(equalTo: cell.topAnchor), bottom])
+    // The text beside the block is not as high as it, and stands in the middle as in other rows.
+    let sides = row == 1 && !isBlock ? [view.centerYAnchor.constraint(equalTo: cell.centerYAnchor)] : [view.topAnchor.constraint(equalTo: cell.topAnchor), view.bottomAnchor.constraint(equalTo: cell.bottomAnchor)]
+    NSLayoutConstraint.activate([view.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2)] + sides)
     return cell
   }
 }

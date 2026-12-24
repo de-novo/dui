@@ -6,13 +6,14 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
-import { combo, label, passwordField, search, textField } from "./fields.mjs";
+import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
 import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
+import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { imageView } from "./image-frames.mjs";
 import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
@@ -74,7 +75,9 @@ export const CONTROLS = {
   menu,
   "menu-button": pullDown,
   "menu-item": menuItem,
+  "menu-palette": menuPalette,
   "menu-separator": menuSeparator,
+  "menu-swatch": menuSwatch,
   "navigation-bar": navigationBar,
   page,
   "password-field": (facts) => cardField(passwordField(facts)),
@@ -92,7 +95,7 @@ export const CONTROLS = {
   ruler,
   "ruler-marker": rulerMarker,
   scrollbar,
-  "search-field": (facts) => withSuggestions(withToolbarSearch(search(facts), facts), facts, "search", ["size", "variant"]),
+  "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
   slider,

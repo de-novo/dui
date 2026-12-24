@@ -28,8 +28,8 @@ let blockColor = NSColor(srgbRed: 0, green: 0.5, blue: 0.5, alpha: 1)
 func block(_ width: CGFloat, _ height: CGFloat) -> Facts { ["block": ["width": number(width), "height": number(height), "color": hex([0, 128, 128, 255])]] }
 /// The same color over the whole of its place, as an image that the toolkit scales to fit.
 let blockIcon: Facts = ["block": ["color": hex([0, 128, 128, 255])]]
-func blockImage(_ side: CGFloat) -> NSImage {
-  NSImage(size: NSSize(width: side, height: side), flipped: false) { area in
+func blockImage(_ width: CGFloat, _ height: CGFloat? = nil) -> NSImage {
+  NSImage(size: NSSize(width: width, height: height ?? width), flipped: false) { area in
     blockColor.setFill()
     area.fill()
     return true

@@ -179,6 +179,7 @@ const DIRECT: &[(&str, P)] = &[
     ("margin-bottom", P::MarginBottom),
     ("margin-inline-start", P::MarginStart),
     ("margin-inline-end", P::MarginEnd),
+    ("text-overflow", P::InlineTruncation),
 ];
 
 /// Every CSS longhand that sets one model property by itself.

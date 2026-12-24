@@ -9,7 +9,7 @@
     },
     "macos": {
       "types": {
-        "AppKit.NSCollectionView": {"collectionViewLayout":{"through":"subviews"},"dataSource":{"through":"subviews"},"content":{"through":"subviews"}},
+        "AppKit.NSCollectionView": {"dataSource":{"through":"subviews"},"content":{"through":"subviews"}},
         "AppKit.NSPathControl": {"url":{"through":["pathItems","pathComponentCells"]},"URL":{"through":["pathItems","pathComponentCells"]}},
         "AppKit.NSPathCell": {"url":{"through":["pathItems","pathComponentCells"]},"URL":{"through":["pathItems","pathComponentCells"]}},
         "AppKit.NSTableView": {"hiddenRowIndexes":{"through":"rowViews"},"selectedRow":null,"selectedRowIndexes":null}

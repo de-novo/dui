@@ -31,6 +31,7 @@ export const SOURCES = {
   switch: `${DOCS}nsswitch`,
   menu: `${DOCS}nsmenu`,
   menuItem: `${DOCS}nsmenuitem`,
+  menuPalette: `${DOCS}nsmenu/presentationstyle-swift.property`,
   popover: `${DOCS}nspopover`,
   scrollbar: `${DOCS}nsscroller`,
   slider: `${DOCS}nsslider`,

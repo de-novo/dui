@@ -5,8 +5,10 @@
 #   DUI_GTK_RUN=styles run.sh ROOT OUT     only draws the style values of styles.py
 #   DUI_GTK_RUN=boxes run.sh ROOT OUT      only measures the box of a missing glyph (boxes.py)
 #   DUI_GTK_RUN=marks run.sh ROOT OUT      only measures the marks for characters without ink (marks.py)
+#   DUI_GTK_RUN=baselines run.sh ROOT OUT  only draws text with each renderer (baselines.py)
 #   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
 #   DUI_GTK_RUN=dialogs run.sh ROOT OUT    only draws the pages and cells of cases_dialogs.py
+#   DUI_GTK_RUN=models run.sh ROOT OUT     only draws the lists of cases_models.py
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$1 out=$2
@@ -27,6 +29,22 @@ if [ "$run" = answers ]; then
   sleep 1
   DISPLAY=:130 python3 /host/answers.py /out "$theme" || status=$?
   kill "$server"
+  exit "$status"
+fi
+if [ "$run" = baselines ]; then
+  # Mesa's software drivers stand in for a graphics card.
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libegl1 libgl1 libgles2 libglx-mesa0 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+  status=0
+  for scale in 1 2; do
+    Xvfb ":15$scale" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
+    server=$!
+    sleep 1
+    for renderer in cairo ngl vulkan; do
+      GSK_RENDERER=$renderer DISPLAY=":15$scale" GDK_SCALE=$scale timeout 120 python3 /host/baselines.py /out --theme "$theme" --scale "$scale" || { echo "baselines: $renderer at $scale failed"; status=1; }
+    done
+    kill "$server"
+  done
+  dpkg-query -W libgtk-4-1 libpango-1.0-0 libcairo2 fonts-adwaita-sans libgl1-mesa-dri mesa-vulkan-drivers > /out/packages.txt
   exit "$status"
 fi
 if [ "$run" = styles ] || [ "$run" = boxes ] || [ "$run" = marks ]; then
@@ -50,7 +68,7 @@ if [ "$run" = styles ] || [ "$run" = boxes ] || [ "$run" = marks ]; then
   exit "$status"
 fi
 pids= status=0
-case "$run" in options|dialogs) set -- --list "$run" "$@" ;; esac
+case "$run" in options|dialogs|models) set -- --list "$run" "$@" ;; esac
 for scale in 1 2; do
   for share in $(seq 0 $((shares - 1))); do
     display=$((90 + scale * 10 + share))

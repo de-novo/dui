@@ -74,7 +74,7 @@ private func shapeProbes(_ view: NSView) -> [String: Probe] {
 }
 
 func hostedSpecs(_ one: HostedCase) -> [Spec] {
-  let isGlass = one.variant?.hasPrefix("glass") ?? false
+  let isGlass = one.variant?.contains("glass") ?? false
   return one.said.map { said in
     var spec = Spec(
       kind: one.kind, variant: one.variant, source: one.source, sizes: one.sizes, states: one.states,
@@ -103,7 +103,7 @@ let sizesShown: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .ext
 private let shown: [HostedCase] = [
   button("push", "bordered", sizes: sizesShown) { $0.buttonStyle(.bordered) },
   button("bordered-prominent", "borderedProminent", sizes: sizesShown, said: [.nothing, .tint, .accentColor]) { $0.buttonStyle(.borderedProminent) },
-  button("borderless", "borderless", sizes: sizesShown) { $0.buttonStyle(.borderless) },
+  button("borderless", "borderless", sizes: sizesShown, counts: ["close": 1]) { $0.buttonStyle(.borderless) },
   button("undecorated", "plain") { $0.buttonStyle(.plain) },
   button("link", "link") { $0.buttonStyle(.link) },
   button("accessory-bar-plain", "accessoryBar") { $0.buttonStyle(.accessoryBar) },

@@ -128,7 +128,7 @@ private final class PopoverWatch: NSObject, NSPopoverDelegate {
 }
 
 /// Shows a popover for a moment beside a view of a window that is transparent and far outside.
-func openPopover(_ content: NSView, edge: NSRectEdge, in scene: Scene) -> Staged {
+func openPopover(_ content: NSView, edge: NSRectEdge, isFull: Bool = false, in scene: Scene) -> Staged {
   keepWindowsUnseen()
   let owner = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
   owner.isReleasedWhenClosed = false
@@ -139,6 +139,7 @@ func openPopover(_ content: NSView, edge: NSRectEdge, in scene: Scene) -> Staged
   let popover = NSPopover()
   popover.delegate = watch
   popover.animates = false
+  popover.hasFullSizeContent = isFull
   popover.appearance = scene.appearance
   let controller = NSViewController()
   controller.view = content

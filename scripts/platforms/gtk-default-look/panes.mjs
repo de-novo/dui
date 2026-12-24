@@ -1,5 +1,5 @@
 // Bars, frames and pages of GTK's own theme.
-import { icon, look, mark, text } from "../gtk-look/shared.mjs";
+import { ALIKE_WIDE, HALF_ON, icon, look, mark, text } from "../gtk-look/shared.mjs";
 import { expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
 import { EDGE, disabled, flat, graded } from "./boxes.mjs";
 
@@ -16,6 +16,10 @@ export function windowControls(facts) {
     parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })),
   });
 }
+
+const SUBTITLE = 0.55;
+/// What the texts of a title bar look like in a window without the focus.
+const away = (opacity) => [{ if: ["inactive"], style: { opacity: opacity * 0.5 } }];
 
 export function titleBar(facts) {
   const id = "title-bar";
@@ -40,10 +44,10 @@ export function titleBar(facts) {
       {
         name: "titles",
         style: { direction: "column", alignItems: "center" },
-        when: [{ if: ["inactive"], style: { opacity: 0.5 } }],
+        // A window without the focus dims these texts. Other widgets have colors of their own for it.
         parts: [
-          { name: "title", type: "bold", style: { whiteSpace: "nowrap" }, slot: "title" },
-          { name: "subtitle", type: "small", style: { opacity: 0.55 }, slot: "subtitle" },
+          { name: "title", type: "bold", style: { whiteSpace: "nowrap", pixelSnapping: HALF_ON }, when: away(1), slot: "title" },
+          { name: "subtitle", type: "small", style: { opacity: SUBTITLE }, when: away(SUBTITLE), slot: "subtitle" },
           { name: "content", slot: "content" },
         ],
       },
@@ -70,7 +74,7 @@ export function tabStrip(facts) {
   return look({
     name: "strip",
     style: { width: "fill", height: strip.height, paddingX: tab.x - strip.x, background: facts.paint("page", "header", "$trough"), borderBottom: EDGE, borderBottomColor: "$line" },
-    parts: [{ name: "items", style: { gap: next.x - tab.x - tab.width }, slot: "content" }],
+    parts: [{ name: "items", style: { ...ALIKE_WIDE, gap: next.x - tab.x - tab.width }, slot: "content" }],
   });
 }
 

@@ -45,3 +45,9 @@ export function arrowless(facts) {
   });
   return [{ if: [only], style: regular }, ...entries.map((entry) => ({ if: [only, ...entry.if], style: entry.style }))];
 }
+
+/// A button that shows its bezel only under the pointer: a pale title on nothing until the press.
+export const hoverBorder = [
+  { if: ["has:hover-border", "!pressed", "!hovered"], style: { background: "#00000000", color: "$secondaryLabel" } },
+  { if: ["has:hover-border", "disabled"], style: { background: "#00000000", color: "$tertiaryLabel" } },
+];

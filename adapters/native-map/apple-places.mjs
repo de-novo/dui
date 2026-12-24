@@ -100,9 +100,11 @@ export const applePlaceRules = {
     return { gives: [like(rule.gives, Object.fromEntries(sides.map(([side, length]) => [side, { value: length, unit: "dp" }])))] };
   },
 
-  /** A text without a side of its own that begins where its first letter says. */
+  /** A text without a side of its own that begins where its writing direction says, or its first
+   * letter when the app gives no direction. */
   naturalSide({ rule, read: [{ value }], near, around, like }) {
     if (value !== true || !["natural", undefined].includes(wordOf(near(rule.alignment)))) return {};
+    if (["leftToRight", "rightToLeft"].includes(wordOf(near(rule.direction)))) return { gives: [like(rule.gives, "natural")] };
     const isTurned = RIGHT_TO_LEFT.test(around(rule.text, "the text of the field"));
     return { gives: [like(rule.gives, isTurned ? "right" : "left")] };
   },

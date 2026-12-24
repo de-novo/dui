@@ -18,6 +18,12 @@ function wordsWidth(facts, size) {
 /// The gap between the words of a hosted toggle and its box or track.
 export const gapOf = (facts, id, size, width) => round(fits(facts, id).width - wordsWidth(facts, size) - width);
 
+/// How high a toggle button of SwiftUI is, which leaves less room around the smallest words.
+export function toggleHeights(facts) {
+  const { regular, entries } = sized((size) => ({ height: fits(facts, `toggle-button.swiftui-off-swiftui-${size}`).height }));
+  return [{ if: [SWIFTUI], style: regular }, ...entries.map((entry) => ({ if: [SWIFTUI, ...entry.if], style: entry.style }))];
+}
+
 /// The room of a checkbox and the place of its box, as `when` entries of the row and of the box.
 export function checkboxRoom(facts, boxOf) {
   const id = (size) => `checkbox.swiftui-swiftui-${size}-checked`;

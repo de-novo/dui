@@ -10,9 +10,9 @@ const keyword = (value) => ({ kind: "keyword", value });
 /// A size as the model writes it: `extraLarge` is `extra-large`.
 export const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/// The size the app gives a control, as a container gives one, and how far below the edge of the
-/// picture it starts: the app's layout, not the look.
-export const givenStyle = (given) => [["width", "width"], ["height", "height"], ["top", "marginTop"], ["elevation", "elevation"]].filter(([side]) => given[side] !== undefined && given[side] !== null).map(([side, property]) => declare(property, px(given[side])));
+/// The size the app gives a control, as a container gives one, and how far from the edges of
+/// its place it starts: the app's layout, not the look.
+export const givenStyle = (given) => [["width", "width"], ["height", "height"], ["top", "marginTop"], ["start", "marginStart"], ["elevation", "elevation"]].filter(([side]) => given[side] !== undefined && given[side] !== null).map(([side, property]) => declare(property, px(given[side])));
 
 /// The text of a control, as the application wrote it.
 export const textNode = (text, id) => ({ kind: "text", id, location, parts: [literal(text)] });
@@ -56,6 +56,9 @@ function placeOf(pieces, width, id, parent, onSurface) {
   return { kind: "element", id, tag: "div", location, style: [declare("width", px(width))], children };
 }
 
+/** The color that the application gives a control. */
+const ownColor = ({ accentColor: value }) => (value ? [declare("accentColor", { kind: "color", value })] : []);
+
 /// Another control with content of its own, in the look, scheme and window of its parent.
 function controlOf({ kind, variant, size, states = [], state = states, numbers, width, given = width && { width }, label, ...owner }, id, parent, onSurface) {
   const control = { kind, look: parent.look, scheme: parent.scheme };
@@ -63,7 +66,7 @@ function controlOf({ kind, variant, size, states = [], state = states, numbers, 
   const all = [...state, ...(parent.state ?? []).filter((one) => one === "inactive")];
   if (all.length) control.state = all;
   const children = contentNodes(label === undefined ? owner : { slots: { label: [label] } }, id, control, onSurface);
-  return { kind: "element", id, tag: "Control", location, control, ...(given ? { style: givenStyle(given) } : {}), ...(children.length ? { children } : {}) };
+  return { kind: "element", id, tag: "Control", location, control, ...(given ? { style: [...givenStyle(given), ...ownColor(given)] } : {}), ...(children.length ? { children } : {}) };
 }
 
 /// A piece that the app put at a place of its own, by its left and its top.

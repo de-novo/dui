@@ -55,10 +55,23 @@ private var settings: BarCase {
   let given = names.enumerated().map { at, name in button(["icon": [glyph], "caption": [name]], variant: "selectable", state: at == 0 ? ["selected"] : []) }
   var one = with("settings", given, in: styled("preference", .preference), mode: .iconAndLabel) { [icon("a") { $0.label = names[0] }, icon("b") { $0.label = names[1] }] }
   one.selected = "a"
+  one.probes = [
+    "plate": .fill(NSRect(x: 178, y: 29, width: 61, height: 54), background: (176, 56)), "chosenCaption": .markOnFill(NSRect(x: 188, y: 62, width: 48, height: 13)),
+    "caption": .text(NSRect(x: 244, y: 62, width: 48, height: 13), names[1]),
+  ]
   return one
 }
 
+/// Items of which one stands in the middle of the window.
+private func centered(_ name: String, width: CGFloat) -> BarCase {
+  BarCase(
+    source: "NSToolbar.centeredItemIdentifiers", name: name, width: width, items: { [icon("a"), words("Save"), icon("b")] },
+    says: { $0.toolbar?.centeredItemIdentifiers = [words("Save").itemIdentifier] },
+    given: ["title": ["Notes"], "preceding": [button(iconSlots)], "center": [button(["label": ["Save"]])], "following": [button(iconSlots)]])
+}
+
 let barStyleCases: [BarCase] = [
+  centered("centered", width: 480), centered("centered-wide", width: 700),
   with("more", three("compact"), in: styled("compact", .unifiedCompact), threeIcons), with("more", three("expanded"), in: styled("expanded", .expanded), threeIcons),
   with("more", three("preference"), in: styled("preference", .preference), threeIcons), with("more", three("unified"), in: styled("unified", .unified), threeIcons), settings,
   styled("compact", .unifiedCompact, probes: parts(icon: 390, text: 430, middle: 20, title: NSRect(x: 88, y: 8, width: 52, height: 24)).merging(lights(19, 20)) { $1 }),
@@ -66,7 +79,7 @@ let barStyleCases: [BarCase] = [
   styled("compact", .unifiedCompact, name: "subtitle", given: ["title": ["Notes"], "subtitle": ["3 notes"]]) { $0.subtitle = "3 notes" },
   styled("expanded", .expanded, probes: parts(icon: 10, text: 52, middle: 46, title: NSRect(x: 80, y: 6, width: 52, height: 22))),
   styled("expanded", .expanded, name: "subtitle", given: ["title": ["Notes"], "subtitle": ["3 notes"]]) { $0.subtitle = "3 notes" },
-  styled("preference", .preference, probes: parts(icon: 202, text: 240, middle: 56, title: NSRect(x: 219, y: 5, width: 46, height: 20))),
+  styled("preference", .preference, probes: parts(icon: 202, text: 240, middle: 56, title: NSRect(x: 219, y: 5, width: 46, height: 20)).merging(["glassBox": .fill(NSRect(x: 236, y: 28, width: 50, height: 56), background: (286, 56))]) { $1 }),
   styled("preference", .preference, name: "subtitle", given: ["title": ["Notes"], "subtitle": ["3 notes"]]) { $0.subtitle = "3 notes" },
   styled("unified", .unified), styled("unified", .unified, name: "untitled", given: [:], hidden), led("compact", .unifiedCompact), led("expanded", .expanded), led("preference", .preference),
   // `titlebarSeparatorStyle` changes nothing here: the line is part of what lies behind the bar.

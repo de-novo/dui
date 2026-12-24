@@ -63,16 +63,17 @@ impl Handed {
     /// Adds one entry of `hands`: `size`, `variant` with the one a control without any has
     /// (`variant:inset`), a number (`number:lines`) or one it always gives (`number:barred=1`),
     /// the places `first`, `last` and `before-chosen`, or a state. ` if variant:inset|plain`
-    /// after it hands it down only in a control of one of these variants.
+    /// after it hands it down only in a control of one of these variants, and ` if selected`
+    /// only in one with that state. `slot:title` asks for something in that slot, and `!` turns a
+    /// condition around; of several with spaces between them all have to hold.
     fn add(&mut self, name: &str, control: &Control) -> Result<(), String> {
-        if let Some((name, variants)) = name.split_once(" if variant:") {
-            let own = control.variant.as_deref();
-            let is_one = variants.split('|').any(|one| Some(one) == own);
-            return if is_one {
-                self.add(name, control)
-            } else {
-                Ok(())
-            };
+        if let Some((name, conditions)) = name.split_once(" if ") {
+            for condition in conditions.split(' ') {
+                if !holds(condition, control)? {
+                    return Ok(());
+                }
+            }
+            return self.add(name, control);
         }
         match name.split_once(':') {
             None if name == "size" => self.size = control.size.clone(),
@@ -119,6 +120,25 @@ impl Handed {
         inner.size = inner.size.take().or_else(|| self.size.clone());
         inner.variant = inner.variant.take().or_else(|| self.variant.clone());
     }
+}
+
+/// Whether a control has one of the variants `variant:inset|plain`, something in one of the slots
+/// `slot:title|subtitle`, or the state of that name.
+fn holds(condition: &str, control: &Control) -> Result<bool, String> {
+    if let Some(other) = condition.strip_prefix('!') {
+        return Ok(!holds(other, control)?);
+    }
+    if let Some(slots) = condition.strip_prefix("slot:") {
+        let is_filled = |slot: &str| control.slots.get(slot).is_some_and(|one| !one.is_empty());
+        return Ok(slots.split('|').any(is_filled));
+    }
+    if let Some(variants) = condition.strip_prefix("variant:") {
+        let own = control.variant.as_deref();
+        return Ok(variants.split('|').any(|one| Some(one) == own));
+    }
+    let state = ControlState::named(condition);
+    let state = state.ok_or_else(|| format!("no control hands something down if {condition}"))?;
+    Ok(control.state.contains(&state))
 }
 
 /// What the parts of a repetition can ask about a node of the repeated slot.
