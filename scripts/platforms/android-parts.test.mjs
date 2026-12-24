@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertWidget } from "./input-proofs.mjs";
 
@@ -79,4 +80,12 @@ test("the icon of the start window is larger without a plate of another color", 
   assert.equal(size({}).width, 192);
   assert.equal(size({ windowSplashScreenBackground: "#112233", windowSplashScreenIconBackgroundColor: "#112233" }).width, 192);
   assert.equal(size({ windowSplashScreenIconBackgroundColor: "#FFFFFF" }).width, 160);
+});
+
+test("the title of an action in the bar of Material is in capitals without letter spacing", () => {
+  for (const name of ["android-material", "android-material2"]) {
+    const { controls } = JSON.parse(readFileSync(new URL(`../../rules/controls/${name}.v1.json`, import.meta.url), "utf8"));
+    const { textTransform, letterSpacing } = controls["toolbar-button"].root.parts.find((part) => part.name === "label").style;
+    assert.deepEqual([name, textTransform, letterSpacing], [name, "uppercase", 0]);
+  }
 });

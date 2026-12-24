@@ -14614,7 +14614,11 @@
             "name": "label",
             "slot": "label",
             "only": ["!slot:icon"],
-            "style": {"color": "$textPrimary"},
+            "style": {
+              "color": "$textPrimary",
+              "textTransform": "uppercase",
+              "letterSpacing": 0
+            },
             "when": [
               {
                 "if": ["variant:primary"],

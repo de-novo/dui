@@ -18095,7 +18095,11 @@
             "name": "label",
             "slot": "label",
             "only": ["!slot:icon"],
-            "style": {"color": "$onSurface"},
+            "style": {
+              "color": "$onSurface",
+              "textTransform": "uppercase",
+              "letterSpacing": 0
+            },
             "when": [
               {
                 "if": ["variant:primary"],

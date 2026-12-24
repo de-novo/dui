@@ -17,7 +17,8 @@ function tinted(root) {
   for (const one of part(root, "halo").when) one.style.background = LAYERS[one.if[0]];
 }
 
-/// `color`: that of a title, which stands out from the icons beside it.
+/// `color`: that of a title, which stands out from the icons beside it. The theme writes titles in
+/// capitals (`config_actionMenuItemAllCaps`) and without the letter spacing of a button.
 export const toolbarButton = (color) => ({ views, facts }) =>
   extend(views["toolbar-button"], ({ root }) => {
     const titled = facts.view(ID, "ActionMenuItemView", 1);
@@ -26,7 +27,8 @@ export const toolbarButton = (color) => ({ views, facts }) =>
     delete root.style.color;
     delete part(root, "icon").style.color;
     const label = part(root, "label");
-    label.style = { ...label.style, color: facts.textColor(ID, color, 1) };
+    const { size, letterSpacing = 0 } = facts.label(ID, 1).font;
+    label.style = { ...label.style, color: facts.textColor(ID, color, 1), textTransform: "uppercase", letterSpacing: size * letterSpacing };
     label.when = [rule(["variant:primary"], { color: "$onPrimary" }), rule(["variant:primary-surface", "!scheme:dark"], { color: "$onPrimary" })];
     tinted(root);
   });
