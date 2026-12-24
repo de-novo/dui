@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "description": "When an item in a scroll view of SwiftUI counts as there. Measured under Mac Catalyst and on macOS 26.5 by scrolling items past the thresholds.",
+  "platforms": {},
+  "inputs": {
+    "iOS": [
+      {"verdict": "converted", "where": "the offsets of the keyframes on a `view` `timeline`", "inputs": ["SwiftUI.ScrollTransitionConfiguration.Threshold.*"]}
+    ],
+    "macOS": [
+      {"verdict": "converted", "where": "the offsets of the keyframes on a `view` `timeline`", "inputs": ["SwiftUI.ScrollTransitionConfiguration.hidden", "SwiftUI.ScrollTransitionConfiguration.visible", "SwiftUI.ScrollTransitionConfiguration.visible(_:)", "SwiftUI.ScrollTransitionConfiguration.inset(by:)"]}
+    ]
+  }
+}

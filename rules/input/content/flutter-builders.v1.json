@@ -39,6 +39,11 @@
     },
     {
       "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/cupertino/CupertinoDatePicker/selectionOverlayBuilder.html",
+      "facts": "called for each column with its index; the widget lies over the chosen row of that column alone. The caller gives the views in the order of the columns, null for none"
+    },
+    {
+      "platform": "flutter",
       "url": "https://api.flutter.dev/flutter/material/ButtonStyle/foregroundBuilder.html",
       "facts": "the widget that is the button's child"
     }
@@ -51,6 +56,8 @@
         "material.ExpansionPanelList.radio": {"children": {"panels": {"card": "panel-card", "hands": ["material.ExpansionPanelList.elevation"], "open": "isExpanded", "opened": "initialOpenPanelValue", "value": "value"}}, "initialOpenPanelValue": null},
         "material.ExpansionPanel": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null},
         "material.ExpansionPanelRadio": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null, "value": null},
+        "cupertino.CupertinoDatePicker": {"selectionOverlayBuilder": {"wheelBands": true, "code": true}},
+        "cupertino.CupertinoTimerPicker": {"selectionOverlayBuilder": {"wheelBands": true, "code": true}},
         "material.ReorderableListView": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
         "widgets.ReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
         "widgets.SliverReorderableList": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},
@@ -108,7 +115,6 @@
       {"verdict":"converted","where":"control text-field: slot supporting-text","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["widgets.FormField.errorBuilder"]},
       {"verdict":"converted","where":"control button: slot content","note":"with the views that the code of the app returned; without them the argument stays open","inputs":["material.ButtonStyle.foregroundBuilder"]},
       {"verdict":"needs-context","where":"control button","note":"the views stand between the surface of the button and its padding, and the look has no place there","inputs":["material.ButtonStyle.backgroundBuilder"]},
-      {"verdict":"needs-context","where":"control date-picker","note":"the look draws one band over all wheels, and the builder makes one for each","inputs":["cupertino.CupertinoDatePicker.selectionOverlayBuilder","cupertino.CupertinoTimerPicker.selectionOverlayBuilder"]},
       {"verdict":"converted","where":"control step: slot own-icon","note":"with the icons that the code of the app returned; without them the argument stays open","inputs":["material.Stepper.stepIconBuilder"]}
     ]
   }

@@ -22,12 +22,19 @@ const rowColors = (facts) => [
   { if: ["selected", "hovered"], style: { background: facts.paint("list-row-selected-hovered", "fill", "$text/0.1 over $accent") } },
 ];
 
+/// A chosen row of a view without the focus is gray, like that of a table.
+const viewRow = (facts) => [
+  { if: ["variant:view", "selected"], style: { background: "$tableSelected", color: facts.ink("list-view", "label", "$onAccent", 1) } },
+  { if: ["variant:view", "selected", "inactive"], style: { background: "$tableSelectedInactive" } },
+  { if: ["variant:view", "selected", "focused"], style: { background: "$accent" } },
+];
+
 export const listRow = (facts) =>
   look({
     name: "row",
     type: "body",
     style: { alignItems: "center", width: "fill", padding: facts.label("list-row").frame.x, gap: 6, color: facts.ink("list-row", "label", "$viewText") },
-    when: [...rowColors(facts), { if: ["disabled"], style: { color: facts.ink("list-row-disabled", "label", "$dimText") } }, { if: ["has:lines"], style: { marginBottom: 1 } }],
+    when: [...rowColors(facts), ...viewRow(facts), { if: ["disabled"], style: { color: facts.ink("list-row-disabled", "label", "$dimText") } }, { if: ["has:lines"], style: { marginBottom: 1 } }],
     parts: [
       { ...rowLine("$headLine", { bottom: -1 }), only: ["has:lines"] },
       { name: "leading", slot: "leading" },

@@ -201,7 +201,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
 /// them, an alert as an empty sheet, so they come last.
 private let openedSpecs = menuSpecs + paletteSpecs + searchSpecs + popoverSpecs + swipeSpecs + suggestionSpecs
 
-let specs = swiftUISpecs + accessorySpecs + optionSpecs + (buttonSpecs + flagSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + textAreaSpecs + containerSpecs + dateSpecs + tableSpecs + tableOfColumnsSpecs + listSpecs + listRowSpecs + imageFrameSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs + openedSpecs).map { spec in
+let specs = swiftUISpecs + accessorySpecs + optionSpecs + (buttonSpecs + flagSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + textAreaSpecs + containerSpecs + dateSpecs + tableSpecs + outlineSpecs + tableOfColumnsSpecs + listSpecs + listRowSpecs + imageFrameSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs + openedSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

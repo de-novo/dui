@@ -60,8 +60,7 @@
             {"tokens": ["checkTick", "checkMark", "radioMark", "segmentOnFill"], "both": {"base": 255, "aboveGray": 187.7, "bright": {"base": 0}}},
             {"tokens": ["checkTickDisabled", "radioMarkDisabled"], "light": {"base": 198.5, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 71.0}}, "dark": {"base": 138.2, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 10.7}}},
             {"tokens": ["segmentFillDisabled"], "light": {"base": 131.6, "own": 0.421}, "dark": {"base": 31.2, "own": 0.424}},
-            {"tokens": ["segmentOnFillDisabled"], "light": {"base": 192.9, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 65.4}}, "dark": {"base": 143.3, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 15.8}}},
-            {"tokens": ["switchKnobOn"], "light": {"base": 255}, "dark": {"base": 218, "own": 0.145}}
+            {"tokens": ["segmentOnFillDisabled"], "light": {"base": 192.9, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 65.4}}, "dark": {"base": 143.3, "own": 0.212, "aboveGray": 187.7, "bright": {"base": 15.8}}}
           ]
         }
       },

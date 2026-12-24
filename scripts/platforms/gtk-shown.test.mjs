@@ -1,5 +1,6 @@
 // What GTK shows by a property of the widget itself, and the moment of a stream or an animation.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { convertWidget } from "./input-proofs.mjs";
 
@@ -41,4 +42,13 @@ test("a window of shortcuts shows the section that it names, an open button its 
   const parts = ({ control, slots }) => [control.kind, slots.text];
   assert.deepEqual(parts(cell({})), ["text-label", ["3"]]);
   assert.deepEqual(parts(cell({ editing: true })), ["number-field", ["3.00"]]);
+});
+
+test("the text of a tooltip may be narrower than one line, so that a long one wraps", () => {
+  for (const look of ["adwaita", "gtk"]) {
+    const { controls } = JSON.parse(readFileSync(new URL(`../../rules/controls/${look}.v1.json`, import.meta.url), "utf8"));
+    const { style, parts } = controls.tooltip.root;
+    assert.ok(style.maxWidth > 0);
+    for (const part of parts) assert.deepEqual([part.style.shrink, part.style.minWidth], [1, 0], `${look} ${part.name}`);
+  }
 });

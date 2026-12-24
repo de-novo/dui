@@ -24,11 +24,11 @@ function list(type, given) {
   });
   return { rows, open: reasons(root), root };
 }
-const shown = (type, given) => list(type, given).rows.map(([, words, ...states]) => [words, ...states].join(" "));
+const shown = (type, given) => list(type, given).rows.map(([, words, ...states]) => [words, ...states.filter((state) => state !== "view")].join(" "));
 
 test("a list shows a row for each view of its factory, with the selected one", () => {
   const { rows, open } = list("GtkListView", { model: widget("GtkSingleSelection", { model: letters, selected: 1 }), factory: views });
-  assert.deepEqual(rows, [["list-row", "A"], ["list-row", "B", "selected"], ["list-row", "C"]]);
+  assert.deepEqual(rows, [["list-row", "A", "view"], ["list-row", "B", "view", "selected"], ["list-row", "C", "view"]]);
   assert.deepEqual(open, []);
   // One row is selected unless the app says none.
   assert.deepEqual(shown("GtkGridView", { model: widget("GtkSingleSelection", { model: letters }), factory: views }), ["A selected", "B", "C"]);

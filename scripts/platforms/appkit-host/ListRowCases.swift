@@ -156,6 +156,24 @@ private func widths(_ variant: String?) -> RowsCase {
     view: AnyView(styled(variant, List { ForEach(Array(zip(four, sides)), id: \.0) { icon($0.0, side: $0.1) } })))
 }
 
+/// The rows of a sidebar in the size that the user chose for it in the settings of the system.
+private func sized(_ name: String, _ size: SidebarRowSize) -> RowsCase {
+  let rows = [iconRow("Alpha"), row("Beta"), row("Gamma", ["badge": ["5"]]), iconRow("Delta")].map { $0.merging(["size": name]) { $1 } }
+  return RowsCase(
+    name: "\(name)-rows", variant: "sidebar", rows: rows,
+    probes: { rects, view in
+      var probes = starts("sidebar")(rects, view).merging(ends(rects, view)) { $1 }
+      for at in [1, 2] { probes["words\(at)"] = .text(NSRect(x: 8, y: rects[at].minY + 3, width: 80, height: rects[at].height - 6), four[at]) }
+      return probes.filter { !["icon1", "icon2", "badge0", "shape0", "badge1", "shape1", "badge3", "shape3"].contains($0.key) }
+    },
+    view: AnyView(styled("sidebar", List {
+      icon("Alpha")
+      Text("Beta")
+      Text("Gamma").badge(5)
+      icon("Delta")
+    }).environment(\.sidebarRowSize, size)))
+}
+
 /// The first row is the chosen one: the colors of its icon and of its badge.
 private func chosen(_ variant: String?, focused: Bool) -> RowsCase {
   func picked(_ row: Facts) -> Facts { row.merging(["state": ["selected"]]) { $1 } }
@@ -176,7 +194,7 @@ private func striped(_ variant: String?, _ list: some View) -> RowsCase {
 }
 
 private let rowCases: [RowsCase] = [
-  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, colored(nil), colored("plain"), widths(nil), widths("sidebar"),
+  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, colored(nil), colored("plain"), widths(nil), widths("sidebar"), sized("small", .small), sized("large", .large),
   chosen(nil, focused: false), chosen(nil, focused: true), chosen("sidebar", focused: false), chosen("sidebar", focused: true),
   striped(nil, List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.inset(alternatesRowBackgrounds: true))),
   striped("bordered", List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.bordered(alternatesRowBackgrounds: true))),

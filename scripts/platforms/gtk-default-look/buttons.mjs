@@ -1,6 +1,6 @@
 // The buttons of GTK's own theme.
-import { cellIcon, comboBox, namedCell } from "../gtk-look/buttons.mjs";
-import { DISABLED, icon, look, mark, text } from "../gtk-look/shared.mjs";
+import { EDITOR, NOT_EDITOR, aboveBox, besideEntry, cellIcon, comboBox, inPlace, namedCell } from "../gtk-look/buttons.mjs";
+import { DISABLED, icon, look, mark, selectedText, text } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, flat, innerRing, ring } from "./boxes.mjs";
 
 /// An icon in a control that is disabled is half as strong as the text beside it.
@@ -107,7 +107,7 @@ export function dropDown(facts) {
   // The entry covers the left of the box; the line between them belongs to the button.
   const entry = {
     name: "entry",
-    only: ["has:entry"],
+    only: ["has:entry", "!has:editor"],
     style: { position: "absolute", left: -EDGE, top: -EDGE, width: width + EDGE, height, border: EDGE, borderColor: "$line", borderTopLeftRadius: corner, borderBottomLeftRadius: corner, background: "$view" },
     when: [{ if: ["disabled"], style: { background: "$dim" } }],
   };
@@ -116,9 +116,19 @@ export function dropDown(facts) {
     name: "button",
     type: "body",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
-    when: [...states(facts), ...comboBox(facts, EDGE)],
-    parts: [entry, cellIcon, ...["text", "content", "placeholder"].map((name) => ({ ...text(name), when: [...(name === "text" ? [namedCell] : []), { if: ["has:entry"], style: { position: "relative", color: "$viewText" } }, { if: ["has:entry", "disabled"], style: { color: "$dimText" } }] })), mark("arrow", "down"), ring("$ring", facts.radius("button"))],
+    when: [...states(facts), ...comboBox(facts, EDGE), { if: EDITOR, style: { ...flat("#00000000"), ...inPlace(facts, EDGE), borderColor: "#00000000", boxShadow: NONE } }],
+    parts: [entry, ...editor(facts), cellIcon, { ...selectedText(EDITOR, true), when: [{ if: EDITOR, style: { color: "$viewText" } }] }, ...["text", "content", "placeholder"].map((name) => ({ ...text(name), ...(name === "text" ? { only: [NOT_EDITOR] } : {}), when: [...(name === "text" ? [namedCell] : []), { if: ["has:entry"], style: { position: "relative", color: "$viewText" } }, { if: ["has:entry", "disabled"], style: { color: "$dimText" } }] })), { ...mark("arrow", "down"), when: [aboveBox] }, { ...ring("$ring", facts.radius("button")), only: ["focused", NOT_EDITOR] }],
   });
+}
+
+/// The two boxes of a cell that the user edits. The edge of the entry has the accent color, and
+/// the line between the two is the edge of the button.
+function editor(facts) {
+  const { width } = facts.node("tree-edited-combo-entry", "button");
+  return [
+    { name: "side", only: EDITOR, style: { ...besideEntry(facts, EDGE), border: EDGE, ...box(facts, "drop-down-list", { edge: "$line", fill: "$raised" }) }, when: states(facts) },
+    { name: "entry", only: EDITOR, style: { position: "absolute", left: -EDGE, top: -EDGE, bottom: -EDGE, right: width - EDGE, border: EDGE, borderRightWidth: 0, borderColor: "$accent", background: "$view" }, parts: [ring("$ring", 0, [], { right: 0 })] },
+  ];
 }
 
 export function colorButton(facts) {

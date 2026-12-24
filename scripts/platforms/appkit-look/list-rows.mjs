@@ -8,7 +8,7 @@ const FLAT = "variant:plain|bordered";
 const [BADGES, ICONS, SIDEBAR_BADGES, SIDEBAR_ICONS] = ["badges", "icons"].flatMap((part) => [`list-${part}`, `list.sidebar-${part}`]).toSorted();
 /// The lists whose icons have the accent color; in a sidebar they have that of the text.
 export const IN_LIST = "number:in-list=1 if variant:inset|plain|bordered";
-export const ICONS_HANDED = [IN_LIST, "number:in-sidebar=1 if variant:sidebar", "number:monochrome", "number:on-accent=1 if selected focused"];
+export const ICONS_HANDED = ["size", IN_LIST, "number:in-sidebar=1 if variant:sidebar", "number:monochrome", "number:on-accent=1 if selected focused"];
 
 /// A badge: a small text, or one on a red capsule when the app wants it to stand out.
 export function badge(facts) {
@@ -82,9 +82,25 @@ export function iconInRow(facts, gap) {
     { if: ["has:in-list"], style: { ...column(ICONS), color: facts.color("listIcon", ICONS, "icon0", "color") } },
     { if: ["has:in-list", "has:monochrome"], style: { color: "$secondaryLabel" } },
     { if: ["has:in-sidebar"], style: { ...column(SIDEBAR_ICONS), color: facts.color("sidebarIcon", SIDEBAR_ICONS, "icon0", "color") } },
+    ...Object.entries(SIZED).map(([size, id]) => ({ if: ["has:in-sidebar", `size:${size}`], style: column(id) })),
+    // Beside the text of a table's cell an image without colors of its own stands back.
+    { if: ["has:in-row"], style: { color: "$secondaryLabel" } },
+    { if: ["has:in-sidebar-row"], style: { color: facts.color("sidebarRowIcon", "table.source-list-outline-icons", "icon0") } },
+    // In a window behind others the icon of the chosen row keeps the accent color.
+    { if: ["has:in-sidebar-row", "has:on-accent"], style: { color: facts.color("sidebarChosenRowIcon", "table.source-list-outline-icons-chosen-focused", "icon0") } },
     { if: ["has:on-accent", "!inactive"], style: { color: "$onAccent" } },
   ];
 }
+
+/// The rows of a sidebar in the other sizes that the user of the system can choose.
+const SIZED = { small: "list.sidebar-small-rows", large: "list.sidebar-large-rows" };
+export const sizedRows = (facts) =>
+  Object.entries(SIZED).map(([size, id]) => {
+    const { rowHeight, rows } = facts.case(id).parts;
+    // The badge of the third row makes a small row higher.
+    const room = SIZED.small === id ? round((rows[2].height - facts.probe(BADGES, "badge1").height) / 2) : 0;
+    return { if: [...SIDEBAR, `size:${size}`], style: { minHeight: rowHeight, fontSize: facts.probe(id, "words1").fontSize, ...(room ? { paddingY: room } : {}) } };
+  });
 
 /// The bands behind every second row, also where no row stands.
 export function bands(facts, inset, height) {

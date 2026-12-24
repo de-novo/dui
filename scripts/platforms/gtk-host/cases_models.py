@@ -130,7 +130,7 @@ def table_view(states, order=None, sections=False, sortable=0):
 
 
 def rows(names, at=None):
-    return [piece("list-row", text(name), states=["selected"] if place == at else []) for place, name in enumerate(names)]
+    return [piece("list-row", text(name), variant="view", states=["selected"] if place == at else []) for place, name in enumerate(names)]
 
 
 def cells(names, at, share=None, kind=None, picture=0):
@@ -157,7 +157,7 @@ def table_rows(pairs, numbers=None, sections=False):
 def branch(name, depth=0, opened=False, arrows=True, **more):
     """A row of a tree, as the look holds it. A hidden arrow leaves the room of a row without one."""
     numbers = {**({"children": 1} if arrows and name in BELOW else {}), **({"depth": depth} if depth else {}), **more}
-    return piece("list-row", piece("tree-expander", text(name), states=["expanded"] if opened else [], numbers=numbers))
+    return piece("list-row", piece("tree-expander", text(name), states=["expanded"] if opened else [], numbers=numbers), variant="view")
 
 
 def tree_rows(indents=True, **more):

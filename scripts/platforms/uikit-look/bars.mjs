@@ -72,7 +72,9 @@ const behind = (place) => ({ name: "background", style: { position: "absolute", 
 
 /// What stands on glass takes color from it, unless the application gave it one of its own
 /// (`navigation-bar-color`, `navigation-bar-image`: a bar button on a blue and on a red bar).
-const onGlass = (...only) => ({ if: ["!styled:color", "!disabled", ...only], style: { contentVibrancy: "glass-label", surfaceMaterialSystem: "ios" } });
+/// In a window that is not the active one the glass is flat, and what stands on it has the dimmed
+/// color of the look.
+const onGlass = (...only) => ({ if: ["!styled:color", "!disabled", "!inactive", ...only], style: { contentVibrancy: "glass-label", surfaceMaterialSystem: "ios" } });
 
 /// The button that goes back: an arrow on glass and, when it names the page, the name.
 export function backButton(facts) {

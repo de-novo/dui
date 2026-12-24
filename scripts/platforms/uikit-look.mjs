@@ -48,6 +48,12 @@ export const SOURCES = {
   progress: `${DOCS}uikit/uiprogressview`,
   ring: `${DOCS}uikit/uiactivityindicatorview`,
   field: `${DOCS}uikit/uitextfield`,
+  secretField: `${DOCS}uikit/uitextinputtraits/issecuretextentry`,
+  swiftLink: `${DOCS}swiftui/link`,
+  divider: `${DOCS}swiftui/divider`,
+  textCursor: `${DOCS}uikit/uistandardtextcursorview`,
+  scrollView: `${DOCS}uikit/uiscrollview`,
+  refresh: `${DOCS}uikit/uirefreshcontrol`,
   textView: `${DOCS}uikit/uitextview`,
   selection: "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
   search: `${DOCS}uikit/uisearchtextfield`,
@@ -62,6 +68,9 @@ export const SOURCES = {
   split: `${DOCS}uikit/uisplitviewcontroller`,
   alert: `${DOCS}uikit/uialertcontroller`,
   label: `${DOCS}uikit/uilabel`,
+  editMenu: `${DOCS}uikit/uieditmenuinteraction`,
+  menu: `${DOCS}uikit/uimenu`,
+  paste: `${DOCS}uikit/uipastecontrol`,
   popover: `${DOCS}uikit/uipopoverpresentationcontroller`,
   sheet: `${DOCS}uikit/uisheetpresentationcontroller`,
   colorWell: `${DOCS}uikit/uicolorwell`,
@@ -134,7 +143,7 @@ const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-fiel
 
 /// An iPhone keeps the fractions of a font's ascent and puts each baseline on the next device pixel; Mac
 /// Catalyst has whole points.
-const IPHONE_TEXT = { fontMetricsRounding: "none", glyphPlacement: "row-under" };
+const IPHONE_TEXT = { glyphSmoothing: "grayscale", fontMetricsRounding: "none", glyphPlacement: "row-under" };
 
 /// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
 /// inactive window.
@@ -184,7 +193,7 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel", ...(phone ? IPHONE_TEXT : {}) },
+    base: { fontFamily: "system-ui", fontOpticalSize: "auto", fontTracking: "auto", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel", ...(phone ? IPHONE_TEXT : {}) },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,

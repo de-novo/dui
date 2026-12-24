@@ -19,6 +19,8 @@ export function columnBrowser(facts) {
   const wide = facts.frame(TITLED).width;
   return {
     source: "browser",
+    // Cells without a delegate of their own differ in their rows alone.
+    plain: ["cells"],
     hands: ["variant", "inactive", "number:titled", "number:separated-columns"],
     open: [{ if: ["has:titled"], what: "The titles over the columns: AppKit keeps their room and writes none" }],
     root: {

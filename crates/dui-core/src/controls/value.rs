@@ -1,7 +1,7 @@
 //! Turns the short value form of a look table into model values.
 
 use super::hsv::Hsv;
-use super::table::{Amount, Linear, Values};
+use super::table::{Amount, Factors, Linear, Values};
 use crate::source_model::{
     LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, RoundStrategy,
     StyleProperty as P, StyleValue as V, TransformOperation, accepts_style_value,
@@ -377,12 +377,10 @@ fn whole_points(percent: f64, fixed: f64) -> V {
     }
 }
 
-/// The number a length grows with: one when it names none.
+/// The number a length grows with: all that it names multiplied, or one when it names none.
 fn times(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
-    linear
-        .times
-        .as_deref()
-        .map_or(Ok(1.0), |name| context.number(name))
+    let names = linear.times.as_ref().map_or(&[][..], Factors::names);
+    names.iter().map(|name| context.number(name)).product()
 }
 
 /// The length or number at the start of the line of a [`Linear`]: zero when it names none.
