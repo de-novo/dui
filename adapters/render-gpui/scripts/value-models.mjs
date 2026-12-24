@@ -64,8 +64,9 @@ function nodeOf(one, platform, id) {
   // A text of SwiftUI takes as little room as it is given, no more than its lines need, and
   // fills its last line.
   if (one.view === "Text") style.unshift(declare("minWidth", px(0)), declare("textWidthBasis", keyword("longest-line")), declare("textWidthRounding", keyword("device-pixel")), declare("truncationPosition", keyword("end-filled")));
-  // A label asks for whole device pixels and draws nothing outside its bounds.
-  if (one.view === "UILabel") style.unshift(declare("textWidthRounding", keyword("device-pixel")), ...["overflowX", "overflowY"].map((name) => declare(name, keyword("clip"))));
+  // A label asks for whole device pixels, centers its lines from top to bottom and draws
+  // nothing outside its bounds.
+  if (one.view === "UILabel") style.unshift(declare("textWidthRounding", keyword("device-pixel")), declare("alignContent", keyword("center")), ...["overflowX", "overflowY"].map((name) => declare(name, keyword("clip"))));
   if (one.symbol) return symbolOf(one.symbol, { id, style, ...rest });
   // The view of a hosting controller centers what it holds.
   if (one.view === "SwiftUI") for (const property of ["alignItems", "justifyContent"]) style.push(declare(property, keyword("center")));

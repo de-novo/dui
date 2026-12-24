@@ -96,3 +96,10 @@ struct Given {
     return CGFloat(number)
   }
 }
+
+/// What a name of a case stands for in the toolkit.
+func named<Name>(_ names: [String: Name], _ given: Given) throws -> Name {
+  let text = given.value is NSNull ? "null" : try given.text()
+  guard let name = names[text] else { throw HostError("the host has no \(text)") }
+  return name
+}

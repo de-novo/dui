@@ -506,7 +506,7 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `expander` | 76 | 0 | 0 | 76 | 0 | 0 | |
 | `find-bar` | 12 | 0 | 0 | 12 | 0 | 0 | |
 | `font-picker` | 7 | 1 | 0 | 6 | 2 | 0 | in dark mode the light at the corners of the list |
-| `gauge` | 160 | 24 | 16 | 180 | 18 | 2 | long texts in a ring: the layout scales the width of a text evenly when it makes it smaller, while the system font sets small letters wider; a cut name under an open ring begins too far to the left; the faint shadow at the end of a whole ring |
+| `gauge` | 170 | 30 | 0 | 190 | 10 | 0 | long texts in a ring, whose digits are up to a quarter of a point off; the faint shadow at the end of a whole ring |
 | `group-box` | 8 | 0 | 0 | 8 | 0 | 0 | |
 | `list` | 128 | 0 | 0 | 128 | 0 | 0 | |
 | `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
@@ -561,6 +561,7 @@ The text area is `UITextView` and `TextEditor`. A text view whose app gives no f
 - Mac Catalyst sets the system font wider below 20 points than macOS does, by 0.31 points a letter at 17. Whether an iPhone does the same is not measured, so the cases use larger text.
 - A `Text` of SwiftUI takes as little room as it is given, down to none, and is no wider than its longest line, rounded up to a device pixel. A stack puts the next view right after it, also when the text was shortened.
 - The last line of a label holds as much of the rest of the text as fits before the ellipsis, also a part of a word. `UILabel`, `NSTextField` and `Text` do the same (`truncationPosition: end-filled`).
+- `adjustsFontSizeToFitWidth` and `minimumScaleFactor` choose the largest font size that fits among the whole quarters of a point. The smallest size is rounded to the nearest one. `UILabel` then centers the smaller line from top to bottom.
 - `redacted(reason:)` sets one glyph of the system font (U+100BB7) for every letter, space and line break, 0.4375em wide, and 0.4883em with the letter spacing of the size in the system font. A line may end after any of them. With `.privacy` only content under `privacySensitive()` is replaced.
 - A corner that follows its container (`UICornerRadius.containerConcentric`) takes the radius of the container's corner less the larger distance to its two edges.
 - `controlSize(_:)` on a stack is the size of the buttons in it, unless one states its own.

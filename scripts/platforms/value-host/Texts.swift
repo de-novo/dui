@@ -50,6 +50,7 @@ private func list(_ given: Any) throws -> NSTextList {
 }
 
 private func font(_ text: TextValues, _ given: Given) throws {
+  if try given.maybe("design")?.text() == "default" { text.font = UIFont.systemFont(ofSize: text.font.pointSize).fontDescriptor }
   if let size = given.maybe("pointSize") { text.font = text.font.withSize(try size.number()) }
   if let family = given.maybe("familyName") { text.font = UIFontDescriptor(name: try family.text(), size: text.font.pointSize) }
 }
@@ -62,11 +63,11 @@ private func trait(_ trait: UIFontDescriptor.SymbolicTraits) -> Setter {
   }
 }
 
+let alignments: [String: NSTextAlignment] = ["natural": .natural, "left": .left, "right": .right, "center": .center]
+
 private func tab(_ given: Any) throws -> NSTextTab {
   let tab = try Given(given).part("args")
-  let sides: [String: NSTextAlignment] = ["natural": .natural, "left": .left, "right": .right, "center": .center]
-  let side = try tab.part("textAlignment").text()
-  guard let alignment = sides[side] else { throw HostError("no tab \(side)") }
+  let alignment = try named(alignments, try tab.part("textAlignment"))
   let ends = try tab.maybe("options.value.columnTerminators")?.text()
   let options = ends.map { [NSTextTab.OptionKey.columnTerminators: CharacterSet(charactersIn: $0)] } ?? [:]
   return NSTextTab(textAlignment: alignment, location: try tab.part("location").number(), options: options)

@@ -126,7 +126,12 @@ struct TextWidth {
 impl TextWidth {
     fn of(context: &LeafContext, available: Size<AvailableSpace>) -> Self {
         let min_content = !context.no_wrap && matches!(available.width, AvailableSpace::MinContent);
-        let limit = if context.no_wrap {
+        // Text that is fitted to its line gets another height there, also when it does not wrap.
+        let fitted = context
+            .inline_tokens
+            .first()
+            .is_some_and(|first| first.fit.is_some());
+        let limit = if context.no_wrap && !fitted {
             None
         } else if min_content {
             Some(0.0)
@@ -146,6 +151,7 @@ fn token_size(
     width: TextWidth,
     line_height: f64,
     floats: &[FloatRect],
+    max_lines: Option<usize>,
 ) -> (f64, f64) {
     // Taffy has already subtracted padding and border from a definite
     // available width. That is exactly the block container's own
@@ -165,7 +171,7 @@ fn token_size(
         floats,
         InlineMeasureOptions {
             first_line_indent,
-            max_lines: context.max_lines,
+            max_lines,
             strut: Some(context.container_strut),
         },
     )
@@ -189,10 +195,15 @@ fn text_size(
         }
         return (measured.width, measured.height.max(min_height));
     }
-    let (mut used, height) = token_size(context, width, line_height, &context.float_rects);
+    let floats = &context.float_rects;
+    let (mut used, height) = token_size(context, width, line_height, floats, context.max_lines);
+    // The end of a cut text takes the room of its line, not only that of the words that fit.
+    let cut = || {
+        context.fills_last_line && token_size(context, width, line_height, floats, None).1 > height
+    };
     if shrinks
         && !width.min_content
-        && !context.longest_line
+        && (!context.longest_line || cut())
         && let Some(limit) = width.limit
     {
         // The longest wrapped line can be shorter than the available
@@ -202,7 +213,7 @@ fn text_size(
             limit: None,
             min_content: false,
         };
-        let (natural, _) = token_size(context, natural, line_height, &[]);
+        let (natural, _) = token_size(context, natural, line_height, &[], context.max_lines);
         used = used.max(natural.min(limit));
     }
     (used, height.max(min_height))

@@ -43,7 +43,10 @@ let viewSetters: [String: Setter] = [
   },
   "UIKit.UILabel.numberOfLines": on(UILabel.self) { $0.numberOfLines = Int(try $1.number()) },
   "UIKit.UILabel.lineBreakMode": on(UILabel.self) {
-    $0.lineBreakMode = try $1.text() == "byTruncatingMiddle" ? .byTruncatingMiddle : .byTruncatingTail
+    $0.lineBreakMode = try named(["byTruncatingMiddle": .byTruncatingMiddle, "byTruncatingTail": .byTruncatingTail], $1)
   },
+  "UIKit.UILabel.textAlignment": on(UILabel.self) { $0.textAlignment = try named(alignments, $1) },
+  "UIKit.UILabel.adjustsFontSizeToFitWidth": on(UILabel.self) { $0.adjustsFontSizeToFitWidth = try $1.number() != 0 },
+  "UIKit.UILabel.minimumScaleFactor": on(UILabel.self) { $0.minimumScaleFactor = try $1.number() },
   "UIKit.UILabel.allowsDefaultTighteningForTruncation": on(UILabel.self) { $0.allowsDefaultTighteningForTruncation = try $1.number() != 0 },
 ]

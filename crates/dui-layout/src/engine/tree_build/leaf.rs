@@ -370,6 +370,8 @@ impl Builder<'_> {
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
+            fills_last_line: max_lines.is_some()
+                && truncation::Position::of(style) != truncation::Position::End,
             width_unit: text_width_rounding::unit(style, self.measurer),
             whole_height: keyword(&style.values, sm::StyleProperty::PixelSnapping)
                 == Some("text-point"),

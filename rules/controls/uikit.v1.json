@@ -6257,14 +6257,7 @@
           "if": [
             "variant:accessory-circular|accessory-circular-capacity"
           ],
-          "what": "The width of a text in a ring that is made smaller, because its letters stand wider in small sizes of the system font"
-        },
-        {
-          "if": [
-            "variant:accessory-circular",
-            "!slot:minimum-label|maximum-label"
-          ],
-          "what": "A long name under an open ring, which SwiftUI puts in the middle after it is cut"
+          "what": "The digits of a number that is made smaller, which stand up to a quarter of a point from those of SwiftUI"
         },
         {
           "if": [
@@ -6798,13 +6791,15 @@
                     "source": "measured",
                     "style": {
                       "letterSpacing": 0,
-                      "lineHeight": 30,
+                      "lineHeight": "normal",
                       "whiteSpace": "nowrap",
-                      "width": 40,
+                      "display": "block",
+                      "width": 40.6,
                       "textAlign": "center",
-                      "textFit": "shrink",
-                      "fontSize": 24.3,
-                      "marginBottom": 1,
+                      "textFit": "grow-shrink",
+                      "textFitMaximumSize": "100%",
+                      "fontSize": 24,
+                      "marginBottom": 2,
                       "fontWeight": 500
                     },
                     "slot": "value-label"
@@ -7021,13 +7016,15 @@
                     "source": "measured",
                     "style": {
                       "letterSpacing": 0,
-                      "lineHeight": 30,
+                      "lineHeight": "normal",
                       "whiteSpace": "nowrap",
-                      "width": 40,
+                      "display": "block",
+                      "width": 40.6,
                       "textAlign": "center",
-                      "textFit": "shrink",
-                      "fontSize": 24.3,
-                      "marginBottom": 1,
+                      "textFit": "grow-shrink",
+                      "textFitMaximumSize": "100%",
+                      "fontSize": 24,
+                      "marginBottom": 2,
                       "fontWeight": 500
                     },
                     "slot": "value-label"
@@ -7089,7 +7086,8 @@
                   "display": "block",
                   "textAlign": "center",
                   "overflow": "hidden",
-                  "inlineTruncation": "ellipsis"
+                  "inlineTruncation": "ellipsis",
+                  "truncationPosition": "end-filled"
                 },
                 "slot": "label"
               }
@@ -7221,11 +7219,13 @@
                     "source": "measured",
                     "style": {
                       "letterSpacing": 0,
-                      "lineHeight": 31,
+                      "lineHeight": "normal",
                       "whiteSpace": "nowrap",
-                      "width": 40,
+                      "display": "block",
+                      "width": 40.6,
                       "textAlign": "center",
-                      "textFit": "shrink",
+                      "textFit": "grow-shrink",
+                      "textFitMaximumSize": "100%",
                       "fontSize": 25.2,
                       "fontWeight": 500
                     },
@@ -7255,15 +7255,15 @@
                     "source": "measured",
                     "style": {
                       "letterSpacing": 0.2783,
-                      "lineHeight": 18,
+                      "lineHeight": "normal",
                       "whiteSpace": "nowrap",
-                      "width": 40,
+                      "display": "block",
+                      "width": 40.6,
                       "textAlign": "center",
                       "textFit": "grow-shrink",
-                      "fontSize": 15,
-                      "fontWeight": 500,
-                      "textFitMaximumSize": 25.2,
-                      "textFitStep": 0.01
+                      "textFitMaximumSize": "100%",
+                      "fontSize": 25.2,
+                      "fontWeight": 500
                     },
                     "slot": "label"
                   }

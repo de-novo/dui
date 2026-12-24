@@ -42,6 +42,15 @@ const stop = (textAlignment, location, options) => ({
 const tabbed = (textAlignment, options) => text("NSTextLayoutManager", "a\t12.5\t7.25\nbridge\t3.75\t10.5", [200, 48], [[`${PARAGRAPH}.tabStops`, [stop(textAlignment, 90, options), stop(textAlignment, 160, options)]]]);
 const marked = (kind) => text("NSLayoutManager", "one two\tthree\nfour", [160, 48], [[`${PARAGRAPH}.tabStops`, [stop("natural", 90)]], [`UIKit.NSLayoutManager.shows${kind}Characters`, true]]);
 
+/// A label of one line in the system font, or in Helvetica Neue.
+const system = (size) => ["UIKit.UILabel.font", { pointSize: { value: size, unit: "dp" }, design: { value: "default" } }];
+const label = (content, size, facts, first) => text("UILabel", content, size, [["UIKit.UILabel.numberOfLines", 1], ...facts], first);
+const DAWN = "Harbour lights at dawn";
+/// A line that is wider than its label and cut with an ellipsis.
+const wide = (content, lineBreakMode, textAlignment) => label(content, [120, 20], [["UIKit.UILabel.lineBreakMode", lineBreakMode], ["UIKit.UILabel.textAlignment", textAlignment], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]);
+/// A line that a label or SwiftUI makes smaller until it fits, or cuts at the smallest size.
+const fitted = (first, size, scale, content = DAWN, more = []) => label(content, size, [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.adjustsFontSizeToFitWidth", true], ["UIKit.UILabel.minimumScaleFactor", scale], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false], ...more], first);
+const scaled = (px, size, scale, content = DAWN) => swift(content, size, { size: dp(px), design: { value: "default" } }, [["lineLimit(_:)", 1], ["minimumScaleFactor(_:)", scale]]);
 
 export const texts = {
   "text-style-title": swift(LINES, [160, 112], TITLE),
@@ -66,4 +75,12 @@ export const texts = {
   "text-list-roman": listed("roman"),
   "text-cut-tail": text("UILabel", "The harbour lights go out one after another when morning comes", [168, 40], [["UIKit.UILabel.numberOfLines", 2], ["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]),
   "text-tightened": text("UILabel", "Harbour lights at dawn", [168, 20], [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.numberOfLines", 1], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", true]]),
+  "text-cut-center": wide(DAWN, "byTruncatingTail", "center"),
+  "text-cut-right": wide(DAWN, "byTruncatingTail", "right"),
+  "text-fitted": fitted(font(24), [160, 28], 0.4),
+  "text-fitted-system": fitted(system(34), [230, 41], 0.4),
+  "text-fitted-cut": fitted(system(34), [160, 41], 0.7),
+  "text-fitted-center": fitted(system(34), [160, 41], 0.7, DAWN, [["UIKit.UILabel.textAlignment", "center"]]),
+  "text-scaled-system": scaled(34, [230, 41], 0.4),
+  "text-scaled-cut": scaled(34, [160, 41], 0.7),
 };

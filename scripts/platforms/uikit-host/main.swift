@@ -20,15 +20,6 @@ let only: [String] = {
   return arguments[index + 1].split(separator: ",").map(String.init)
 }()
 
-/// The color of an app that tints everything: `--tint #2e7d32` gives it to the window of each case
-/// (`UIView.tintColor`) and to the SwiftUI views in it (`View.tint(_:)`).
-let appTint: CGColor? = {
-  guard let index = arguments.firstIndex(of: "--tint"), index + 1 < arguments.count else { return nil }
-  guard let value = UInt32(arguments[index + 1].dropFirst(), radix: 16) else { return nil }
-  let part = { (shift: UInt32) in CGFloat((value >> shift) & 255) / 255 }
-  return CGColor(srgbRed: part(16), green: part(8), blue: part(0), alpha: 1)
-}()
-
 func build(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String]) -> UIView? {
   let view = spec.make()
   if let size, let button = view as? UIButton { button.configuration?.buttonSize = size }

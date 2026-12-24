@@ -5,12 +5,6 @@ import UIKit
 
 private typealias Modifier = (AnyView, Given) throws -> AnyView
 
-private func named<Name>(_ names: [String: Name], _ given: Given) throws -> Name {
-  let text = given.value is NSNull ? "null" : try given.text()
-  guard let name = names[text] else { throw HostError("the host has no \(text)") }
-  return name
-}
-
 private func color(_ given: Given) throws -> Color { Color(uiColor: try given.color()) }
 
 private func variant(_ given: Given) throws -> SymbolVariants {
@@ -58,6 +52,10 @@ private let modifiers: [String: Modifier] = [
   },
   "symbolColorRenderingMode(_:)": { AnyView($0.symbolColorRenderingMode(try named(["flat": .flat, "gradient": .gradient], $1))) },
   "layoutPriority(_:)": { AnyView($0.layoutPriority(Double(try $1.number()))) },
+  "minimumScaleFactor(_:)": { AnyView($0.minimumScaleFactor(try $1.number())) },
+  "multilineTextAlignment(_:)": {
+    AnyView($0.multilineTextAlignment(try named(["leading": .leading, "center": .center, "trailing": .trailing], $1)))
+  },
   "lineLimit(_:)": { AnyView($0.lineLimit(Int(try $1.number()))) },
   "frame(width:height:alignment:)": {
     AnyView($0.frame(width: try $1.maybe("width")?.number(), height: try $1.maybe("height")?.number()))

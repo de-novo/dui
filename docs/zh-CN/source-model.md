@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了 `textFitStep` 的 `auto` 所尝试的字号（0.25 像素的整数倍）、按每个尝试的字号重新测量文字宽度的规则，以及 `alignContent` 也会移动块自身文字的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 Core Graphics 缩小图片方式（`stepped`）的实测说明，以及 GTK 的自动文字渲染等同于 `glyphHinting: slight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `baselineChild` 的取值 `none`、`baselineGroupPosition` 与 `caretAspectRatio` 的整像素规则，以及 `glyphHinting`、`textBackgroundHeight` 的 GTK 4.24 实测说明。本译文尚未同步。
 > 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，以及 `listMarkerFormat` 的起始编号。本译文尚未同步。

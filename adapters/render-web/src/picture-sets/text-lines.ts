@@ -261,4 +261,14 @@ export function textLinePictures(): void {
       ),
     ]);
   }
+
+  // The text of a block container moves as one thing (CSS Box Alignment 3 §5.1.1).
+  for (const align of ["center", "end", "spaceAround", "spaceBetween"]) {
+    const box = { background: "#eeeeee", alignContent: align };
+    picture("alignContent", `text-${align}`, [
+      div({ ...box, height: "60px" }, "one line"),
+      div({ ...box, height: "50px", background: "#ddddff", width: "110px" }, "two lines of text"),
+      div({ ...box, height: "14px", marginTop: "8px" }, "low"),
+    ]);
+  }
 }

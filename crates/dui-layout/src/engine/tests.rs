@@ -81,6 +81,7 @@ mod tab_stops_layout;
 mod table_layout;
 mod text_area_layout;
 mod text_control_layout;
+mod text_fit_layout;
 mod text_indent_layout;
 mod text_line_layout;
 mod text_rules_layout;
