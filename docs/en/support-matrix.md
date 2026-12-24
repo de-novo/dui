@@ -17,6 +17,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
 - Native input converter registry entries: `rules/input/android-windows.v1.json`, `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/core-image.v1.json`, `rules/input/drawing.v1.json`, `rules/input/flutter-typography.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
+- Native input converter registry entries: `rules/input/android-windows.v1.json`, `rules/input/app-tint.v1.json`, `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/core-image.v1.json`, `rules/input/drawing.v1.json`, `rules/input/flutter-typography.v1.json`, `rules/input/flutter-words.v1.json`, `rules/input/material-shapes.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native-surroundings.v1.json`, `rules/input/native.v1.json`, `rules/input/shaders.v1.json`, `rules/input/theme-colors.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
@@ -25,6 +26,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties with no model mapping: 134
 - Model properties with zero supported renderer cells anywhere: 73
 - Native input converter registry entries: 14
+- Model properties with zero supported renderer cells anywhere: 128
+- Native input converter registry entries: 15
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
