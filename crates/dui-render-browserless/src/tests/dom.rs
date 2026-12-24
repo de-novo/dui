@@ -205,6 +205,9 @@ fn feature_detected_missing_browser_apis_are_reported_without_library_matching()
 }
 if (typeof window.MessageChannel === 'undefined') {
   document.body.setAttribute('data-message-channel', 'missing');
+}
+if (typeof BroadcastChannel === 'undefined') {
+  document.body.setAttribute('data-broadcast-channel', 'missing');
 }"#,
     );
     let missing = output["missingBrowserApis"]
@@ -216,6 +219,10 @@ if (typeof window.MessageChannel === 'undefined') {
     );
     assert!(
         !missing.iter().any(|name| name == "MessageChannel"),
+        "{missing:?}"
+    );
+    assert!(
+        !missing.iter().any(|name| name == "BroadcastChannel"),
         "{missing:?}"
     );
 }

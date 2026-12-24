@@ -1,5 +1,6 @@
 //! Trilingual UI strings (`en`, `ko`, `zh-CN`) aligned 1:1 with `apps/canvas/src/i18n/messages.ts`.
 use crate::model_card::Unpainted;
+use dui_render_gpui::viewer::live::LiveNotice;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UiLang {
@@ -94,6 +95,19 @@ impl UiLang {
             (Self::En, LayoutFailed(why)) => format!("layout failed: {why}"),
             (Self::Ko, LayoutFailed(why)) => format!("레이아웃 실패: {why}"),
             (Self::ZhCn, LayoutFailed(why)) => format!("布局失败：{why}"),
+        }
+    }
+
+    /// Why the shown picture is not what the developer's running server has.
+    pub fn live_notice(self, notice: &LiveNotice) -> &'static str {
+        match (self, notice) {
+            (Self::En, _) => notice.title(),
+            (Self::Ko, LiveNotice::Loading) => "이전 화면: 변경을 불러오는 중",
+            (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 마지막 변경이 반영되지 않았습니다",
+            (Self::Ko, LiveNotice::NotShown(_)) => "실행 중인 서버가 이 화면을 보여주지 않습니다",
+            (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
+            (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后一次更改未显示",
+            (Self::ZhCn, LiveNotice::NotShown(_)) => "运行中的服务器未显示此界面",
         }
     }
 

@@ -19,7 +19,7 @@ test("a message reaches the other open channels of its name, in the order they w
     message.value = 2;
     closed.close();
     heard.push('after the call');
-    const uncloned = failure(() => sender.postMessage(() => {}));
+    const uncloned = [sender, other].map((channel) => failure(() => channel.postMessage(() => {})));
     const late = new BroadcastChannel('a');
     late.onmessage = hear('late');
     setTimeout(() => {
@@ -35,7 +35,8 @@ test("a message reaches the other open channels of its name, in the order they w
   const { html, missingBrowserApis } = page.result();
   assert.deepEqual(JSON.parse(/<pre>(.*?)<\/pre>/.exec(html)![1]), [
     ["after the call", ["first", { value: 1 }, true], ["second", { value: 1 }, true]],
-    "DataCloneError",
+    // Also where no other channel is open.
+    ["DataCloneError", "DataCloneError"],
     "a",
     "InvalidStateError",
     "TypeError",

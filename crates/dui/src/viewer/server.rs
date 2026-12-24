@@ -5,7 +5,7 @@ use super::{
     assets::{Preference, ViewerAssets},
     http::{accepts_gzip, read_body, read_request_head},
     live::LiveServer,
-    state::{SharedState, new_state},
+    state::{SharedState, ViewerState, new_state},
 };
 use crate::{Reply, failure};
 use serde_json::json;
@@ -52,17 +52,57 @@ pub struct ViewerOptions {
     pub server: Option<Url>,
 }
 
+/// A viewer that has its port, and answers once it runs.
+struct Listening {
+    listener: TcpListener,
+    state: SharedState,
+    assets: ViewerAssets,
+    url: String,
+}
+
+impl Listening {
+    fn open(assets: ViewerAssets, port: u16, state: ViewerState) -> Result<Self, String> {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+            .map_err(|e| format!("failed to bind viewer port: {e}"))?;
+        let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        Ok(Self {
+            listener,
+            state: Arc::new(Mutex::new(state)),
+            assets,
+            url: format!("http://127.0.0.1:{port}"),
+        })
+    }
+
+    fn run(self) {
+        for incoming in self.listener.incoming() {
+            let Ok(stream) = incoming else {
+                continue;
+            };
+            let state = Arc::clone(&self.state);
+            let assets = self.assets.clone();
+            thread::spawn(move || handle_connection(stream, state, assets));
+        }
+    }
+}
+
+fn state_for(
+    run_dirs: Vec<PathBuf>,
+    execution_enabled: bool,
+    server: Option<Url>,
+) -> Result<ViewerState, String> {
+    let execution_assets =
+        tempfile::tempdir().map_err(|e| format!("failed to create execution asset cache: {e}"))?;
+    let mut state = new_state(run_dirs, execution_enabled, execution_assets);
+    state.live = server.map(LiveServer::new);
+    Ok(state)
+}
+
 pub fn serve(options: ViewerOptions) -> Reply {
     let assets = ViewerAssets::discover(options.viewer).map_err(|reason| failure(2, &reason))?;
-    let execution_assets = tempfile::tempdir()
-        .map_err(|e| failure(3, &format!("failed to create execution asset cache: {e}")))?;
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, options.port))
-        .map_err(|e| failure(3, &format!("failed to bind viewer port: {e}")))?;
-    let actual_port = listener
-        .local_addr()
-        .map_err(|e| failure(3, &e.to_string()))?
-        .port();
-    let url = format!("http://127.0.0.1:{actual_port}");
+    let viewer = state_for(options.run_dirs, options.execution_enabled, options.server)
+        .and_then(|state| Listening::open(assets, options.port, state))
+        .map_err(|reason| failure(3, &reason))?;
+    let url = viewer.url.clone();
 
     println!("{url}");
     let _ = std::io::stdout().flush();
@@ -76,23 +116,18 @@ pub fn serve(options: ViewerOptions) -> Reply {
         let _ = Command::new(opener).arg(&url).spawn();
     }
 
-    let mut state = new_state(
-        options.run_dirs,
-        options.execution_enabled,
-        execution_assets,
-    );
-    state.live = options.server.map(LiveServer::new);
-    let state = Arc::new(Mutex::new(state));
-    for incoming in listener.incoming() {
-        let Ok(stream) = incoming else {
-            continue;
-        };
-        let state = Arc::clone(&state);
-        let assets = assets.clone();
-        thread::spawn(move || handle_connection(stream, state, assets));
-    }
-
+    viewer.run();
     Ok(json!({ "url": url }))
+}
+
+/// Answers for one run as `server` has it until this process ends, for a viewer that brings its
+/// own files; the address.
+pub fn follow_beside(run_dir: PathBuf, server: Url) -> Result<String, String> {
+    let state = state_for(vec![run_dir], true, Some(server))?;
+    let viewer = Listening::open(ViewerAssets::EmbeddedGpui, 0, state)?;
+    let url = viewer.url.clone();
+    thread::spawn(move || viewer.run());
+    Ok(url)
 }
 
 #[cfg(test)]
