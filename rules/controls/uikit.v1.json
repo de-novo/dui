@@ -605,6 +605,11 @@
       "dark": "#ffffff",
       "source": "measured"
     },
+    "fieldBezel": {
+      "light": "#808080",
+      "dark": "#808080",
+      "source": "measured"
+    },
     "fieldBorder": {
       "light": "#cccccc",
       "dark": "#333333",
@@ -618,6 +623,11 @@
     "fieldIcon": {
       "light": "$tint",
       "dark": "$tint",
+      "source": "measured"
+    },
+    "fieldLineOff": {
+      "light": "#808080",
+      "dark": "#808080",
       "source": "measured"
     },
     "filesChosen": {
@@ -12363,6 +12373,7 @@
           "direction": "overlay",
           "alignItems": "center",
           "justifyContent": "center",
+          "textWidthRounding": "whole",
           "fontSize": 18,
           "color": "$bareTitle"
         },
@@ -14747,6 +14758,16 @@
               "direction": "column",
               "padding": 2
             },
+            "when": [
+              {
+                "if": [
+                  "has:by-content"
+                ],
+                "style": {
+                  "flexBasis": "auto"
+                }
+              }
+            ],
             "repeat": "slot:content",
             "slot": "item"
           },
@@ -14765,6 +14786,14 @@
               "justifyContent": "center"
             },
             "when": [
+              {
+                "if": [
+                  "has:by-content"
+                ],
+                "style": {
+                  "flexBasis": "auto"
+                }
+              },
               {
                 "if": [
                   "item:selected"
@@ -17443,8 +17472,44 @@
           },
           {
             "if": [
+              "variant:line"
+            ],
+            "style": {
+              "height": 31,
+              "paddingStart": 2,
+              "paddingEnd": 2,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $label"
+            }
+          },
+          {
+            "if": [
+              "variant:line",
+              "disabled"
+            ],
+            "style": {
+              "boxShadow": "inset 0px 0px 0px 1px $fieldLineOff"
+            }
+          },
+          {
+            "if": [
+              "variant:bezel"
+            ],
+            "style": {
+              "height": 33,
+              "paddingStart": 7,
+              "paddingEnd": 7,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "inset 0px 0px 0px 1px $fieldBezel, inset 1px 1px 0px 1px $label/0.33",
+              "paddingTop": 3
+            }
+          },
+          {
+            "if": [
               "slot:background",
-              "!variant:borderless"
+              "!variant:borderless|line|bezel"
             ],
             "style": {
               "borderRadius": 0,

@@ -33,7 +33,23 @@ function pictures() {
 function squared(facts) {
   const id = "text-field.background-rounded";
   const [[, thickness]] = facts.probe(id, "top");
-  return { if: [BACKGROUND, `!${BARE}`], style: { borderRadius: 0, boxShadow: `inset 0px 0px 0px ${thickness}px $fieldBorder` } };
+  return { if: [BACKGROUND, `!${BARE}|line|bezel`], style: { borderRadius: 0, boxShadow: `inset 0px 0px 0px ${thickness}px $fieldBorder` } };
+}
+
+/// The styles with a line of their own: one line, or a bezel with a second, lighter one inside it at the top and the left. A
+/// field that is disabled has the line of the bezel.
+function lined(facts) {
+  const frame = (id, line, border) => ({ height: facts.frame(id).height, ...padding(facts, id, border), borderRadius: 0, background: "#00000000", boxShadow: line });
+  // `lower` leaves the lower and the right side out.
+  const ring = (color, lower = 0) => `inset ${lower}px ${lower}px 0px 1px ${color}`;
+  const [line, off, bezel] = [["fieldLine", "text-field.line"], ["fieldLineOff", "text-field.line-disabled"], ["fieldBezel", "text-field.bezel"]].map(([token, id]) => facts.color(token, id, "border", "color"));
+  const { textRect } = facts.case("text-field.bezel").parts;
+  return [
+    { if: ["variant:line"], style: frame("text-field.line", ring(line), 0) },
+    { if: ["variant:line", "disabled"], style: { boxShadow: ring(off) } },
+    // The words stand lower by the difference of the spaces above and under them.
+    { if: ["variant:bezel"], style: { ...frame("text-field.bezel", `${ring(bezel)}, ${ring("$label/0.33", 1)}`, 0), paddingTop: round(2 * textRect.y + textRect.height - facts.frame("text-field.bezel").height) } },
+  ];
 }
 
 /// A field of SwiftUI that grows with its lines: what stands around them, and their height. The
@@ -82,6 +98,7 @@ export function field(facts) {
       when: [
         { if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } },
         { if: ["variant:borderless"], style: { height: facts.frame("text-field.borderless").height, ...padding(facts, "text-field.borderless", 0), borderRadius: 0, boxShadow: "none", background: "#00000000" } },
+        ...lined(facts),
         squared(facts),
         { if: ["has:grows"], style: { ...growing(facts, ".rounded-lines"), paddingStart: beside(facts), paddingEnd: beside(facts) } },
         { if: ["has:grows", BARE], style: { ...growing(facts, ".borderless.lines"), paddingStart: 0, paddingEnd: 0 } },

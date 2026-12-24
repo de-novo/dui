@@ -102,7 +102,8 @@ export function plainButton(facts) {
     root: {
       name: "button",
       source: "button",
-      style: { position: "relative", direction: "overlay", alignItems: "center", justifyContent: "center", fontSize: custom.fontSize, lineHeight: custom.lineHeight, color: "$bareTitle" },
+      // UIKit gives the words of such a button a whole number of points across.
+      style: { position: "relative", direction: "overlay", alignItems: "center", justifyContent: "center", textWidthRounding: "whole", fontSize: custom.fontSize, lineHeight: custom.lineHeight, color: "$bareTitle" },
       when: [
         { if: ["variant:system"], style: { fontSize: system.fontSize, lineHeight: system.lineHeight, color: "$tint" } },
         { if: ["variant:system", "disabled"], style: { color: "$bareTitleDisabled" } },

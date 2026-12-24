@@ -27,6 +27,9 @@ function pictures() {
   ];
 }
 
+/// Each segment has the width of its own words, and all share the rest.
+const byContent = { if: ["has:by-content"], style: { flexBasis: "auto" } };
+
 export function segmentedControl(facts) {
   const { height } = facts.frame("segmented-control");
   const { inset } = selection(facts);
@@ -59,6 +62,7 @@ export function segmentedControl(facts) {
           only: [`!${PICTURES}`],
           // The segments share the whole track; the capsule lies inside its segment.
           style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "column", padding: inset },
+          when: [byContent],
           repeat: "slot:content",
           slot: "item",
         },
@@ -67,7 +71,7 @@ export function segmentedControl(facts) {
           only: [PICTURES],
           style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "overlay", alignItems: "center", justifyContent: "center" },
           // The title of the chosen segment has the color of the window.
-          when: [{ if: ["item:selected"], style: { color: "$systemBackground" } }],
+          when: [byContent, { if: ["item:selected"], style: { color: "$systemBackground" } }],
           repeat: "slot:content",
           parts: [...pictures(), { name: "segment", slot: "item", style: { position: "relative", padding: inset } }],
         },

@@ -36,9 +36,11 @@ const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["sele
 const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields", "list.inset-grouped.form-fields-plain"];
 /// The dots of a page on a material, which the same runtime leaves out as well.
 const ON_MATERIAL = ["page.prominent"];
+/// Not a slider without a thumb, nor a control with images of the application in place of its knob.
+const hasOwnKnob = ({ kind, numbers = {}, slots = {} }) => kind in KNOBS && !("no-thumb" in numbers) && !["thumb", "start-track", "end-track", "segment-background"].some((slot) => slot in slots);
 /// Why a picture of the iPhone does not show all of a case.
-export function limitOfPhone(id, { kind }) {
-  if (kind in KNOBS || WITH_KNOBS.includes(id)) return "the bare runtime of an iPhone leaves out the knobs of glass";
+export function limitOfPhone(id, one) {
+  if (hasOwnKnob(one) || WITH_KNOBS.includes(id)) return "the bare runtime of an iPhone leaves out the knobs of glass";
   return ON_MATERIAL.includes(id) ? "the bare runtime of an iPhone leaves out the material under the dots" : undefined;
 }
 
