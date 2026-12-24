@@ -11,7 +11,14 @@ import { createInterface } from "node:readline";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export type Fact = { follow?: string; result?: string; events?: number; reason?: string };
+export type Fact = {
+  follow?: string;
+  result?: string;
+  events?: number;
+  reason?: string;
+  url?: string;
+  because?: string;
+};
 export type Server = {
   origin: string;
   asked: string[];
@@ -58,7 +65,13 @@ export async function serve(
 }
 
 /** Runs the worker on the page at `origin`; `next` gives the facts it reports, one by one. */
-export function open(context: TestContext, origin: string, follow: boolean, state: object = {}) {
+export function open(
+  context: TestContext,
+  origin: string,
+  follow: boolean,
+  state: object = {},
+  options: string[] = [],
+) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "dui-served-test-")));
   writeFileSync(path.join(root, "index.html"), "");
   writeFileSync(path.join(root, "state.json"), JSON.stringify(state));
@@ -80,6 +93,7 @@ export function open(context: TestContext, origin: string, follow: boolean, stat
       `${origin}/`,
       "--served",
       ...(follow ? ["--follow"] : []),
+      ...options,
     ],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
