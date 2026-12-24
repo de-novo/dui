@@ -171,5 +171,5 @@ export function onPhone(mac, phone, panels) {
   const ofMac = Object.entries(mac.cases).map(([id, one]) => [id, recolored(one, pairs)]);
   const answered = Object.entries(phone.cases).filter(([, one]) => !reasonOfMac(one));
   const cases = Object.fromEntries(answered.map(([id, one]) => [id, merged(one, mac.cases[id], pages.get(id))]));
-  return { ...mac, system: phone.system, colors: phone.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
+  return { ...mac, system: phone.system, colors: phone.colors, colorsOfMac: mac.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
 }

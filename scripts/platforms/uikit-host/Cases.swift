@@ -25,6 +25,19 @@ let buttonSpecs: [Spec] = configurations.map { name, configuration in
     states: pressable, make: { button(configuration) })
 }
 
+/// The styles whose fill may let through what they stand on, over a gray of the application: over a
+/// white window alone a see-through color looks like a solid one.
+let groundedSpecs: [Spec] = configurations.filter { ["tinted", "gray", "bordered"].contains($0.0) }.map { name, configuration in
+  Spec(
+    kind: "button", variant: name, example: "on-gray", source: "UIButton.Configuration.\(name)", sizes: [.medium],
+    states: pressable, background: "#808080",
+    make: {
+      let view = button(configuration)
+      view.backgroundColor = UIColor(red: 128 / 255, green: 128 / 255, blue: 128 / 255, alpha: 1)
+      return view
+    })
+}
+
 private func ring(_ style: UIActivityIndicatorView.Style) -> UIView {
   let view = UIActivityIndicatorView(style: style)
   view.hidesWhenStopped = false
@@ -137,7 +150,7 @@ let spacingSpecs: [Spec] = [
 let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listEditSpecs + listLineSpecs + textAreaSpecs
   + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainButtonSpecs + searchBarSpecs + partImageSpecs + setValueSpecs + formSpecs + plainSpecs + variantSpecs
 
-let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
+let specs = (buttonSpecs + groundedSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec
   spec.probes = spec.ownProbes ?? probes(spec)
   return spec

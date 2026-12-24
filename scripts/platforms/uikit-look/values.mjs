@@ -3,7 +3,7 @@
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
 import { round } from "../look-facts.mjs";
 import { reachingOver } from "./in-row.mjs";
-import { chosen, opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { chosen, opacity, seen, steadyTint, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
 const SWITCH_OVER_ROW = 2;
@@ -96,8 +96,6 @@ export function progress(facts) {
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
   const forms = progressForms(facts);
-  // The tint, which it keeps in an inactive window too.
-  facts.add("progressFill", { ...facts.system.tokens.tint, source: "elementColors" });
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -116,7 +114,7 @@ export function progress(facts) {
             {
               name: "fill",
               only: ["has:value", "!slot:progress"],
-              style: { position: "relative", ...bar, width: { times: "value", percent: 100 }, background: "$progressFill" },
+              style: { position: "relative", ...bar, width: { times: "value", percent: 100 }, background: steadyTint(facts) },
               when: forms.fill,
             },
           ],

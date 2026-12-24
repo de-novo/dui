@@ -10,6 +10,14 @@ import QuartzCore
 let metal = MTLCreateSystemDefaultDevice()
 let metalQueue = metal?.makeCommandQueue()
 
+/// What lies under the views instead of the window, from `--ground rrggbb`. A color that shows its
+/// ground looks like a solid one over a single color.
+let ground: CGColor? = {
+  guard let at = CommandLine.arguments.firstIndex(of: "--ground"), let hex = Int(CommandLine.arguments[at + 1], radix: 16) else { return nil }
+  let parts = [16, 8, 0].map { CGFloat(hex >> $0 & 0xff) / 255 }
+  return NSColor(colorSpace: display, components: parts + [1], count: 4).cgColor
+}()
+
 /// A layer the size of `size` points with `margin` on every side, in the window color of the
 /// scene, that holds the views where they stand in `frame`, y up. Moving a layer takes it out
 /// of its window, which is never shown.
@@ -17,7 +25,7 @@ func stage(_ views: [NSView], in frame: NSView, size: NSSize, scene: Scene, scal
   let root = CALayer()
   root.frame = CGRect(x: 0, y: 0, width: (size.width + 2 * margin) * scale, height: (size.height + 2 * margin) * scale)
   scene.appearance.performAsCurrentDrawingAppearance {
-    root.backgroundColor = NSColor.windowBackgroundColor.cgColor
+    root.backgroundColor = ground ?? NSColor.windowBackgroundColor.cgColor
   }
   for view in views {
     guard let layer = view.layer else { continue }

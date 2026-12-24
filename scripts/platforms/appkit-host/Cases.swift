@@ -147,9 +147,6 @@ let fieldSpecs: [Spec] = [
   Spec(kind: "autocomplete-field", variant: nil, source: "NSComboBox()", sizes: allSizes,
        states: [[], ["disabled"]], width: 160,
        make: { let box = NSComboBox(); box.stringValue = "Option"; return box }),
-  Spec(kind: "text-field", variant: "tokens", source: "NSTokenField()", sizes: allSizes,
-       states: [[]], width: 160,
-       make: { let field = NSTokenField(); field.objectValue = ["One", "Two"]; return field }),
   Spec(kind: "drop-down-list", variant: nil, source: "NSPopUpButton(frame:pullsDown: false)",
        sizes: allSizes, states: pressable,
        make: {

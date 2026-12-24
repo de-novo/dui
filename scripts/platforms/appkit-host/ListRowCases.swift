@@ -136,6 +136,18 @@ private let lined = RowsCase(
     Text("Delta")
   })))
 
+/// Lines in a color of the application: on both sides of a row, only under it and only over it.
+private func colored(_ variant: String?) -> RowsCase {
+  RowsCase(
+    name: "lines-colored", variant: variant, rows: plainRows, probes: grounds,
+    view: AnyView(styled(variant, List {
+      Text("Alpha")
+      Text("Beta").listRowSeparatorTint(green, edges: .bottom)
+      Text("Gamma")
+      Text("Delta").listRowSeparatorTint(green, edges: .top)
+    })))
+}
+
 /// Icons of several widths, which stand in the middle of one column.
 private func widths(_ variant: String?) -> RowsCase {
   let sides: [CGFloat] = [8, 14, 18, 24]
@@ -164,7 +176,7 @@ private func striped(_ variant: String?, _ list: some View) -> RowsCase {
 }
 
 private let rowCases: [RowsCase] = [
-  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, widths(nil), widths("sidebar"),
+  badges(nil), badges("sidebar"), badges("bordered"), icons(nil), icons("sidebar"), dressed(nil), dressed("sidebar"), dressed("plain"), lined, colored(nil), colored("plain"), widths(nil), widths("sidebar"),
   chosen(nil, focused: false), chosen(nil, focused: true), chosen("sidebar", focused: false), chosen("sidebar", focused: true),
   striped(nil, List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.inset(alternatesRowBackgrounds: true))),
   striped("bordered", List { ForEach(four, id: \.self) { Text($0) } }.listStyle(.bordered(alternatesRowBackgrounds: true))),

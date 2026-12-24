@@ -81,7 +81,7 @@ private func fill(_ view: NSView) -> [String: Probe] {
     "actionInk": .mark(action.insetBy(dx: 30, dy: 5), background: (action.minX + 14, action.midY)),
     // The rim of the glass is read where it is flat: the pixels inside it differ by a step
     // from one run to the next.
-    "fill": .color(8, size.height / 2), "rim": .color(0.25, size.height / 2),
+    "fill": .color(8, size.height / 2), "rim": .color(0.25, size.height / 2), "rimInner": .color(0.75, size.height / 2),
     "corner": .corner(fill: (12, size.height / 2), column: size.width / 2),
     "icon": .extent(size.width / 2 + 8, 60),
   ]

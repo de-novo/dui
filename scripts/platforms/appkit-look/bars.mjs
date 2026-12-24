@@ -114,6 +114,8 @@ export function toolbarButton(facts) {
             { if: ["has:preference", ...onGlass], style: settingsGlass(facts) },
             { if: ["slot:content", ...onGlass], style: { minWidth: 0, paddingX: 0 } },
             { if: ["inactive"], style: { boxShadow: "none" } },
+            // A bar without a material of its own leaves the full ink to what stands on its glass.
+            { if: ["has:clear-titlebar", ...onGlass], style: { color: facts.color("clearInk", id("clear"), "iconInk") } },
             { if: ["disabled"], style: { color: facts.color("barInkDisabled", id("disabled"), "ink", "color") } },
             { if: ["variant:prominent"], style: { background: prominent.fill, color: facts.color("prominentInk", id("prominent"), "iconInk") } },
             { if: ["variant:joined"], style: none },

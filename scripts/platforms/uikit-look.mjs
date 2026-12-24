@@ -108,7 +108,7 @@ const SYSTEM_COLORS = {
   systemGray: ["systemGray", "colors"],
 };
 /// The style property with which an app replaces a color on one control.
-const AUTHOR = { tint: "accentColor", tintInactive: "accentColor", progressFill: "accentColor" };
+const AUTHOR = { tint: "accentColor", tintInactive: "accentColor", steadyTint: "accentColor" };
 
 /// The values the HIG documents for iOS 26 (Color, "System colors"). A measured value that
 /// differs is what Mac Catalyst draws.
@@ -157,6 +157,8 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
   const measured = phone ? onPhone(mac, phone, measuredPanels) : mac;
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
+  // Mac Catalyst drew its pictures with its own ink, also where the look has the colors of an iPhone.
+  facts.inkOfMac = (measured.colorsOfMac ?? measured.colors).label.light;
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);

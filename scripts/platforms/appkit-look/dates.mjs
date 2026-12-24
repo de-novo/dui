@@ -1,5 +1,6 @@
 // Date pickers: the field for a date with its stepper, and the month with its days.
 import { round, sized } from "./facts.mjs";
+import { hairline } from "./paint.mjs";
 import { plain, text } from "./shared.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
 import { chevron, disc, triangle } from "../shapes.mjs";
@@ -269,8 +270,10 @@ function chosen(facts) {
     { borderTopRightRadius: radius, borderBottomRightRadius: radius },
   ];
   const common = { position: "absolute", left: 0, top: round((ROW - box.height) / 2), height: box.height, background: "$unemphasizedSelectedContent" };
+  // The second of January 2026 is a Friday, the sixth day of its row.
+  const left = round(box.x - MARGIN - 5 * COLUMN);
   return [
-    { name: "chosen", source: "measured", only: ["current", "!has:range-end"], style: { ...common, width: box.width, borderRadius: radius } },
+    { name: "chosen", source: "measured", only: ["current", "!has:range-end"], style: { ...common, left, width: box.width, borderRadius: radius } },
     {
       name: "range",
       source: "measured",
@@ -356,7 +359,8 @@ export function calendar(facts) {
   const inset = (side, scheme) => facts.probe(id, side, scheme).inset;
   for (const suffix of ["", "Disabled"]) {
     const bottom = (scheme) => facts.probe(suffix ? "calendar-disabled" : id, "bottomEdge", scheme);
-    facts.add(`calendarBottom${suffix}`, { light: bottom("light").inside, dark: bottom("dark").color, source: "measured" });
+    facts.add(`calendarBottom${suffix}`, { light: bottom("light").color, dark: bottom("dark").color, source: "measured" });
+    facts.add(`calendarFoot${suffix}`, { light: bottom("light").inside, dark: bottom("dark").inside, source: "measured" });
   }
   const pale = (token, name, field) => facts.color(`calendar${token}Disabled`, "calendar-disabled", name, field);
   const weekday = { ...cell, height: 13, fontWeight: 700, color: "$secondaryLabel" };
@@ -381,20 +385,19 @@ export function calendar(facts) {
             position: "absolute",
             inset: inset("leftEdge", "light"),
             background: facts.color("calendarFill", id, "fill"),
-            border: 0.5,
-            borderColor: facts.color("calendarEdge", id, "leftEdge", "color"),
+            boxShadow: hairline(facts.color("calendarEdge", id, "leftEdge", "color")),
           },
           when: [
             { if: ["scheme:dark"], style: { inset: inset("leftEdge", "dark") } },
-            { if: ["disabled"], style: { background: pale("Fill", "fill"), borderColor: pale("Edge", "leftEdge", "color") } },
+            { if: ["disabled"], style: { background: pale("Fill", "fill"), boxShadow: hairline(pale("Edge", "leftEdge", "color")) } },
           ],
         },
         {
           name: "foot",
-          style: { position: "absolute", left: inset("leftEdge", "light"), right: inset("leftEdge", "light"), bottom: inset("bottomEdge", "light"), height: 1, background: "$calendarBottom" },
+          style: { position: "absolute", left: inset("leftEdge", "light"), right: inset("leftEdge", "light"), bottom: inset("bottomEdge", "light"), height: 0.5, background: "$calendarBottom", boxShadow: "0px -0.5px 0px 0px $calendarFoot" },
           when: [
             { if: ["scheme:dark"], style: { left: inset("leftEdge", "dark"), right: inset("leftEdge", "dark"), bottom: inset("bottomEdge", "dark") } },
-            { if: ["disabled"], style: { background: "$calendarBottomDisabled" } },
+            { if: ["disabled"], style: { background: "$calendarBottomDisabled", boxShadow: "0px -0.5px 0px 0px $calendarFootDisabled" } },
           ],
         },
         ...head(facts),

@@ -239,8 +239,8 @@
       "source": "measured"
     },
     "borderedFill": {
-      "light": "#ececec",
-      "dark": "#2f2f2f",
+      "light": "#00000013",
+      "dark": "#ffffff13",
       "source": "measured"
     },
     "borderedFillDisabled": {
@@ -314,8 +314,8 @@
       "source": "measured"
     },
     "buttonFill": {
-      "light": "#ececec",
-      "dark": "#2f2f2f",
+      "light": "#00000013",
+      "dark": "#ffffff13",
       "source": "measured"
     },
     "buttonOff": {
@@ -344,12 +344,12 @@
       "source": "measured"
     },
     "calendarBottom": {
-      "light": "#c2c2c2",
+      "light": "#e0e0e0",
       "dark": "#585858",
       "source": "measured"
     },
     "calendarBottomDisabled": {
-      "light": "#e4e4e4",
+      "light": "#efefef",
       "dark": "#383838",
       "source": "measured"
     },
@@ -371,6 +371,16 @@
     "calendarFillDisabled": {
       "light": "#ffffff",
       "dark": "#232323",
+      "source": "measured"
+    },
+    "calendarFoot": {
+      "light": "#c2c2c2",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "calendarFootDisabled": {
+      "light": "#e4e4e4",
+      "dark": "#2a2a2a",
       "source": "measured"
     },
     "calendarLine": {
@@ -456,6 +466,16 @@
     "circularPressed": {
       "light": "#d5d5d5",
       "dark": "#434343",
+      "source": "measured"
+    },
+    "clearInk": {
+      "light": "#282827",
+      "dark": "#dbdbdb",
+      "source": "measured"
+    },
+    "clearInkInactive": {
+      "light": "#b9b9b9",
+      "dark": "#535353",
       "source": "measured"
     },
     "clearTitle": {
@@ -619,8 +639,8 @@
       "source": "measured"
     },
     "defaultFillInactive": {
-      "light": "#ececec",
-      "dark": "#2f2f2f",
+      "light": "#00000013",
+      "dark": "#ffffff13",
       "source": "measured"
     },
     "defaultPressed": {
@@ -3758,6 +3778,36 @@
       "source": "drawn",
       "stroke": 1.17
     },
+    "clear-cross-mini": {
+      "viewBox": "-0.5 -0.5 5 5",
+      "d": "M0.34 0.34L3.66 3.66M3.66 0.34L0.34 3.66",
+      "source": "drawn",
+      "stroke": 0.68
+    },
+    "clear-cross-small": {
+      "viewBox": "0 -0.5 5 5",
+      "d": "M0.43 0.43L4.57 4.07M4.57 0.43L0.43 4.07",
+      "source": "drawn",
+      "stroke": 0.86
+    },
+    "clear-cross-regular": {
+      "viewBox": "-0.5 0 6 5",
+      "d": "M0.54 0.54L4.96 4.46M4.96 0.54L0.54 4.46",
+      "source": "drawn",
+      "stroke": 1.08
+    },
+    "clear-cross-large": {
+      "viewBox": "-0.5 0 6 6",
+      "d": "M0.52 0.52L4.98 4.98M4.98 0.52L0.52 4.98",
+      "source": "drawn",
+      "stroke": 1.05
+    },
+    "clear-cross-extra-large": {
+      "viewBox": "-0.5 0 6 6",
+      "d": "M0.53 0.53L4.97 4.97M4.97 0.53L0.53 4.97",
+      "source": "drawn",
+      "stroke": 1.06
+    },
     "magnifier-toolbar": {
       "viewBox": "0 0 12.5 12.5",
       "d": "M5.17 0.49A4.53 4.53 0 1 1 5.17 9.55A4.53 4.53 0 1 1 5.17 0.49ZM8.57 8.04L11.77 11.32M8.11 8.49L11.32 11.77",
@@ -4038,12 +4088,6 @@
         },
         {
           "what": "The continuous (superellipse) corner; a round corner is drawn"
-        },
-        {
-          "if": [
-            "slot:actions"
-          ],
-          "what": "A button on the glass is a shade darker than on a window"
         },
         {
           "what": "The icon and the title stand at the leading side when a text is longer than one line, and long button titles stand above each other"
@@ -8346,8 +8390,7 @@
               "position": "absolute",
               "inset": 0.5,
               "background": "$calendarFill",
-              "border": 0.5,
-              "borderColor": "$calendarEdge"
+              "boxShadow": "inset 0px 0px 0px 0.5px $calendarEdge"
             },
             "when": [
               {
@@ -8364,7 +8407,7 @@
                 ],
                 "style": {
                   "background": "$calendarFillDisabled",
-                  "borderColor": "$calendarEdgeDisabled"
+                  "boxShadow": "inset 0px 0px 0px 0.5px $calendarEdgeDisabled"
                 }
               }
             ]
@@ -8376,8 +8419,9 @@
               "left": 0.5,
               "right": 0.5,
               "bottom": 0,
-              "height": 1,
-              "background": "$calendarBottom"
+              "height": 0.5,
+              "background": "$calendarBottom",
+              "boxShadow": "0px -0.5px 0px 0px $calendarFoot"
             },
             "when": [
               {
@@ -8395,7 +8439,8 @@
                   "disabled"
                 ],
                 "style": {
-                  "background": "$calendarBottomDisabled"
+                  "background": "$calendarBottomDisabled",
+                  "boxShadow": "0px -0.5px 0px 0px $calendarFootDisabled"
                 }
               }
             ]
@@ -8656,7 +8701,7 @@
                         ],
                         "style": {
                           "position": "absolute",
-                          "left": 0,
+                          "left": 0.5,
                           "top": 1,
                           "height": 16,
                           "background": "$unemphasizedSelectedContent",
@@ -17983,6 +18028,7 @@
         "number:compact",
         "number:expanded",
         "number:preference",
+        "number:clear-titlebar",
         "number:untitled=1 if !slot:title|subtitle"
       ],
       "open": [
@@ -28515,6 +28561,12 @@
         },
         {
           "if": [
+            "slot:text"
+          ],
+          "what": "The clear button is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
             "variant:toolbar"
           ],
           "what": "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item"
@@ -29078,6 +29130,269 @@
               "whiteSpace": "nowrap"
             },
             "slot": "content"
+          },
+          {
+            "name": "clear",
+            "source": "measured",
+            "only": [
+              "slot:text",
+              "!variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$magnifier",
+              "right": 5.5,
+              "top": 6,
+              "width": 13,
+              "height": 13,
+              "borderRadius": 6.5
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "right": 2.5,
+                  "top": 3.5,
+                  "width": 9,
+                  "height": 9,
+                  "borderRadius": 4.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "right": 3.5,
+                  "top": 4.5,
+                  "width": 11,
+                  "height": 11,
+                  "borderRadius": 5.5
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "right": 7.5,
+                  "top": 8
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "right": 11.5,
+                  "top": 12
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$magnifierDisabled"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "background": "$sidebarSearchMark"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sidebarSearchMarkInactive"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "clear-cross",
+                "source": "measured",
+                "only": [
+                  "size:mini"
+                ],
+                "glyph": "clear-cross-mini",
+                "style": {
+                  "position": "absolute",
+                  "left": 2,
+                  "top": 2,
+                  "width": 5,
+                  "height": 5,
+                  "color": "$textBackground"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:sidebar"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFill"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:sidebar",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "clear-cross",
+                "source": "measured",
+                "only": [
+                  "size:small"
+                ],
+                "glyph": "clear-cross-small",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 3,
+                  "width": 5,
+                  "height": 5,
+                  "color": "$textBackground"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:sidebar"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFill"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:sidebar",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "clear-cross",
+                "source": "measured",
+                "only": [
+                  "!size:mini|small|large|extra-large"
+                ],
+                "glyph": "clear-cross-regular",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 4,
+                  "width": 6,
+                  "height": 5,
+                  "color": "$textBackground"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:sidebar"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFill"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:sidebar",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "clear-cross",
+                "source": "measured",
+                "only": [
+                  "size:large"
+                ],
+                "glyph": "clear-cross-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 4,
+                  "width": 6,
+                  "height": 6,
+                  "color": "$textBackground"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:sidebar"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFill"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:sidebar",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "clear-cross",
+                "source": "measured",
+                "only": [
+                  "size:extra-large"
+                ],
+                "glyph": "clear-cross-extra-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 4,
+                  "width": 6,
+                  "height": 6,
+                  "color": "$textBackground"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:sidebar"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFill"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:sidebar",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$sidebarSearchFillInactive"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           {
             "name": "clear",
@@ -35131,6 +35446,14 @@
                 "style": {
                   "background": "$switchOnDisabledInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:sections"
+                ],
+                "style": {
+                  "marginTop": 0.5
+                }
               }
             ],
             "parts": [
@@ -39403,6 +39726,14 @@
             ],
             "style": {
               "height": 36
+            }
+          },
+          {
+            "if": [
+              "pressed"
+            ],
+            "style": {
+              "background": "$buttonPressed"
             }
           },
           {
@@ -44651,6 +44982,25 @@
                 ],
                 "style": {
                   "boxShadow": "none"
+                }
+              },
+              {
+                "if": [
+                  "has:clear-titlebar",
+                  "!variant:joined|segment|plain|scope|selectable"
+                ],
+                "style": {
+                  "color": "$clearInk"
+                }
+              },
+              {
+                "if": [
+                  "has:clear-titlebar",
+                  "!variant:joined|segment|plain|scope|selectable",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$clearInkInactive"
                 }
               },
               {

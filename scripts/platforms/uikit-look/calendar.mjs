@@ -2,7 +2,7 @@
 // answers; the discs and the chevrons come from the host's pictures.
 import { round } from "../look-facts.mjs";
 import { sideChevron } from "../shapes.mjs";
-import { around, decorated, decorationOf, weekGround, weekNumber } from "./calendar-marks.mjs";
+import { around, decorated, decorationOf, discOf, weekGround, weekNumber } from "./calendar-marks.mjs";
 import { font, ink, label, placed, text, type, unmeasured } from "./shared.mjs";
 
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -77,7 +77,7 @@ export function day(facts, { id, limited, chosen: name, plain }, size) {
     when: [
       { if: ["before:first-enabled"], style: off },
       { if: ["after:last-enabled"], style: off },
-      { if: ["current", "!has:range-end"], style: { ...font(chosen), color: ink(facts, "calendarChosen", chosen, { own: true, author: "accentColor" }), background: facts.color("calendarDisc", id, "selected", "color") } },
+      { if: ["current", "!has:range-end"], style: { ...font(chosen), color: ink(facts, "calendarChosen", chosen, { own: true, author: "accentColor" }), background: discOf(facts, id, "selected") } },
     ],
     text: "{n}",
   };

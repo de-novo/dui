@@ -394,7 +394,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationStack","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"searchable","arguments":{"text":"","prompt":"Search drinks"}}]}}},
       "proves": {"arguments/content/modifiers/0":[]},
-      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"content":[{"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar"},"slots":{"placeholder":["Search drinks"],"text":[""]}},{"tag":"SwiftUICore.Text","content":["Page"]}]}
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"content":[{"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar"},"slots":{"placeholder":["Search drinks"]}},{"tag":"SwiftUICore.Text","content":["Page"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationStack","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"searchable","arguments":{"text":"tea","isPresented":true,"placement":"automatic","prompt":"Search drinks"}}]}}},
@@ -1494,7 +1494,7 @@
     {
       "widget": {"type":"UIKit.UISearchController","arguments":{"searchBar":{"type":"UIKit.UISearchBar","arguments":{"text":"","scopeButtonTitles":["Hot","Cold"]}},"isActive":true,"scopeBarActivation":"onTextEntry"}},
       "proves": {"arguments/scopeBarActivation":["UIKit.UISearchController.scopeBarActivation"]},
-      "gives": {"tag":"UIKit.UISearchController","control":{"kind":"search-field","look":"uikit","variant":"bar","state":["focused"]},"slots":{"text":[""]}}
+      "gives": {"tag":"UIKit.UISearchController","control":{"kind":"search-field","look":"uikit","variant":"bar","state":["focused"]}}
     },
     {
       "widget": {"type":"UIKit.UISearchBar","arguments":{"placeholder":"Search"},"calls":[{"name":"setImage(_:for:state:)","arguments":{"_":{"type":"SwiftUICore.Image","arguments":{"systemName":"leaf"}},"for":"search","state":"normal"}}]},

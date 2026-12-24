@@ -11,6 +11,7 @@ import { CONTROLS } from "./appkit-look/controls.mjs";
 import { LABEL, rounded } from "./appkit-look/rounding.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { Facts } from "./appkit-look/facts.mjs";
+import { throughGray } from "./appkit-look/paint.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { SYSTEM_COLORS } from "./appkit-look/system-colors.mjs";
 
@@ -79,6 +80,10 @@ export const SOURCES = {
   group: `${DOCS}nstoolbaritemgroup`,
 };
 
+/// The grays that show what is under them, each with the pictures over another ground that say so. An
+/// inactive window draws the default button of an alert like the others.
+const THROUGH = Object.fromEntries(["buttonFill", "defaultFillInactive"].map((token) => [token, [["alert-dialog", "action", "fill", "-inactive"], ["alert-dialog-stacked", "action", "fill", "-inactive"]]]));
+
 export function table(measured) {
   const facts = new Facts(measured);
   const colors = {};
@@ -94,6 +99,7 @@ export function table(measured) {
   const heights = labelHeights(measured.cases);
   const line = (size) => lineOf(size, heights);
   for (const look of Object.values(controls)) look.root = typeset(withInactive(look.root, twins), line);
+  for (const [token, proofs] of Object.entries(THROUGH)) throughGray(facts, token, colors.window, proofs);
   Object.assign(colors, facts.tokens);
   const font = measured.fonts.systemFontSize;
   return {

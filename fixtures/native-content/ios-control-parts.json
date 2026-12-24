@@ -70,7 +70,7 @@
       "widget": {"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"searchable","arguments":{"text":"","placement":"toolbarPrincipal"}}]}}},
       "proves": {"arguments/root/modifiers/1/arguments/placement":["SwiftUI.SearchFieldPlacement.toolbarPrincipal"]},
       "instead": {"arguments/root/modifiers/1/arguments/placement":"automatic"},
-      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"slots":{"center":[{"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar"},"slots":{"text":[""]}}],"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"slots":{"center":[{"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar"}}],"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"toolbar","arguments":{"content":[{"type":"SwiftUI.ToolbarItemGroup","arguments":{"placement":"topBarLeading","content":[{"type":"SwiftUI.Button","arguments":{"_":"Edit"}},{"type":"SwiftUI.Button","arguments":{"_":"Add"}}]}}]}}]}}},
