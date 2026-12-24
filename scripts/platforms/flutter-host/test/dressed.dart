@@ -27,13 +27,14 @@ Object ink(Color color, [double? size]) => {
       if (size != null) 'fontSize': dp(size),
     };
 
-Spec dressed(String name, Widget widget, String type, Map<String, Object?> arguments, List<Fact> facts, {double? width, bool raised = false, List<Piece> more = const []}) => Spec(
+Spec dressed(String name, Widget widget, String type, Map<String, Object?> arguments, List<Fact> facts, {double? width, bool raised = false, List<Piece> more = const [], Size window = const Size(800, 600)}) => Spec(
       kind: 'part',
       variant: name,
       look: Look.material3,
       source: '$type(${facts.map((fact) => fact.first).join(', ')})',
       states: const [<String>[]],
       raised: raised,
+      window: window,
       build: (_) => width == null ? widget : SizedBox(width: width, child: widget),
       tree: () => {
         'type': 'material.$type',

@@ -38,9 +38,16 @@ List<Fact> get _calendarFacts => [
       ['DatePickerThemeData.dayStyle', {'fontSize': dp(16)}],
       ['DatePickerThemeData.weekdayStyle', ink(green, 14)],
       ['DatePickerThemeData.todayBorder', side(red, 2)],
+    ];
+
+/// A calendar outside of a dialog has no header.
+List<Fact> get _headerFacts => [
       ['DatePickerThemeData.headerBackgroundColor', sand],
       ['DatePickerThemeData.headerForegroundColor', red],
     ];
+
+/// Upright, as on a phone.
+const _phone = Size(400, 800);
 
 /// The colors that depend on the state of a day, as facts for one state each.
 List<Piece> get _dayFacts => [
@@ -90,15 +97,15 @@ final groupSpecs = [
   ),
   dressed(
     'navigation',
-    const NavigationBarTheme(
-      data: NavigationBarThemeData(
+    NavigationBarTheme(
+      data: const NavigationBarThemeData(
         labelTextStyle: WidgetStatePropertyAll(TextStyle(color: blue, fontSize: 14)),
         iconTheme: WidgetStatePropertyAll(IconThemeData(color: red)),
       ),
       child: NavigationBar(
         selectedIndex: 0,
         indicatorColor: sand,
-        destinations: [
+        destinations: const [
           NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.star), label: 'Stars'),
         ],
@@ -211,9 +218,10 @@ final groupSpecs = [
     ),
     'DatePickerDialog',
     _dates,
-    _calendarFacts,
+    [..._calendarFacts, ..._headerFacts],
     more: _dayFacts,
     raised: true,
+    window: _phone,
   ),
   dressed(
     'clock',
@@ -252,5 +260,6 @@ final groupSpecs = [
       ['TimePickerThemeData.helpTextStyle', ink(red, 14)],
     ],
     raised: true,
+    window: _phone,
   ),
 ];
