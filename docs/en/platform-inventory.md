@@ -916,8 +916,9 @@ Some style values change no standard control, so no measured look shows them. A 
 - **Android.** Each case is a layout file of the application in [`scripts/platforms/android-host/app`](../../scripts/platforms/android-host/app). `node scripts/platforms/android-controls.mjs --layouts --write` draws them and records them in [`android-layouts.v1.json`](../../rules/controls/measured/android-layouts.v1.json). The converter reads the same layout file.
 - **Flutter.** [`styles.dart`](../../scripts/platforms/flutter-host/test/styles.dart) builds each widget and writes down the arguments it was given. `node scripts/platforms/flutter-controls.mjs --styles --write` records both in [`flutter-styles.v1.json`](../../rules/controls/measured/flutter-styles.v1.json).
 - **Jetpack Compose.** The cases of [`compose-android-host`](../../scripts/platforms/compose-android-host) are composables that the Android host draws in a view of its own. `node scripts/platforms/android-host/libraries.mjs target/android-host compose` downloads the libraries they need, each with its sum. `node scripts/platforms/android-controls.mjs --compose --write` builds the cases with Gradle, draws them and records them in [`compose-styles.v1.json`](../../rules/controls/measured/compose-styles.v1.json).
+- **GTK.** [`styles.py`](../../scripts/platforms/gtk-host/styles.py) builds each widget and writes down what it was given. The host needs Linux: `DUI_GTK_RUN=styles scripts/platforms/gtk-host/run.sh ROOT OUT` draws the cases, and `node scripts/platforms/gtk-controls.mjs --styles --write` records them in [`gtk-styles.v1.json`](../../rules/controls/measured/gtk-styles.v1.json). `DUI_GTK_RUN=options` draws the options of the controls in [`cases_options.py`](../../scripts/platforms/gtk-host/cases_options.py) the same way.
 
-The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts`, `flutter-styles` and `compose-styles`.
+The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts`, `flutter-styles`, `compose-styles` and `gtk-styles`.
 
 What the cases found and the model cannot say yet:
 
@@ -927,6 +928,8 @@ What the cases found and the model cannot say yet:
 - **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
 - **`BlurredEdgeTreatment.Rectangle` in Compose** clips the blur at the edge of the element. The model has no value for it, so the cases use `Unbounded`.
 - **Grain and the blur of what is behind an element** are not in a released Compose library, so no picture shows them.
+- **Marks for characters that draw nothing in GTK** (`show-spaces`). The pictures show them: `␣` for a space, a small arrow for a tab, a dot for a no-break space and a box with letters for a control character. They take other widths than the characters. dui draws no marks.
+- **A character without a glyph in GTK** (`fallback: false`) is a box with its code. dui draws the character from another font and reports `fontFallback`.
 - **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
 
 ### Android's clock, zoom buttons and keyboard

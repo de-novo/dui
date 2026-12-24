@@ -110,10 +110,13 @@ const WIDGETS = {
     Span: { display: word("inline") },
   },
   GTK: {
-    "": { boxSizing: word("border-box"), shrink: { kind: "number", value: 0 }, pixelSnapping: word("text-point"), textWidthRounding: word("whole") },
+    "": { boxSizing: word("border-box"), shrink: { kind: "number", value: 0 }, pixelSnapping: word("text-point"), textWidthRounding: word("whole"), fontMetricsRounding: word("none") },
     input: { ...BARE_FIELD, caretHeight: { kind: "length", value: 1, unit: "lh" } },
     Box: { display: word("flex"), direction: word("row") },
-    TextView: { display: word("block"), whiteSpace: word("pre-wrap") },
+    // A label that is wider than its text has it in the middle (`xalign`).
+    Label: { textAlign: word("center") },
+    // A line is as high as the text in it, whatever the font of the view.
+    TextView: { display: word("block"), whiteSpace: word("pre-wrap"), lineStrutFontSize: length(0), lineStrutLineHeight: { kind: "number", value: 0 }, lineStrutLeading: { kind: "number", value: 0 } },
     TextTag: { display: word("inline") },
     // It asks for no room for what it scrolls, only for the size it was given.
     ScrolledWindow: { overflowX: word("scroll"), overflowY: word("scroll"), width: length(0), height: length(0) },
@@ -146,7 +149,8 @@ function factNode(piece, platform, id, parent) {
   const given = facts.map((fact) => ({ platform, direction: "ltr", ...(parent ? { parent } : {}), ...fact, from: { ...from, text: fact.path } }));
   const { style, unresolvedStyle } = convertElement(given, undefined, { unordered: true });
   const { style: placed, marks = [], ...parts } = partsOf(piece);
-  const base = { ...WIDGETS[platform]?.[""], ...WIDGETS[platform]?.[tag], ...placed };
+  const along = piece.orientation === "vertical" ? { direction: word("column") } : {};
+  const base = { ...WIDGETS[platform]?.[""], ...WIDGETS[platform]?.[tag], ...along, ...placed };
   const inside = text === undefined ? [] : [textNode(text, `${id}/text`)];
   children.forEach((child, at) => {
     const node = factNode(child, platform, `${id}.${at}`, piece.orientation);
