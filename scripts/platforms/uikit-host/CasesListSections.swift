@@ -157,7 +157,7 @@ private let formed: [Spec] = {
   }
   let fields = [
     row("button", ["label": ["Go"]], ["variant": "borderless"]), row("slider", [:], ["numbers": ["value": 1, "minimum": 0, "maximum": 2]]),
-    row("progress-bar", [:], ["numbers": ["value": 0.5]]), row("color-button", ["label": ["Color"]], [:]),
+    row("progress-bar", [:], ["numbers": ["value": 0.5]]), row("color-button", ["label": ["Color"]], ["given": ["accentColor": "#ff0000"]]),
     labelled("Star", 20, 20), labelled("Wide", 32, 12), row("button", ["label": ["Drop"]], ["variant": "borderless", "numbers": ["destructive": 1]]),
   ]
   return [

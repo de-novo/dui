@@ -1293,6 +1293,12 @@
       "dark": "$tintInactive",
       "source": "catalyst"
     },
+    "progressFill": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "elementColors",
+      "author": "accentColor"
+    },
     "prominentFill": {
       "light": "$tint",
       "dark": "$tint",
@@ -1577,8 +1583,8 @@
       "source": "measured"
     },
     "sliderTrack": {
-      "light": "#e5e5e5",
-      "dark": "#1a1a1a",
+      "light": "#0000001a",
+      "dark": "#ffffff1a",
       "source": "measured"
     },
     "stepperFill": {
@@ -11732,18 +11738,8 @@
                     "times": "value",
                     "percent": 100
                   },
-                  "background": "$tint"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "background": "$tintInactive"
-                    }
-                  }
-                ]
+                  "background": "$progressFill"
+                }
               }
             ]
           },
@@ -12720,9 +12716,6 @@
       },
       "open": [
         {
-          "what": "The thumb's shadow"
-        },
-        {
           "if": [
             "slot:minimum-label|maximum-label",
             "inactive"
@@ -13007,6 +13000,7 @@
                       "width": 37,
                       "height": 24,
                       "borderRadius": 12,
+                      "boxShadow": "0px 1px 10px 0px #00000024",
                       "background": {
                         "author": "controlThumbColor",
                         "else": "$sliderThumb"

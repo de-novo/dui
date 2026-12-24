@@ -77,6 +77,8 @@ export function progress(facts) {
   const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
+  // The tint, which it keeps in an inactive window too.
+  facts.add("progressFill", { ...facts.system.tokens.tint, source: "elementColors" });
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -93,7 +95,7 @@ export function progress(facts) {
             {
               name: "fill",
               only: ["has:value"],
-              style: { ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+              style: { ...bar, width: { times: "value", percent: 100 }, background: "$progressFill" },
             },
           ],
         },
