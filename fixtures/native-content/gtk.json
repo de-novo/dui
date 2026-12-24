@@ -605,6 +605,41 @@
       "widget": {"type":"GtkDropDown","arguments":{"model":{"type":"GtkNoSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}}}},"selected":1}},
       "proves": {"arguments/model/arguments/model":["NoSelection.model"]},
       "gives": {"tag":"GtkDropDown","control":{"kind":"drop-down-list","look":"adwaita"},"slots":{"text":[{"tag":"GtkStringObject","content":["Milk"]}]}}
+    },
+    {
+      "widget": {"type":"GtkRevealer","arguments":{"reveal-child":true,"child":{"type":"GtkLabel","arguments":{"label":"A"}}}},
+      "proves": {"arguments/reveal-child":["Revealer.reveal-child"]},
+      "gives": {"tag":"GtkRevealer","content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["A"]}]}
+    },
+    {
+      "widget": {"type":"GtkActionBar","arguments":{"revealed":false,"center-widget":{"type":"GtkLabel","arguments":{"label":"A"}}}},
+      "proves": {"arguments/revealed":["ActionBar.revealed"]},
+      "gives": {"tag":"GtkActionBar","control":{"kind":"toolbar","look":"adwaita"},"style":{"display":"none"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["A"]}]}
+    },
+    {
+      "widget": {"type":"GtkInfoBar","arguments":{"revealed":false}},
+      "proves": {"arguments/revealed":["InfoBar.revealed"]},
+      "gives": {"tag":"GtkInfoBar","control":{"kind":"message-bar","look":"adwaita"},"style":{"display":"none"}}
+    },
+    {
+      "widget": {"type":"GtkPicture","arguments":{"paintable":{"type":"GtkSvg","arguments":{"resource":"a.svg"}}}},
+      "proves": {"arguments/paintable/arguments/resource":["Svg.resource"]},
+      "gives": {"tag":"GtkPicture","image":"a.svg"}
+    },
+    {
+      "widget": {"type":"GtkSvgWidget","arguments":{"resource":"a.svg"}},
+      "proves": {"arguments/resource":["SvgWidget.resource"]},
+      "gives": {"tag":"GtkSvgWidget","image":"a.svg"}
+    },
+    {
+      "widget": {"type":"GtkSvgWidget","arguments":{"svg":{"type":"GtkSvg","arguments":{"resource":"a.svg"}}}},
+      "proves": {"arguments/svg":["SvgWidget.svg"]},
+      "gives": {"tag":"GtkSvgWidget","image":"a.svg"}
+    },
+    {
+      "widget": {"type":"GtkTreeView","arguments":{"model":{"type":"GtkTreeStore","arguments":{"rows":[{"values":["1","Tea"],"expanded":true,"children":[{"values":["2","Green"]}]}]}},"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"No","cells":[{"type":"GtkCellRendererText","attributes":{"text":0}}]}},{"type":"GtkTreeViewColumn","arguments":{"title":"Name","cells":[{"type":"GtkCellRendererText","attributes":{"text":1}}]}}],"expander-column":"Name"}},
+      "proves": {"arguments/expander-column":["TreeView.expander-column"]},
+      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"tree-header"},"content":["No","Name"]},{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"children":1,"expander":1},"state":["expanded"]},"slots":{"cells":[{"tag":"GtkCellRendererText","content":["1"]},{"tag":"GtkCellRendererText","content":["Tea"]}]},"content":[{"tag":"GtkTreeViewRow","control":{"look":"adwaita","kind":"tree-item","numbers":{"expander":1,"depth":1}},"slots":{"cells":[{"tag":"GtkCellRendererText","content":["2"]},{"tag":"GtkCellRendererText","content":["Green"]}]}}]}]}
     }
   ]
 }

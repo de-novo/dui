@@ -1205,6 +1205,11 @@ Values that move or come from above are read at the moment on show:
 - A field with `maxLength` writes its counter, such as "3/10", unless the decoration or the `result` of `buildCounter` gives one.
 - A widget of the application stands for the `result` that its code returned. Without it the widget is reported.
 
+GTK shows some widgets by a property of their own (`gtk-shown.v1.json`):
+
+- `GtkRevealer` shows its child only with `reveal-child`, which is false by default. An action bar and an info bar with `revealed: false` take no room.
+- A `GtkMediaFile` that plays, and a `GtkSvg` with an animation or a state above 0, show one moment. The app gives the picture of that moment as `frame`. Without it the value is reported.
+
 A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`share-previews.mjs`](../../adapters/native-map/share-previews.mjs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
 
 A range of selected text becomes the `textSelection` of the screen's state ([`text-selection.mjs`](../../adapters/native-map/text-selection.mjs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `convert.mjs --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:

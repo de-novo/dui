@@ -466,8 +466,6 @@
         "GtkColorChooserWidget": {"rgba":{"color":"accentColor"},"show-editor":{"marks":{"true":"variant editor","false":null}}},
         "GtkColorChooserDialog": {"rgba":{"color":"accentColor"},"show-editor":{"marks":{"true":"variant editor","false":null}}},
         "GtkAlertDialog": {"cancel-button":null,"default-button":null},
-        "GtkActionBar": {"revealed":{"only":[true]}},
-        "GtkInfoBar": {"revealed":{"only":[true]}},
         "GtkSpinner": {"spinning":{"only":[true]}},
         "GtkProgressBar": {"pulse-step":null,"inverted":{"marks":{"true":"number inverted=1","false":null}}},
         "GtkPaned": {"$style":{"display":"flex","direction":"row"},"$given":{"orientation":"horizontal"},"$between":{"kind":"pane-divider","look":"adwaita","by":{"orientation":{"horizontal":"variant vertical","GTK_ORIENTATION_HORIZONTAL":"variant vertical"},"wide-handle":{"true":"number wide"}}},"orientation":{"styles":{"horizontal":{"direction":"row"},"GTK_ORIENTATION_HORIZONTAL":{"direction":"row"},"vertical":{"direction":"column"},"GTK_ORIENTATION_VERTICAL":{"direction":"column"}}},"wide-handle":null,"start-child":{"children":true},"end-child":{"children":true}},
