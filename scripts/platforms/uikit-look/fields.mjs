@@ -12,7 +12,7 @@ function padding(facts, id, border) {
 }
 
 /// The words run on one line, or over several in a field that grows with them.
-const wraps = (part) => ({ ...part, when: [...(part.when ?? []), { if: ["has:grows"], style: { whiteSpace: "pre-wrap" } }] });
+const wraps = (part) => ({ ...part, when: [...(part.when ?? []), { if: ["has:grows"], style: { whiteSpace: "pre-wrap", grow: 1, shrink: 1, minWidth: 0 } }] });
 const words = (facts) => [
   wraps(selectable(facts, text("text", "text"))),
   text("placeholder", "placeholder", { color: "$placeholderText" }),
@@ -36,14 +36,18 @@ function squared(facts) {
   return { if: [BACKGROUND, `!${BARE}`], style: { borderRadius: 0, boxShadow: `inset 0px 0px 0px ${thickness}px $fieldBorder` } };
 }
 
-/// A field of SwiftUI that grows with its lines: what stands around them, and their height.
+/// A field of SwiftUI that grows with its lines: what stands around them, and their height. The
+/// words stand at the top of the lines that the application keeps free.
 function growing(facts, name) {
   const id = `text-field${name}`;
   const { lines } = facts.case(id).parts;
   const { height } = facts.frame(id);
   const all = Math.round(lines[0].frame.height) * lines.length;
-  return { height: "auto", paddingTop: (height - all) / 2, paddingBottom: (height - all) / 2, lineHeight: Math.round(lines[0].frame.height) };
+  return { height: "auto", alignItems: "start", paddingTop: (height - all) / 2, paddingBottom: (height - all) / 2, lineHeight: Math.round(lines[0].frame.height) };
 }
+
+/// How much farther in the letters of a line begin in the bordered field than in the plain one.
+const beside = (facts) => round(facts.probe("text-field.rounded-line", "segments")[1][0] - facts.probe("text-field.borderless.line", "segments")[0][0]);
 
 /// A rounded-border field: a fill, a line one device pixel wide inside its edge, and a corner
 /// from where that line's top row begins. The line is an inset spread shadow: a border width
@@ -79,8 +83,8 @@ export function field(facts) {
         { if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } },
         { if: ["variant:borderless"], style: { height: facts.frame("text-field.borderless").height, ...padding(facts, "text-field.borderless", 0), borderRadius: 0, boxShadow: "none", background: "#00000000" } },
         squared(facts),
-        { if: ["has:grows"], style: growing(facts, ".rounded-lines") },
-        { if: ["has:grows", BARE], style: growing(facts, ".borderless.lines") },
+        { if: ["has:grows"], style: { ...growing(facts, ".rounded-lines"), paddingStart: beside(facts), paddingEnd: beside(facts) } },
+        { if: ["has:grows", BARE], style: { ...growing(facts, ".borderless.lines"), paddingStart: 0, paddingEnd: 0 } },
         // A picture stands at the very edge, and the words keep their space from it.
         { if: ["slot:leading-icon"], style: { paddingStart: 0 } },
         { if: ["slot:trailing-icon"], style: { paddingEnd: 0 } },

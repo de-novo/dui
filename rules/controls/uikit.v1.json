@@ -11887,15 +11887,6 @@
             "style": {
               "color": "$bareTitleDisabled"
             }
-          },
-          {
-            "if": [
-              "variant:system",
-              "pressed"
-            ],
-            "style": {
-              "opacity": 0.2
-            }
           }
         ],
         "parts": [
@@ -11912,6 +11903,15 @@
               "alignItems": "stretch"
             },
             "when": [
+              {
+                "if": [
+                  "variant:system",
+                  "pressed"
+                ],
+                "style": {
+                  "opacity": 0.2
+                }
+              },
               {
                 "if": [
                   "!variant:system",
@@ -12110,6 +12110,7 @@
                 ],
                 "source": "measured",
                 "slot": "icon",
+                "fits": true,
                 "style": {
                   "position": "relative",
                   "shrink": 0,
@@ -12167,6 +12168,29 @@
                           "by": -0.5
                         }
                       }
+                    }
+                  },
+                  {
+                    "if": [
+                      "!slot:label"
+                    ],
+                    "style": {
+                      "alignSelf": "stretch",
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "top": {
+                        "times": "icon-top",
+                        "by": 1
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:system",
+                      "pressed"
+                    ],
+                    "style": {
+                      "opacity": 0.2
                     }
                   },
                   {
@@ -12241,6 +12265,15 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "if": [
+                      "variant:system",
+                      "pressed"
+                    ],
+                    "style": {
+                      "opacity": 0.2
+                    }
                   }
                 ],
                 "parts": [
@@ -12249,6 +12282,7 @@
                     "slot": "shadow",
                     "style": {
                       "display": "block",
+                      "shrink": 1,
                       "minWidth": 0,
                       "whiteSpace": "nowrap",
                       "overflow": "hidden",
@@ -12284,6 +12318,27 @@
                             "by": -1
                           }
                         }
+                      },
+                      {
+                        "if": [
+                          "variant:system",
+                          "disabled",
+                          "!styled:color"
+                        ],
+                        "style": {
+                          "opacity": 0.45
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:system",
+                          "disabled",
+                          "!styled:color",
+                          "scheme:dark"
+                        ],
+                        "style": {
+                          "opacity": 0.35
+                        }
                       }
                     ]
                   },
@@ -12292,6 +12347,7 @@
                     "slot": "label",
                     "style": {
                       "display": "block",
+                      "shrink": 1,
                       "minWidth": 0,
                       "whiteSpace": "nowrap",
                       "overflow": "hidden",
@@ -16212,9 +16268,12 @@
             ],
             "style": {
               "height": "auto",
+              "alignItems": "start",
               "paddingTop": 4.5,
               "paddingBottom": 4.5,
-              "lineHeight": 22
+              "lineHeight": 22,
+              "paddingStart": 6,
+              "paddingEnd": 6
             }
           },
           {
@@ -16224,9 +16283,12 @@
             ],
             "style": {
               "height": "auto",
+              "alignItems": "start",
               "paddingTop": 0.5,
               "paddingBottom": 0.5,
-              "lineHeight": 22
+              "lineHeight": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0
             }
           },
           {
@@ -16320,7 +16382,10 @@
                       "has:grows"
                     ],
                     "style": {
-                      "whiteSpace": "pre-wrap"
+                      "whiteSpace": "pre-wrap",
+                      "grow": 1,
+                      "shrink": 1,
+                      "minWidth": 0
                     }
                   }
                 ]

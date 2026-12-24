@@ -344,7 +344,13 @@ impl Scene<'_> {
                 slots.take(&slot)
             };
             if part.stretch {
-                children.iter_mut().for_each(widen);
+                children.iter_mut().for_each(app_size::widen);
+            }
+            if part.fits {
+                let most = self.declarations(app_size::within(), part);
+                children
+                    .iter_mut()
+                    .for_each(|node| app_size::fit(node, &most));
             }
         }
         let text = match self.item {
@@ -774,18 +780,6 @@ impl Scene<'_> {
             shadow_root: None,
             location: self.location.clone(),
         }
-    }
-}
-
-/// Replaces the width a look gives its control. The app's own width follows and still wins.
-fn widen(node: &mut Node) {
-    if let Node::Element(element) = node
-        && element.control.is_some()
-        && let Some(width) = element.style.iter_mut().find(|declaration| {
-            declaration.property == P::Width && declaration.from.syntax == StyleSyntax::Theme
-        })
-    {
-        width.value = keyword("fill");
     }
 }
 

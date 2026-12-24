@@ -20,11 +20,16 @@ const red = (color) => Number.parseInt(color.slice(1, 3), 16);
 /// How much of its brightness a touched picture keeps.
 const kept = (facts) => Math.round((10_000 * red(seen(facts, at("custom.icon-pressed"), "icon"))) / red(seen(facts, at("custom.icon"), "icon"))) / 10_000;
 
-/// What the states make of a picture. A button of the system fades as a whole when it is touched.
+/// Each part of a button of the system fades by itself when it is touched, so that the title still
+/// lets the picture behind it through.
+const faded = (facts) => ({ if: ["variant:system", "pressed"], style: { opacity: opacity(facts.probe(at("system.icon"), "icon"), seen(facts, at("system.icon-pressed"), "icon"), facts.system.window.light) } });
+
+/// What the states make of a picture.
 function changes(facts) {
   const { background } = facts.case(at("custom.icon")).given;
   const [own, disabled] = ["custom.icon", "custom.icon-disabled"].map((name) => seen(facts, at(name), "icon"));
   return [
+    faded(facts),
     { if: adjusts("disabled"), style: { opacity: opacity(own, disabled, background) } },
     { if: adjusts("pressed"), style: { filter: { kind: "filters", operations: [{ kind: "brightness", amount: kept(facts) }] } } },
   ];
@@ -45,23 +50,37 @@ const moved = (part) => ({
   if: [`has:${["icon", "title"].flatMap((one) => SIDES.map((side) => `${one}-${side}`)).join("|")}`],
   style: { left: number(`${part}-left`, 0.5, number(`${part}-right`, -0.5, taken(0.5))), top: number(`${part}-top`, 0.5, number(`${part}-bottom`, -0.5)) },
 });
+/// A picture without a title has the height of the button less the insets, and stands below the
+/// upper one.
+const alone = { if: ["!slot:label"], style: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", top: number("icon-top", 1) } };
 /// What the insets of a part take of the button at two sides, of all of it.
 const without = (part, side, other) => ({ percent: 100, plus: number(`${part}-${side}`, -1, number(`${part}-${other}`, -1)) });
 const NO_INSETS = Object.fromEntries(["title", "icon"].flatMap((part) => SIDES.map((side) => [`${part}-${side}`, 0])));
 
 /// UIKit takes the middle out of a title that is too long.
-const ONE_LINE = { display: "block", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", inlineTruncation: "ellipsis", truncationPosition: "middle" };
+const ONE_LINE = { display: "block", shrink: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", inlineTruncation: "ellipsis", truncationPosition: "middle" };
+
+/// The shadow of a title is as thin as the color of its letters.
+function thinned(facts) {
+  const { titleColor } = facts.case(at("system-disabled")).parts;
+  const share = (color) => Math.round(Number.parseInt(color.slice(7), 16) / 2.55) / 100;
+  const disabled = ["variant:system", "disabled", "!styled:color"];
+  return [
+    { if: disabled, style: { opacity: share(titleColor.light) } },
+    { if: [...disabled, "scheme:dark"], style: { opacity: share(titleColor.dark) } },
+  ];
+}
 
 /// The title, over its shadow.
-function title() {
+function title(facts) {
   const words = (name, slot, style) => ({ name, slot, style: { ...ONE_LINE, ...style } });
   const aside = (by) => ({ position: "absolute", left: number("shadow-x", by), top: number("shadow-y", by) });
-  const shadow = { ...words("shadow", "shadow", aside(1)), only: ["slot:shadow"], when: [{ if: ["pressed", "has:shadow-reverses"], style: aside(-1) }] };
+  const shadow = { ...words("shadow", "shadow", aside(1)), only: ["slot:shadow"], when: [{ if: ["pressed", "has:shadow-reverses"], style: aside(-1) }, ...thinned(facts)] };
   return {
     name: "title",
     only: ["slot:label"],
     style: { position: "relative", shrink: 1, minWidth: 0 },
-    when: [moved("title")],
+    when: [moved("title"), faded(facts)],
     parts: [shadow, words("label", "label", { position: "relative" })],
   };
 }
@@ -87,7 +106,6 @@ export function plainButton(facts) {
       when: [
         { if: ["variant:system"], style: { fontSize: system.fontSize, lineHeight: system.lineHeight, color: "$tint" } },
         { if: ["variant:system", "disabled"], style: { color: "$bareTitleDisabled" } },
-        { if: ["variant:system", "pressed"], style: { opacity: opacity(facts.probe(at("system.icon"), "icon"), seen(facts, at("system.icon-pressed"), "icon"), facts.system.window.light) } },
       ],
       parts: [
         { name: "background", only: ["slot:background"], source: "measured", slot: "background", style: { width: "100%", height: "100%", alignItems: "stretch" }, when: states },
@@ -102,10 +120,11 @@ export function plainButton(facts) {
               only: ["slot:icon"],
               source: "measured",
               slot: "icon",
+              fits: true,
               style: { position: "relative", shrink: 0, maxWidth: without("icon", "left", "right"), maxHeight: without("icon", "top", "bottom") },
-              when: [moved("icon"), ...states],
+              when: [moved("icon"), alone, ...states],
             },
-            title(),
+            title(facts),
             { name: "taken", only: ["has:title-left|title-right"], style: { shrink: 0, width: { percent: 0, plus: taken(1) } } },
           ],
         },
