@@ -2,7 +2,7 @@
 // (docs/en/source-model.md, Drawings). A recorder writes one fact per call, in call order:
 //   { platform, path, value }
 // `path` is the API symbol; `rules/input/drawing.v1.json` names the operation it performs
-// and the platform's conventions (angle unit, arc direction). `value` holds the call's
+// and the platform's conventions (angle unit, arc direction, a blend mode of its own). `value` holds the call's
 // arguments in the element's top-left, y-down space, in the drawing's units:
 //   rect      { left, top, right, bottom }            point { x, y }
 //   color     [r, g, b, a] (0-255) or "#rrggbb[aa]"
@@ -26,6 +26,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { bounded } from "./bounded-operators.mjs";
 import { particleCommands } from "./drawn-particles.mjs";
 import {
   clipCommands as shapeClip,
@@ -189,14 +190,14 @@ function commands(op, v, rule, scopes, size) {
     scopeCommands(op, v, scopes) ??
     spaceCommands(op, v, rule, scopes) ??
     clipCommands(op, v, rule, size) ??
-    shapeCommands(op, v, rule, scopes, size) ??
+    paintedShape(op, v, rule, scopes, size) ??
     contentCommands(op, v, {
       convert: (facts) => convertFacts(facts, size),
       painted,
       unsupported,
     }) ??
-    pictureCommands(op, v, rule, size) ??
-    textCommands(op, v) ?? [
+    layerCommands(op, v, size) ??
+    keptWithin(pictureCommands(op, v, rule) ?? textCommands(op, v)) ?? [
       unsupported(op, "this drawing operation is not modeled"),
     ]
   );
@@ -334,21 +335,24 @@ function clipCommands(op, v, rule, size) {
   }
 }
 
-function pictureCommands(op, v, rule, size) {
+/** The commands of a graphics layer that is drawn as one. */
+function layerCommands(op, v, size) {
+  if (op !== "drawLayer") return undefined;
+  const blend = v.layer?.blendMode ?? "source-over";
+  if (!BLENDS.has(blend))
+    return [unsupported("drawLayer", `the blend ${blend} is not modeled`)];
+  return graphicsLayerCommands(v, {
+    convert: (facts) => convertFacts(facts, size),
+    unsupported,
+  });
+}
+
+function pictureCommands(op, v, rule) {
   switch (op) {
     case "points":
       return pointCommands(v, { painted, unsupported });
     case "vertices":
       return vertexCommands(v, { painted, unsupported, blends: BLENDS });
-    case "drawLayer": {
-      const blend = v.layer?.blendMode ?? "source-over";
-      if (!BLENDS.has(blend))
-        return [unsupported("drawLayer", `the blend ${blend} is not modeled`)];
-      return graphicsLayerCommands(v, {
-        convert: (facts) => convertFacts(facts, size),
-        unsupported,
-      });
-    }
     case "vectorImage":
       return vectorImageCommands(v, {
         painted,
@@ -392,6 +396,15 @@ function textCommands(op, v) {
   }
 }
 
+/** The commands of a call that paints a shape, with the blend that the call itself names. */
+function paintedShape(op, v, rule, scopes, size) {
+  const { blend } = rule;
+  const given = blend ? { ...v, paint: { ...v.paint, blend } } : v;
+  return keptWithin(shapeCommands(op, given, rule, scopes, size));
+}
+
+const keptWithin = (commands) => commands && bounded(commands, unsupported);
+
 function shapeCommands(op, v, rule, scopes, size) {
   switch (op) {
     case "outline": {
@@ -406,14 +419,15 @@ function shapeCommands(op, v, rule, scopes, size) {
     case "rect":
       return painted({ segments: rectSegments(v.rect) }, v.paint);
     case "rectFrame": {
-      // UIKit `UIRectFrame`: a frame one point wide inside the rectangle's edge, filled
-      // with the current fill color and blend mode.
+      // UIKit `UIRectFrame`: a frame inside the rectangle's edge, one point wide where the
+      // call names no width, in the current stroke color and blend mode.
       const { left, top, right, bottom } = v.rect;
+      const width = v.width ?? 1;
       const inner = {
-        left: left + 1,
-        top: top + 1,
-        right: right - 1,
-        bottom: bottom - 1,
+        left: left + width,
+        top: top + width,
+        right: right - width,
+        bottom: bottom - width,
       };
       const hollow = inner.right > inner.left && inner.bottom > inner.top;
       const segments = [
@@ -468,6 +482,8 @@ function shapeCommands(op, v, rule, scopes, size) {
         "nonzero",
         true,
       );
+    case "strokePath":
+      return shapeCommands("path", { ...v, paint: { ...v.paint, style: "stroke" } }, rule, scopes, size);
     case "path": {
       // The outlines of a part of a text (Compose `fillPathForRange`).
       if (v.path?.textRange)
