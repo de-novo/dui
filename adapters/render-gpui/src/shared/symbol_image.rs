@@ -56,6 +56,7 @@ fn draw(
     window: &mut Window,
 ) -> bool {
     let mut look = symbol::look(model_node, values);
+    look.set_dark(painter.env.color_scheme == "dark");
     let mut adjust = image_content::adjust(values);
     // A tint is the ink of a picture with one color.
     if let Some(tint) = adjust.take_plain_tint() {
@@ -81,12 +82,14 @@ fn draw(
     if width <= 0.0 || height <= 0.0 {
         return true;
     }
+    let (left, right) = picture.overhang();
+    let (left, right) = (left * em * factor, right * em * factor);
     let place = Bounds {
         origin: point(
-            area.origin.x + (area.size.width - px(width)) / 2.0,
+            area.origin.x + (area.size.width - px(width)) / 2.0 - px(left),
             area.origin.y + (area.size.height - px(height)) / 2.0,
         ),
-        size: size(px(width), px(height)),
+        size: size(px(left + width + right), px(height)),
     };
     let device = window.scale_factor();
     let place = if crate::transform::active() {

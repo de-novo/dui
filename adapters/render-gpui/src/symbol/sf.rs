@@ -5,13 +5,15 @@ use super::{
     Look, Pixels,
     sf_gradient::{self, Ramp},
 };
+use block2::StackBlock;
 use objc2::{AllocAnyThread, rc::Retained};
 use objc2_app_kit::{
-    NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage,
-    NSImageSymbolColorRenderingMode, NSImageSymbolConfiguration, NSImageSymbolScale,
-    NSImageSymbolVariableValueMode,
+    NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSBitmapImageRep, NSColor,
+    NSDeviceRGBColorSpace, NSGraphicsContext, NSImage, NSImageSymbolColorRenderingMode,
+    NSImageSymbolConfiguration, NSImageSymbolScale, NSImageSymbolVariableValueMode,
 };
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString};
+use std::cell::Cell;
 
 /// Drawn at this size and scaled: AppKit gives the picture's proportions in whole points.
 const SIZE: f64 = 100.0;
@@ -19,12 +21,16 @@ const SIZE: f64 = 100.0;
 pub(crate) struct Image {
     image: Retained<NSImage>,
     ink: Ink,
+    dark: bool,
 }
 
 /// What colors the layers of a picture.
 enum Ink {
     /// AppKit did.
     Drawn,
+    /// AppKit did, but for the layers without a color of their own: it leaves them black.
+    /// Of the 9184 symbols of macOS 26 only `ladybug.fill` has black of its own.
+    Rest(u32),
     /// One color for every layer, laid over the picture's coverage.
     Flat(u32),
     /// One gradient for every layer.
@@ -107,7 +113,7 @@ fn colors(look: &Look, gradient: bool) -> (Option<Retained<NSImageSymbolConfigur
         ),
         "multicolor" => (
             Some(NSImageSymbolConfiguration::configurationPreferringMulticolor()),
-            Ink::Drawn,
+            Ink::Rest(look.ink),
         ),
         _ if gradient => (None, Ink::Ramp(sf_gradient::ramp(look.ink))),
         _ => (None, Ink::Flat(look.ink)),
@@ -132,7 +138,7 @@ fn configuration(look: &Look) -> (Retained<NSImageSymbolConfiguration>, Ink) {
     if let Some(colors) = colors {
         whole = whole.configurationByApplyingConfiguration(&colors);
     }
-    if gradient && matches!(ink, Ink::Drawn) {
+    if gradient && matches!(ink, Ink::Drawn | Ink::Rest(_)) {
         let mode = NSImageSymbolConfiguration::configurationWithColorRenderingMode(
             NSImageSymbolColorRenderingMode::Gradient,
         );
@@ -148,6 +154,23 @@ fn configuration(look: &Look) -> (Retained<NSImageSymbolConfiguration>, Ink) {
         whole = whole.configurationByApplyingConfiguration(&mode);
     }
     (whole, ink)
+}
+
+/// Runs `work` in the light or dark appearance, not in the one this Mac shows. The colors
+/// of a multicolor symbol depend on it, and so does the form of some, such as `eyes`.
+fn in_appearance<T>(dark: bool, work: impl Fn() -> T) -> Option<T> {
+    // SAFETY: both names are constants of AppKit.
+    let name = unsafe {
+        if dark {
+            NSAppearanceNameDarkAqua
+        } else {
+            NSAppearanceNameAqua
+        }
+    };
+    let result = Cell::new(None);
+    NSAppearance::appearanceNamed(name)?
+        .performAsCurrentDrawingAppearance(&StackBlock::new(|| result.set(Some(work()))));
+    result.into_inner()
 }
 
 impl Image {
@@ -171,18 +194,43 @@ impl Image {
         let image = image
             .imageWithSymbolConfiguration(&configuration)
             .ok_or_else(|| "macOS cannot draw this symbol".to_owned())?;
-        Ok(Self { image, ink })
+        Ok(Self {
+            image,
+            ink,
+            dark: look.dark,
+        })
     }
 
+    /// The width that layout gives the picture, without what hangs over, and its height.
     pub(crate) fn extent(&self) -> (f32, f32) {
-        let size = self.image.size();
-        ((size.width / SIZE) as f32, (size.height / SIZE) as f32)
+        let (aligned, size) = (self.image.alignmentRect(), self.image.size());
+        (
+            (aligned.size.width / SIZE) as f32,
+            (size.height / SIZE) as f32,
+        )
+    }
+
+    /// How far a badge hangs over the left and the right side.
+    pub(crate) fn overhang(&self) -> (f32, f32) {
+        let (aligned, size) = (self.image.alignmentRect(), self.image.size());
+        let right = size.width - aligned.origin.x - aligned.size.width;
+        ((aligned.origin.x / SIZE) as f32, (right / SIZE) as f32)
     }
 
     /// Colors premultiplied RGBA pixels and leaves them straight in BGRA order.
     fn color(&self, bytes: &mut [u8], columns: usize) {
         match &self.ink {
             Ink::Drawn => {}
+            Ink::Rest(ink) => {
+                let [red, green, blue, own] = ink.to_be_bytes().map(u32::from);
+                for pixel in bytes.as_chunks_mut::<4>().0 {
+                    if let [0, 0, 0, alpha] = *pixel {
+                        let alpha = u32::from(alpha) * own;
+                        let part = |channel: u32| ((channel * alpha + 32512) / 65025) as u8;
+                        *pixel = [part(red), part(green), part(blue), part(255)];
+                    }
+                }
+            }
             Ink::Flat(ink) => {
                 let [red, green, blue, own] = ink.to_be_bytes();
                 for pixel in bytes.as_chunks_mut::<4>().0 {
@@ -220,7 +268,7 @@ impl Image {
     }
 
     pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Pixels> {
-        let mut bytes = self.drawn(columns, rows)?;
+        let mut bytes = in_appearance(self.dark, || self.drawn(columns, rows))??;
         self.color(&mut bytes, columns as usize);
         Pixels::from_raw(columns, rows, bytes)
     }
@@ -382,5 +430,36 @@ mod tests {
         };
         // AppKit leaves out a part of the circle, or none of it.
         assert!(covered("draw") * 2 < covered("color"));
+    }
+
+    #[test]
+    fn a_multicolor_symbol_has_the_ink_and_the_colors_of_its_scheme() {
+        let green = |dark: bool| {
+            let look = Look {
+                ink: 0x0000ffff,
+                mode: "multicolor".into(),
+                dark,
+                ..look()
+            };
+            let picture = drawn("externaldrive.fill.badge.plus", &look);
+            let has = |wanted: [u8; 4]| picture.pixels().any(|pixel| pixel.0 == wanted);
+            assert!(has([255, 0, 0, 255]) && !has([0, 0, 0, 255]));
+            // `systemGreen` in the light and in the dark appearance.
+            (has([89, 199, 52, 255]), has([88, 209, 48, 255]))
+        };
+        assert_eq!((green(false), green(true)), ((true, false), (false, true)));
+    }
+
+    #[test]
+    fn a_badge_hangs_over_the_side_of_its_symbol() {
+        let sides = |name: &str| {
+            let image = Image::named(name, &look()).expect("symbol");
+            (image.extent().0, image.overhang().0)
+        };
+        let (plain, badge) = (
+            sides("person.crop.circle"),
+            sides("person.crop.circle.badge.plus"),
+        );
+        assert!((plain.0 - badge.0).abs() < 0.02 && plain.1 == 0.0 && badge.1 > 0.1);
     }
 }
