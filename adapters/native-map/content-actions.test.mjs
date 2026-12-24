@@ -24,6 +24,21 @@ test("a segmented control has as many segments as its count says", () => {
   assert.deepEqual(areSelected(control({ segmentCount: 1 })), [false]);
 });
 
+test("the title of a segment keeps its offset under a new title, until the offset is none", () => {
+  const call = (name, value) => ({ name: `${name}(_:forSegmentAt:)`, arguments: { _: value, forSegmentAt: 1 } });
+  const move = (width, height) => call("setContentOffset", { width, height });
+  const week = (...calls) => {
+    const { children } = controlTree({ location, platform: "ios", type: "UIKit.UISegmentedControl", arguments: { items: ["Day", "Week"], selectedSegmentIndex: 0 }, calls }, convert);
+    const [inner] = children[1].children;
+    const by = inner.style?.find(({ property }) => property === "transform").value.operations[0].translate;
+    return { by: by && [by.x.value, by.y.value], text: (by ? inner.children[0] : inner).parts[0].value, off: children[1].control.numbers?.off };
+  };
+  assert.deepEqual(week(move(10, 4), call("setTitle", "Month")), { by: [10, 4], text: "Month", off: undefined });
+  assert.deepEqual(week(call("setEnabled", false), move(10, 4), move(3, 0)), { by: [3, 0], text: "Week", off: 1 });
+  assert.deepEqual(week(move(10, 4), call("setEnabled", false), call("setEnabled", true)), { by: [10, 4], text: "Week", off: undefined });
+  assert.deepEqual(week(move(10, 4), move(0, 0)), { by: undefined, text: "Week", off: undefined });
+});
+
 test("a segment that is off keeps being so under a new title, until it is on again", () => {
   const set = (isOn, at) => ({ name: "setEnabled(_:forSegmentAt:)", arguments: { _: isOn, forSegmentAt: at } });
   const rename = { name: "setTitle(_:forSegmentAt:)", arguments: { _: "Month", forSegmentAt: 1 } };
