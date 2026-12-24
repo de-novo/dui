@@ -78,7 +78,12 @@ pub(crate) fn forms(
         .runs
         .iter()
         .map(|run| {
-            let lacks = lacking(run, fonts, cx);
+            // An emoji is a picture, which is never made bolder or slanted.
+            let lacks = if run.glyphs.iter().any(|glyph| glyph.is_emoji) {
+                (false, false)
+            } else {
+                lacking(run, fonts, cx)
+            };
             let size = f32::from(line.font_size) * device;
             Form {
                 skew_x: base.skew_x + if slant && lacks.1 { SLANT } else { 0.0 },
@@ -100,9 +105,6 @@ pub(crate) fn forms(
 /// Whether the family of a run has no bold face and no slanted one.
 #[cfg(not(target_family = "wasm"))]
 fn lacking(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> (bool, bool) {
-    if run.glyphs.iter().any(|glyph| glyph.is_emoji) {
-        return (false, false);
-    }
     face(run, fonts, cx).map_or((false, false), |found| (found.no_bold, found.no_italic))
 }
 
@@ -489,6 +491,20 @@ fn clamp_span(from: f32, to: f32, start: i32, length: i32) -> std::ops::Range<us
 /// Samples of the coverage in each direction of a device pixel.
 const FINE: i32 = 4;
 
+/// `line` with the glyphs of one of its runs, at the places they have in the line.
+pub(crate) fn only_run(line: &ShapedLine, run: usize) -> ShapedLine {
+    let mut part = line.clone();
+    *part = Arc::new(gpui::LineLayout {
+        font_size: line.font_size,
+        width: line.width,
+        ascent: line.ascent,
+        descent: line.descent,
+        runs: line.runs.get(run).cloned().into_iter().collect(),
+        len: line.len,
+    });
+    part
+}
+
 /// Draw the glyphs of a line in another form from the coverage of the plain ones.
 pub(crate) fn paint_coverage(
     line: &ShapedLine,
@@ -523,7 +539,10 @@ pub(crate) fn paint_coverage(
         line.text,
         line.runs
             .iter()
-            .map(|run| (run.font_id, run.glyphs.len()))
+            .map(|run| {
+                let first = run.glyphs.first().map(|glyph| (glyph.id, glyph.position));
+                (run.font_id, run.glyphs.len(), first)
+            })
             .collect::<Vec<_>>()
     );
     raster::paint_cached(key, Default::default(), window, || {
