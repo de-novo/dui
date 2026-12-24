@@ -5918,100 +5918,10 @@
     },
     {
      "reason": "context",
-     "needs": "the values of the theme, which the theme option of the converter takes",
-     "inputs": [
-      "R.attr.actionBarPopupTheme",
-      "R.attr.actionBarTheme",
-      "R.attr.actionBarWidgetTheme",
-      "R.attr.alertDialogTheme",
-      "R.attr.datePickerDialogTheme",
-      "R.attr.dialogTheme",
-      "R.attr.popupTheme",
-      "R.attr.presentationTheme",
-      "R.attr.splashScreenTheme",
-      "R.attr.theme",
-      "R.attr.timePickerDialogTheme"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the margins and positions of all children of the grid",
-     "inputs": [
-      "R.attr.alignmentMode",
-      "R.attr.columnOrderPreserved",
-      "R.attr.rowOrderPreserved",
-      "R.attr.useDefaultMargins"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the links that Linkify finds in the text",
-     "inputs": [
-      "R.attr.autoLink"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the children of the view",
-     "inputs": [
-      "R.attr.clipChildren",
-      "R.attr.measureAllChildren",
-      "R.attr.measureWithLargestChild",
-      "R.attr.weightSum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the level of the drawable, which the app sets",
-     "inputs": [
-      "R.attr.clipOrientation",
-      "R.attr.scaleGravity",
-      "R.attr.scaleHeight",
-      "R.attr.scaleWidth",
-      "R.attr.useIntrinsicSizeAsMinimum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the columns or rows of the whole table",
-     "inputs": [
-      "R.attr.collapseColumns",
-      "R.attr.layout_columnWeight",
-      "R.attr.layout_rowWeight",
-      "R.attr.shrinkColumns",
-      "R.attr.stretchColumns"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the layout of the component that this constant selects",
      "inputs": [
       "R.attr.datePickerMode",
       "R.attr.timePickerMode"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the content of the component",
-     "inputs": [
-      "R.attr.displayOptions",
-      "R.attr.iconSpaceReserved"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "which rows are headers and footers",
-     "inputs": [
-      "R.attr.footerDividersEnabled",
-      "R.attr.headerDividersEnabled"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the sibling view that the attribute names",
-     "inputs": [
-      "R.attr.ignoreGravity",
-      "R.attr.layout_alignWithParentIfMissing"
      ]
     },
     {
@@ -6022,64 +5932,17 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "the outline that a class computes",
-     "inputs": [
-      "R.attr.outlineProvider"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the metrics of the font that the language prefers",
-     "inputs": [
-      "R.attr.useLocalePreferredLineHeightForMinimum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the padding of each state of the drawable",
-     "inputs": [
-      "R.attr.variablePadding"
-     ]
-    },
-    {
      "reason": "device",
      "needs": "the window or the display",
      "inputs": [
-      "R.attr.colorMode",
-      "R.attr.defaultHeight",
-      "R.attr.defaultWidth",
-      "R.attr.maxAspectRatio",
-      "R.attr.minAspectRatio",
-      "R.attr.screenOrientation",
-      "R.attr.supportsRtl",
-      "R.attr.targetCellHeight",
-      "R.attr.targetCellWidth"
+      "R.attr.colorMode"
      ]
     },
     {
      "reason": "device",
      "needs": "what the system draws around the window",
      "inputs": [
-      "R.attr.enforceNavigationBarContrast",
-      "R.attr.enforceStatusBarContrast",
-      "R.attr.navigationBarDividerColor",
-      "R.attr.windowBackgroundBlurRadius",
-      "R.attr.windowBlurBehindEnabled",
-      "R.attr.windowBlurBehindRadius",
-      "R.attr.windowDrawsSystemBarBackgrounds",
-      "R.attr.windowIsFloating",
-      "R.attr.windowIsTranslucent",
-      "R.attr.windowLayoutInDisplayCutoutMode",
-      "R.attr.windowLightNavigationBar",
-      "R.attr.windowLightStatusBar",
-      "R.attr.windowMinWidthMajor",
-      "R.attr.windowMinWidthMinor",
-      "R.attr.windowOptOutEdgeToEdgeEnforcement",
-      "R.attr.windowOverscan",
-      "R.attr.windowShowWallpaper",
-      "R.attr.windowTranslucentNavigation",
-      "R.attr.windowTranslucentStatus"
+      "R.attr.windowOverscan"
      ]
     },
     {
@@ -6113,76 +5976,13 @@
     },
     {
      "reason": "resource",
-     "needs": "the font family file that lists its font files",
-     "inputs": [
-      "R.attr.font",
-      "R.attr.fontStyle",
-      "R.attr.fontWeight",
-      "R.attr.ttcIndex"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the picture or its size, which the content reader supplies",
-     "inputs": [
-      "R.attr.adjustViewBounds",
-      "R.attr.src"
-     ]
-    },
-    {
-     "reason": "resource",
      "needs": "the gradient of a vector file, which is read as a picture",
      "inputs": [
       "R.attr.endX",
       "R.attr.endY",
-      "R.attr.lStar",
       "R.attr.offset",
       "R.attr.startX",
       "R.attr.startY"
-     ]
-    },
-    {
-     "reason": "runtime-state",
-     "inputs": [
-      "R.attr.drawSelectorOnTop",
-      "R.attr.fadeScrollbars",
-      "R.attr.fastScrollEnabled",
-      "R.attr.stateListAnimator"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "a bottom bar that the system adds when the screen is narrow",
-     "inputs": [
-      "R.attr.uiOptions"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "another view, named by its id, that the dropdown hangs from",
-     "inputs": [
-      "R.attr.dropDownAnchor"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the text cursor as a drawable",
-     "inputs": [
-      "R.attr.textCursorDrawable"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "where the row under the fast-scroll thumb lies",
-     "inputs": [
-      "R.attr.fastScrollOverlayPosition"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "whether the parent lays its children out by their optical insets",
-     "inputs": [
-      "R.attr.layoutMode"
      ]
     },
     {
@@ -6190,6 +5990,99 @@
      "needs": "rows of the icon menu of Android before 3.0 (`IconMenuView`), which no window shows",
      "inputs": [
       "R.attr.maxRows"
+     ]
+    },
+    {
+     "reason": "surroundings",
+     "needs": "the facts around the element that its rule names",
+     "inputs": [
+      "R.attr.actionBarPopupTheme",
+      "R.attr.actionBarTheme",
+      "R.attr.actionBarWidgetTheme",
+      "R.attr.adjustViewBounds",
+      "R.attr.alertDialogTheme",
+      "R.attr.alignmentMode",
+      "R.attr.autoLink",
+      "R.attr.clipChildren",
+      "R.attr.clipOrientation",
+      "R.attr.collapseColumns",
+      "R.attr.columnOrderPreserved",
+      "R.attr.datePickerDialogTheme",
+      "R.attr.defaultHeight",
+      "R.attr.defaultWidth",
+      "R.attr.dialogTheme",
+      "R.attr.displayOptions",
+      "R.attr.drawSelectorOnTop",
+      "R.attr.dropDownAnchor",
+      "R.attr.enforceNavigationBarContrast",
+      "R.attr.enforceStatusBarContrast",
+      "R.attr.fadeScrollbars",
+      "R.attr.fastScrollEnabled",
+      "R.attr.fastScrollOverlayPosition",
+      "R.attr.font",
+      "R.attr.fontStyle",
+      "R.attr.fontWeight",
+      "R.attr.footerDividersEnabled",
+      "R.attr.headerDividersEnabled",
+      "R.attr.iconSpaceReserved",
+      "R.attr.ignoreGravity",
+      "R.attr.lStar",
+      "R.attr.layoutMode",
+      "R.attr.layout_alignWithParentIfMissing",
+      "R.attr.layout_columnWeight",
+      "R.attr.layout_rowWeight",
+      "R.attr.maxAspectRatio",
+      "R.attr.measureAllChildren",
+      "R.attr.measureWithLargestChild",
+      "R.attr.minAspectRatio",
+      "R.attr.navigationBarDividerColor",
+      "R.attr.outlineProvider",
+      "R.attr.popupTheme",
+      "R.attr.presentationTheme",
+      "R.attr.rowOrderPreserved",
+      "R.attr.scaleGravity",
+      "R.attr.scaleHeight",
+      "R.attr.scaleWidth",
+      "R.attr.screenOrientation",
+      "R.attr.shrinkColumns",
+      "R.attr.splashScreenTheme",
+      "R.attr.stateListAnimator",
+      "R.attr.stretchColumns",
+      "R.attr.supportsRtl",
+      "R.attr.targetCellHeight",
+      "R.attr.targetCellWidth",
+      "R.attr.textCursorDrawable",
+      "R.attr.theme",
+      "R.attr.timePickerDialogTheme",
+      "R.attr.ttcIndex",
+      "R.attr.uiOptions",
+      "R.attr.useDefaultMargins",
+      "R.attr.useIntrinsicSizeAsMinimum",
+      "R.attr.useLocalePreferredLineHeightForMinimum",
+      "R.attr.variablePadding",
+      "R.attr.weightSum",
+      "R.attr.windowBackgroundBlurRadius",
+      "R.attr.windowBlurBehindEnabled",
+      "R.attr.windowBlurBehindRadius",
+      "R.attr.windowDrawsSystemBarBackgrounds",
+      "R.attr.windowIsFloating",
+      "R.attr.windowIsTranslucent",
+      "R.attr.windowLayoutInDisplayCutoutMode",
+      "R.attr.windowLightNavigationBar",
+      "R.attr.windowLightStatusBar",
+      "R.attr.windowMinWidthMajor",
+      "R.attr.windowMinWidthMinor",
+      "R.attr.windowOptOutEdgeToEdgeEnforcement",
+      "R.attr.windowShowWallpaper",
+      "R.attr.windowTranslucentNavigation",
+      "R.attr.windowTranslucentStatus"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the picture that the content rule of the image view reads",
+     "inputs": [
+      "R.attr.src"
      ]
     }
    ]

@@ -1,6 +1,7 @@
 // Named values that are one of several, by what stands around the element: a color for light
 // and dark, a shade of a swatch, a color of the system. The caller gives them as
 // `{ api, args }`, as every named value of an SDK.
+import { androidChoices } from "./android-choices.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { Missing } from "./missing-fact.mjs";
 
@@ -11,6 +12,7 @@ const valueOf = (item) => (isNode(item) && "value" in item ? item.value : item);
 const differs = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
 
 const CHOICES = {
+  ...androidChoices,
   ...composeChoices,
 
   /** A color with members for dark, for more contrast and for a raised surface. A member that

@@ -20,7 +20,13 @@ const reasonsIn = (value) => {
 /** The drawing of recorded calls, on a surface of `size`. */
 function convertCalls({ platform, facts, size }) {
   if (facts.length === 0) return [];
-  const { commands } = convertDrawing(facts.map(([path, value]) => ({ platform, path, value })), size);
+  let commands;
+  try {
+    ({ commands } = convertDrawing(facts.map(([path, value]) => ({ platform, path, value })), size));
+  } catch (error) {
+    // A call without one of its values makes a drawing that the model does not allow.
+    return [{ commands: [], open: [error.message] }];
+  }
   const open = reasonsIn(commands);
   // As the record holds it, which knows no negative zero.
   return JSON.parse(JSON.stringify([{ commands, ...(open.length ? { open } : {}) }]));
