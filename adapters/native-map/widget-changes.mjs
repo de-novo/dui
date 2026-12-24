@@ -54,8 +54,10 @@ function withCalls(node, rules) {
   return output;
 }
 
-/** What a rule makes of the arguments: a widget of its own, or the arguments under new names. */
-const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : { ...rule.sets, ...taken(rule.gives, given) });
+/** What a rule makes of the arguments: a widget of its own, one argument whose name another one
+ * chooses, or the arguments under new names. */
+const made = (rule, given) => (rule.named ? { [own(rule.of, nameOf(given[rule.named]))]: given[rule.value] } : renamed(rule, given));
+const renamed = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : { ...rule.sets, ...taken(rule.gives, given) });
 
 /** The tree with arguments for each widget of these types in it, such as the icon of every
  * dialog that a view presents. What the widget says itself is stronger. */
@@ -153,8 +155,8 @@ function surrounded(view, { around, as, gives, ...rule }, given) {
 }
 
 /** The labels of a modifier that its rule explains. */
-const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge, layer }) =>
-  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), ...(layer ? ["_", "alignment"] : []), "content"]);
+const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge, layer, named, value }) =>
+  new Set([...(named ? [named, value] : []), ...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), ...(layer ? ["_", "alignment"] : []), "content"]);
 
 /** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
  * the title of a page for the bar above it. */
@@ -166,7 +168,7 @@ function withModifiers(node, rules, environment, fills) {
     const given = styleWords(name, written);
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
-    const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
+    const known = rule && Object.keys(given).every((label) => explained(rule).has(label)) && (!rule.named || own(rule.of, nameOf(given[rule.named])));
     const isBox = known && (rule.over || rule.beside || rule.around || rule.layer);
     const box = isBox ? boxed(output, name, rule, given, fills) : undefined;
     const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
