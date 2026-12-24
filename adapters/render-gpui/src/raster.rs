@@ -167,7 +167,7 @@ pub(crate) type Failure = (&'static str, &'static str);
 /// A rasterized SVG tile: width, height and straight BGRA bytes.
 type SvgTile = Option<(u32, u32, Arc<[u8]>)>;
 
-const CACHE_ENTRIES: usize = 256;
+const CACHE_ENTRIES: usize = 2048;
 const CACHE_PIXELS: usize = 2 * MAX_PIXELS;
 
 #[derive(Default)]

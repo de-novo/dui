@@ -6,7 +6,8 @@
       "rules/input/drawing.v1.json",
       "rules/input/motion-inputs.v1.json",
       "rules/input/motion.v1.json",
-      "rules/input/native.v1.json"
+      "rules/input/native.v1.json",
+      "rules/input/shaders.v1.json"
     ],
     "registryPattern": "rules/input/*.json"
   },
@@ -42668,7 +42669,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 6,
+    "inputConverterRegistryEntries": 7,
     "modelProperties": 539,
     "modelPropertiesWithoutRendererSupport": 173,
     "renderers": {

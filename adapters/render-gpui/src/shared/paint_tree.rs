@@ -147,7 +147,7 @@ impl<'a> SharedPainter<'a> {
             match step {
                 Step::Decoration(of, clips) => {
                     if self.decorates(of) {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
                             self.paint_decoration(of, window);
                             self.paint_particles(of, window, cx);
                             self.paint_drawing_side(of, Part::Under, window, cx);
@@ -156,7 +156,7 @@ impl<'a> SharedPainter<'a> {
                 }
                 Step::TableLines(of, clips) => {
                     if of.opacity > 0.0 {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
                             self.paint_table_lines(of, window)
                         });
                     }
@@ -166,19 +166,19 @@ impl<'a> SharedPainter<'a> {
                         continue;
                     }
                     if self.is_image(of.node) {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
                             self.paint_image(of, window, cx)
                         });
                     }
                     if self.has_content(of.node) {
-                        self.within(inside, window, &mut |window| {
+                        self.paint_clipped((step, inside), window, cx, &mut |window, cx| {
                             self.paint_content(of, window, cx)
                         });
                     }
                 }
                 Step::Raised(of, container, clips) => {
                     if of.opacity > 0.0 {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
                             self.paint_inline_box(of.node, of.opacity, window, cx);
                             self.paint_inline_boxes(of.node, of.opacity, window, cx);
                             self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
@@ -186,36 +186,22 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
-                    if of.opacity > 0.0 && !of.node.scroll_edge_lines.is_empty() {
-                        self.within(clips, window, &mut |window| {
-                            self.paint_scroll_edge_lines(of.node, of.opacity, window)
-                        });
-                    }
-                    if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
-                        self.within(clips, window, &mut |window| {
-                            self.paint_scroll_indicators(of, window)
-                        });
-                    }
-                    if of.opacity > 0.0
-                        && self
-                            .style(of.node)
-                            .is_some_and(|values| values.contains_key("resizeHandle"))
-                    {
-                        self.within(clips, window, &mut |window| {
-                            self.paint_resize_handle(of, window)
-                        });
+                    if of.opacity > 0.0 {
+                        self.paint_scroll_parts(of, clips, window);
                     }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
                             .is_some_and(|values| values.contains_key("outlineStyle"))
                     {
-                        self.within(clips, window, &mut |window| self.paint_outline(of, window));
+                        self.paint_clipped((step, clips), window, cx, &mut |window, _| {
+                            self.paint_outline(of, window)
+                        });
                     }
                 }
                 Step::Foreground(of, clips) => {
                     if of.opacity > 0.0 {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
                             self.paint_foreground(of, window);
                             self.paint_drawing_side(of, Part::Over, window, cx);
                             self.paint_light(of, window);
@@ -224,7 +210,7 @@ impl<'a> SharedPainter<'a> {
                 }
                 Step::Group(of, clips, steps) => {
                     if of.opacity > 0.0 {
-                        self.within(clips, window, &mut |window| {
+                        self.paint_clipped((step, clips), window, cx, &mut |window, cx| {
                             self.paint_planes(of, steps, window, cx)
                         });
                     }
@@ -233,17 +219,47 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// The edge lines, the indicators and the resize handle of a scroll container.
+    fn paint_scroll_parts(&self, of: &Painted<'a>, clips: &Chain<'a>, window: &mut Window) {
+        if !of.node.scroll_edge_lines.is_empty() {
+            self.within(clips, true, window, &mut |window| {
+                self.paint_scroll_edge_lines(of.node, of.opacity, window)
+            });
+        }
+        if of.node.scroll_indicators.is_some() {
+            self.within(clips, true, window, &mut |window| {
+                self.paint_scroll_indicators(of, window)
+            });
+        }
+        if self
+            .style(of.node)
+            .is_some_and(|values| values.contains_key("resizeHandle"))
+        {
+            self.within(clips, true, window, &mut |window| {
+                self.paint_resize_handle(of, window)
+            });
+        }
+    }
+
     /// Paints under the clips and glyph backgrounds of the boxes around a step.
-    fn within(&self, chain: &Chain<'a>, window: &mut Window, paint: &mut dyn FnMut(&mut Window)) {
+    /// Without `round`, the clips keep the corners of their rectangles.
+    pub(super) fn within(
+        &self,
+        chain: &Chain<'a>,
+        round: bool,
+        window: &mut Window,
+        paint: &mut dyn FnMut(&mut Window),
+    ) {
         let Some(link) = chain else {
             return paint(window);
         };
-        self.within(&link.outer, window, &mut |window| {
+        self.within(&link.outer, round, window, &mut |window| {
             let node = link.of.node;
             let values = self.values(node);
             let parts = fragment_parts::background_areas(node, &values);
             let _glyphs = crate::glyph_paint::enter(&node.id, parts, &values, link.of.opacity);
-            match overflow_clip(node, &values, crate::transform::local_mask(window)) {
+            let clip = overflow_clip(node, &values, crate::transform::local_mask(window));
+            match clip.map(|(area, radii)| (area, if round { radii } else { Default::default() })) {
                 Some((area, radii)) => match edge_cutout::clip(node, &values) {
                     Some(cut) => with_clip(window, area, radii, &mut |window: &mut Window| {
                         clip_path::with_all(window, std::slice::from_ref(&cut), &mut *paint)
