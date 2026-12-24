@@ -1,8 +1,9 @@
-// Values of Flutter that an animation chooses: a `Tween` between two ends, by how far the
-// animation is.
+// Values of Flutter that something around the element chooses: a `Tween` between two ends, by
+// how far the animation is, and a value of the theme, such as `Theme.of(context).primaryColor`.
 //
 // Facts: animation/tween.dart of the Flutter framework (BSD-3-Clause),
 // https://api.flutter.dev/flutter/animation/Tween/transform.html
+// and https://api.flutter.dev/flutter/material/Theme/of.html
 import { Missing } from "./missing-fact.mjs";
 import { sixDecimals } from "./rounding.mjs";
 
@@ -19,6 +20,9 @@ function between(one, other, share) {
 }
 
 export const flutterChoices = {
+  /** A value that the theme around the element has. */
+  byTheme: ({ api, around }) => around(api, "the theme of the app"),
+
   /** `begin` at the start, `end` at the end, and a share of both between them. */
   byProgress({ rule, args, around }) {
     const { begin, end } = args;

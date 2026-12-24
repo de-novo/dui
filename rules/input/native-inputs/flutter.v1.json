@@ -1479,6 +1479,7 @@
             "cupertino.CupertinoTextField.selectionHeightStyle",
             "material.SelectableText.selectionHeightStyle",
             "rendering.RenderEditable.selectionHeightStyle",
+            "widgets.EditableText.defaultSelectionHeightStyle",
             "widgets.EditableText.selectionHeightStyle"
           ]
         },
@@ -1488,6 +1489,7 @@
             "cupertino.CupertinoTextField.selectionWidthStyle",
             "material.SelectableText.selectionWidthStyle",
             "rendering.RenderEditable.selectionWidthStyle",
+            "widgets.EditableText.defaultSelectionWidthStyle",
             "widgets.EditableText.selectionWidthStyle"
           ]
         },
@@ -6621,17 +6623,7 @@
           "needs": "the default colours and sizes this switch selects; the widget resolves them into its other inputs",
           "inputs": [
             "material.BottomNavigationBar.useLegacyColorScheme",
-            "material.SearchAnchor.isFullScreen",
-            "material.TabBar.automaticIndicatorColorAdjustment",
-            "material.ThemeData.applyElevationOverlayColor",
-            "material.ThemeData.useMaterial3"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the default colours this brightness selects for chips",
-          "inputs": [
-            "material.ChipThemeData.brightness"
+            "material.SearchAnchor.isFullScreen"
           ]
         },
         {
@@ -6647,13 +6639,6 @@
           "inputs": [
             "dart:ui.Paint.color",
             "dart:ui.Paint.style"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the elevation of the same bar while nothing scrolls under it",
-          "inputs": [
-            "material.SliverAppBar.forceElevated"
           ]
         },
         {
@@ -6787,26 +6772,11 @@
         },
         {
           "reason": "context",
-          "needs": "the selection highlight that the platform gives a field without a style",
-          "inputs": [
-            "widgets.EditableText.defaultSelectionHeightStyle",
-            "widgets.EditableText.defaultSelectionWidthStyle"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the shader the same widget paints over its child",
           "inputs": [
             "rendering.RenderShaderMask.blendMode",
             "rendering.ShaderMaskLayer.blendMode",
             "widgets.ShaderMask.blendMode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the shadow table kElevationToShadow of the menu, keyed by this level",
-          "inputs": [
-            "material.DropdownButton.elevation"
           ]
         },
         {
@@ -6820,35 +6790,11 @@
         },
         {
           "reason": "context",
-          "needs": "the text theme and button colour scheme whose defaults it selects",
-          "inputs": [
-            "material.ButtonBar.buttonTextTheme",
-            "material.ButtonBarThemeData.buttonTextTheme",
-            "material.ButtonThemeData.textTheme",
-            "material.MaterialButton.textTheme"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the text theme whose default colours it selects",
-          "inputs": [
-            "material.MaterialButton.colorBrightness"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the track height and colours the track shape takes from the slider theme",
           "inputs": [
             "material.BaseSliderTrackShape.isRounded",
             "material.RangeSliderTrackShape.isRounded",
             "material.SliderTrackShape.isRounded"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the widget colour whose default each theme token is",
-          "inputs": [
-            "material.ButtonThemeData.colorScheme"
           ]
         },
         {
@@ -6862,43 +6808,31 @@
             "material.ColorScheme.scrim",
             "material.ColorScheme.secondaryFixed",
             "material.ColorScheme.secondaryFixedDim",
-            "material.ColorScheme.shadow",
             "material.ColorScheme.surfaceBright",
             "material.ColorScheme.surfaceContainerLowest",
             "material.ColorScheme.surfaceDim",
-            "material.ColorScheme.surfaceTint",
             "material.ColorScheme.tertiary",
             "material.ColorScheme.tertiaryFixed",
-            "material.ColorScheme.tertiaryFixedDim",
-            "material.ThemeData.primaryColor",
-            "material.ThemeData.primaryColorDark",
-            "material.ThemeData.primaryColorLight",
-            "material.ThemeData.secondaryHeaderColor"
+            "material.ColorScheme.tertiaryFixedDim"
           ]
         },
         {
           "reason": "context",
           "needs": "the widget metrics this switch selects",
           "inputs": [
-            "material.ButtonBar.buttonAlignedDropdown",
-            "material.ButtonBarThemeData.buttonAlignedDropdown",
-            "material.ButtonThemeData.alignedDropdown",
             "material.DropdownButton.isDense",
             "material.InputDecoration.alignLabelWithHint",
             "material.InputDecoration.maintainHintHeight",
             "material.InputDecoration.maintainHintSize",
             "material.InputDecoration.maintainLabelSize",
             "material.InputDecorationTheme.alignLabelWithHint",
-            "material.InputDecorationThemeData.alignLabelWithHint",
-            "widgets.InteractiveViewer.constrained"
+            "material.InputDecorationThemeData.alignLabelWithHint"
           ]
         },
         {
           "reason": "context",
           "needs": "whether the buttons get a padded 52 dp row or their own height",
           "inputs": [
-            "material.ButtonBar.layoutBehavior",
-            "material.ButtonBarThemeData.layoutBehavior",
             "material.ButtonThemeData.layoutBehavior"
           ]
         },
@@ -7509,17 +7443,32 @@
             "material.BottomAppBar.shape",
             "material.BottomAppBarTheme.shape",
             "material.BottomAppBarThemeData.shape",
+            "material.ButtonBar.buttonAlignedDropdown",
+            "material.ButtonBar.buttonTextTheme",
+            "material.ButtonBar.layoutBehavior",
+            "material.ButtonBarThemeData.buttonAlignedDropdown",
+            "material.ButtonBarThemeData.buttonTextTheme",
+            "material.ButtonBarThemeData.layoutBehavior",
+            "material.ButtonThemeData.alignedDropdown",
+            "material.ButtonThemeData.colorScheme",
+            "material.ButtonThemeData.textTheme",
             "material.Card.borderOnForeground",
             "material.CarouselView.consumeMaxWeight",
             "material.CarouselView.flexWeights",
             "material.CarouselView.shrinkExtent",
+            "material.ChipThemeData.brightness",
+            "material.ColorScheme.shadow",
+            "material.ColorScheme.surfaceTint",
             "material.DesktopTextSelectionToolbar.anchor",
+            "material.DropdownButton.elevation",
             "material.FlexibleSpaceBar.collapseMode",
             "material.Material.borderOnForeground",
             "material.MaterialAccentColor.shade100",
             "material.MaterialAccentColor.shade200",
             "material.MaterialAccentColor.shade400",
             "material.MaterialAccentColor.shade700",
+            "material.MaterialButton.colorBrightness",
+            "material.MaterialButton.textTheme",
             "material.MaterialButton.visualDensity",
             "material.MaterialColor.shade100",
             "material.MaterialColor.shade200",
@@ -7543,16 +7492,24 @@
             "material.Scaffold.primary",
             "material.Scaffold.resizeToAvoidBottomInset",
             "material.SliverAppBar.centerTitle",
+            "material.SliverAppBar.forceElevated",
             "material.SliverAppBar.primary",
             "material.SnackBar.actionOverflowThreshold",
             "material.SnackBarThemeData.actionOverflowThreshold",
             "material.SpellCheckSuggestionsToolbar.anchor",
             "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
+            "material.TabBar.automaticIndicatorColorAdjustment",
             "material.TabBar.indicatorSize",
             "material.TabBarTheme.indicatorSize",
             "material.TabBarThemeData.indicatorSize",
             "material.TextSelectionToolbar.anchorAbove",
             "material.TextSelectionToolbar.anchorBelow",
+            "material.ThemeData.applyElevationOverlayColor",
+            "material.ThemeData.primaryColor",
+            "material.ThemeData.primaryColorDark",
+            "material.ThemeData.primaryColorLight",
+            "material.ThemeData.secondaryHeaderColor",
+            "material.ThemeData.useMaterial3",
             "material.Tooltip.positionDelegate",
             "painting.AutomaticNotchedShape.guest",
             "painting.AutomaticNotchedShape.host",
@@ -7633,6 +7590,7 @@
             "widgets.Icon.textDirection",
             "widgets.ImageIcon.useOriginalColors",
             "widgets.IndexedStack.textDirection",
+            "widgets.InteractiveViewer.constrained",
             "widgets.LimitedBox.maxHeight",
             "widgets.LimitedBox.maxWidth",
             "widgets.ListView.itemExtentBuilder",

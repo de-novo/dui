@@ -760,6 +760,16 @@
       "widget": {"type":"rendering.RenderImage","arguments":{"image":"a.png"}},
       "proves": {"arguments/image":["rendering.RenderImage.image"]},
       "gives": {"tag":"rendering.RenderImage","image":"a.png"}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"colorScheme":{"type":"material.ColorScheme.light","arguments":{"primary":[1,2,3,255]}}}},"darkTheme":{"type":"material.ThemeData.dark","arguments":{"colorScheme":{"type":"material.ColorScheme.dark","arguments":{"primary":[4,5,6,255]}}}},"themeMode":"ThemeMode.dark","home":{"type":"material.FilledButton","arguments":{"onPressed":"f","child":"Save"}}}},
+      "proves": {"arguments/themeMode":["material.MaterialApp.themeMode"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"material.FilledButton","control":{"kind":"button","look":"flutter","scheme":"dark","colors":{"inversePrimary":{"dark":"#000000"},"onPrimary":{"dark":"#000000"},"onSecondaryContainer":{"dark":"#000000"},"onSurface":{"dark":"#ffffff"},"outline":{"dark":"#ffffff"},"primary":{"dark":"#040506"},"secondaryContainer":{"dark":"#03dac6"},"surfaceContainerLow":{"dark":"#121212"}}},"content":["Save"]}]}
+    },
+    {
+      "widget": {"type":"material.Theme","arguments":{"data":{"type":"material.ThemeData","arguments":{"platform":"TargetPlatform.macOS"}},"child":{"type":"material.Checkbox","arguments":{"value":true,"onChanged":"f"}}}},
+      "proves": {"arguments/data/arguments/platform":["material.ThemeData.platform"]},
+      "gives": {"tag":"material.Theme","content":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"],"numbers":{"density-horizontal":-2,"density-vertical":-2},"scheme":"light"}}]}
     }
   ]
 }
