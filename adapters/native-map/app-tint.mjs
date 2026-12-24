@@ -50,12 +50,14 @@ function saidBy({ arguments: given, facts = [] }, rules) {
   return said.findLast(({ value }) => value !== undefined);
 }
 
-/** The colors in a widget and around the ones inside it, as `theme` of theme-colors.mjs. */
+/** The colors in a widget and around the ones inside it, as `theme` of theme-colors.mjs. `said` is
+ * how the app gave them, because some ways do not reach into the view of another. */
 export function tintAt(platform, widget, around) {
   const rules = own(platforms, platform);
   const said = rules && saidBy(widget, rules.says);
   if (!said) return around;
+  if (said.by.yields?.includes(around?.said)) return around;
   if (said.value === null) return;
   const value = color(said.value)?.replace(/ff$/, "");
-  return value ? { colors: tinted(rules, value, said.by) } : around;
+  return value ? { said: said.by.arguments[0], colors: tinted(rules, value, said.by) } : around;
 }

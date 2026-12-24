@@ -28,6 +28,13 @@ test("the tint of a view reaches the controls inside it, and the nearest one win
   assert.deepEqual(sliders.map(({ colors }) => colors?.tint), [both(GREEN), both("#ff0000"), undefined]);
 });
 
+test("a tint around an accent color wins over it, and one inside it does too", () => {
+  const accent = (content, value) => ({ ...view("VStack", { content }), modifiers: [{ name: "accentColor", arguments: { _: value } }] });
+  const slider = view("Slider", { value: 0.3 });
+  const { slider: sliders } = controlsOf(view("VStack", { content: [view("VStack", { content: [accent([slider], "#ff0000")] }, GREEN), accent([view("VStack", { content: [slider] }, GREEN)], "#ff0000"), accent([slider], "#ff0000")] }));
+  assert.deepEqual(sliders.map(({ colors }) => colors?.tint), [both(GREEN), both(GREEN), both("#ff0000")]);
+});
+
 test("a control has only the colors that its look draws it with", () => {
   const { switch: [toggle] } = controlsOf(view("VStack", { content: [view("Toggle", { isOn: true, label: ["Label"] })] }, GREEN));
   assert.deepEqual(toggle.colors, { switchTrackOn: both(GREEN), switchTrackOnInactive: both(GREEN) });
