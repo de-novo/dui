@@ -283,6 +283,7 @@ HOSTS["uikit-phone"] = {
   ...HOSTS.uikit,
   measured: "rules/controls/measured/uikit-phone.v1.json",
   pictures: "target/uikit-phone/pictures",
+  look: () => "uikit",
   scale: 3,
   compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
   ownLook: undefined,

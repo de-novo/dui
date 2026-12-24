@@ -356,10 +356,12 @@ export const ACTIONS = {
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
-  // goes by the name of the class.
-  marks(found, value, { rule }) {
+  // goes by the name of the class. `beside` has other marks for a widget that has that argument too.
+  marks(found, value, { rule, given: all }) {
+    const other = Object.keys(rule.beside ?? {}).find((name) => own(all, name) !== undefined);
+    const marks = other ? rule.beside[other] : rule.marks;
     for (const given of [value].flat()) {
-      const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
+      const mark = own(marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
       addMark(found, mark);
     }

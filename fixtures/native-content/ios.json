@@ -149,7 +149,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"content":{"type":"SwiftUICore.Text","arguments":{"_":"Mails"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
       "proves": {"":["SwiftUI.NavigationSplitView.init(sidebar:content:detail:)"]},
-      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mails"]},{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}],"supplementary":[{"tag":"SwiftUICore.Text","content":["Mails"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
@@ -159,7 +159,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"columnVisibility":"all","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"content":{"type":"SwiftUICore.Text","arguments":{"_":"Mails"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
       "proves": {"":["SwiftUI.NavigationSplitView.init(columnVisibility:sidebar:content:detail:)"]},
-      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mails"]},{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}],"supplementary":[{"tag":"SwiftUICore.Text","content":["Mails"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"columnVisibility":"all","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
@@ -169,7 +169,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"content":{"type":"SwiftUICore.Text","arguments":{"_":"Mails"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
       "proves": {"":["SwiftUI.NavigationSplitView.init(preferredCompactColumn:sidebar:content:detail:)"]},
-      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mails"]},{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}],"supplementary":[{"tag":"SwiftUICore.Text","content":["Mails"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
@@ -179,7 +179,7 @@
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"columnVisibility":"all","preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"content":{"type":"SwiftUICore.Text","arguments":{"_":"Mails"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
       "proves": {"":["SwiftUI.NavigationSplitView.init(columnVisibility:preferredCompactColumn:sidebar:content:detail:)"]},
-      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mails"]},{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Folders"]}],"supplementary":[{"tag":"SwiftUICore.Text","content":["Mails"]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
     },
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"columnVisibility":"all","preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}}},
