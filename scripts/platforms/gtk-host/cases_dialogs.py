@@ -89,7 +89,7 @@ def tabs(page, *others):
 
 def credit(role, *names, link=None):
     """Who did one kind of work; the one at `link` has an address."""
-    numbers = {} if link is None else {f"link-{link + 1}" if link else "link": link}
+    numbers = {} if link is None else {"link": link}
     return piece("about-credit", text(role, "role"), *(text(name, "names") for name in names), slot="credits", numbers=numbers)
 
 

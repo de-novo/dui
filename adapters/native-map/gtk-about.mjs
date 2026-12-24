@@ -40,9 +40,8 @@ function credits(given) {
 }
 
 function creditRow([words, people]) {
-  const links = people.flatMap(({ link }, at) =>
-    link ? [[at ? `link-${at + 1}` : "link", at]] : [],
-  );
+  const linked = people.flatMap(({ link }, at) => (link ? [at] : []));
+  const links = linked.map((at, index) => [index ? `link-${index + 1}` : "link", at]);
   return {
     control: { kind: "about-credit", numbers: Object.fromEntries(links) },
     slots: { role: [words], names: people.map(({ name }) => name) },

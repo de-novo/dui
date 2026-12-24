@@ -158,10 +158,17 @@ export function aboutDialog(facts, { bar, controls, line, inside, edge, ink, lin
             },
           ],
           parts: [
+            // Its place stays when the app gives no logo.
             {
-              name: "logo",
-              style: { alignItems: "center", justifyContent: "center", square: at.logo },
-              slot: "icon",
+              name: "place",
+              style: { square: at.logo },
+              parts: [
+                {
+                  name: "logo",
+                  style: { alignItems: "center", justifyContent: "center", square: at.logo },
+                  slot: "icon",
+                },
+              ],
             },
             // A dialog without buttons for pages gives the name the focus, which selects it.
             {

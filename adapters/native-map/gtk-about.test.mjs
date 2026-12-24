@@ -35,7 +35,7 @@ test("the credits come in the order of the page, and people with an address are 
   assert.deepEqual(
     found.slots.credits.map(({ slots, control }) => [slots.role[0], slots.names, control.numbers]),
     [
-      ["Created by", ["Ada", "Bo", "Cy"], { "link-2": 1, "link-3": 2 }],
+      ["Created by", ["Ada", "Bo", "Cy"], { link: 1, "link-2": 2 }],
       ["Translated by", ["Ed", "Fay"], {}],
       ["Design by", ["Di"], {}],
     ],

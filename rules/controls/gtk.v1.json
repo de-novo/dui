@@ -495,13 +495,19 @@
             ],
             "parts": [
               {
-                "name": "logo",
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "square": 128
-                },
-                "slot": "icon"
+                "name": "place",
+                "style": {"square": 128},
+                "parts": [
+                  {
+                    "name": "logo",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "square": 128
+                    },
+                    "slot": "icon"
+                  }
+                ]
               },
               {
                 "name": "name",
@@ -12773,7 +12779,8 @@
                           "has:flat"
                         ],
                         "style": {
-                          "width": 0
+                          "width": 0,
+                          "height": 0
                         }
                       }
                     ],
@@ -12794,6 +12801,15 @@
                         ],
                         "style": {
                           "paddingY": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:progress-ring"
+                        ],
+                        "style": {
+                          "justifyContent": "center",
+                          "paddingY": 1
                         }
                       }
                     ],
@@ -12857,7 +12873,8 @@
                           "has:flat"
                         ],
                         "style": {
-                          "width": 0
+                          "width": 0,
+                          "height": 0
                         }
                       }
                     ]
