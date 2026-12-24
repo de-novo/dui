@@ -21,7 +21,6 @@ use super::{
     placed_children,
     tree_build::builder::Builder,
 };
-use crate::pixel_snapping::PixelSnapping;
 use std::collections::BTreeMap;
 use taffy::{
     AvailableSpace, NodeId,
@@ -71,7 +70,10 @@ pub(super) fn apply(
 
 fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
     let mut rows = Vec::new();
-    let whole = |id: &str| builder.pixel_snapping.get(id) == Some(&PixelSnapping::TextPoint);
+    let whole = |id: &str| {
+        let snapping = builder.pixel_snapping.get(id);
+        snapping.is_some_and(|snapping| snapping.whole_points())
+    };
     if builder.box_rules.is_empty() && !builder.pixel_snapping.keys().any(|id| whole(id)) {
         return Ok(rows);
     }

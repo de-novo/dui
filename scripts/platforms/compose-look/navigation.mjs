@@ -38,13 +38,15 @@ function item(base, facts, tokens, { id, name, only, beside }) {
       parts: [{ name: "indicator", style: { ...round, height: ownFrame.height, paddingX: mark.x - start, gap: text.x - mark.x - mark.width }, when: chosen, parts: [...icons, words, ...layers] }],
     };
   }
+  // The label stands at the pixel before the half that the middle leaves: 35 wide, it is at 10
+  // in 56 (tab-bar-item.short-compose) and at 30 in 96 (navigation-rail.wide-compose).
   // The indicator is as high as the room between the item's edge and the label, less the gap.
   const [width, height] = INDICATOR;
   const top = mark.y - (height - mark.height) / 2;
   return {
     name, only,
     style: { direction: "column", alignItems: "center", paddingTop: top, gap: text.y - top - height, minHeight: whole.height, minWidth: whole.width },
-    parts: [{ name: "indicator", style: { ...round, justifyContent: "center", width, height }, when: chosen, parts: [...icons, ...layers] }, words],
+    parts: [{ name: "indicator", style: { ...round, justifyContent: "center", width, height }, when: chosen, parts: [...icons, ...layers] }, { ...words, style: { ...words.style, pixelSnapping: "round-half-down" } }],
   };
 }
 

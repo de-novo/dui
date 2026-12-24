@@ -1,7 +1,7 @@
 //! `pixelSnapping`. dui-layout marks each box with its value
 //! ([`dui_layout::BoxNode::pixel_snapping`]); the device scale is known only here.
 //!
-//! - `round`: after the card is projected the painter moves the box's edges, and the origins
+//! - `round` and `round-half-down`: after the card is projected the painter moves the box's edges, and the origins
 //!   and baselines of its text lines, to the nearest device pixels. What `textAlign` and
 //!   `textIndent` put before a line inside the width of its text stays a part of a pixel.
 //! - `auto` and `half-down` leave the box where it is; [`super::style_values::frame`] and the
@@ -124,20 +124,37 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
 /// is more than this beside its place.
 const ON_PLACE: f64 = 1e-3;
 
+/// How far, in device pixels, the noise of sums takes a box off half a pixel. Little enough for
+/// a text that is hardly wider than whole pixels: `AM` of a Compose time picker, 25.0016 wide,
+/// stands 0.0008 before the half.
+const NOISE: f64 = 3e-4;
+
 /// Where a text of a box starts, from its place there: at the whole point before it with
-/// `text-point`, at the device pixel before it with `text-pixel`.
+/// `text-point`, at the device pixel before it with `text-pixel`. With `text-nearest-point`
+/// it starts across at the nearest whole point, and from halfway at the farther one.
 fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Option<(f64, f64)> {
     let unit = match snapping {
-        PixelSnapping::TextPoint => 1.0,
+        PixelSnapping::TextPoint | PixelSnapping::TextNearestPoint => 1.0,
         PixelSnapping::TextPixel if device > 0.0 => device,
         PixelSnapping::TextPixel
         | PixelSnapping::Auto
         | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
         | PixelSnapping::HalfDown
         | PixelSnapping::None => return None,
     };
     let before = |at: f64| (at * unit + ON_PLACE).floor() / unit;
-    Some((before(x), before(y)))
+    let across = match snapping {
+        PixelSnapping::TextNearestPoint => before(x + 0.5),
+        PixelSnapping::TextPoint
+        | PixelSnapping::TextPixel
+        | PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::RoundHalfDown
+        | PixelSnapping::HalfDown
+        | PixelSnapping::None => before(x),
+    };
+    Some((across, before(y)))
 }
 
 /// What puts a line in the middle across.
@@ -251,8 +268,14 @@ fn settle(
         node.pixel_snapping = PixelSnapping::Auto;
     }
     let own = styles.get(&node.id);
-    if node.pixel_snapping == PixelSnapping::Round && device > 0.0 {
-        let edge = |at: f64| (at * device).round() / device;
+    let half_down = node.pixel_snapping == PixelSnapping::RoundHalfDown;
+    if (half_down || node.pixel_snapping == PixelSnapping::Round) && device > 0.0 {
+        // The noise of sums, such as that of seven shares of a row, does not turn a half.
+        let farther = |at: f64| (at * device + 0.5 + NOISE).floor() / device;
+        let edge = |at: f64| match half_down {
+            true => (at * device - 0.5 - NOISE).ceil() / device,
+            false => farther(at),
+        };
         let (left, top) = (edge(node.x), edge(node.y));
         let (right, bottom) = (edge(node.x + node.width), edge(node.y + node.height));
         let (dx, dy) = (node.x - left, node.y - top);
@@ -265,7 +288,7 @@ fn settle(
             // then snap them.
             let inside = inside_text(own, line, device);
             line.x = edge(left + line.x + dx - inside) - left + inside;
-            let baseline = edge(top + line.baseline + dy) - top;
+            let baseline = farther(top + line.baseline + dy) - top;
             line.y += baseline - line.baseline;
             line.baseline = baseline;
         }
@@ -344,6 +367,11 @@ mod tests {
         near(centered.y + lines[0].y, 21.0);
         near(centered.y + lines[0].baseline, 24.1);
         near(centered.y + lines[1].y, 25.0);
+        let start = |x: f64| start_of_text(PixelSnapping::TextNearestPoint, 2.0, (x, 7.5));
+        assert_eq!(
+            [132.4, 132.5, 133.0].map(start),
+            [132.0, 133.0, 133.0].map(|x| Some((x, 7.0)))
+        );
         let mut pixels = node(PixelSnapping::TextPixel);
         pixels.text_lines = centered.text_lines.clone();
         (pixels.x, pixels.y) = (10.9, 21.4);
@@ -391,6 +419,26 @@ mod tests {
             apply(&mut free, &BTreeMap::new(), 2.0, false);
             assert_eq!((free.x, free.width), (10.3, 30.4));
         }
+    }
+
+    #[test]
+    fn half_a_pixel_goes_to_the_farther_or_the_nearer_one() {
+        let start = |snapping, x: f64| {
+            let mut snapped = node(snapping);
+            (snapped.x, snapped.width) = (x, 35.0);
+            apply(&mut snapped, &BTreeMap::new(), 1.0, false);
+            (snapped.x, snapped.width)
+        };
+        // Shares of a row, such as a seventh, bring a half a hair less.
+        for x in [10.5, 10.4998] {
+            assert_eq!(start(PixelSnapping::Round, x), (11.0, 35.0));
+        }
+        assert_eq!(start(PixelSnapping::Round, 13.4992).0, 13.0);
+        // The label under an icon of a Compose bar (`tab-bar-item.short-compose`).
+        for x in [10.5, 10.5002] {
+            assert_eq!(start(PixelSnapping::RoundHalfDown, x), (10.0, 35.0));
+        }
+        assert_eq!(start(PixelSnapping::RoundHalfDown, 10.6), (11.0, 35.0));
     }
 
     #[test]

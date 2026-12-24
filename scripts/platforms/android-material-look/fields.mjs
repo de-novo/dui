@@ -30,7 +30,8 @@ const under = (height, frame, y) => ({
 });
 
 /// Where the texts stand in a field: they are a box in its middle, and get what they are off it.
-function placed(texts, facts, top) {
+/// The library draws the `line` under a filled field over it, where our border takes its room.
+function placed(texts, facts, { top, line }) {
   const [height, text] = [
     facts.size("text-field-text").height,
     facts.label("text-field-text").frame,
@@ -44,10 +45,14 @@ function placed(texts, facts, top) {
     facts.label("text-field.outlined-label").frame,
   ];
   texts.when = [
+    rule(["!variant:outlined"], { paddingTop: line }),
     rule(["!variant:outlined", "!slot:label"], {
-      paddingTop: text.y - (height - text.y - text.height),
+      paddingTop: text.y - (height - text.y - text.height) + line,
     }),
-    rule(["!variant:outlined", ...resting], under(height, filled, filled.y)),
+    rule(["!variant:outlined", ...resting], {
+      paddingTop: 0,
+      ...under(height, filled, filled.y),
+    }),
     rule(["variant:outlined", ...resting], under(height, outlined, outlined.y - top)),
   ];
   texts.parts.find((one) => one.name === "label").style = {
@@ -111,7 +116,7 @@ export function textField({ compose, facts }) {
     ...errorMark,
     when: [rule(["variant:outlined", "slot:label"], { marginBottom: off })],
   });
-  placed(part(root, "texts"), facts, top);
+  placed(part(root, "texts"), facts, { top, line: container.style.borderBottomWidth });
   entry.open = [
     ...(entry.open ?? []),
     {

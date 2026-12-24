@@ -4271,9 +4271,19 @@
               "shrink": 0,
               "alignItems": "center",
               "justifyContent": "center",
-              "minHeight": 16,
-              "height": {"times": "picture", "by": 1}
+              "minHeight": 16
             },
+            "when": [
+              {
+                "if": ["has:picture"],
+                "style": {
+                  "height": {
+                    "times": "picture",
+                    "by": 1
+                  }
+                }
+              }
+            ],
             "parts": [
               {
                 "name": "icon",
@@ -4995,7 +5005,8 @@
                     "name": "title",
                     "type": "bold",
                     "style": {
-                      "whiteSpace": "nowrap"
+                      "whiteSpace": "nowrap",
+                      "pixelSnapping": "text-nearest-point"
                     },
                     "slot": "title",
                     "text": "Shortcuts"
@@ -9001,7 +9012,8 @@
                     "type": "body",
                     "style": {
                       "whiteSpace": "nowrap",
-                      "opacity": 0.55
+                      "opacity": 0.55,
+                      "pixelSnapping": "text-nearest-point"
                     },
                     "slot": "value"
                   }
@@ -9054,7 +9066,8 @@
                     "type": "body",
                     "style": {
                       "whiteSpace": "nowrap",
-                      "opacity": 0.55
+                      "opacity": 0.55,
+                      "pixelSnapping": "text-nearest-point"
                     },
                     "slot": "value"
                   }
@@ -9415,7 +9428,21 @@
           "borderBottom": 1,
           "borderBottomColor": "$border"
         },
-        "parts": [{"name": "items", "style": {"gap": 8}, "slot": "content"}]
+        "parts": [
+          {
+            "name": "items",
+            "style": {
+              "display": "grid",
+              "gridAutoFlow": "column",
+              "gridAutoColumns": {
+                "kind": "tracks",
+                "tracks": [{"fr": 1}]
+              },
+              "gap": 8
+            },
+            "slot": "content"
+          }
+        ]
       }
     },
     "table": {
@@ -9926,7 +9953,10 @@
               {
                 "name": "title",
                 "type": "bold",
-                "style": {"whiteSpace": "nowrap"},
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "pixelSnapping": "text-nearest-point"
+                },
                 "slot": "title"
               },
               {
