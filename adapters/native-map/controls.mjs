@@ -9,6 +9,7 @@ import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { asCall, withContentColors } from "./content-colors.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
 import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
@@ -293,7 +294,8 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
-  const build = (one, id, parent) => {
+  const build = (child, id, parent) => {
+    const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
@@ -304,7 +306,8 @@ export function controlScreen(root, convert) {
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
     const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const { node, look: iconLook } = withIcons(rules.icons, complete, parent.icons, nameOf);
+    const colored = withContentColors(rules.contentColors, complete, { around: parent.texts, nameOf });
+    const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
@@ -333,6 +336,7 @@ export function controlScreen(root, convert) {
       element.role = "image";
       element.props = { src: { kind: "literal", value: own.image } };
     }
+    node.texts = colored.texts;
     node.look = read?.control.look ?? parent.look;
     node.shownAs = read?.control.kind;
     const children = [];
