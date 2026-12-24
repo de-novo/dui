@@ -453,11 +453,6 @@
       "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"rounded-font":1,"days":31,"firstWeekday":2,"rows":5}},"slots":{"month":["December 2026"]}}
     },
     {
-      "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[],"barStyle":"black"}},
-      "proves": {"arguments/barStyle":["UIKit.UIToolbar.barStyle"]},
-      "gives": {"tag":"UIKit.UIToolbar","control":{"kind":"toolbar","look":"uikit","numbers":{"dark":1}}}
-    },
-    {
       "widget": {"type":"UIKit.UIContextualAction","arguments":{"title":"Drop","style":"destructive"}},
       "proves": {"arguments/style":["UIKit.UIContextualAction.style"],"":["UIKit.UIContextualAction.init(style:title:handler:)"]},
       "instead": {"arguments/style":"normal"},

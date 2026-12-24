@@ -1,6 +1,7 @@
 // Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
 import { isDeepStrictEqual } from "node:util";
+import { tabItemNumbers } from "./bar-appearance.mjs";
 import { holds } from "./rule-conditions.mjs";
 import { areSwiped, dotsOf } from "./swiped-pages.mjs";
 import { pagesInSidebar } from "./tab-customization.mjs";
@@ -92,7 +93,8 @@ function sideOf({ sides, sized }, given) {
   return { isHidden: side === null, look: { ...(side ? { variant: side } : {}), ...(size && size !== "regular" ? { size } : {}) } };
 }
 
-/** The bar with its entries, and the accessory above it. What is shown over an entry goes with it. */
+/** The bar with its entries, and the accessory above it. `itself` names the argument with what the
+ * application gives the bar. What is shown over an entry goes with it. */
 function bar(pages, at, { rule, given, boxes }) {
   const named = pages.map((page, index) => tabOf(page, rule, index === at));
   if (named.includes(undefined)) return;
@@ -102,7 +104,8 @@ function bar(pages, at, { rule, given, boxes }) {
   if (apart >= 0) slots.search = entries.splice(apart, 1).map(asSearch);
   const accessory = own(given, rule.accessory);
   if (accessory && given.isAccessoryEnabled !== false) slots.accessory = [accessory].flat();
-  return { control: { kind: rule.bar ?? "tab-bar", ...sideOf(rule, given).look }, content: entries, slots };
+  const numbers = tabItemNumbers(own(given, rule.itself)?.arguments);
+  return { control: { kind: rule.bar ?? "tab-bar", ...sideOf(rule, given).look, ...(Object.keys(numbers).length ? { numbers } : {}) }, content: entries, slots };
 }
 
 const row = (entry, facts = {}) => ({ ...entry, control: { kind: ROW, ...facts } });

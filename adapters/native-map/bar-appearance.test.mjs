@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appearancesOf, barGround } from "./bar-appearance.mjs";
+import { appearancesOf, barGround, tabItemNumbers } from "./bar-appearance.mjs";
 
 const appearance = (values) => ({ type: "UIKit.UINavigationBarAppearance", arguments: values });
 const atTop = (values) => barGround({ scrollEdgeAppearance: appearance(values) });
@@ -21,7 +21,10 @@ test("a picture that does not fill the bar is reported", () => {
 
 test("a picture under the bar takes the place of the line", () => {
   assert.deepEqual(Object.keys(atTop({ shadowColor: "#ff0000" }).slots), ["line"]);
-  assert.deepEqual(Object.keys(atTop({ shadowColor: "#ff0000", shadowImage: "edge.png" }).slots), ["shadow"]);
+  const edge = { type: "UIKit.UIImage", arguments: { named: "edge.png", size: { width: 40, height: 6 } } };
+  const { slots } = atTop({ shadowColor: "#ff0000", shadowImage: edge });
+  assert.deepEqual([Object.keys(slots), declared(slots.shadow, "height")], [["shadow"], 6]);
+  assert.deepEqual(atTop({ shadowImage: "edge.png" }).unread, ["shadowImage"]);
 });
 
 test("an opaque bar has a line of its own unless the application changes it", () => {
@@ -40,4 +43,15 @@ test("a page at its top leaves the ground of the standard appearance out", () =>
 
 test("what the look has no place for is reported", () => {
   assert.deepEqual(atTop({ backgroundEffect: "blur" }).unread, ["backgroundEffect"]);
+});
+
+test("a tab bar takes the style of its items from its appearance", () => {
+  const styled = (style) => tabItemNumbers({ standardAppearance: appearance({ stackedLayoutAppearance: { type: "UIKit.UITabBarItemAppearance", arguments: { style } } }) });
+  assert.deepEqual([".inline", ".compactInline", ".stacked"].map(styled), [{ "inline-items": 1 }, { "compact-items": 1 }, {}]);
+  assert.deepEqual(tabItemNumbers(), {});
+});
+
+test("the image behind the buttons comes with the appearance", () => {
+  const buttonAppearance = { type: "UIKit.UIBarButtonItemAppearance", arguments: { normal: { type: "UIKit.UIBarButtonItemStateAppearance", arguments: { backgroundImage: "key.png" } } } };
+  assert.equal(barGround({ standardAppearance: appearance({ buttonAppearance }) }).behindButtons, "key.png");
 });
