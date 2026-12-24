@@ -48,8 +48,24 @@ private let fieldOptions: [Spec] = [
        make: { made(NSComboBox()) { $0.stringValue = "Option"; $0.isButtonBordered = false } }),
 ]
 
+/// The tokens of a field: how far each reaches, down one and along the row, and its words. Without
+/// a fill the words stand alone, with a comma after each but the last.
+private func tokenParts(_ variant: String?) -> (NSView) -> [String: Probe] {
+  { view in
+    let (height, middle) = (view.bounds.height, view.bounds.height / 2)
+    let area = { (x: CGFloat, width: CGFloat) in NSRect(x: x, y: 3, width: width, height: height - 6) }
+    switch variant {
+    case "plain": return ["words": .text(area(4, 100), "Ada,Grace")]
+    case "plain-squared": return ["words": .text(area(4, 35), "Ada,"), "second": .text(area(39, 60), "Grace")]
+    default:
+      let x: CGFloat = variant == nil ? 13 : 8
+      return ["token": .color(x, middle), "down": .runs(x: x, top: 2, bottom: height - 2), "along": .segments(middle), "corner": .corner(fill: (x, middle), column: x + 8), "words": .text(area(x, variant == nil ? 40 : 28), "Ada")]
+    }
+  }
+}
+
 private func tokens(_ variant: String?, _ style: NSTokenField.TokenStyle) -> Spec {
-  Spec(kind: "token-field", variant: variant, source: "NSTokenField.TokenStyle.\(variant ?? "rounded")", sizes: allSizes, states: enabled, width: 160, given: ["content": ["Ada", "Grace"]],
+  Spec(kind: "token-field", variant: variant, source: "NSTokenField.TokenStyle.\(variant ?? "rounded")", sizes: allSizes, states: enabled, width: 160, probes: tokenParts(variant), given: ["content": ["Ada", "Grace"]],
        make: { made(NSTokenField()) { $0.tokenStyle = style; $0.objectValue = ["Ada", "Grace"] } })
 }
 

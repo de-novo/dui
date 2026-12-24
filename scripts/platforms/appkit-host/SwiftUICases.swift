@@ -58,6 +58,8 @@ struct HostedCase {
   var place = Place.none
   /// Where the words stand, when no `place` says it.
   var rects: ((NSView) -> [NSRect])? = nil
+  /// What to read besides the shape and the words.
+  var probes: (NSView) -> [String: Probe] = { _ in [:] }
   let view: AnyView
 }
 
@@ -76,7 +78,7 @@ func hostedSpecs(_ one: HostedCase) -> [Spec] {
   return one.said.map { said in
     var spec = Spec(
       kind: one.kind, variant: one.variant, source: one.source, sizes: one.sizes, states: one.states,
-      part: [one.part, said.rawValue].compactMap { $0 }.joined(separator: "-"), probes: { isGlass ? shapeProbes($0).merging(glassEdge($0.frame.size)) { $1 } : shapeProbes($0) }, given: one.given, counts: one.counts,
+      part: [one.part, said.rawValue].compactMap { $0 }.joined(separator: "-"), probes: { shapeProbes($0).merging(isGlass ? glassEdge($0.frame.size) : one.probes($0)) { $1 } }, given: one.given, counts: one.counts,
       words: one.rects ?? { wordRect(one.words, at: one.place, in: $0) }, make: { hosted(one.view, said) })
     if said != .nothing { spec.said = [said == .tint ? "tint" : "accentColor": tint] }
     return spec
