@@ -344,6 +344,51 @@ test("a chip to choose is off without its callback", () => {
   assert.deepEqual(states("FilterChip", true), []);
 });
 
+const dp = (value) => ({ value, unit: "dp" });
+
+test("what a table says of its rows reaches each row, by whether it holds the titles", () => {
+  const cells = (type, name, words) => ({ type, arguments: { [name]: words } });
+  const rowsOf = (...inputs) =>
+    built(
+      "DataTable",
+      {
+        columns: [cells("material.DataColumn", "label", "A")],
+        rows: [
+          cells("material.DataRow", "cells", [cells("material.DataCell", "child", "x")]),
+          {
+            type: "material.DataRow",
+            arguments: { selected: true, cells: [cells("material.DataCell", "child", "y")] },
+          },
+        ],
+      },
+      ...inputs,
+    );
+  const said = (table) =>
+    table.children.map(({ control }) =>
+      Object.assign(
+        {},
+        ...(control.parts ?? []).flatMap(({ style }) =>
+          style.map(({ property, value }) => ({ [property]: value.value })),
+        ),
+      ),
+    );
+  const table = rowsOf(
+    ["DataTable.headingRowHeight", dp(40)],
+    ["DataTable.dataRowColor", RED],
+    ["DataTable.dataRowColor", BLUE, "selected"],
+    ["DataTable.dividerThickness", dp(3)],
+  );
+  assert.deepEqual(said(table), [
+    { height: 40 },
+    { background: "#ff0000ff", borderBottomWidth: 3 },
+    { background: "#0000ffff", borderBottomWidth: 3 },
+  ]);
+  assert.equal(table.unresolvedStyle, undefined);
+  const wide = rowsOf(["DataTable.horizontalMargin", dp(30)]);
+  assert.equal(wide.style, undefined);
+  assert.deepEqual(said(wide)[1], { paddingStart: 30, paddingEnd: 30 });
+});
+
 test("a Compose control with a callback reports nothing, and one without takes no room for a finger", () => {
   const box = (type, given) =>
     controlTree({ platform: "compose", type, arguments: given, location }, convertElement);
@@ -635,14 +680,14 @@ for (const [platform, owners] of Object.entries(FOR))
 test("the tables of the toolkits use the names of the model", () => {
   for (const [platform, { kinds }] of Object.entries(table.platforms))
     for (const [kind, { items, names = {}, inputs = {} }] of Object.entries(kinds)) {
-      const targets = [
-        ...Object.values(names),
-        ...Object.values(inputs).flatMap((rules) => rules.map(({ to = [] }) => to)),
-      ].flat();
+      const targets = [...Object.values(names), ...Object.values(inputs)]
+        .flat()
+        .flatMap((one) => (typeof one === "string" ? one : (one.to ?? [])));
       for (const target of targets) {
         const part = /^[a-z-]+/.exec(target)[0];
         assert.ok(shared.parts[part], `${platform} ${kind}: ${part}`);
-        assert.ok(shared.kinds[kind]?.[part], `${kind} has no ${part}`);
+        const isOfItem = items?.parts.includes(part);
+        assert.ok(shared.kinds[isOfItem ? items.kind : kind]?.[part], `${kind} has no ${part}`);
       }
       for (const part of items?.parts ?? [])
         assert.ok(shared.kinds[items.kind][part], `${items.kind} has no ${part}`);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `itemized` lists the controls with items of their own that are chosen, disabled or not on their own, so that a style for such a state counts although the control is not in it. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
+  "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more, which a name can have as well: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts, by states, `variant:` and `has:` for a number; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `sizes` names inputs that are a number of the control, from which its look places the other parts, by `while`. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `itemized` lists the controls with items of their own that are chosen, disabled or not on their own, so that a style for such a state counts although the control is not in it. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
   "sources": {
     "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
     "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/",
@@ -99,6 +99,15 @@
             "Slider.secondaryActiveColor": [{"to": ["secondary-track"], "while": "!disabled"}],
             "Slider.thumbColor": [{"to": ["thumb"], "while": "!disabled"}]
           },
+          "sizes": {
+            "SliderThemeData.trackHeight": {"number": "track-height"},
+            "SliderThemeData.trackGap": {"number": "track-gap"},
+            "RoundSliderThumbShape.enabledThumbRadius": {"number": "thumb-radius"},
+            "RoundSliderThumbShape.disabledThumbRadius": {"number": "thumb-radius", "while": "disabled"},
+            "RoundSliderThumbShape.elevation": {"number": "thumb-elevation"},
+            "RoundSliderTickMarkShape.tickMarkRadius": {"number": "tick-radius"},
+            "RoundSliderOverlayShape.overlayRadius": {"number": "overlay-radius"}
+          },
           "open": ["thumbOutline", "valueIndicator"]
         },
         "range-slider": {
@@ -106,6 +115,15 @@
           "inputs": {
             "RangeSlider.activeColor": [{"to": ["active-track", "tick", "thumb", "value-label", "state-layer/0.12"], "level": 1, "while": "!disabled"}],
             "RangeSlider.inactiveColor": [{"to": ["track", "active-tick"], "level": 1, "while": "!disabled"}]
+          },
+          "sizes": {
+            "SliderThemeData.trackHeight": {"number": "track-height"},
+            "SliderThemeData.trackGap": {"number": "track-gap"},
+            "RoundRangeSliderThumbShape.enabledThumbRadius": {"number": "thumb-radius"},
+            "RoundRangeSliderThumbShape.disabledThumbRadius": {"number": "thumb-radius", "while": "disabled"},
+            "RoundRangeSliderThumbShape.elevation": {"number": "thumb-elevation"},
+            "RoundRangeSliderTickMarkShape.tickMarkRadius": {"number": "tick-radius"},
+            "RoundSliderOverlayShape.overlayRadius": {"number": "overlay-radius"}
           }
         },
         "switch": {
@@ -223,7 +241,15 @@
             "AppBar.iconTheme": [{"to": ["navigation-icon"]}, {"to": ["actions"], "level": -1}],
             "SliverAppBar.iconTheme": [{"to": ["navigation-icon"]}, {"to": ["actions"], "level": -1}],
             "AppBarTheme.iconTheme": [{"to": ["navigation-icon"]}, {"to": ["actions"], "level": -2}],
-            "AppBarThemeData.iconTheme": [{"to": ["navigation-icon"]}, {"to": ["actions"], "level": -2}]
+            "AppBarThemeData.iconTheme": [{"to": ["navigation-icon"]}, {"to": ["actions"], "level": -2}],
+            "AppBar.toolbarHeight": [{"to": ["surface"]}],
+            "AppBar.toolbarTextStyle": [{"to": ["leading", "actions"]}],
+            "AppBarTheme.toolbarHeight": [{"to": ["surface"]}],
+            "AppBarTheme.toolbarTextStyle": [{"to": ["leading", "actions"]}],
+            "AppBarThemeData.toolbarHeight": [{"to": ["surface"]}],
+            "AppBarThemeData.toolbarTextStyle": [{"to": ["leading", "actions"]}],
+            "SliverAppBar.toolbarHeight": [{"to": ["surface"]}],
+            "SliverAppBar.toolbarTextStyle": [{"to": ["leading", "actions"]}]
           },
           "open": ["bottom", "toolbar"]
         },
@@ -361,8 +387,15 @@
           "open": ["overlay", "prefix", "suffix"]
         },
         "search-view": {
-          "names": {"header/hint": ["placeholder"], "divider": ["divider"], "leading": ["leading-icon"]},
-          "open": ["header", "searchField", "view", "view/header"]
+          "names": {"header/hint": ["placeholder"], "divider": ["divider"], "leading": ["leading-icon"], "view": ["surface"], "header": ["header"], "view/header": ["header"], "searchField": ["placeholder"]},
+          "inputs": {
+            "SearchAnchor.viewConstraints": [{"to": ["surface"], "while": "variant:docked"}],
+            "SearchViewThemeData.constraints": [{"to": ["surface"], "while": "variant:docked"}],
+            "SearchAnchor.headerTextStyle": [{"to": ["text"]}, {"to": ["placeholder"], "level": -1}],
+            "SearchViewThemeData.headerTextStyle": [{"to": ["text"]}, {"to": ["placeholder"], "level": -2}],
+            "SearchAnchor.viewPadding": [{}],
+            "SearchViewThemeData.padding": [{}]
+          }
         },
         "page-indicator": {
           "inputs": {
@@ -386,7 +419,15 @@
           "names": {"icon": ["icon"], "label": ["label"]}
         },
         "table": {
-          "open": ["arrow", "checkboxCell", "checkboxColumn", "dataRow", "editIcon", "emptyRow", "firstLastButtons", "headingCell", "headingRow"]
+          "items": {"kind": "table-row", "parts": ["surface"]},
+          "names": {"row": [{"to": ["surface"]}], "dataRow": [{"to": ["surface"], "while": "!variant:header"}], "headingRow": [{"to": ["surface"], "while": "variant:header"}], "arrow": ["arrow"]},
+          "inputs": {
+            "DataTable.horizontalMargin": [{"to": ["surface"]}],
+            "DataTable.dividerThickness": [{"to": ["surface"], "while": "!variant:header or has:lines-below"}],
+            "DataTableThemeData.dividerThickness": [{"to": ["surface"], "while": "!variant:header or has:lines-below"}],
+            "PaginatedDataTable.dividerThickness": [{"to": ["surface"], "while": "!variant:header or has:lines-below"}]
+          },
+          "open": ["checkboxCell", "checkboxColumn", "editIcon", "emptyRow", "firstLastButtons", "headingCell"]
         },
         "time-picker": {
           "inputs": {

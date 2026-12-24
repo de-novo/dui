@@ -106,12 +106,29 @@ function targetOf(written) {
 
 const rulesOf = (platform, kind) => own(own(platforms, platform)?.kinds, kind);
 
-/** The facts of a control in two groups: those that the table gives to certain parts, and the others,
- * which may speak of parts too, by the names of the toolkit. */
-export function splitFacts({ platform, kind }, facts) {
-  const inputs = rulesOf(platform, kind)?.inputs ?? {};
-  const told = facts.filter(({ path }) => own(inputs, shortOf(path)));
-  return { told, rest: facts.filter((fact) => !told.includes(fact)) };
+/** The numbers of a control that some facts give, such as the height of a track, from which its look
+ * places the other parts; and those facts. */
+function sizedBy(sizes, states, facts) {
+  const numbers = {};
+  const read = new Set();
+  for (const [name, { number, while: when }] of Object.entries(sizes))
+    for (const fact of facts.filter(({ path }) => shortOf(path) === name)) {
+      const size = fact.value?.value ?? fact.value;
+      if (!Number.isFinite(size)) continue;
+      read.add(fact);
+      if (!when || holds(when, states)) numbers[number] = size;
+    }
+  return { numbers, read };
+}
+
+/** The facts of a control in groups: those that the table gives to certain parts (`told`), the others,
+ * which may speak of parts too, by the names of the toolkit, and the `numbers` that some give. */
+export function splitFacts({ platform, kind, state = [] }, facts) {
+  const { inputs = {}, sizes = {} } = rulesOf(platform, kind) ?? {};
+  const { numbers, read } = sizedBy(sizes, state, facts);
+  const others = facts.filter((fact) => !read.has(fact));
+  const told = others.filter(({ path }) => own(inputs, shortOf(path)));
+  return { told, rest: others.filter((fact) => !told.includes(fact)), numbers };
 }
 
 /** What the facts of a control say of its parts: `parts` for the model, and `open`, what the model
@@ -125,14 +142,21 @@ export function controlParts(control, convert) {
 
 /** Gives the controls inside what the facts of the control say of its items, before what each
  * says itself. */
-export function dressItems({ platform, kind, states = [], facts }, children, convert) {
+export function dressItems({ platform, kind, states = [], numbers, facts }, children, convert) {
   const rules = rulesOf(platform, kind);
   if (!rules?.items) return;
   const around = states.filter((state) => state === "disabled");
   for (const { control } of children) {
     if (control?.kind !== rules.items.kind) continue;
     const { parts } = readParts(
-      { platform, kind, states: [...around, ...(control.state ?? [])], facts },
+      {
+        platform,
+        kind,
+        variant: control.variant,
+        states: [...around, ...(control.state ?? [])],
+        numbers: { ...numbers, ...control.numbers },
+        facts,
+      },
       rules,
       (part) => rules.items.parts.includes(part),
       convert,
@@ -148,13 +172,17 @@ function underName(table = {}, name, state) {
 }
 
 function readParts(
-  { platform, kind, variant, states = [], facts, isIcon = () => false },
+  { platform, kind, variant, states = [], numbers = {}, facts, isIcon = () => false },
   rules,
   isWanted,
   convert,
 ) {
   const inputs = rules.inputs ?? {};
-  const now = [...states, `variant:${variant}`];
+  const now = [
+    ...states,
+    `variant:${variant}`,
+    ...Object.keys(numbers).map((name) => `has:${name}`),
+  ];
   // The items of such a control are parts of it, and a state of theirs is none of the control.
   const drawsItems = !rules.items && hasItems(kind);
   const found = [];
@@ -174,7 +202,8 @@ function readParts(
       // Such a name stands for the items in that state, so the state of the control does not count.
       const itemState = isForState ? undefined : one.state;
       const usual = levelOf(own(platforms, platform), fact.path, itemState) + (isForState ? 1 : 0);
-      for (const { to, while: when, state = itemState, level = usual, property, without } of told
+      const isRules = typeof ruled?.[0] === "object";
+      for (const { to, while: when, state = itemState, level = usual, property, without } of isRules
         ? ruled
         : [{ to: ruled }]) {
         const waits = waitsFor(state || undefined, states);

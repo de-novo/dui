@@ -374,7 +374,8 @@ export function controlScreen(root, convert) {
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const facts = [...factsOfOuter(node.platform, node.type, node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
-    const { rest: general, told } = read ? splitFacts({ platform: node.platform, kind: read.control.kind }, facts) : { rest: facts, told: [] };
+    const { rest: general, told, numbers: sizes = {} } = read ? splitFacts({ ...read.control, platform: node.platform }, facts) : { rest: facts, told: [] };
+    if (Object.keys(sizes).length) read.control = { ...read.control, numbers: { ...read.control.numbers, ...sizes } };
     const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = general.length ? convert(general) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
@@ -427,7 +428,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
-    const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };
+    const styled = read && { platform: node.platform, kind: read.control.kind, variant: read.control.variant, states: element.control.state, numbers: element.control.numbers, facts: told.length ? facts : general, isIcon: iconIn(element.control, children) };
     const partial = styled && controlParts(styled, convert);
     if (partial?.parts.length) element.control = { ...element.control, parts: partial.parts };
     if (partial) dressItems(styled, children, convert);

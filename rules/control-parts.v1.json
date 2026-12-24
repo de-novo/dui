@@ -43,9 +43,9 @@
     "divider": "The thin line between two areas",
     "ribbon": "The band across a corner",
     "edge": "The line around a field, or below it",
-    "arrow": "The mark that says that a row opens",
+    "arrow": "The mark that says that a row opens, or that leads to another page",
     "handle": "The short bar at the top of a sheet, by which it is dragged",
-    "header": "The row above the rest that is always on show: of something that opens, or of a calendar with the name of the month",
+    "header": "The row above the rest that is always on show: of something that opens, of a page to search with its field, or of a calendar with the name of the month",
     "body": "What a control shows when it is open",
     "large-title": "The title of a bar while it stands large below the buttons",
     "text": "What is typed in a field or a text area",
@@ -170,7 +170,8 @@
       "leading": ["leading"],
       "trailing": ["trailing"],
       "actions": ["actions", {"name": "content:icon-button", "in": ["actions"], "gives": "icon"}, {"name": "content:menu-button", "in": ["actions"], "gives": "icon"}],
-      "navigation-icon": ["leading", {"name": "content:icon-button", "in": ["leading"], "gives": "icon"}, {"name": "back", "looks": ["flutter", "material3", "android-material", "android-material2"], "gives": "icon"}]
+      "navigation-icon": ["leading", {"name": "content:icon-button", "in": ["leading"], "gives": "icon"}, {"name": "back", "looks": ["flutter", "material3", "android-material", "android-material2"], "gives": "icon"}],
+      "surface": [{"name": "bar", "looks": ["flutter"], "if": ["!variant:medium|large"], "takes": {"height": "minHeight"}}]
     },
     "back-button": {
       "icon": ["icon", "arrow", {"name": "i", "looks": ["android-views", "cupertino"]}]
@@ -349,7 +350,10 @@
       "placeholder": ["placeholder", "hint"],
       "divider": ["divider", "line"],
       "leading-icon": ["leading-icon", "leading"],
-      "trailing-icon": ["trailing-icon", "trailing"]
+      "trailing-icon": ["trailing-icon", "trailing"],
+      "surface": [{"name": "view", "looks": ["flutter"]}],
+      "header": [{"name": "bar", "looks": ["flutter"], "takes": {"height": "minHeight"}}],
+      "text": [{"name": "typed", "looks": ["flutter"]}]
     },
     "page-indicator": {
       "item": [{"name": "dot", "if": ["!current"]}],
@@ -471,6 +475,12 @@
       "period-item": [{"name": "am", "looks": ["flutter", "compose"], "if": ["variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose"], "if": ["!variant:pm"]}],
       "chosen-period-item": [{"name": "am", "looks": ["flutter", "compose"], "if": ["!variant:pm"]}, {"name": "pm", "looks": ["flutter", "compose"], "if": ["variant:pm"]}],
       "chosen-time-field": [{"name": "hour", "looks": ["compose"], "if": ["!is:minute-dial=1"]}, {"name": "minute", "looks": ["compose"], "if": ["is:minute-dial=1"]}]
+    },
+    "table": {
+      "arrow": [{"name": "first-page", "looks": ["flutter"]}, {"name": "previous-page", "looks": ["flutter"]}, {"name": "next-page", "looks": ["flutter"]}, {"name": "last-page", "looks": ["flutter"]}]
+    },
+    "table-row": {
+      "surface": [{"name": "row", "looks": ["flutter"], "if": ["has:lines-below"], "takes": {"height": "minHeight"}}, {"name": "row", "looks": ["flutter"], "if": ["!has:lines-below"], "takes": {"height": "minHeight", "borderBottomWidth": "borderTopWidth"}}]
     }
   }
 }
