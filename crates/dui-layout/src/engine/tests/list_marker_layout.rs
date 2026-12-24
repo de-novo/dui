@@ -175,7 +175,9 @@ fn inside_list_marker_takes_inline_width_before_content() {
     assert!((marker.width - expected_width).abs() < 0.001);
     assert!((marker.x - item.x).abs() < 0.001);
     assert_eq!(item.text_lines.len(), 1);
-    assert!((item.text_lines[0].x - expected_width).abs() < 0.001);
+    // The text starts on the next whole unit of 1/64 px.
+    let start = (expected_width * 64.0).ceil() / 64.0;
+    assert!((item.text_lines[0].x - start).abs() < 0.001);
 }
 
 #[test]

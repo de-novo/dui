@@ -198,6 +198,14 @@ fn directed(text: &str, right_to_left: bool) -> Vec<(String, bool)> {
     pieces
 }
 
+/// The width of the box around a text, which Chrome rounds up to 1/64 of a CSS pixel. `pixel`
+/// is the painted size of one.
+fn in_layout_units(width: f64, pixel: f64) -> f64 {
+    // A sum of advances that is a whole number of units may lie a little above it.
+    let units = (width / pixel * 64.0 - 1e-3).ceil();
+    units / 64.0 * pixel
+}
+
 /// How the text of a control is set: its font, and where a line has its baseline.
 pub(super) struct Setting {
     system: std::rc::Rc<gpui::WindowTextSystem>,
@@ -252,6 +260,12 @@ impl Setting {
         self.leading + self.ascent
     }
 
+    /// The width of the box Chrome makes around a text, where a CSS pixel is painted `pixel`
+    /// large.
+    pub fn width(&self, text: &str, pixel: f64) -> f64 {
+        in_layout_units(self.measure(text), pixel)
+    }
+
     pub fn measure(&self, text: &str) -> f64 {
         let glyphs = line_glyphs(text);
         if glyphs.is_empty() {
@@ -260,7 +274,7 @@ impl Setting {
         let runs = styled_runs(&self.system, &glyphs, &self.style, self.web);
         let line = self.system.shape_line(
             SharedString::from(glyphs.to_string()),
-            px(super::text_font::glyph_size(&self.style)),
+            px(super::text_font::glyph_size(&self.style, self.web)),
             &runs,
             None,
         );
@@ -406,6 +420,7 @@ impl SharedPainter<'_> {
             f64::from(f32::from(content.size.width)),
             f64::from(f32::from(content.size.height)),
         );
+        let unit = f64::from(self.css_pixel(&node.id));
         let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
         let lines = if wraps {
             wrapped(&text, width, |text| setting.measure(text))
@@ -426,7 +441,7 @@ impl SharedPainter<'_> {
         let rtl = keyword(values, "writingDirection") == Some("rtl");
         let mut paint = |window: &mut Window| {
             for (index, text) in lines.iter().enumerate() {
-                let taken = setting.measure(text.trim_end());
+                let taken = setting.width(text.trim_end(), unit);
                 // Text that does not fit starts at the start of the field.
                 let spare = width - taken;
                 let x = match (keyword(values, "textAlign"), rtl) {
@@ -611,5 +626,14 @@ mod tests {
             wrapped("one two  three\n\nabcdefghij", 8.0, width),
             ["one two  ", "three", "", "abcdefgh", "ij"]
         );
+    }
+
+    #[test]
+    fn the_field_of_a_date_is_a_whole_number_of_units_wide() {
+        // `01` in Menlo at 13.33 px, whose glyphs advance by 513.63 units, in Chrome 161.
+        assert_eq!(super::in_layout_units(1027.26 / 64.0, 1.0), 1028.0 / 64.0);
+        assert_eq!(super::in_layout_units(2054.52 / 64.0, 2.0), 2056.0 / 64.0);
+        assert_eq!(super::in_layout_units(0.0, 1.0), 0.0);
+        assert_eq!(super::in_layout_units(8.0, 1.0), 8.0);
     }
 }
