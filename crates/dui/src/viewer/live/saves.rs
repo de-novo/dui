@@ -16,18 +16,20 @@ pub(super) fn start(inner: &Arc<Inner>, source: &Arc<ScreenSource>, cancel: &Arc
         };
         while !ended(&cancel) {
             thread::sleep(LOOK);
-            let Some((last_word, loaded)) = inner.lock().and_then(|state| {
-                let shown = &state.shown.as_ref()?.screen;
-                Some((state.last_word, state.screens.loaded(shown)))
+            let Some((last_word, shown, loaded)) = inner.lock().and_then(|state| {
+                let shown = state.shown.as_ref()?.screen.clone();
+                let loaded = state.screens.loaded(&shown);
+                Some((state.last_word, shown, loaded))
             }) else {
                 return;
             };
             let file = watch.look(Instant::now(), last_word).map(str::to_owned);
-            let note = file.map(|file| {
+            let silence = file.map(|file| {
                 let urls = loaded.keys().map(|input| input.url.as_str());
-                watch.note(&file, source.session.project(), urls)
+                let note = watch.note(&file, source.session.project(), urls);
+                (shown, note)
             });
-            inner.note(&cancel, note);
+            inner.note(&cancel, silence);
         }
     });
 }

@@ -135,6 +135,12 @@ impl Viewer {
                     self.env.width, self.env.height
                 )),
         );
+        let requests = self.live_requests(card);
+        if !requests.is_empty() {
+            body = body
+                .child(heading("Asked from the running server", p.secondary))
+                .children(counted(requests).into_iter().map(|url| p.notice(11., url)));
+        }
         match &card.frame {
             Err(error) => body.child(error.clone()).child(card.source.clone()),
             Ok(frame) => self.node_details(body, card, frame),

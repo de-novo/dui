@@ -33,18 +33,20 @@ pub enum LiveCondition {
     #[default]
     Loading,
     Current,
+    /// The picture is what the server has, but the server is silent about a saved file.
+    Silent(String),
     /// The shown picture is not what the source says, and why.
     Failed(String),
 }
 
 impl LiveCondition {
     pub fn parse(answer: &Value) -> Option<Self> {
+        let reason = || answer["reason"].as_str().unwrap_or("unknown").to_owned();
         match answer["condition"].as_str()? {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
-            "failed" => Some(Self::Failed(
-                answer["reason"].as_str().unwrap_or("unknown").to_owned(),
-            )),
+            "silent" => Some(Self::Silent(reason())),
+            "failed" => Some(Self::Failed(reason())),
             _ => None,
         }
     }
@@ -53,6 +55,7 @@ impl LiveCondition {
         match self {
             Self::Loading => "loading",
             Self::Current => "current",
+            Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
         }
     }
@@ -102,6 +105,11 @@ impl Viewer {
         std::iter::once(notice.title().to_owned())
             .chain(reason)
             .collect()
+    }
+
+    /// What the page of `card` asked the running server for, beside its own files.
+    pub(super) fn live_requests(&self, card: &Card) -> Vec<String> {
+        self.live.requests(card.id())
     }
 
     pub(super) fn live_report(&self) -> Value {

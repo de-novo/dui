@@ -52,8 +52,8 @@ struct LiveState {
     words: u64,
     /// When the shown page took in something from the server last.
     last_word: Option<Instant>,
-    /// A saved file that the server said nothing about.
-    note: Option<String>,
+    /// The shown screen, and what to say about a saved file that the server is silent about.
+    silence: Option<(String, String)>,
     /// What the server answered when all screens were looked at last.
     answers: ServedInputs,
     /// The stylesheets of the shown page.
@@ -139,7 +139,7 @@ impl LiveServer {
             state.answers = ServedInputs::default();
             state.sheets.clear();
             state.last_word = None;
-            state.note = None;
+            state.silence = None;
             state.shown = Some(Shown {
                 frame,
                 source: Arc::clone(&source),
@@ -187,16 +187,10 @@ impl LiveServer {
             state = self.inner.changed.wait_timeout(state, remaining).ok()?.0;
         }
         let shown = &state.shown.as_ref()?.screen;
-        // A screen that loads or failed says already that its picture is old.
-        let note = state
-            .note
-            .as_ref()
-            .filter(|_| state.screens.is_current(shown));
         Some(json!({
             "status": "ok",
             "revision": state.revision,
             "shown": shown,
-            "note": note,
             "screens": state.screens.report(since),
         }))
     }
@@ -219,10 +213,13 @@ impl Inner {
         self.state.lock().ok()
     }
 
-    /// Says `note` from now on. Only another one is news for the viewer.
-    fn note(&self, cancel: &AtomicBool, note: Option<String>) {
-        if self.lock().is_some_and(|state| state.note != note) {
-            self.change(cancel, |state| state.note = note);
+    /// Says from now on that the server is silent. Only something else is news for the viewer.
+    fn note(&self, cancel: &AtomicBool, silence: Option<(String, String)>) {
+        if self.lock().is_some_and(|state| state.silence != silence) {
+            self.change(cancel, |state| {
+                state.screens.note(silence.as_ref(), state.revision);
+                state.silence = silence;
+            });
         }
     }
 

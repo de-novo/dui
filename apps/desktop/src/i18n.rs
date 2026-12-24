@@ -103,9 +103,13 @@ impl UiLang {
         match (self, notice) {
             (Self::En, _) => notice.title(),
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 변경을 불러오는 중",
+            (Self::Ko, LiveNotice::Silent(_)) => {
+                "이전 화면일 수 있음: 저장한 파일에 서버가 응답하지 않았습니다"
+            }
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 마지막 변경이 반영되지 않았습니다",
             (Self::Ko, LiveNotice::NotShown(_)) => "실행 중인 서버가 이 화면을 보여주지 않습니다",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
+            (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器未响应已保存的文件",
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后一次更改未显示",
             (Self::ZhCn, LiveNotice::NotShown(_)) => "运行中的服务器未显示此界面",
         }

@@ -105,7 +105,7 @@ fn the_same_picture_again_is_no_new_one() {
     screens.finish("a", outcome(Ok(()), &[("/a", Some("2"))]), 5);
     assert!(screens.model(2).is_some(), "the viewer has it already");
     assert!(screens.model(5).is_none());
-    assert!(screens.is_current("a"));
+    assert_eq!(condition(&screens, "a"), Condition::Current);
     assert_eq!(screens.loaded("a"), inputs(&[("/a", Some("2"))]));
     let mut other = outcome(Ok(()), &[]);
     other.picture = Ok((Arc::from(&b"[]"[..]), Value::Null));
@@ -240,4 +240,24 @@ fn what_cannot_be_drawn_with_the_new_stylesheet_loads() {
         assert_eq!(screen.condition, Condition::Loading, "{name}");
         assert!(matches!(screen.job(&both.now), Job::Load), "{name}");
     }
+}
+
+#[test]
+fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
+    let mut screens = screens();
+    let silence = ("b".to_owned(), "a.css was saved".to_owned());
+    screens.note(Some(&silence), 5);
+    let news = screens.report(Some(4));
+    assert_eq!(news.len(), 1);
+    assert_eq!(news[0]["screen"], "b");
+    assert_eq!(news[0]["condition"], "silent");
+    assert_eq!(news[0]["reason"], "a.css was saved");
+    // A reason why the picture is old says more.
+    screens.set_condition("b", Condition::Loading, 6);
+    assert_eq!(screens.report(Some(5))[0]["condition"], "loading");
+    screens.set_condition("b", Condition::Current, 7);
+    screens.note(None, 8);
+    assert_eq!(screens.report(Some(7))[0]["condition"], "current");
+    screens.note(None, 9);
+    assert!(screens.report(Some(8)).is_empty(), "nothing new");
 }

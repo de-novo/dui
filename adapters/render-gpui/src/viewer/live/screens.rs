@@ -24,6 +24,8 @@ struct LivePicture {
 pub enum LiveNotice {
     /// A change is on its way.
     Loading,
+    /// Nobody knows whether a saved file changes the picture.
+    Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
     /// The server never showed this screen.
@@ -34,6 +36,7 @@ impl LiveNotice {
     pub fn title(&self) -> &'static str {
         match self {
             Self::Loading => "Old picture: loading the change",
+            Self::Silent(_) => "Perhaps an old picture: the server did not answer a save",
             Self::Old(_) => "Old picture: the last change does not show",
             Self::NotShown(_) => "The running server does not show this screen",
         }
@@ -42,7 +45,7 @@ impl LiveNotice {
     pub fn reason(&self) -> &[String] {
         match self {
             Self::Loading => &[],
-            Self::Old(reason) | Self::NotShown(reason) => reason,
+            Self::Silent(reason) | Self::Old(reason) | Self::NotShown(reason) => reason,
         }
     }
 }
@@ -87,10 +90,23 @@ impl LiveScreens {
         let live = self.0.get(screen)?;
         let current = match live.condition {
             LiveCondition::Loading => return None,
-            LiveCondition::Current => true,
+            LiveCondition::Current | LiveCondition::Silent(_) => true,
             LiveCondition::Failed(_) => false,
         };
         live.number.map(|number| (number, current))
+    }
+
+    /// The addresses that the page of `screen` asked the running server for while it applied an
+    /// update. The answers are real ones, not declared states.
+    pub fn requests(&self, screen: &str) -> Vec<String> {
+        let asked = self
+            .0
+            .get(screen)
+            .and_then(|live| live.times["asked"].as_array());
+        let asked = asked.into_iter().flatten();
+        asked
+            .filter_map(|url| url.as_str().map(str::to_owned))
+            .collect()
     }
 
     pub fn report(&self) -> Value {
@@ -102,7 +118,7 @@ impl LiveScreens {
 impl LivePicture {
     fn report(&self, screen: &str) -> Value {
         let reason = match &self.condition {
-            LiveCondition::Failed(reason) => Some(reason),
+            LiveCondition::Failed(reason) | LiveCondition::Silent(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Current => None,
         };
         json!({
@@ -115,19 +131,21 @@ impl LivePicture {
     }
 
     fn notice(&self) -> Option<LiveNotice> {
-        let words = |line: &&str| line.chars().any(char::is_alphanumeric);
-        let reason = match &self.condition {
-            LiveCondition::Current => return None,
-            LiveCondition::Loading => return self.number.map(|_| LiveNotice::Loading),
-            LiveCondition::Failed(reason) => reason,
-        };
-        let lines = reason.lines().map(str::trim).filter(words);
-        let lines = lines.take(REASON_LINES).map(str::to_owned).collect();
-        Some(match self.number {
-            Some(_) => LiveNotice::Old(lines),
-            None => LiveNotice::NotShown(lines),
-        })
+        match (&self.condition, self.number) {
+            (LiveCondition::Current, _) | (LiveCondition::Loading, None) => None,
+            (LiveCondition::Loading, Some(_)) => Some(LiveNotice::Loading),
+            (LiveCondition::Silent(reason), _) => Some(LiveNotice::Silent(lines(reason))),
+            (LiveCondition::Failed(reason), Some(_)) => Some(LiveNotice::Old(lines(reason))),
+            (LiveCondition::Failed(reason), None) => Some(LiveNotice::NotShown(lines(reason))),
+        }
     }
+}
+
+/// The first lines of a reason that say something.
+fn lines(reason: &str) -> Vec<String> {
+    let words = |line: &&str| line.chars().any(char::is_alphanumeric);
+    let lines = reason.lines().map(str::trim).filter(words);
+    lines.take(REASON_LINES).map(str::to_owned).collect()
 }
 
 #[cfg(test)]
@@ -155,6 +173,11 @@ mod tests {
             picture(LiveCondition::Loading, Some(4)).notice(),
             Some(LiveNotice::Loading)
         );
+        let silent = LiveCondition::Silent("a.css was saved".to_owned());
+        assert_eq!(
+            picture(silent, Some(4)).notice(),
+            Some(LiveNotice::Silent(vec!["a.css was saved".to_owned()]))
+        );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
     }
@@ -166,12 +189,16 @@ mod tests {
             let answer = LiveAnswer {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
-                picture: picture.map(|number| (number, (), json!({}))),
+                picture: picture.map(|number| (number, (), json!({"asked": ["/hot"]}))),
             };
             screens.take(answer, || 0.0, |_, ()| drawn);
             screens.report()[0].clone()
         };
-        assert_eq!(hear(Some(1), Ok(()))["number"], 1);
+        let drawn = hear(Some(1), Ok(()));
+        assert_eq!(
+            (&drawn["number"], &drawn["times"]["asked"]),
+            (&json!(1), &json!(["/hot"]))
+        );
         let failed = hear(Some(2), Err("no root".to_owned()));
         assert_eq!(failed["condition"], "failed");
         assert_eq!(
@@ -180,6 +207,8 @@ mod tests {
         );
         assert_eq!(hear(None, Ok(()))["condition"], "current");
         assert_eq!(screens.settled("home"), Some((1, true)));
+        assert_eq!(screens.requests("home"), ["/hot"]);
+        assert!(screens.requests("other").is_empty());
         assert!(screens.notice("home").is_none() && screens.notice("other").is_none());
     }
 }

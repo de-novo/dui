@@ -91,6 +91,8 @@ struct Screen {
     /// When the viewer has to hear about it again.
     revision: u64,
     condition: Condition,
+    /// What to say about a file that was saved after the picture, without a word of the server.
+    silence: Option<String>,
     picture: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
@@ -110,6 +112,7 @@ impl Screen {
         Self {
             revision,
             condition: Condition::Loading,
+            silence: None,
             picture: None,
             inputs: ServedInputs::default(),
             failed: None,
@@ -241,10 +244,12 @@ impl Screens {
             .iter()
             .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
             .map(|(name, screen)| {
-                let (condition, reason) = match &screen.condition {
-                    Condition::Loading => ("loading", None),
-                    Condition::Current => ("current", None),
-                    Condition::Failed(reason) => ("failed", Some(reason)),
+                let (condition, reason) = match (&screen.condition, &screen.silence) {
+                    // Both say already that the picture is old.
+                    (Condition::Loading, _) => ("loading", None),
+                    (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Current, Some(note)) => ("silent", Some(note)),
+                    (Condition::Current, None) => ("current", None),
                 };
                 json!({
                     "screen": name,
@@ -269,12 +274,6 @@ impl Screens {
             .map(|picture| Arc::clone(&picture.model))
     }
 
-    pub(super) fn is_current(&self, name: &str) -> bool {
-        self.known
-            .get(name)
-            .is_some_and(|screen| screen.condition == Condition::Current)
-    }
-
     /// What the picture of `name` was made of.
     pub(super) fn loaded(&self, name: &str) -> ServedInputs {
         self.known
@@ -287,6 +286,18 @@ impl Screens {
         self.known
             .get(name)
             .is_some_and(|screen| screen.condition == Condition::Loading)
+    }
+
+    /// Says what the server is silent about over the named screen, and nothing over the others.
+    pub(super) fn note(&mut self, silence: Option<&(String, String)>, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let note = silence.filter(|(about, _)| about == name);
+            let note = note.map(|(_, note)| note.clone());
+            if screen.silence != note {
+                screen.silence = note;
+                screen.revision = revision;
+            }
+        }
     }
 
     pub(super) fn set_condition(&mut self, name: &str, condition: Condition, revision: u64) {
