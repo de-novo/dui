@@ -5288,7 +5288,9 @@
     "autocomplete-field": {
       "source": "combo",
       "plain": [
-        "regular"
+        "regular",
+        "rounded",
+        "placeholder"
       ],
       "open": [
         {
@@ -12133,6 +12135,9 @@
     },
     "column-browser": {
       "source": "browser",
+      "plain": [
+        "cells"
+      ],
       "hands": [
         "variant",
         "inactive",
@@ -19759,7 +19764,9 @@
       "plain": [
         "regular",
         "large",
-        "extra-large"
+        "extra-large",
+        "rounded",
+        "placeholder"
       ],
       "open": [
         {
@@ -40467,7 +40474,9 @@
       "plain": [
         "regular",
         "large",
-        "extra-large"
+        "extra-large",
+        "rounded",
+        "placeholder"
       ],
       "open": [
         {
@@ -44784,7 +44793,9 @@
       "plain": [
         "regular",
         "large",
-        "extra-large"
+        "extra-large",
+        "rounded",
+        "placeholder"
       ],
       "open": [
         {

@@ -71,7 +71,9 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
   const corner = radiusAt(facts.probe(id("regular"), "edgeStart") + 1) - 1;
   return {
     source: "field",
-    plain: plain(entries),
+    // The rounded bezel is the one a field has without a word for it, and a field that shows its
+    // placeholder is the same field.
+    plain: [...plain(entries), "rounded", "placeholder"],
     open: [{ if: ["focused"], what: "The focus ring and the text cursor" }],
     root: {
       name: "field",

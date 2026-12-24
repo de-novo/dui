@@ -18,7 +18,10 @@
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
-// near with at most --near percent (2) of the control's area, and different otherwise. A case
+// near with at most --near percent (2) of the control's area, and different otherwise. Three
+// rules make that worse (picture-rules.mjs): a square of 4 x 4 points outside the texts whose
+// every pixel differs, or a text with another number of lines, is different, and a picture whose
+// look does not describe the variant is limited, because it is right by chance. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
 // fails the run once it is equal, because the list is then out of date.
@@ -44,7 +47,10 @@ import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.m
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
+import { compareHeights } from "./picture-heights.mjs";
+import { strictVerdict } from "./picture-rules.mjs";
 import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { solidDifference } from "./picture-solids.mjs";
 import { compareWords, waysToWrite } from "./picture-words.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
@@ -540,26 +546,28 @@ const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).compon
 
 /// What the comparison of one case says. A text that is missing or has another color decides
 /// before the pixels around it do.
-function verdictOf(job, { pixels, texts, words }, { most, near }) {
+function verdictOf(job, { pixels, texts, words, ...found }, { most, near }) {
   const { width, height } = job.case.geometry.frame;
   if (job.case.captureLimit) return "limited";
   if (pixels < 0) return "error";
   if (texts.missing.length) return "textMissing";
   if (words.wrong.length) return "textWrong";
   if (texts.recolored.length) return "textColor";
-  if (pixels <= most) return "equal";
-  return pixels <= near * width * height * scale ** 2 ? "near" : "different";
+  const few = pixels <= near * width * height * scale ** 2 ? "near" : "different";
+  return strictVerdict(pixels <= most ? "equal" : few, found);
 }
 
 /// A case that is there for the pixels an edge covers is compared pixel for pixel.
 // A case may ask for a smaller difference of color than the run, for something faint.
 const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.limit ?? limit);
 
+/// A line of text of the render report, in the pixels of the picture.
+const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
+
 /// The texts of a case at whose places dui shows another word than the host. The words that the
 /// host records decide, and the shapes of the glyphs where it records none.
 function otherWords(job, places, painted, [dui, platform]) {
-  const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
-  const said = (some) => compareWords(some, painted.map(inPixels), waysToWrite(rootOf(job)));
+  const said = (some) => compareWords(some, painted, waysToWrite(rootOf(job)));
   const { wrong, unread } = said(places.filter(({ isSaid }) => isSaid));
   // The other places have the texts of the app in their order, which the shapes confirm.
   const guessed = places.filter(({ isSaid }) => !isSaid);
@@ -577,6 +585,7 @@ function compare(job, limit) {
   const platform = readPng(job.host);
   const mark = marksOf(job.case)(dui, platform);
   const rects = textRects(job.case);
+  const isText = (x, y) => rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
   mark.forEach((set, at) => {
@@ -586,15 +595,18 @@ function compare(job, limit) {
       skipped += 1;
       return;
     }
-    if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
+    if (isText(x, y)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale, limit });
   const places = textPlaces(job.case, marginOf(job.case), scale);
-  const words = otherWords(job, places, report.texts, [dui, platform]);
+  const painted = report.texts.map(inPixels);
+  const words = otherWords(job, places, painted, [dui, platform]);
+  const heights = compareHeights(places, painted, [dui, platform]);
+  const solid = solidDifference(mark, dui.width, scale, (x, y) => pastWindow(x, y) || isText(x, y));
   const moved = movedTexts(places, [dui, platform], scale);
-  return { pixels, text, skipped, texts, words, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, texts, words, heights, solid, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -650,14 +662,15 @@ const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, { ...found, open }, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textWrong: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, heights: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
   entry.unchecked += row.texts?.unchecked ?? 0;
+  entry.heights += row.heights?.unchecked.length ?? 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
@@ -665,7 +678,8 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textWrong && `${count.textWrong} with another text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
   const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
+  const heights = count.heights ? `; ${count.heights} texts whose height is not checked` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}${heights}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);
