@@ -19,7 +19,7 @@ const STRETCH: f32 = 2.0;
 pub struct Pace {
     boxes: usize,
     painted: usize,
-    waiting: usize,
+    inexact: usize,
 }
 
 impl Default for Pace {
@@ -27,7 +27,7 @@ impl Default for Pace {
         Self {
             boxes: BOXES,
             painted: 0,
-            waiting: 0,
+            inexact: 0,
         }
     }
 }
@@ -35,8 +35,8 @@ impl Default for Pace {
 impl Pace {
     /// How many cards showed something else than they will when the map rests. Draw another
     /// frame while there are any.
-    pub fn waiting(&self) -> usize {
-        self.waiting
+    pub fn inexact(&self) -> usize {
+        self.inexact
     }
 
     /// Whether this frame has time to paint a card with so many boxes.
@@ -92,7 +92,7 @@ impl Kept {
 impl Card {
     /// Paints the screen on a map, as [`Card::paint`] does when the map rests. While the
     /// place changes from frame to frame, what the card drew before stands in, and `pace`
-    /// counts it as waiting. A card that drew nothing yet shows only its canvas until a
+    /// counts it as inexact. A card that drew nothing yet shows only its canvas until a
     /// frame has time for it.
     pub fn paint_on_map(
         &self,
@@ -125,7 +125,7 @@ impl Card {
             });
             return refused;
         }
-        pace.waiting += usize::from(way != Way::Same);
+        pace.inexact += usize::from(way != Way::Same);
         let Some(known) = known else {
             self.paint_canvas(origin, zoom, window);
             return Vec::new();

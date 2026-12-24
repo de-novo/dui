@@ -102,7 +102,11 @@ mod tests {
                     let inside = (0..raster.width).contains(&x) && (0..raster.height).contains(&y);
                     inside.then(|| raster.pixels[(y * raster.width + x) as usize])
                 };
-                assert_eq!(pixel(&near), pixel(&whole), "{deviation} at {column}, {row}");
+                assert_eq!(
+                    pixel(&near),
+                    pixel(&whole),
+                    "{deviation} at {column}, {row}"
+                );
             }
         }
     }

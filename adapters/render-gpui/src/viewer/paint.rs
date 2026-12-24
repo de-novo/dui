@@ -217,7 +217,7 @@ impl Viewer {
                 }
             }
         });
-        if painted.pace.waiting() > 0 {
+        if painted.pace.inexact() > 0 {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);

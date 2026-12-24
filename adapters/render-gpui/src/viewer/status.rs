@@ -122,7 +122,7 @@ impl Viewer {
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
             // Screens that do not show their exact picture yet.
-            obj.insert("waiting".into(), json!(painted.pace.waiting()));
+            obj.insert("inexact".into(), json!(painted.pace.inexact()));
         }
         status
     }

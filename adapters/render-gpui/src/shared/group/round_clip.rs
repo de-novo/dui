@@ -172,6 +172,7 @@ impl<'a> SharedPainter<'a> {
         let picture = raster::cached_image(key, window, |window| {
             let mut out = Raster::new(local, device)?;
             let web = self.context.web;
+            let _span = crate::pen::span::span("draw_corner");
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;

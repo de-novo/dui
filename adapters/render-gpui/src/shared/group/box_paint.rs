@@ -44,6 +44,7 @@ impl Drawer<'_, '_> {
     }
 
     fn decorate(&self, out: &mut Raster, node: &BoxNode, alpha: f32) -> Option<()> {
+        let _span = crate::pen::span::span("cpu.decorate");
         let node = &*decorated_box(node);
         let values = self.painter.values(node);
         if hidden(&values) {
@@ -67,6 +68,7 @@ impl Drawer<'_, '_> {
             return Some(());
         }
         if let Some(mut background) = sub_raster(out, rect) {
+            let _span = crate::pen::span::span("cpu.background");
             self.in_model(&mut background, rect, |raster, rect| {
                 effects::background(raster, rect, raw, self.painter.env)
             })?;
@@ -140,6 +142,7 @@ impl Drawer<'_, '_> {
         shadow: &gpui::BoxShadow,
         alpha: f32,
     ) {
+        let _span = crate::pen::span::span("cpu.outer_shadow");
         let shape = (rect + shadow.offset).dilate(shadow.spread_radius);
         if shape.is_empty() {
             return;
@@ -156,6 +159,7 @@ impl Drawer<'_, '_> {
         ) else {
             return;
         };
+        if out.width < 40 { eprintln!("SHADOW {}x{} for {}x{} blur {:?}", layer.width, layer.height, out.width, out.height, shadow); }
         let ink = raster::premultiply(shadow_color(shadow)).map(|value| value * alpha);
         layer.for_each_in(shape, shape_radii, |pixel, _, share| {
             raster::mix(pixel, ink, share)
@@ -178,6 +182,7 @@ impl Drawer<'_, '_> {
         shadow: &gpui::BoxShadow,
         alpha: f32,
     ) {
+        let _span = crate::pen::span::span("cpu.inset_shadow");
         let deviation = f32::from(shadow.blur_radius) / 2.0;
         let reach = px(deviation * 3.0 + 1.0);
         let Some(mut layer) = work(

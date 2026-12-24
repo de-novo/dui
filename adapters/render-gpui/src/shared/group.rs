@@ -192,10 +192,12 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
+        let cull_span = crate::pen::span::span("s.cull");
         let shown: Vec<&Step<'_>> = steps
             .iter()
             .filter(|step| head(step).0.opacity > 0.0 && !self.culled(out, step))
             .collect();
+        drop(cull_span);
         for run in shown.chunk_by(|a, b| same(head(a).1, head(b).1)) {
             self.within(out, head(run[0]).1, &None, &mut |out: &mut Raster| {
                 for step in run {
@@ -259,6 +261,7 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
+        let _span = crate::pen::span::span(match step { Step::Decoration(..) => "s.decoration", Step::TableLines(..) => "s.table", Step::Foreground(..) => "s.fore", Step::Content(..) => "s.content", Step::Raised(..) => "s.raised", Step::Outline(..) => "s.outline", Step::Group(..) => "s.group" });
         let of = head(step).0;
         let alpha = self.alpha(of.opacity, base);
         match step {
