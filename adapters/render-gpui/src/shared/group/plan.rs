@@ -110,7 +110,14 @@ pub(in crate::shared) fn own_effect(
     // The block container fades the text of an undecorated inline box by itself. Opacity
     // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
     // the GPU path fades every step on its own.
-    if faded(values) && (node.inline_fragments.is_empty() || inline_decorated(node, values)) {
+    // So is a drawing in place of all the element paints, which is one picture.
+    let one = painter
+        .context
+        .nodes
+        .get(&node.id)
+        .is_some_and(crate::shared::replaced_element::replaces);
+    if faded(values) && !one && (node.inline_fragments.is_empty() || inline_decorated(node, values))
+    {
         return Some("opacity");
     }
     if node.edge_cutout.is_some()

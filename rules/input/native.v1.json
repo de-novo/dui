@@ -33730,6 +33730,46 @@
       "property": "filter",
       "kind": "monochrome",
       "part": "color"
+    },
+    {
+      "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.background",
+      "writes": [
+        {
+          "property": "filter",
+          "kind": "matrixFields",
+          "field": "matrix",
+          "when": {
+            "field": "marked",
+            "any": [
+              false
+            ]
+          }
+        }
+      ],
+      "required": [
+        "matrix",
+        "marked"
+      ]
+    },
+    {
+      "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.foreground",
+      "writes": [
+        {
+          "property": "filter",
+          "kind": "matrixFields",
+          "field": "matrix",
+          "when": {
+            "field": "marked",
+            "any": [
+              true
+            ]
+          }
+        }
+      ],
+      "required": [
+        "matrix",
+        "marked"
+      ]
     }
   ],
   "reasons": {

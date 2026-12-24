@@ -50,7 +50,7 @@ use serde_json::Value;
 use std::rc::Rc;
 
 /// The drawing of a model node, when it has one.
-fn read(node: &Value) -> Option<sm::Drawing> {
+pub(super) fn read(node: &Value) -> Option<sm::Drawing> {
     serde_json::from_value(node.get("drawing")?.clone()).ok()
 }
 

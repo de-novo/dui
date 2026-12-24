@@ -134,6 +134,7 @@ impl Particles {
             height: size[1],
             commands,
             color_space: DrawColorSpace::Srgb,
+            replaces_element: None,
         };
         Some(([left, top], drawing))
     }

@@ -148,6 +148,16 @@ impl FeatureScan {
         if element.drawing.is_some() {
             self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
         }
+        if element
+            .drawing
+            .as_ref()
+            .is_some_and(|drawing| drawing.has_executed())
+        {
+            self.mark(
+                ReaderFeature::ExecutedPicture,
+                &format!("{pointer}/drawing"),
+            );
+        }
         if element.control.is_some() {
             self.mark(
                 ReaderFeature::PlatformControl,

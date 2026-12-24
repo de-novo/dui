@@ -39,6 +39,9 @@ pub enum ReaderFeature {
     ShadowRoot,
     DocumentAncestry,
     Drawing,
+    /// A picture that a program of the app made (`execution`), and a drawing in place of all
+    /// its element paints (`replacesElement`).
+    ExecutedPicture,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
     /// `round()` nodes in length expressions.
@@ -195,6 +198,7 @@ impl ReaderCapabilities {
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
+            ReaderFeature::ExecutedPicture,
             ReaderFeature::AnchorFunction,
             ReaderFeature::RoundFunction,
             ReaderFeature::TableLayoutGrow,
