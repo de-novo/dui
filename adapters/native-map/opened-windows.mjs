@@ -26,7 +26,9 @@ const matches = (when = {}, given) => Object.entries(when).every(([name, value])
 export function withWindow(platform, node) {
   const rule = contentRules(platform, node.type).exact?.$opens;
   if (!rule) return node;
-  const given = node.arguments ?? {};
+  const { [rule.state]: state, ...said } = node.arguments ?? {};
+  // A controller can say whether the window is open, and what is written in it.
+  const given = { ...(state?.arguments ?? state), ...said };
   const form = rule.forms.find(({ when }) => matches(when, given));
   const shared = new Set(rule.shares);
   const taken = new Set([rule.while, ...rule.forms.flatMap(({ takes, when }) => [...Object.keys(takes), ...Object.keys(when ?? {})])]);
