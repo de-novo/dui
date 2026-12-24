@@ -7429,6 +7429,18 @@
        "topX": 25.8333,
        "bottomX": 25.8333,
        "color": "#d2d2d2"
+      },
+      "tall": {
+       "x": 200,
+       "y": 88,
+       "width": 10,
+       "height": 48,
+       "area": 480,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 205,
+       "bottomX": 205,
+       "color": "#d2d2d2"
       }
      }
     },
@@ -7445,6 +7457,18 @@
        "rightY": 112,
        "topX": 25.8333,
        "bottomX": 25.8333,
+       "color": "#292929"
+      },
+      "tall": {
+       "x": 200,
+       "y": 88,
+       "width": 10,
+       "height": 48,
+       "area": 480,
+       "leftY": 112,
+       "rightY": 112,
+       "topX": 205,
+       "bottomX": 205,
        "color": "#292929"
       }
      }
@@ -8005,6 +8029,18 @@
     "button": {
      "x": 60,
      "y": 95
+    },
+    "rim.0": {
+     "x": 120,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 120,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 120,
+     "y": 0.83
     }
    },
    "scenes": {
@@ -8012,14 +8048,44 @@
      "window": "#ffffff",
      "measured": {
       "surface": "#f5f5f6",
-      "button": "#d8d8d8"
+      "button": "#d8d8d8",
+      "rim.0": "#ffffff",
+      "rim.1": "#fdfefe",
+      "rim.2": "#f8f8f8",
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.4016,
+       "leftY": 59.048,
+       "rightY": 60.1808,
+       "topX": 36.5518,
+       "bottomX": 78.7559,
+       "color": "#6f6e6e"
+      }
      }
     },
     "dark": {
      "window": "#ffffff",
      "measured": {
       "surface": "#595959",
-      "button": "#6b6b6b"
+      "button": "#6b6b6b",
+      "rim.0": "#969696",
+      "rim.1": "#8c8c8c",
+      "rim.2": "#6e6e6e",
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.6667,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.3211,
+       "leftY": 59.0463,
+       "rightY": 60.1795,
+       "topX": 36.5486,
+       "bottomX": 78.7525,
+       "color": "#bdbdbd"
+      }
      }
     }
    }

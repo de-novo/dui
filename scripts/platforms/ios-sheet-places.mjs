@@ -45,7 +45,7 @@ const ALERTS = {
   }),
   "alert-destructive": alert(152, [["Cancel", "default"], ["Delete", "destructive"]], { words: { delete: [205, 100, 60, 24] } }),
   "alert-preferred": alert(152, [["Cancel", "default"], ["OK", "preferred"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
-  "alert-many": alert(264, [["One"], ["Two"], ["Delete", "destructive"]], { marks: { button: [6, 84, 20, 56] } }),
+  "alert-many": alert(264, [["One"], ["Two"], ["Delete", "destructive"]], { marks: { button: [6, 84, 20, 56], tall: [200, 30, 10, 112] } }),
   "alert-disabled": alert(152, [["Cancel", "default", "disabled"], ["Delete", "destructive", "disabled"]], { words: { cancel: [56, 100, 60, 24], delete: [205, 100, 60, 24] } }),
   "alert-preferred-disabled": alert(152, [["Cancel", "default", "disabled"], ["OK", "preferred", "disabled"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
   "alert-title": alert(126, [["OK"]], { slots: { title: ["Title"], actions: [action("OK")] } }),
@@ -53,7 +53,8 @@ const ALERTS = {
   "action-sheet": alert(264, [["One"], ["Delete", "destructive"], ["Cancel", "default"]], { kind: "action-sheet" }),
   // SwiftUI shows its question in a bubble over the view that asks, on the page as it is.
   "confirmation-dialog": alert(208, [["One"], ["Delete", "destructive"]], {
-    kind: "action-sheet", frame: { x: 81, y: 215, width: 240, height: 208 }, margin: 0, page: WHITE, numbers: { anchored: 1 }, points: { surface: [120, 85], button: [60, 95] },
+    kind: "action-sheet", frame: { x: 81, y: 215, width: 240, height: 208 }, margin: 0, page: WHITE, numbers: { anchored: 1 },
+    points: { surface: [120, 85], button: [60, 95], "rim.0": [120, 0.17], "rim.1": [120, 0.5], "rim.2": [120, 0.83] }, words: { message: [28, 48, 80, 22] },
   }),
 };
 

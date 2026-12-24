@@ -11,6 +11,8 @@ const [DISABLED, OFF] = ["alert-disabled", "alert-preferred-disabled"];
 /// The continuous corner of the panel, which stays within half a point of the pictures.
 const CORNER = 34;
 const SHADOW = floats("19");
+/// The shadow of a question, the same on all its sides: 21 of 255 next to it, 11 at 40 points, 4 at 80.
+const WIDE_SHADOW = "0px 0px 120px 0px #0000002d";
 const TWO = ["more:actions=1", "!more:actions=2"];
 const end = ({ y, height }) => y + height;
 const middle = ({ y, height }) => y + height / 2;
@@ -18,7 +20,8 @@ const middle = ({ y, height }) => y + height / 2;
 /// The buttons of a panel: their height, the space between them and the space around them.
 function rows(facts) {
   const [one, two] = ["One", "Two"].map((words) => middle(label(facts, MANY, words).frame));
-  const { height, x } = facts.probe(MANY, "button");
+  // The end of a button says where it starts, and its middle how high it is.
+  const [{ x }, { height }] = ["button", "tall"].map((name) => facts.probe(MANY, name));
   return { height, side: x, gap: round(two - one - height), top: (id, words) => round(middle(label(facts, id, words).frame) - height / 2) };
 }
 
@@ -58,7 +61,7 @@ function panel(facts, { beside }) {
       position: "relative", direction: "column", width, ...bent(CORNER), overflow: "hidden", color: "$label", paddingTop: title.frame.y, paddingBottom: round(height - first - button),
       background: glass(facts), boxShadow: `${rim(facts, "alertRim", WHOLE)}, ${SHADOW}`,
     },
-    when: beside ? [] : [{ if: ["has:anchored"], style: { width: facts.frame(ASKED).width } }],
+    when: beside ? [] : [{ if: ["has:anchored"], style: { width: facts.frame(ASKED).width, boxShadow: `${rim(facts, "questionRim", ASKED)}, ${WIDE_SHADOW}` } }],
     parts: [
       {
         name: "head",
@@ -72,7 +75,12 @@ function panel(facts, { beside }) {
             when: [{ if: ["!slot:text|content"], style: { ...font(alone), justifyContent: "center", textAlign: "center" } }],
             slot: "title",
           },
-          { name: "text", style: { ...words(message, "alertMessage", "message"), marginTop: round(message.frame.y - end(title.frame)) }, slot: "text" },
+          {
+            name: "text",
+            style: { ...words(message, "alertMessage", "message"), marginTop: round(message.frame.y - end(title.frame)) },
+            ...(beside ? {} : { when: [{ if: ["has:anchored"], style: { color: apart(facts, "questionMessage", ASKED, "words.message", "color") } }] }),
+            slot: "text",
+          },
           { name: "content", style: { direction: "column", marginTop: round(message.frame.y - end(title.frame)) }, slot: "content" },
         ],
       },
@@ -94,6 +102,7 @@ const over = (facts, options) => ({
   source: "alert",
   open: [
     { what: "How far the glass of the panel blurs what is behind it: the pictures have an even page there" },
+    ...(options.beside ? [] : [{ if: ["has:anchored"], what: "The shadow of a bubble of another size: iOS draws the same one next to each" }]),
     ...(options.beside ? [{ if: TWO, what: "Two actions of which one is too wide for its half: iOS puts them under each other, with the one that cancels last" }] : []),
   ],
   root: {
@@ -118,7 +127,7 @@ export function alertAction(facts) {
       name: "action",
       source: "measured",
       style: {
-        alignItems: "center", justifyContent: "center", width: "fill", minWidth: 0, height, ...bent(height / 2), whiteSpace: "nowrap", background: fill(facts), color: "$label",
+        alignItems: "center", justifyContent: "center", width: "fill", minWidth: 0, shrink: 1, height, ...bent(height / 2), whiteSpace: "nowrap", background: fill(facts), color: "$label",
         ...font(label(facts, WHOLE, "OK")),
       },
       when: [

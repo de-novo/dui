@@ -49,8 +49,9 @@ const screenOf = (id) => PANELS[id].screen ?? id;
 const isPresent = (id, scheme) => existsSync(`${TARGET}screens/${screenOf(id)}-${scheme}.png`);
 
 /// The cut with the page in place of the status bar, `height` points high, which belongs to the device.
+/// The last row above its end shows the page, also where a panel starts right under it.
 function withoutStatusBar({ wide, high, out }, height) {
-  const under = out.subarray(height * SCALE * wide * 4, (height * SCALE + 1) * wide * 4);
+  const under = out.subarray((height * SCALE - 1) * wide * 4, height * SCALE * wide * 4);
   for (let row = 0; row < height * SCALE; row += 1) under.copy(out, row * wide * 4);
   return { wide, high, out };
 }

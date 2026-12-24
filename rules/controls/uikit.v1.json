@@ -1359,6 +1359,26 @@
       "dark": "#7676802e",
       "source": "elementColors"
     },
+    "questionMessage": {
+      "light": "#6f6e6e",
+      "dark": "#bdbdbd",
+      "source": "measured"
+    },
+    "questionRim0": {
+      "light": "#ffffff",
+      "dark": "#969696",
+      "source": "measured"
+    },
+    "questionRim1": {
+      "light": "#fdfefe",
+      "dark": "#8c8c8c",
+      "source": "measured"
+    },
+    "questionRim2": {
+      "light": "#f8f8f8",
+      "dark": "#6e6e6e",
+      "source": "measured"
+    },
     "ringTick": {
       "dark": "#ebebf599",
       "light": "#3c3c4399",
@@ -15001,6 +15021,12 @@
       "open": [
         {
           "what": "How far the glass of the panel blurs what is behind it: the pictures have an even page there"
+        },
+        {
+          "if": [
+            "has:anchored"
+          ],
+          "what": "The shadow of a bubble of another size: iOS draws the same one next to each"
         }
       ],
       "root": {
@@ -15051,7 +15077,7 @@
               "overflow": "hidden",
               "color": "$label",
               "paddingTop": 22,
-              "paddingBottom": 20.17,
+              "paddingBottom": 15.83,
               "background": "$alertSurface",
               "boxShadow": "inset 0px 0px 0px 0.33px $alertRim0, inset 0px 0px 0px 0.67px $alertRim1, inset 0px 0px 0px 1px $alertRim2, 0px 8px 32px 0px #00000019"
             },
@@ -15061,7 +15087,8 @@
                   "has:anchored"
                 ],
                 "style": {
-                  "width": 240
+                  "width": 240,
+                  "boxShadow": "inset 0px 0px 0px 0.33px $questionRim0, inset 0px 0px 0px 0.67px $questionRim1, inset 0px 0px 0px 1px $questionRim2, 0px 0px 120px 0px #0000002d"
                 }
               }
             ],
@@ -15116,6 +15143,16 @@
                       "color": "$alertMessage",
                       "marginTop": 7.33
                     },
+                    "when": [
+                      {
+                        "if": [
+                          "has:anchored"
+                        ],
+                        "style": {
+                          "color": "$questionMessage"
+                        }
+                      }
+                    ],
                     "slot": "text"
                   },
                   {
@@ -15135,9 +15172,9 @@
                 ],
                 "style": {
                   "direction": "column",
-                  "marginTop": 24.5,
+                  "marginTop": 20.17,
                   "marginX": 16,
-                  "gap": 16.67
+                  "gap": 8
                 },
                 "when": [
                   {
@@ -15145,7 +15182,7 @@
                       "slot:text|content"
                     ],
                     "style": {
-                      "marginTop": 24.83
+                      "marginTop": 20.5
                     }
                   }
                 ],
@@ -15225,7 +15262,7 @@
               "overflow": "hidden",
               "color": "$label",
               "paddingTop": 22,
-              "paddingBottom": 20.17,
+              "paddingBottom": 15.83,
               "background": "$alertSurface",
               "boxShadow": "inset 0px 0px 0px 0.33px $alertRim0, inset 0px 0px 0px 0.67px $alertRim1, inset 0px 0px 0px 1px $alertRim2, 0px 8px 32px 0px #00000019"
             },
@@ -15300,9 +15337,9 @@
                 ],
                 "style": {
                   "direction": "column",
-                  "marginTop": 24.5,
+                  "marginTop": 20.17,
                   "marginX": 16,
-                  "gap": 16.67
+                  "gap": 8
                 },
                 "when": [
                   {
@@ -15310,7 +15347,7 @@
                       "slot:text|content"
                     ],
                     "style": {
-                      "marginTop": 24.83
+                      "marginTop": 20.5
                     }
                   },
                   {
@@ -15345,11 +15382,12 @@
           "justifyContent": "center",
           "width": "fill",
           "minWidth": 0,
-          "height": 39.33,
-          "borderTopLeftRadius": 19.665,
-          "borderTopRightRadius": 19.665,
-          "borderBottomLeftRadius": 19.665,
-          "borderBottomRightRadius": 19.665,
+          "shrink": 1,
+          "height": 48,
+          "borderTopLeftRadius": 24,
+          "borderTopRightRadius": 24,
+          "borderBottomLeftRadius": 24,
+          "borderBottomRightRadius": 24,
           "cornerTopLeftShape": "continuous",
           "cornerTopRightShape": "continuous",
           "cornerBottomRightShape": "continuous",
@@ -15446,11 +15484,12 @@
           "justifyContent": "center",
           "width": "fill",
           "minWidth": 0,
-          "height": 39.33,
-          "borderTopLeftRadius": 19.665,
-          "borderTopRightRadius": 19.665,
-          "borderBottomLeftRadius": 19.665,
-          "borderBottomRightRadius": 19.665,
+          "shrink": 1,
+          "height": 48,
+          "borderTopLeftRadius": 24,
+          "borderTopRightRadius": 24,
+          "borderBottomLeftRadius": 24,
+          "borderBottomRightRadius": 24,
           "cornerTopLeftShape": "continuous",
           "cornerTopRightShape": "continuous",
           "cornerBottomRightShape": "continuous",
