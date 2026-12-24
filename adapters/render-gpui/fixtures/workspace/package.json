@@ -1,0 +1,16 @@
+{
+  "name": "dui-workspace-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild client.tsx --bundle --jsx=automatic --minify --format=esm --outfile=dist/assets/app.js && node -e \"require('node:fs').copyFileSync('index.html','dist/index.html')\""
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-router": "8.5.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

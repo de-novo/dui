@@ -1,4 +1,9 @@
 # 웹 뷰어 아키텍처
+> 2026-12-23: 영어판에 선택적 Chrome 레퍼런스 캡처가 `navigator.hardwareConcurrency`도 8로 고정한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 데스크톱 제목 막대가 창에 들어가는 컨트롤만 보여 주고 나머지는 **Map options**에 둔다는 설명과, 좁은 창의 레일·카드 배치 및 이를 검사하는 `layout_tests.rs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `dui desktop` 카드가 지도 뷰어와 같은 GPUI 카드로 그려지고 창 안의 카드만 만든다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-21: 영어판에 GPUI 뷰어의 인터랙티브 캔버스 토글(선언 상태·슬롯 값·리스트 개수 `0`/`1`/`many` 및 스키마 기반 결정적 목 항목 생성, 미증명 타입 플레이스홀더 유지)과 저장된 값 세트(웹 `localStorage`, 데스크톱 로컬 JSON 영속화 및 `data-dui-gpui` 상태 노출) 설명이 추가되었다(#359). 이 번역은 아직 반영하지 않았다.
+> 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리와 명시적 `--capture`/`--url`/`--build-dir`/`dui.json` 웹 프로필 통합(`screenDiscovery.mode: "route-inventory+links"`), 증명 가능한 정적 내비게이션(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, 선언된 리디렉션)의 `linksTo`/`redirectsTo` 엣지 투영(`layoutChain` 포함), 그리고 동적/매개변수/스크립트 전용 내비게이션(`goto(...)`, `router.navigate(...)` 등)을 `unresolvedRelations`로 명시 유지하는 계약이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
@@ -28,6 +33,10 @@
 
 ## 1. 범위와 진입점
 
+웹 프로젝트에 `viewportModels`가 있으면 뷰어는 너비가 760 CSS 픽셀 미만일 때 390×844 모델을, 그 외에는 1440×920 모델을 먼저 요청합니다. 프로젝트를 전환해도 선택한 뷰포트를 유지합니다. 다른 모델은 필요할 때 불러오며 프로젝트가 캐시된 동안 재사용합니다. 늦게 도착한 응답은 새 선택을 덮어쓰지 않습니다.
+
+웹 프로젝트의 각 뷰포트는 `state`, `screenId`, `expandedModel`, `sha256`으로 구성된 `stateModels` 항목을 선언할 수 있습니다. 기본값이 아닌 선언된 상태를 선택하면 해당 화면의 모델을 불러옵니다. 뷰어는 파일 해시와 DOM 실행 증거, 화면 ID, 경로, 컴포넌트를 검증한 후 해당 카드만 바꿉니다. 기본 상태로 돌아가면 원래 확장 모델을 사용합니다. 뷰포트를 바꾸면 해당 카드의 상태가 기본값으로 초기화됩니다.
+
 **출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시한다. `dui open`은 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. 기존 React 뷰어 `apps/canvas`는 2026-12-21에 저장소에서 삭제되었고 어떤 빌드도 이를 내장하지 않는다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
 
 **앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 교체되었고, `apps/canvas`는 삭제되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
@@ -37,7 +46,7 @@
 
 정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 [GPUI 데모](https://dui.sh/demo/)에 연결된다. 데모는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고 `./archive/runs.json`을 읽어 Workspace로 시작한다. `?project=dispatch` 또는 기존 `?run=dispatch` 링크로 프로젝트 키를 선택한다. `?view=compare`(예: `?run=workspace&view=compare`)를 붙이면 첫 화면을 Diff 탭으로 연다. 데모는 읽기 전용이다. `/api` 요청을 보내지 않으며 폴링도 하지 않는다([딥 링크](render-gpui.md#deep-links-and-live-comments)). 프로젝트 목록이 길면 프로젝트 막대가 Previous와 Next로 전환된다. `P`로 프로젝트를 순환하고, `/`로 검색하며, 방향키로 화면을 선택하고, `1`, `2`, `3`으로 화면·diff·코멘트를 검사한다.
 
-[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch와 사이트 소스를 매핑한다. 두 모델 파일과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 사이트 캡처와 기준선은 독립된 캡처 ID를 가지므로 브라우저 근거는 `capture.json`에, 모델 그래프는 `graph.json`에 남는다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩은 프로젝트 목록에서 건너뛴다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
+[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch, 고정된 웹 쇼케이스 저장소와 사이트 소스를 매핑한다. 두 모델 파일(`source-model.json`, `expanded-model.json`)과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 브라우저 근거도 함께 캡처하는 실행은 독립된 캡처 ID를 `capture.json`에, 모델 그래프를 `graph.json`에 남긴다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩(`comparisonOnly: true`)과 v1 소스 모델이 없는 캡처 전용 아카이브(`captureOnly: true`)는 정적 갤러리용 아카이브 파일을 유지한 채 GPUI 프로젝트 전환기에서 건너뛴다. 활성 상태가 아닌 매니페스트 프로젝트는 선택 시 지연 로드된다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
 
 <a id="local-viewer"></a>
 ### 로컬 뷰어
@@ -49,6 +58,8 @@
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
 
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
+
+초기 아카이브 로드를 작게 유지하기 위해 `dui open`은 제공하는 `graph.json`의 `cells[]`에서 큰 인라인 `renderTree` 배열을 생략하고, 링크 앵커 기하(`href`와 `rect`)는 `linkAnchors`에 인라인으로 유지하며, 렌더 트리가 있는 각 셀에 `renderTreePath`(`render-trees/<index>.json`)와 `renderTreeCount`를 기록한다. 서버는 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 경로에서 각 트리를 제공한다. 실행 키를 명시하면 불변 캐시를 사용할 수 있다. 기본 실행은 바뀔 수 있으므로 별칭에는 `Cache-Control: no-store`를 사용한다. GPUI는 아직 이 트리를 가져오지 않는다. 첫 카드 표시 시간은 아직 측정하지 않았다. 클라이언트가 `Accept-Encoding`에 `gzip`을 포함하고(`q=0`으로 거부하지 않을 때), 뷰어는 512바이트 이상의 JSON·HTML·JavaScript·CSS·WebAssembly·SVG 응답을 `Content-Encoding: gzip` 및 `Vary: Accept-Encoding` 헤더와 함께 압축한다. 인라인 `renderTree`를 유지하는 정적 Pages 아카이브는 계속 호환된다.
 
 저장된 프로젝트에서는 매니페스트의 `comments` 필드가 `<key>/comments.json`으로 해석된다. 타임스탬프 보고서가 같은 프로젝트를 공유하면 `diffWith`가 직전 보고서의 키를 가리킨다. 서버는 이 상대 리뷰 멤버를 `/api/comments?run=<key>`와 `/api/diff?before=<before>&after=<key>&pixels=0`으로 리디렉션한다. 인스펙터는 둘 다 선택적 근거로 읽는다. 정적 Pages는 내보낸 파일을 읽으며 루프백 API가 필요 없다. 같은 항목에는 `"writableComments": true`가 붙는다. 해당 실행에 한해 GPUI Comments 탭은 `POST /api/comments`를 통한 네이티브 코멘트 입력란과 해결·재개 컨트롤을 추가한다. 뷰어는 탭이 보이는 동안 `/archive/runs.json`과 활성 실행의 코멘트를 폴링하며, 실행 목록이 바뀌면 `Archive updated · Reload`를 표시한다. `?compare=<beforeKey>`는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`을 가져와 Diff 탭을 연다([계약](render-gpui.md#deep-links-and-live-comments)).
 
@@ -350,7 +361,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 `locale` 또는 `lang` 매개변수가 하나이고 값이 `locales` 또는 앱의 `locales/`, `messages/` 아래 카탈로그 이름과 일치하면 해당 경로에 언어를 연결할 수 있다. `localesDir`로 디렉터리를 지정할 수 있다. 자동 탐색은 2 MiB 이하의 JSON 객체를 읽는다. 명시한 연결이 우선한다. 계획한 언어만으로는 번역, 쿠키, 서버 응답을 검증할 수 없다. 선택한 문서는 브라우저 없는 실행 결과로 확인한다. [상태 후보](source-model.md)를 참고한다.
 
-[한·영 상품 지도](https://dui.sh/demo/?run=locale-products)에서 [예제 앱](../../examples/locale-products)의 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모는 390px와 1440px에서 저장한 브라우저 캡처를 보여준다. 모델 실행 상태는 카드가 모델을 표시할 때만 나온다.
+[한·영 예제](../../examples/locale-products)를 로컬에서 실행해 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모에는 이 회귀 테스트 예제를 포함하지 않는다.
 
 ### HTML 카드
 

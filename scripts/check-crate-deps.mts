@@ -30,6 +30,7 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-app: only dui-core, dui-ports (zero concrete adapters!)
 // - dui-expand: only dui-core and the pure dui-css shorthand evaluator
 // - dui-layout: only dui-core (renderer-independent layout pass)
+// - dui-layout-reads: only dui-core, dui-css and dui-layout (which layout answers are proven)
 // - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
 // - dui-built-css: only dui-core, dui-css (imperative build-artifact evidence discovery)
 // - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css, dui-built-css
@@ -42,6 +43,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-storage": new Set(["dui-core", "dui-ports"]),
   "dui-expand": new Set(["dui-core", "dui-css"]),
   "dui-layout": new Set(["dui-core"]),
+  "dui-layout-reads": new Set(["dui-core", "dui-css", "dui-layout"]),
   "dui-built-css": new Set(["dui-core", "dui-css"]),
 };
 
@@ -72,16 +74,19 @@ for (const pkg of metadata.packages) {
 // Purity boundaries for the core-level libraries. The lists are direct normal/build dependency
 // allowlists; development-only test dependencies are not linked into production library code.
 const pureDirectDeps: Record<string, Set<string>> = {
-  "dui-core": new Set(["csv", "serde", "serde_json", "sha2"]),
+  // unicode-segmentation finds the grapheme cluster a first letter takes; it has no I/O.
+  "dui-core": new Set(["csv", "serde", "serde_json", "sha2", "unicode-segmentation"]),
   "dui-css": new Set(["dui-core", "sha2", "tree-sitter", "tree-sitter-css"]),
   "dui-layout": new Set([
     "dui-core",
     "serde",
     "serde_json",
     "taffy",
+    "unicode-bidi",
     "unicode-linebreak",
     "unicode-segmentation",
   ]),
+  "dui-layout-reads": new Set(["dui-core", "dui-css", "dui-layout", "serde_json"]),
 };
 
 for (const [pkgName, allowed] of Object.entries(pureDirectDeps)) {
@@ -118,6 +123,7 @@ function rustSources(dir: string): string[] {
 for (const file of [
   ...rustSources(join("crates", "dui-css", "src")),
   ...rustSources(join("crates", "dui-layout", "src")),
+  ...rustSources(join("crates", "dui-layout-reads", "src")),
 ]) {
   const source = readFileSync(file, "utf8");
   for (const effect of forbiddenEffects) {

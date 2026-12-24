@@ -745,6 +745,85 @@
         "maximumMajor": 2
       },
       "documentation": "https://www.radix-ui.com/primitives/docs/components/tabs"
+    },
+    {
+      "id": "radix-select-2",
+      "package": "@radix-ui/react-select",
+      "module": "@radix-ui/react-select",
+      "openProp": "open",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "defaultHost": "button",
+      "hostOverrideProps": ["asChild", "as", "render", "component"],
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Select"
+        ],
+        "host": ["Trigger", "SelectTrigger"],
+        "selectionDisplay": ["Value", "SelectValue"],
+        "selectionItem": ["Item", "SelectItem"],
+        "selectionLabel": ["ItemText", "SelectItemText"],
+        "forceMountProvider": [
+          "Portal",
+          "SelectPortal"
+        ],
+        "popup": [
+          "Content",
+          "SelectContent"
+        ]
+      },
+      "versions": {
+        "minimum": "2.4.1",
+        "maximumMajor": 3
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/select"
+    },
+    {
+      "id": "radix-ui-umbrella-select-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Select",
+      "openProp": "open",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "defaultHost": "button",
+      "hostOverrideProps": ["asChild", "as", "render", "component"],
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Select"
+        ],
+        "host": ["Trigger", "SelectTrigger"],
+        "selectionDisplay": ["Value", "SelectValue"],
+        "selectionItem": ["Item", "SelectItem"],
+        "selectionLabel": ["ItemText", "SelectItemText"],
+        "forceMountProvider": [
+          "Portal",
+          "SelectPortal"
+        ],
+        "popup": [
+          "Content",
+          "SelectContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.8.1",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/select"
     }
   ]
 }

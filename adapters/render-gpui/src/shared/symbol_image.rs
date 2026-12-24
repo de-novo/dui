@@ -1,0 +1,149 @@
+//! Places the picture of an icon set in its box.
+//!
+//! A symbol is `fontSize` tall and centered in its content box, as Flutter centers an icon
+//! in a larger box. `replacedContentFit: contain` scales it to the box, as Compose does.
+
+use super::{
+    context::SharedPaintContext,
+    image_content,
+    images::{Image, Images},
+    painter::SharedPainter,
+    radii::{elliptical_radii, inset, snap},
+    style_values::{Values, edges, frame, keyword, length_px_value},
+};
+use crate::{RenderEnv, symbol};
+use dui_core::source_model::Symbol;
+use dui_layout::BoxNode;
+use gpui::{Bounds, Corners, Window, point, px, size};
+use serde_json::Value;
+
+/// Properties that only a symbol reads. Elsewhere they change nothing.
+pub(crate) fn support(property: &str) -> Option<Result<(), &'static str>> {
+    matches!(
+        property,
+        "symbolRenderingMode"
+            | "symbolVariableValue"
+            | "symbolVariant"
+            | "symbolSecondaryColor"
+            | "symbolTertiaryColor"
+            | "symbolScale"
+            | "symbolColorRenderingMode"
+            | "symbolVariableValueMode"
+    )
+    .then_some(Ok(()))
+}
+
+impl SharedPaintContext {
+    fn symbol_file(&self, name: &str, env: &RenderEnv, images: &Images) -> Option<Vec<u8>> {
+        if let Some(bytes) = images.assets.get(name) {
+            return Some(bytes.to_vec());
+        }
+        if self.archive_only {
+            return None;
+        }
+        std::fs::read(env.asset_dir.as_ref()?.join(name)).ok()
+    }
+}
+
+/// The symbol in `area`, or `false` when this renderer has no picture of it.
+fn draw(
+    painter: &SharedPainter<'_>,
+    symbol: &Symbol,
+    model_node: &Value,
+    values: &Values,
+    area: super::style_values::Rect,
+    opacity: f32,
+    window: &mut Window,
+) -> bool {
+    let mut look = symbol::look(model_node, values);
+    let mut adjust = image_content::adjust(values);
+    // A tint is the ink of a picture with one color.
+    if let Some(tint) = adjust.take_plain_tint() {
+        look.set_ink(tint);
+    }
+    let mut images = painter.context.images.borrow_mut();
+    let picture = symbol::picture(symbol, &look, |name| {
+        painter.context.symbol_file(name, painter.env, &images)
+    });
+    let Ok(picture) = picture else {
+        return false;
+    };
+    let em = length_px_value(values, "fontSize").unwrap_or(16.0 * painter.scale);
+    let (width, height) = picture.extent(&look);
+    let natural = (width * em, height * em);
+    let fit = (f32::from(area.size.width) / natural.0).min(f32::from(area.size.height) / natural.1);
+    let factor = match keyword(values, "replacedContentFit") {
+        Some("contain" | "fill") => fit,
+        Some("scale-down") => fit.min(1.0),
+        Some(_) | None => 1.0,
+    };
+    let (width, height) = (natural.0 * factor, natural.1 * factor);
+    if width <= 0.0 || height <= 0.0 {
+        return true;
+    }
+    let place = Bounds {
+        origin: point(
+            area.origin.x + (area.size.width - px(width)) / 2.0,
+            area.origin.y + (area.size.height - px(height)) / 2.0,
+        ),
+        size: size(px(width), px(height)),
+    };
+    let device = window.scale_factor();
+    let place = if crate::transform::active() {
+        place
+    } else {
+        snap(place, device)
+    };
+    if place.is_empty() {
+        return true;
+    }
+    let stretch = device * crate::transform::raster_stretch(place);
+    let sides = (f32::from(place.size.width), f32::from(place.size.height));
+    let (columns, rows) = crate::raster::svg_size(sides, stretch);
+    let key = format!("{symbol:?}{look:?}{}{opacity}", adjust.key());
+    let known = images
+        .symbols
+        .get(&key)
+        .filter(|(size, _)| *size == (columns, rows))
+        .map(|(_, image)| image.clone());
+    let image: Option<Image> = known.unwrap_or_else(|| {
+        let image = picture
+            .pixels(columns, rows)
+            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
+            .and_then(|image| crate::image_with_opacity(image, opacity));
+        let old = images.symbols.insert(key, ((columns, rows), image.clone()));
+        if let Some((_, Some(old))) = old {
+            crate::raster::discard(old);
+        }
+        image
+    });
+    drop(images);
+    let Some(image) = image else {
+        return false;
+    };
+    let image = crate::color_filter::image(image);
+    crate::transform::image(window, place, place, Corners::default(), image);
+    true
+}
+
+pub(super) fn paint(
+    painter: &SharedPainter<'_>,
+    node: &BoxNode,
+    model_node: &Value,
+    values: &Values,
+    opacity: f32,
+    window: &mut Window,
+) {
+    let Some(symbol) = symbol::of(model_node) else {
+        return;
+    };
+    let rect = frame(node);
+    let (padding, radii) = inset(rect, elliptical_radii(values, rect), edges(node.border));
+    let (area, _) = inset(padding, radii, edges(node.padding));
+    if area.is_empty() || opacity <= 0.0 {
+        return;
+    }
+    if !draw(painter, &symbol, model_node, values, area, opacity, window) {
+        super::image_paint::paint_missing(area, window);
+    }
+}

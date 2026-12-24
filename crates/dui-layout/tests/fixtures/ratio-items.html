@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Flex items with an aspect ratio beside a stiff one. The page writes ratio-items.json:
+     chrome-headless-shell --dump-dom ratio-items.html -->
+<body style="margin: 0">
+<pre></pre>
+<script>
+  const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  const names = { wrap: "flex-wrap", paddingStart: "padding-inline-start", writingDirection: "direction", grow: "flex-grow" };
+  const written = (name, value) => typeof value === "number" && !["aspectRatio", "grow"].includes(name) ? `${value}px` : value === "fit" ? "fit-content" : value;
+  const css = (style) => Object.entries(style).map(([name, value]) => `${names[name] ?? kebab(name)}:${written(name, value)}`).join(";");
+  const wrapped = { wrap: "wrap" };
+  const lines = {
+    row: { base: "display:flex;width:200px", stiffs: [[100, 20], [100, 60]], boxes: [{}, { height: 50 }, { alignItems: "start" }, { wrap: "wrap" }] },
+    column: { base: "display:flex;flex-direction:column;width:200px;height:120px", stiffs: [[20, 70]], boxes: [{}, { alignItems: "start" }] },
+    // Several lines, in which an item is stretched whatever its content does.
+    wrappedRow: { base: "display:flex;width:200px", stiffs: [[100, 20], [100, 60], [150, 30]], boxes: [wrapped, { ...wrapped, height: 90 }, { ...wrapped, height: 90, alignContent: "start" }, { wrap: "wrap-reverse", height: 90 }] },
+    wrappedColumn: { base: "display:flex;flex-direction:column;width:200px;height:120px", stiffs: [[60, 70], [150, 40], [20, 100]], boxes: [wrapped, { ...wrapped, alignContent: "start" }, { ...wrapped, writingDirection: "rtl" }] },
+    // Sizes that the content gives.
+    wordRow: { base: "display:flex;width:200px", stiffs: [[100, 20], [150, 60]], boxes: [{}, { height: 50 }, { alignItems: "start" }, wrapped] },
+    wordColumn: { base: "display:flex;flex-direction:column;width:200px;height:120px", stiffs: [[20, 70]], boxes: [{}, { alignItems: "start" }, { ...wrapped, alignContent: "start" }] },
+  };
+  const words = ["min-content", "max-content", "fit"];
+  const pad = { paddingTop: 8, paddingStart: 6 };
+  const items = {
+    row: [{ height: 40 }, { width: 160 }, {}, { width: 160, minHeight: 30 }, { minHeight: 30 }, { flexBasis: 160 }, { height: 40, maxWidth: 120 }, { width: 160, maxHeight: 30 }, { width: 160, minWidth: 0 }, { width: 160, overflow: "hidden" }, { width: 120, paddingTop: 8, paddingStart: 6, marginTop: 5 }, { height: 40, paddingTop: 8, paddingStart: 6 }, { width: 160, boxSizing: "border-box", paddingTop: 8, paddingStart: 6 }].map((item) => ({ ...item, aspectRatio: 4 })),
+    column: [{ width: 160 }, { height: 80 }, {}, { height: 80, minWidth: 180 }, { width: 160, maxHeight: 60 }, { height: 80, minHeight: 0 }, { flexBasis: 80 }, { height: 60, paddingTop: 8, paddingStart: 6, marginTop: 5 }].map((item) => ({ ...item, aspectRatio: 2 })),
+    wrappedRow: [{ width: 80, minHeight: 10 }, { width: 80, overflow: "hidden" }, { width: 80, minHeight: 30 }, { minHeight: 10 }, { overflow: "hidden" }, { width: 80, overflow: "hidden", maxHeight: 40 }, { width: 80, overflow: "hidden", paddingTop: 8, marginTop: 5 }].map((item) => ({ ...item, aspectRatio: 4 })),
+    wrappedColumn: [{ height: 40, minWidth: 10 }, { height: 40, overflow: "hidden" }, { height: 30, minWidth: 90 }, { height: 40, overflow: "hidden", maxWidth: 100 }].map((item) => ({ ...item, aspectRatio: 2 })),
+    wordRow: words.flatMap((k) => [{ width: k }, { minWidth: k }, { width: 160, maxWidth: k }, { flexBasis: k }, { width: 80, minWidth: k, overflow: "hidden" }, { width: k, height: 40 }]).concat(words.slice(2).flatMap((k) => [{ height: k }, { width: k, height: k }, { width: 160, minWidth: k }, { height: 40, maxWidth: k }, { width: 160, minHeight: k }, { width: 80, maxHeight: k }, { maxHeight: k }, { height: 40, maxHeight: k }, { height: 40, minHeight: k }, { width: k, overflow: "hidden" }, { width: k, height: 20 }, { height: 20, minWidth: k }, { height: 20, flexBasis: k }, { width: k, ...pad }, { width: 80, minHeight: k, ...pad }]), [{ height: 40, maxHeight: 20 }, { maxHeight: 20 }, { minHeight: 5 }, { overflow: "hidden" }, { width: 50, flexBasis: "content" }, { height: 20, flexBasis: "content" }]).map((item) => ({ ...item, aspectRatio: 4 })),
+    wordColumn: words.flatMap((k) => [{ width: k }, { minWidth: k }, { width: 160, maxWidth: k }, { maxWidth: k }]).concat(words.slice(2).flatMap((k) => [{ height: k }, { minHeight: k }, { height: 80, minHeight: k }, { width: k, height: 40 }, { width: 160, maxHeight: k }, { height: 60, maxWidth: k }, { flexBasis: k }, { height: 40, minWidth: k }, { height: 80, maxHeight: k }, { width: 60, height: k }, { width: 60, maxHeight: k }, { width: 60, minWidth: k }, { height: k, minHeight: 0 }, { width: k, minHeight: 0 }, { height: k, overflow: "hidden" }, { width: k, overflow: "hidden" }, { height: k, ...pad }, { height: 40, maxWidth: k, ...pad }]), [{ width: 60, maxWidth: 30 }, { maxWidth: 30 }, { height: 40, maxWidth: 30 }, { minHeight: 5 }, { overflow: "hidden" }, { height: 50, flexBasis: "content" }, { flexBasis: 80, minHeight: 0 }, { height: 20, grow: 1 }, { minHeight: 0, grow: 1 }, { flexBasis: 40, maxHeight: 30 }]).map((item) => ({ ...item, aspectRatio: 2 })),
+  };
+  // What is in the item: nothing, a box, a wide box, a tall one, and where the content gives a
+  // size, also two boxes that can go below each other.
+  const contents = [null, [20, 10], [130, 10], [20, 45]];
+  const sized = ([width, height]) => `<div style="width:${width}px;height:${height}px"></div>`;
+  const inside = (content) => !content ? "" : Array.isArray(content[0]) ? `<div style="display:flex;flex-wrap:wrap">${content.map(sized).join("")}</div>` : sized(content);
+  const rows = [];
+  for (const [line, { base, stiffs, boxes }] of Object.entries(lines))
+    for (const [stiff, content] of stiffs.flatMap((stiff) => (line.startsWith("word") ? [...contents, [[40, 10], [50, 10]]] : contents).map((content) => [stiff, content])))
+      for (const box of boxes)
+        for (const item of items[line]) {
+          const outer = document.createElement("div");
+          outer.style.cssText = `${base};${css(box)}`;
+          outer.innerHTML = `<div style="${css(item)}">${inside(content)}</div><div style="flex:none;width:${stiff[0]}px;height:${stiff[1]}px"></div>`;
+          document.body.append(outer);
+          const { width, height } = outer.firstChild.getBoundingClientRect();
+          const row = { line, box, item, content, stiff, size: [width, height] };
+          // Where the item and the box after it are, which tells how large the lines are.
+          const corner = outer.getBoundingClientRect();
+          const place = (box) => [box.left - corner.left, box.top - corner.top];
+          if (line !== "row" && line !== "column") row.places = [...outer.children].map((child) => place(child.getBoundingClientRect()));
+          rows.push(row);
+          outer.remove();
+        }
+  document.querySelector("pre").textContent = `[\n${rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]`;
+</script>

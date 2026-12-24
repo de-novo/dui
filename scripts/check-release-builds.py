@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
 
     def check_pages(expected, directory):
         output = Path(temp) / directory
-        run("node", "scripts/stage-pages.mts", str(output))
+        run("node", "scripts/stage-pages.mts", str(output), "--source-only")
         assert run("sh", str(output / "install"), "--print-ref") == expected
         assert f'/blob/{expected}/README.md"' in (output / "index.html").read_text()
         for page in output.glob("*.html"):

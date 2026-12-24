@@ -212,186 +212,199 @@ fn activity_source_value(activity: &AndroidManifestActivity) -> Value {
     value
 }
 
-fn prepare_android_spec(manifest: &Value, discovery: &AndroidDiscovery, plan_only: bool) -> Value {
-    let mut effective_spec = manifest.clone();
-    if effective_spec["package"].as_str().is_none()
-        && let Some(pkg) = &discovery.package
-    {
-        effective_spec["package"] = json!(pkg);
+fn configured<'a>(spec: &'a Value, field: &str) -> Option<&'a str> {
+    spec[field].as_str().filter(|text| !text.is_empty())
+}
+
+/// A capture plan that names a screen for each activity the manifests declare.
+struct AndroidPlan<'a> {
+    spec: Value,
+    discovery: &'a AndroidDiscovery,
+    /// Where each path comes from.
+    sources: serde_json::Map<String, Value>,
+    /// The activities that have a path.
+    planned: BTreeSet<usize>,
+    limitations: Vec<String>,
+}
+
+impl AndroidPlan<'_> {
+    fn activity_named(&self, name: &str) -> Option<usize> {
+        self.discovery
+            .activities
+            .iter()
+            .position(|activity| android_activity_matches(activity, name))
     }
 
-    let mut sources = serde_json::Map::new();
-    let mut matched_indices = BTreeSet::new();
-    let mut limitations = discovery.limitations.clone();
-    let configured_path_present = effective_spec["path"]
-        .as_str()
-        .is_some_and(|s| !s.is_empty());
+    fn plan_activity(&mut self, path: String, index: usize) {
+        self.planned.insert(index);
+        self.sources.insert(
+            path,
+            activity_source_value(&self.discovery.activities[index]),
+        );
+    }
 
-    if let Some(primary_path) = effective_spec["path"]
-        .as_str()
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-    {
-        if let Some(configured_activity) = effective_spec["activity"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-        {
-            if let Some(idx) = discovery
-                .activities
-                .iter()
-                .position(|a| android_activity_matches(a, &configured_activity))
+    /// The configured path shows the configured activity, or the only one there is.
+    fn plan_configured_path(&mut self, path: String) {
+        let Some(name) = configured(&self.spec, "activity").map(str::to_owned) else {
+            if configured(&self.spec, "deepLink").is_none() && self.discovery.activities.len() == 1
             {
-                matched_indices.insert(idx);
-                sources.insert(
-                    primary_path,
-                    activity_source_value(&discovery.activities[idx]),
-                );
+                self.plan_activity(path, 0);
             } else {
-                sources.insert(
-                    primary_path,
-                    json!({ "kind": "entry", "activity": configured_activity }),
-                );
-                if !discovery.manifests.is_empty() {
-                    limitations.push(format!(
-                        "Configured activity `{configured_activity}` was not found in discovered AndroidManifest.xml files."
-                    ));
-                }
+                self.sources.insert(path, json!({ "kind": "entry" }));
             }
-        } else if effective_spec["deepLink"]
-            .as_str()
-            .is_none_or(str::is_empty)
-            && discovery.activities.len() == 1
+            return;
+        };
+        if let Some(index) = self.activity_named(&name) {
+            self.plan_activity(path, index);
+            return;
+        }
+        self.sources
+            .insert(path, json!({ "kind": "entry", "activity": name }));
+        if !self.discovery.manifests.is_empty() {
+            self.limitations.push(format!(
+                "Configured activity `{name}` was not found in discovered AndroidManifest.xml files."
+            ));
+        }
+    }
+
+    /// Without a configured path the first screen is the configured or the launcher activity.
+    fn choose_path(&mut self) {
+        let activities = &self.discovery.activities;
+        let primary = configured(&self.spec, "activity")
+            .and_then(|name| self.activity_named(name))
+            .or_else(|| activities.iter().position(|activity| activity.launcher))
+            .or_else(|| (!activities.is_empty()).then_some(0));
+        let Some(index) = primary else {
+            self.spec["path"] = json!("/");
+            self.sources
+                .insert("/".to_owned(), json!({ "kind": "entry" }));
+            return;
+        };
+        let activity = &activities[index];
+        let route = android_activity_route(activity, self.discovery.package.as_deref());
+        self.spec["path"] = json!(route);
+        if configured(&self.spec, "activity").is_none()
+            && let Some(component) = &activity.component
         {
-            matched_indices.insert(0);
-            sources.insert(
-                primary_path,
-                activity_source_value(&discovery.activities[0]),
-            );
-        } else {
-            sources.insert(primary_path, json!({ "kind": "entry" }));
+            self.spec["activity"] = json!(component);
         }
-    } else {
-        let primary_idx = effective_spec["activity"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .and_then(|configured| {
-                discovery
-                    .activities
-                    .iter()
-                    .position(|a| android_activity_matches(a, configured))
+        self.plan_activity(route, index);
+    }
+
+    fn scenario_paths(&self) -> Vec<(String, Option<usize>)> {
+        self.spec["scenarios"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|scenario| {
+                let activity =
+                    configured(scenario, "activity").and_then(|name| self.activity_named(name));
+                Some((scenario["path"].as_str()?.to_owned(), activity))
             })
-            .or_else(|| discovery.activities.iter().position(|a| a.launcher))
-            .or_else(|| (!discovery.activities.is_empty()).then_some(0));
-        if let Some(idx) = primary_idx {
-            let act = &discovery.activities[idx];
-            let route = android_activity_route(act, discovery.package.as_deref());
-            effective_spec["path"] = json!(route);
-            if effective_spec["activity"]
-                .as_str()
-                .is_none_or(str::is_empty)
-                && let Some(comp) = &act.component
-            {
-                effective_spec["activity"] = json!(comp);
-            }
-            matched_indices.insert(idx);
-            sources.insert(route, activity_source_value(act));
-        } else {
-            effective_spec["path"] = json!("/");
-            sources.insert("/".to_owned(), json!({ "kind": "entry" }));
-        }
+            .collect()
     }
 
-    let mut used_paths = BTreeSet::new();
-    if let Some(p) = effective_spec["path"].as_str() {
-        used_paths.insert(p.to_owned());
-    }
-    if let Some(scenarios) = effective_spec["scenarios"].as_array() {
-        for scenario in scenarios {
-            if let Some(path) = scenario["path"].as_str() {
-                used_paths.insert(path.to_owned());
-                if let Some(configured_activity) =
-                    scenario["activity"].as_str().filter(|s| !s.is_empty())
-                    && let Some(idx) = discovery
-                        .activities
-                        .iter()
-                        .position(|a| android_activity_matches(a, configured_activity))
-                {
-                    matched_indices.insert(idx);
-                    sources.insert(
-                        path.to_owned(),
-                        activity_source_value(&discovery.activities[idx]),
-                    );
-                } else {
-                    sources
-                        .entry(path.to_owned())
-                        .or_insert_with(|| json!({ "kind": "entry" }));
-                }
+    fn plan_scenarios(&mut self) {
+        for (path, activity) in self.scenario_paths() {
+            if let Some(index) = activity {
+                self.plan_activity(path, index);
+            } else {
+                self.sources
+                    .entry(path)
+                    .or_insert_with(|| json!({ "kind": "entry" }));
             }
         }
     }
 
-    if plan_only || !configured_path_present {
-        let mut extra_scenarios = Vec::new();
-        for (idx, act) in discovery.activities.iter().enumerate() {
-            if matched_indices.contains(&idx) {
+    /// Adds a scenario for each activity no configured path shows.
+    fn add_undeclared_activities(&mut self) {
+        let mut used: BTreeSet<String> = self
+            .scenario_paths()
+            .into_iter()
+            .map(|(path, _)| path)
+            .chain(self.spec["path"].as_str().map(str::to_owned))
+            .collect();
+        let mut added = Vec::new();
+        for (index, activity) in self.discovery.activities.iter().enumerate() {
+            if self.planned.contains(&index) {
                 continue;
             }
-            let base = android_activity_route(act, discovery.package.as_deref());
-            let mut route = base.clone();
-            if used_paths.contains(&route) {
-                let mut suffix = 2usize;
-                loop {
-                    let candidate = format!("{base}-{suffix}");
-                    if !used_paths.contains(&candidate) {
-                        route = candidate;
-                        break;
-                    }
-                    suffix += 1;
-                }
-            }
-            used_paths.insert(route.clone());
+            let base = android_activity_route(activity, self.discovery.package.as_deref());
+            let route = std::iter::once(base.clone())
+                .chain((2usize..).map(|suffix| format!("{base}-{suffix}")))
+                .find(|route| !used.contains(route))
+                .unwrap_or(base);
+            used.insert(route.clone());
             let mut scenario = json!({ "path": route });
-            if let Some(comp) = &act.component {
-                scenario["activity"] = json!(comp);
+            if let Some(component) = &activity.component {
+                scenario["activity"] = json!(component);
             }
-            extra_scenarios.push(scenario);
-            sources.insert(route, activity_source_value(act));
+            added.push(scenario);
+            self.plan_activity(route, index);
         }
-        if !extra_scenarios.is_empty() {
-            match effective_spec["scenarios"].as_array_mut() {
-                Some(existing) => existing.extend(extra_scenarios),
-                None => effective_spec["scenarios"] = json!(extra_scenarios),
-            }
+        if added.is_empty() {
+            return;
+        }
+        match self.spec["scenarios"].as_array_mut() {
+            Some(existing) => existing.extend(added),
+            None => self.spec["scenarios"] = json!(added),
         }
     }
 
-    if discovery.manifests.is_empty() {
-        limitations.push(
-            "No AndroidManifest.xml found under the project root; planned from explicit dui.json configuration only."
-                .to_owned(),
-        );
-    } else if discovery.activities.is_empty() {
-        limitations.push(
-            "No statically provable <activity> declaration found in AndroidManifest.xml."
-                .to_owned(),
-        );
+    fn finish(mut self, plan_only: bool) -> Value {
+        if self.discovery.manifests.is_empty() {
+            self.limitations.push(
+                "No AndroidManifest.xml found under the project root; planned from explicit dui.json configuration only."
+                    .to_owned(),
+            );
+        } else if self.discovery.activities.is_empty() {
+            self.limitations.push(
+                "No statically provable <activity> declaration found in AndroidManifest.xml."
+                    .to_owned(),
+            );
+        }
+        if plan_only {
+            self.limitations
+                .push(ANDROID_MISSING_RUNTIME_NOTE.to_owned());
+        }
+        self.spec["screenDiscovery"] = json!({
+            "mode": "android-manifest",
+            "kind": "android-manifest",
+            "surface": SURFACE_ANDROID_MOBILE,
+            "declared": self.discovery.activities.len(),
+            "manifests": self.discovery.manifests,
+            "sources": self.sources,
+            "limitations": self.limitations,
+        });
+        self.spec
     }
-    if plan_only {
-        limitations.push(ANDROID_MISSING_RUNTIME_NOTE.to_owned());
+}
+
+fn prepare_android_spec(manifest: &Value, discovery: &AndroidDiscovery, plan_only: bool) -> Value {
+    let mut spec = manifest.clone();
+    if spec["package"].as_str().is_none()
+        && let Some(package) = &discovery.package
+    {
+        spec["package"] = json!(package);
     }
-
-    effective_spec["screenDiscovery"] = json!({
-        "mode": "android-manifest",
-        "kind": "android-manifest",
-        "surface": SURFACE_ANDROID_MOBILE,
-        "declared": discovery.activities.len(),
-        "manifests": discovery.manifests,
-        "sources": sources,
-        "limitations": limitations,
-    });
-
-    effective_spec
+    let path = configured(&spec, "path").map(str::to_owned);
+    let mut plan = AndroidPlan {
+        spec,
+        discovery,
+        sources: serde_json::Map::new(),
+        planned: BTreeSet::new(),
+        limitations: discovery.limitations.clone(),
+    };
+    let add_undeclared = plan_only || path.is_none();
+    match path {
+        Some(path) => plan.plan_configured_path(path),
+        None => plan.choose_path(),
+    }
+    plan.plan_scenarios();
+    if add_undeclared {
+        plan.add_undeclared_activities();
+    }
+    plan.finish(plan_only)
 }
 
 fn enrich_android_outputs(

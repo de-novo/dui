@@ -1,0 +1,7 @@
+The fonts in fonts/ were made for dui's tests by make_fonts.py in this folder. Their glyphs are
+simple geometric shapes drawn by that script; they contain no glyph, outline or data from any
+other typeface. They are part of dui and licensed under the Apache License 2.0, as dui is (see
+LICENSE at the root of the repository).
+
+make_fonts.py uses fontTools (MIT License) and brotli (MIT License) to write the files. Neither
+is a dependency of dui.

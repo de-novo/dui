@@ -1,8 +1,79 @@
 # GPUI 렌더러
+> 2026-12-24: 영어판에 앱이 헤드룸을 적은 색이 일반 화면에서 어두워진다는 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 알려진 구현 공백에 가장자리 다듬기만 다른 비교 그림 다섯 장의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 이펙트 그룹 안에서 돌리거나 기울이거나 투영한 상자를 그룹과 함께 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 시스템 재질과 유리(`surfaceMaterial`, `surfaceMaterialTint`, `materialUnion`)를 측정값대로 그린다는 설명과, 비율과 길이를 섞은 계산식 모서리 반지름의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 배경 그림 층의 해상도와 필터, 상자 경로 모양과 그 안쪽 그림자를 그리는 설명, 격자 그라데이션, 미디어 재생 막대가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 그림의 일부를 보이는 층을 픽셀 단위로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 파티클을 그리는 방법(그림, 더해지는 빛, 깊이는 그리기 경로로)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `backdropBlur`의 필터 목록을 상자 뒤 화면에 순서대로 적용하는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `blurRamp`, `grainTexture`와 표면 조명(`surfaceLighting` 등)을 Compose처럼 그리는 방법과 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 글 배경의 윤곽을 그리는 방법과 글자를 기기 픽셀에 맞추는 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 SVG 그림 안의 글자를 페이지 글자와 같은 농도로 그리는 규칙과 눈금·커서·스크롤 막대의 새 속성을 그리는 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `pixelSnapping`의 `half-down`과 `none`을 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 돌려 그리는 글자의 위치(장치 행에 맞춘 줄 시작과 1/4픽셀 단위)와 세로 글자 형태를 글꼴에서 읽는 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 이펙트 그룹 안의 모양 상자와 노치, 선언에서 읽는 스타일의 확정, 언어별 대소문자, 글리프로 그리는 캔버스 글자, 글자 획의 농도 곡선, 호의 마커, `space` 타일과 점선의 위치, 테두리 아래 배경, 3D 레이어의 래스터 배율 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `elevation`이 `elevationLight`가 가리키는 빛의 그림자를 그린다는 설명과, 픽셀의 일부만 이동하거나 확대된 글자·효과 그룹·상자 가장자리와 밝은 글자 농도를 Chrome 측정대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 "One card for every viewer" 절에 100개 화면 실행의 속도·메모리 측정과 후속 작업, 데스크톱 바이너리 크기의 출처, 모든 픽처 픽스처가 유효한 모델이라는 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 모든 뷰어가 쓰는 하나의 카드 API(`card.rs`)와 `dui desktop`이 그 카드로 그리게 된 내용, 이미지 공유, `--draw-cards` 비교 결과를 다루는 "One card for every viewer" 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 캔버스 페이지를 처음부터 끝까지 Chrome과 비교하는 `compare-canvas-pages.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 페이지 글꼴(`@font-face`) 절이 추가되었다. 파일 형식, 이름 분리, 글꼴 맞춤, 합성, 크기·메트릭 서술자, 팔레트와 COLR, 보고, 메모리와 Chrome 비교 결과를 다룬다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 모서리가 각진 흐린 그림자의 가장자리 위치 규칙과, 크기가 정수가 아닌 약하게 흐린 그림자를 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 드롭캡(`initialLetterSize`, `initialLetterSink`)은 이제 보고되지 않고 레이아웃이 정한 자리에 그려진다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `boxShape`로 테두리·배경·그림자를 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `foregroundLayers`를 내용 위에 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageSlice`로 나눈 콘텐츠 이미지를 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageViewBox`로 자른 이미지를 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 SVG 목록 마커 이미지 그리기와, 바이트가 없거나 해독되지 않는 콘텐츠·마커 이미지를 `src`·`listMarkerContent`로 보고하는 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `::first-line` 색이 중첩 블록·목록 항목·익명 블록이 가진 첫 줄과 float된 첫 글자에도 그려진다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 float하지 않는 인라인 상자(첫 글자 포함)의 `backgroundClip: text`는 보고만 하고 배경을 칠하지 않는다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 여러 단으로 나뉜 블록의 배경과 `backgroundClip: text` 배경이 단에서 단으로 이어진다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 그리드 간격 장식이 Chrome처럼 그려진다: `break`, `visibility`, 끝·교차 inset(`overlap-join` 포함)과 입체 스타일. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 생성 콘텐츠 이미지와 목록 마커 이미지를 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 첫 글자 상자와 첫 줄 색을 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 단 나눔 입력과 float 모양 입력(`wrapShape`, `wrapShapeMargin`)은 칠할 것이 없어 렌더러가 보고하지 않는다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 이전 GPUI 레이아웃 경로(`--layout-mode legacy`)가 제거되었다는 내용이 반영되었다. shared layout이 실패하면 창이 이유를 보여 주고 보고서가 `layout`으로 기록한다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-23: 영어판에 `elevation`을 Material이 공개한 단계(Material 3 토큰 0·1·3·6·8·12dp, Material Web의 키 그림자 30%와 주변 그림자 15%)로 그리는 규칙과, 단계 사이의 높이는 보고된다는 내용이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 오목한 모서리를 두른 윤곽선의 바깥 가장자리 규칙(반지름 상자는 그대로, 곡선은 상자 자신의 모서리에 고정된 채 바깥으로 이동하고 각 변과 직선 계단으로 만남)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 CPU 그룹이 그리는 상자의 `clipShape`를 안티에일리어싱된 가장자리(각 픽셀이 클립 영역 안에 든 비율)로 자르는 방식과, CPU 그룹의 둥근 테두리·윤곽선도 같은 비율로 그린다는 내용이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 둥근 모서리의 그림자를 CPU 마스크(안티에일리어싱된 모양의 가우시안 블러)로 그리는 규칙과, 바깥 그림자는 상자가 픽셀을 다 덮는 곳에서만 잘라 내고 안쪽 그림자는 패딩 상자가 닿는 모든 픽셀에 그린다는 Chrome 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 원근으로 투영되는 상자를 하나의 레이어로 그리는 방식(정수 배율로 래스터화, 픽셀 중심 쌍선형 샘플, 투영된 외곽선의 정확한 면적 커버리지)과 아직 맞지 않는 두 경우가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `shadowBlurStyle`을 그리는 규칙과, `surfaceMaterial`·`contentVibrancy`·`grainTexture`·`materialUnion`·`surfaceLighting`·`shaderEffect`가 초기값이 아닐 때 보고되는 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 목록 마커 이미지를 그리는 방식(`dui-layout`이 배치: 그림은 고유 크기, 그라디언트는 첫 글꼴 어센트 절반의 정사각형, 아래 가장자리는 기준선, 글과 7px 간격)과 마커 이미지의 최근접 픽셀 샘플링이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 테두리가 있는 오목한 모서리의 안쪽 가장자리 규칙(바깥 모서리를 기준점으로 유지하고 만나는 변의 너비만큼 반지름을 늘림)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageSampling: pixelated`·`crisp-edges`를 최근접 픽셀로 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 SVG 필터의 `filterColorSpace: auto`(sRGB로 그림)와 조명 색을 선형 색 공간으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 서로 교차하는 3D 평면을 교차선을 따라 나눠 그리는 방식(`depthClips`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 HTML 요소와 폼 컨트롤의 기본 모습(포커스 링, 텍스트 커서, 눈금, 미디어 컨트롤, 깨진 이미지)과 이를 Chrome과 비교하는 `compare-html-defaults.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 아이콘을 그리는 방법과 네이티브 전용 그리기(내용 가림, 동심 모서리, 파티클, 볼록 글자, 하위 트리 맞춤) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에서 그림 비교가 끝낸 항목이 미지원 목록에서 빠졌고, `emptyCells`, `resizeHandle`, 그리기 속성의 글꼴·컨테이너 단위 해석, SVG 이미지 크기, `currentcolor` 기본값 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 원근 레이어가 뷰포트에 잘려 보이는 부분이 레이어보다 작은 사각형이 되면 Chrome처럼 가장자리 안티에일리어싱 없이 그린다(픽셀 중심이 외곽선 안이면 칠함)는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(2285개 셀 중 377개에 공식 렌더러 증명이 있고 1908개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 2026-12-22: 영어판에서 `boxDecorationBreak: clone`이 더 이상 unsupported가 아니다. 복제된 줄 안 상자는 줄마다 온전한 상자로 그려진다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 다단 컨테이너의 단 구분선 그리기와, 여러 단으로 나뉜 블록 상자를 조각마다 잘라(slice) 또는 복제(clone)해 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 화면을 Chrome과 비교하는 도구 `compare-chrome-pictures.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 CPU 그룹이 페인트 순서 단계(CSS 2.2 부록 E)를 그대로 그리는 방식, overflow 클립 안의 배경 복사, 흐림 범위만큼 넓힌 래스터, 이동·균등 배율 변환 그리기, 카드별 실패 보고, `paint_order::stacking_context` 단일 판단이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 내용이 있는 상자의 불투명도·필터·마스크·마스크 테두리·반사를 하나의 CPU 그룹으로 그리는 방식과 `mix-blend-mode`·`backdrop-filter` 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 이미지 방향(Exif 포함)·틴트·미러링, 빈 표 칸 숨기기, elevation·resizeHandle·boxDecorationBreak: clone이 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 간격 장식을 그리드 컨테이너에서 모든 초안이 합의하는 부분만 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 알려진 구현 공백에 점선·파선을 변마다 맞추는 방식, `double` 선의 장치 픽셀 규칙, 이음매 없는 같은 색 변, 흐림 반경, `scoop` 모서리, 테두리 이미지의 확대·보고 규칙, 진행 막대 모양이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 CSS 2.2 부록 E의 그리기 순서(쌓임 맥락, `zIndex`, 잘림, `visibility`)와 Chrome 상자 비교 도구 `compare-chrome-boxes.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 CSS Motion Path(`offset-*`) 배치, `transformDepthMode: shared` 평면의 깊이 순서, 모든 새 페인터의 변환 경로 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-24: 영어판에 서로 교차하는 3D 평면의 규칙(아무것도 그리지 않는 상자는 자르지 않음, 잘린 평면의 가장자리는 다듬지 않음)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-22: 영어판에 GPUI 페인트 변환(평행 이동·균등 확대는 네이티브, 그 밖의 행렬은 정확한 경로와 제한된 CPU 래스터) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-22: 영어판에 GPUI가 그룹 효과(마스크, 필터, 배경 혼합 모드, `background-clip: text`, 글자 테두리)를 정확한 경우에만 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 알려진 구현 공백에 컨트롤 강조색·트랙 색 지원과 간격 장식이 아직 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-22: 영어판의 알려진 구현 공백에 모든 선 스타일의 테두리·외곽선, inset 그림자, 모서리 모양 지원과 그 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(4842개 셀 중 472개에 공식 렌더러 증명이 있고 4370개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -16,6 +87,10 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 [네이티브와 웹 로더](../../adapters/render-gpui/src/viewer/load.rs)는 모델 선택 로직을 공유합니다. 실행 디렉터리, `graph.json`, `overview.json`, `report.json` 또는 모델을 `--map`에 전달합니다. 웹에서는 단일 아카이브에 `?archive=`, 프로젝트 목록에 `?manifest=`를 사용합니다. 디렉터리 URL은 `graph.json`으로 해석됩니다. 둘 다 지정하지 않으면 뷰어는 `./archive/runs.json`을 조회하고 매니페스트를 사용할 수 없으면 번들 쇼케이스로 폴백합니다.
 
 화면은 자체 모델을 지정할 수 있습니다. 로더는 선언된 `expandedModel`, `source-model.json` 옆의 `expanded-model.json`, 원래 소스 모델 순으로 시도합니다. 실행 그래프는 화면의 `sourceModel`에 확장 모델 파일명을 기록할 수도 있습니다. 확장이 없거나 유효하지 않으면 실행의 원래 모델이 폴백으로 남습니다. 뷰어는 사용하기 전에 모델을 검증하고 프래그먼트 루트를 포함한 완전한 화면 컴포넌트를 `dui-layout`에 전달합니다. 데스크톱에서는 `dui desktop`(`apps/desktop`)이 같은 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링합니다. 비교 이미지는 이 선택에 관여하지 않습니다.
+
+Pages는 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`로 카드 크기마다 유지한 화면을 한 번씩 확장한다. 이 명령은 같은 디렉터리의 `source-inputs.json` 기본 상태를 사용한다. `graph.json`의 선택적 `viewportModels` 배열은 정확한 `width`와 `height`를 상대 경로의 `expandedModel` JSON 파일에 연결한다. 초기 390×844 모델은 `expanded-model.json`이고 1440×920 모델은 `expanded-model-1440x920.json`이다. 뷰어는 프로젝트를 열 때 둘 다 로드하므로 오프라인에서 크기를 전환해도 선택한 카드와 입력을 유지한다. 해당 크기가 없으면 렌더링 불가로 표시한다. 배열이 없는 아카이브에는 위의 선택 규칙을 적용한다.
+
+데모만 오버레이 스크롤바를 요청한다. CLI 기본값은 미지정이다. Pages는 두 크기 모두에서 `--execute`로 빌드 유형을 알 수 없는 새 프로젝트를 포함한 모든 프로젝트의 샌드박스 실행을 요청한다. 스크립트가 없는 페이지도 문서 생명 주기를 실행한다. 매핑된 대화 상자는 원래 버튼으로 열려야 한다. 모달 표시는 `unverified`로 유지한다. 진단은 실행 화면, 미검증 결과, 정적 대체 화면을 별도로 집계한다. 비공개 실행 입력은 아카이브에 포함하지 않는다.
 
 Node 26, 저장소 의존성, 빌드된 dui CLI, Chromium, Trunk 0.22.2가 설치된 상태에서 저장소 루트에서 다음 명령을 실행합니다. 전체 카탈로그를 빌드하려면 `SHOWCASE_PROJECTS`를 생략합니다.
 
@@ -93,7 +168,7 @@ node adapters/render-gpui/scripts/verify-gates.mjs
 |---|---:|---:|
 | 첫 프레임, 40개 카드 City Guide | 316 ms | 278 ms |
 | 페인트 후 사용된 JS 힙 | 1,843,184 | 2,174,128 |
-| WASM 선형 메모리(바이트) | 34,471,936 | 31,064,064 |
+| WASM 선형 메모리(바이트) | 34,472,936 | 31,064,064 |
 | WASM 메모리 수 / 공유 수 | 1 / 0 | 1 / 0 |
 | `crossOriginIsolated` | false | false |
 
@@ -129,13 +204,15 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 
 ## 현재 셀 결과
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **2285개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 377개**, **unsupported 1908개**를 기록합니다.
+[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **4842개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 472개**, **unsupported 4370개**를 기록합니다.
 
 | unsupported 이유 | 개수 |
 |---|---:|
-| `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1867 |
-| **unsupported 합계** | **1908** |
+| `no-official-renderer-proof` | 59 |
+| `not-implemented` | 4311 |
+| **unsupported 합계** | **4370** |
+
+벡터 검사는 값마다 인라인 SVG 하나를 그리고, 그 스타일이 없을 때와 결과가 달라지는 지점의 색을 확인합니다. 예를 들어 채움 규칙마다 안쪽 윤곽의 색을 봅니다. `textShadow` 검사는 같은 캡처에서 글자 내부와 주변의 빈 공간을 이동한 그림자와 대조합니다. 흐림이 0일 때 양수·음수 이동 거리, 색, 겹치는 순서와 상속을 확인합니다. `wordSpacing` 검사는 두 줄을 비교해 공백 뒤의 글자만 24px 이동하는지 확인합니다.
 
 390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared `dui-layout` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
 
@@ -158,7 +235,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | per-cell fixture와 assertion을 다시 생성합니다. |
 | [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | inventory와 proof report에서 `rules/render/gpui.json`을 다시 생성합니다. |
 | [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사합니다. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 모든 fixture를 canonical `dui-core` source-model parsing 및 validation으로 검증합니다. |
+| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 `dui-core`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 하나의 cell proof를 두 필수 viewport 크기에서 다시 실행합니다. |
@@ -173,11 +250,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 # Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
+# Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
 # Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
@@ -187,6 +262,11 @@ node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.

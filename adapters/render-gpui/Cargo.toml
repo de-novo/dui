@@ -8,28 +8,54 @@ publish = false
 [workspace]
 
 [dependencies]
+damascene-fonts-roboto = "=0.1.0"
 gpui = { version = "=0.3.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-usvg = "0.45.0"
-image = "0.25.1"
+unicode-segmentation = "1"
+unicode-properties = { version = "0.1.3", default-features = false, features = ["general-category"] }
+unicode-script = "0.5.9"
+unicode-bidi = "0.3.18"
+unicode-bidi-mirroring = "0.4.0"
+sha2 = "0.10.9"
+usvg = "0.49.0"
+# Path data for the markers on arcs; the version usvg already uses.
+svgtypes = "0.16.2"
+# The raster formats a browser decodes. The defaults would add an AVIF encoder (rav1e)
+# that nothing calls, 1.5 MB of the desktop binary.
+image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
 data-url = "0.3.2"
 smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }
 dui-layout = { path = "../../crates/dui-layout" }
-resvg = "0.45.1"
+resvg = "0.49.0"
+wuff = "=0.2.10"
+# Glyph outlines for text drawn from its outlines; the version gpui already uses.
+ttf-parser = "=0.25.1"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.gpui_platform]
 version = "=0.3.0"
 default-features = false
 features = ["font-kit"]
 
+# SF Symbols, which only macOS may draw.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSColor", "NSFontDescriptor", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "objc2-core-foundation"] }
+# The hyphenation of the system, which Chrome uses too.
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFLocale", "CFString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSGeometry", "NSString"] }
+
+# The text system of an app without the app, for tests off the main thread.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_platform_apple = { version = "=0.3.0", default-features = false, features = ["font-kit"] }
+
 [target.'cfg(target_family = "wasm")'.dependencies]
 gpui_platform = { version = "=0.3.0", default-features = false }
+gpui_platform_web = { version = "=0.3.0", default-features = false }
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "=0.4.80"
-web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console", "Location", "UrlSearchParams", "Response", "Url"] }
-damascene-fonts-roboto = "=0.1.0"
+web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console", "Location", "UrlSearchParams", "Response", "Url", "Storage"] }
 
 [profile.dev]
 debug = 0

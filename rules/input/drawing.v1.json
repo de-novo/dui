@@ -1,0 +1,646 @@
+{
+ "schemaVersion": 1,
+ "description": "Native drawing APIs whose recorded calls scripts/platforms/drawing.mjs converts into the model drawing (docs/en/source-model.md, Drawings). op names the converter operation; angles is the unit of the API's angles.",
+ "entries": [
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.clipRect",
+   "op": "clipRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.concat",
+   "op": "concat"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawArc",
+   "op": "arc",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawCircle",
+   "op": "circle"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawImage",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawImageRect",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawLine",
+   "op": "line"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawOval",
+   "op": "oval"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawPath",
+   "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawRawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawRect",
+   "op": "rect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawRoundRect",
+   "op": "roundRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawVertices",
+   "op": "vertices"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.restore",
+   "op": "restore"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.rotate",
+   "op": "rotate",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.save",
+   "op": "save"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.saveLayer",
+   "op": "saveLayer"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.skew",
+   "op": "skew",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.translate",
+   "op": "translate"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.clipRect",
+   "op": "clipRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.concat",
+   "op": "concat"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawArc",
+   "op": "arc",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawArcRad",
+   "op": "arc",
+   "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawCircle",
+   "op": "circle"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawImage",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawImageRect",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawLine",
+   "op": "line"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawOval",
+   "op": "oval"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawPath",
+   "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRect",
+   "op": "rect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRoundRect",
+   "op": "roundRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawVertices",
+   "op": "vertices"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.restore",
+   "op": "restore"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.rotate",
+   "op": "rotate",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.save",
+   "op": "save"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.saveLayer",
+   "op": "saveLayer"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.scale",
+   "op": "scale"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.skew",
+   "op": "skew",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.skewRad",
+   "op": "skew",
+   "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.translate",
+   "op": "translate"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.CanvasKt.rotate",
+   "op": "rotate",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.CanvasKt.rotateRad",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.CanvasKt.scale",
+   "op": "scale"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.OutlineKt.drawOutline",
+   "op": "outline"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawArc",
+   "op": "arc",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawCircle",
+   "op": "circle"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawImage",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawLine",
+   "op": "line"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawOval",
+   "op": "oval"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawPath",
+   "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawRect",
+   "op": "rect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawRoundRect",
+   "op": "roundRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawContent",
+   "op": "content"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawArc",
+   "op": "arc",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawCircle",
+   "op": "circle"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawImage",
+   "op": "image"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawLine",
+   "op": "line"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawOval",
+   "op": "oval"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawPath",
+   "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawRect",
+   "op": "rect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawRoundRect",
+   "op": "roundRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.clipRect",
+   "op": "clipRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.inset",
+   "op": "inset"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.rotate",
+   "op": "rotate",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.rotateRad",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScopeKt.translate",
+   "op": "translate"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.clipRect",
+   "op": "clipRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.inset",
+   "op": "inset"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.rotate",
+   "op": "rotate",
+   "angles": "degrees"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.translate",
+   "op": "translate"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransformKt.inset",
+   "op": "inset"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransformKt.rotateRad",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.layer.GraphicsLayerKt.drawLayer",
+   "op": "drawLayer"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.shadow.ShadowContext.createDropShadowPainter",
+   "op": "dropShadow"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.shadow.ShadowContext.createInnerShadowPainter",
+   "op": "innerShadow"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.vector.VNode.draw",
+   "op": "vectorImage"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.DrawAnnotation.drawBehind",
+   "op": "background"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.DrawAnnotation.drawOver",
+   "op": "foreground"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.MultiParagraph.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.Paragraph.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.TextPainter.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.TextPainterKt.drawText",
+   "op": "textBox"
+  },
+  {
+   "input": "Flutter/rendering.ClipPathLayer.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/rendering.ClipRRectLayer.clipRRect",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/rendering.ClipRSuperellipseLayer.clipRSuperellipse",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/rendering.ClipRectLayer.clipRect",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/rendering.RenderCustomPaint.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/rendering.RenderEditable.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/rendering.RenderEditable.painter",
+   "op": "background"
+  },
+  {
+   "input": "Flutter/rendering.ShaderMaskLayer.shader",
+   "op": "contentMask"
+  },
+  {
+   "input": "Flutter/widgets.CustomPaint.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/widgets.SnapshotWidget.painter",
+   "op": "calls"
+  },
+  {
+   "input": "iOS/SwiftUICore.Canvas.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+   "op": "addFilter"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.clip(to:style:options:)",
+   "op": "clipPath"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.clipToLayer(opacity:options:content:)",
+   "op": "clipToLayer"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.concatenate(_:)",
+   "op": "concat"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:at:anchor:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:in:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:in:style:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:options:)",
+   "op": "text"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.drawLayer(content:)",
+   "op": "saveLayer"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.scaleBy(x:y:)",
+   "op": "scale"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",
+   "op": "translate"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.withCGContext(content:)",
+   "op": "calls"
+  },
+  {
+   "input": "iOS/SwiftUICore.ImageRenderer.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "iOS/UIKit.NSAttributedString.draw(at:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSAttributedString.draw(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSAttributedString.draw(with:options:context:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(at:withAttributes:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(in:withAttributes:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(with:options:attributes:context:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSTextLayoutFragment.draw(at:in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSTextLineFragment.draw(at:in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.UIBezierPath.addClip()",
+   "op": "clipPath"
+  },
+  {
+   "input": "iOS/UIKit.UIImage.draw(at:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/UIKit.UIImage.draw(at:blendMode:alpha:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/UIKit.UIImage.draw(in:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/UIKit.UIImage.draw(in:blendMode:alpha:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/UIKit.UIImage.drawAsPattern(in:)",
+   "op": "pattern"
+  },
+  {
+   "input": "iOS/UIKit.UILabel.drawText(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.UIRectClip(_:)",
+   "op": "clipRect"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFill(_:)",
+   "op": "rect"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFillUsingBlendMode(_:_:)",
+   "op": "rect"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFrame(_:)",
+   "op": "rectFrame"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFrameUsingBlendMode(_:_:)",
+   "op": "rectFrame"
+  },
+  {
+   "input": "iOS/UIKit.UITextField.drawPlaceholder(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.UITextField.drawText(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.UITextView.drawTextHighlightBackground(for:origin:)",
+   "op": "path"
+  },
+  {
+   "input": "macOS/AppKit.CoreFoundation.CGRect.clip()",
+   "op": "clipRect"
+  },
+  {
+   "input": "macOS/AppKit.Swift.Sequence.clip()",
+   "op": "clipRect"
+  },
+  {
+   "input": "macOS/SwiftUICore.Canvas.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+   "op": "addFilter"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.clip(to:style:)",
+   "op": "clipPath"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.clipToLayer(opacity:options:)",
+   "op": "clipToLayer"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.concatenate(_:)",
+   "op": "concat"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:at:anchor:)",
+   "op": "image"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:in:)",
+   "op": "image"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:in:style:)",
+   "op": "image"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:options:)",
+   "op": "text"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.drawLayer(content:)",
+   "op": "saveLayer"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.scaleBy(x:y:)",
+   "op": "scale"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",
+   "op": "translate"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.withCGContext(content:)",
+   "op": "calls"
+  },
+  {
+   "input": "macOS/SwiftUICore.ImageRenderer.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore._DrawingGroupEffect.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore._RendererConfiguration.colorMode",
+   "op": "colorMode"
+  }
+ ]
+}

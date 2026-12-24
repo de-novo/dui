@@ -158,6 +158,8 @@ flowchart LR
 
 홈페이지와 소스 설치기는 공개된 안정 태그 중 가장 높은 버전을 사용하며, 안정 태그가 없으면 `main`을 사용한다. 릴리스 태그는 해당 커밋의 Cargo 워크스페이스 버전과 일치해야 한다. 태그 없는 체크아웃은 `X.Y.Z-dev+<commit>`과 null인 `tag`를, 소스 아카이브는 `X.Y.Z-dev`를 표시한다. 개발 빌드는 같은 버전의 안정 태그가 나오면 업데이트할 수 있다. 세 언어의 변경 이력에 출시 전 내용을 `## [Unreleased] — vX.Y.Z` 아래 기록한다. 승인된 태그를 게시한 뒤 해당 내용을 날짜가 있는 릴리스 항목으로 옮기고 Unreleased 비교 링크를 갱신한다.
 
+사전 빌드 바이너리 패키징은 `.github/workflows/release.yml`에서 자동화된다. 워크플로는 GPUI WebAssembly 뷰어를 한 번만 빌드하고(`DUI_EMBED_GPUI_WASM=1`), `scripts/package-release.mts`로 `aarch64-apple-darwin`, `x86_64-apple-darwin`(둘 다 `dui-desktop`을 포함하는 `--with-desktop` 사용), `x86_64-unknown-linux-gnu` 아카이브를 생성한 뒤 `.sha256` 체크섬을 검증하고 `scripts/generate-homebrew-formula.mts`로 결정적인 `Formula/dui.rb` 아티팩트를 생성한다. 메인테이너는 태그를 푸시하기 전에 `workflow_dispatch`의 `dry_run: true`로 패키징을 검증할 수 있다. 승인된 `v*` 태그를 푸시하면 `.tar.gz`, `.sha256`, `install.sh` 자산이 GitHub Release에 업로드되며, 안정 태그에 `HOMEBREW_TAP_TOKEN`이 설정된 경우 Homebrew tap 저장소의 `Formula/dui.rb`도 갱신한다.
+
 ## 6. Projects 보드
 
 레포에 보드 하나. 진행 상태는 `Status` 필드에만 둔다.

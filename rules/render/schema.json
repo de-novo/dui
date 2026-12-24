@@ -32,7 +32,8 @@
           },
           "mapping": { "type": "string" },
           "fixture": { "type": "string" },
-          "check": { "type": "string" }
+          "check": { "type": "string" },
+          "detail": { "type": "string", "minLength": 1 }
         },
         "if": { "properties": { "status": { "const": "supported" } } },
         "then": { "required": ["mapping", "fixture", "check"], "not": { "required": ["reason"] } },

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-08";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-23";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -476,6 +476,22 @@ mod tests {
             ),
             SupportFact::Yes,
         );
+    }
+
+    #[test]
+    fn lab_support_is_limited_to_the_measured_declaration() {
+        assert_eq!(evaluate_supports("(color: lab(0% 0 0))"), SupportFact::Yes);
+        assert_eq!(
+            evaluate_supports("not (color:lab(0% 0 0))"),
+            SupportFact::No
+        );
+        for query in [
+            "(color:lab(0% 0))",
+            "(color:lab(50% 0 0))",
+            "(fill:lab(0% 0 0))",
+        ] {
+            assert_eq!(evaluate_supports(query), SupportFact::Unknown, "{query}");
+        }
     }
 
     #[test]

@@ -269,6 +269,7 @@ dui/
 | `dui-css` | Pure CSS stylesheet parsing, value parsing, cascade-evidence table construction, and multi-file combining; no I/O, clock, or randomness | `dui-core` |
 | `dui-built-css` | Build-output stylesheet discovery, ordering evidence, file reading, and cascade-model assembly shared by web inputs | `dui-core`, `dui-css` |
 | `dui-layout` | Pure shared layout computation for expanded models: boxes in, boxes out; text measurement is supplied by the caller through a narrow trait | `dui-core` |
+| `dui-layout-reads` | Decides which layout values an executed page may read (`getBoundingClientRect`, `client*`, `offset*`, `scroll*`): a value is answered only when `dui-layout` proves it, otherwise it stays unknown; no I/O, clock, or randomness | `dui-core`, `dui-css`, `dui-layout` |
 | `dui-ports` | The 3 port traits + typed contracts (`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
 | `crates/adapters/*` | One concrete port implementation each | `dui-ports`, `dui-core` (types) — **never another adapter** |
 | `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, shared CSS evidence in `dui-css` and `dui-built-css`, never in another language adapter | `dui-core`, `dui-ports`, `dui-css`, `dui-built-css` — **never another adapter** |
@@ -293,6 +294,9 @@ flowchart BT
   builtcss[dui-built-css] --> css
   builtcss --> core
   layout[dui-layout] --> core
+  reads[dui-layout-reads] --> layout
+  reads --> css
+  reads --> core
   ports[dui-ports] --> core
   lts[dui-lang-typescript] --> builtcss
   lts --> css
@@ -305,6 +309,7 @@ flowchart BT
   app --> core
   cli[dui-cli] --> app
   cli --> builtcss
+  cli --> reads
   cli --> lts
   cli --> lhtml
   cli --> hv
@@ -328,6 +333,7 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
    - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
    - `dui-built-css` depends only on `dui-core` and `dui-css` inside the workspace; it is the imperative filesystem shell for built stylesheet evidence and does not replace the pure parser;
    - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);
+   - `dui-layout-reads` depends only on `dui-core`, `dui-css` and `dui-layout` inside the workspace, has no other direct dependency than `serde_json`, and follows the same purity rule. It receives the cascade's decisions as plain input and does not know expansion or execution;
    - `dui-ports` depends only on `dui-core` inside the workspace;
    - each adapter depends only on `dui-ports` / `dui-core` inside the workspace; language adapters may additionally depend on `dui-css` and `dui-built-css`;
    - `dui-app` depends on no adapter;
@@ -336,7 +342,7 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 5. **Generated files are current**: `cargo xtask gen` output (framework tables in 3 languages, CI matrix) must match the committed files.
 6. **Fixtures**: every `stacks.toml` entry has a fixture and reviewed snapshots.
 7. **Web and tooling sources**: Oxlint checks TypeScript, React hooks and JSX accessibility. Oxfmt checks TypeScript and CSS formatting. Local and PR checks use `npm run check:style`. Apply formatting with `npm run format`.
-8. **Rust workspace tests** (`Rust workspace tests` workflow): when a Rust crate or any repository input its build scripts, `include_str!`/`include_bytes!` or tests read changes (`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, or the workflow itself), an `ubuntu-latest` job installs Node.js and the root and `fixtures/large-router` npm dependencies (`npm ci`, `npm ci --prefix fixtures/large-router`), then runs `cargo test --locked --workspace`. Because `dui` depends on the other workspace crates, the full-workspace run covers every test target of the `dui` crate whenever any workspace crate changes. Rust build artifacts are cached with `Swatinem/rust-cache`, and the job has a 30-minute timeout.
+8. **Rust workspace tests** (`Rust workspace tests` workflow): when a Rust crate or any repository input its build scripts, `include_str!`/`include_bytes!` or tests read changes (`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, or the workflow itself), an `ubuntu-latest` job installs Node.js and the root and `fixtures/large-router` npm dependencies (`npm ci`, `npm ci --prefix fixtures/large-router`), then runs the tests of the workspace in three jobs side by side: the `browserless_expand_cli` test binary, the other targets of the `dui` crate, and every other crate. Together they run what `cargo test --locked --workspace` runs, and a check of that name is green only when all three are. Because `dui` depends on the other workspace crates, the full-workspace run covers every test target of the `dui` crate whenever any workspace crate changes. Rust build artifacts are cached with `Swatinem/rust-cache`, and each job has a 30-minute timeout.
 
 ### 6.3 Project-owned design audit
 

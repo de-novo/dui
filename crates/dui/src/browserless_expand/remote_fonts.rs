@@ -1,10 +1,14 @@
 //! Bind remote font rules to the selected execution, including maps made offline.
 //! A preloaded response alone is never evidence that its owner applies here.
-use super::{FontSheetApplicability, font_family_norm, font_sheet_applicability, sha256_hex};
+use super::{
+    font_faces::font_family_norm,
+    hashing::sha256_hex,
+    sheet_media::{FontSheetApplicability, font_sheet_applicability},
+};
 use dui_built_css::remote;
 use dui_core::source_model::{self as sm, RemoteResource, RemoteResourceKind};
 use serde_json::{Map, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use url::Url;
 
 fn one<'a>(
@@ -90,6 +94,7 @@ pub(super) fn materialized_external_source(
     Some(sm::FontSource::External {
         url: font.url.clone(),
         format: format.map(str::to_owned),
+        tech: Vec::new(),
         asset: Some(format!("asset-{}.{ext}", font.sha256)),
         sha256: Some(font.sha256.clone()),
         bytes: Some(font.bytes),
@@ -100,9 +105,20 @@ pub(super) fn materialized_external_source(
 
 fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontSource> {
     let entries = dui_css::fonts::parse_font_src(src);
-    let [(Some(raw), format)] = entries.as_slice() else {
+    let [
+        dui_css::fonts::FontSrc {
+            url: Some(raw),
+            format,
+            local: None,
+            tech,
+        },
+    ] = entries.as_slice()
+    else {
         return None;
     };
+    if !tech.is_empty() {
+        return None;
+    }
     // Reject extra functions and unsupported hints instead of dropping them.
     let (token, rest) = src.trim().strip_prefix("url(")?.split_once(')')?;
     let matches_token = |token: &str, expected: &str| {
@@ -123,6 +139,92 @@ fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontS
     let url = base.join(raw).ok()?;
     let font = one(records, RemoteResourceKind::Font, url.as_str())?;
     materialized_external_source(font, format.as_deref())
+}
+
+/// The descriptors of a rule that the model can state exactly; none for any other rule.
+fn exact_descriptors<'a>(
+    rule: &'a dui_css::fonts::FontFaceRule,
+    body: &str,
+) -> Option<&'a BTreeMap<String, String>> {
+    let text = body.get(rule.location.start as usize..rule.location.end as usize)?;
+    let (name, _) = text.split_once('{')?;
+    let known = rule.descriptors.keys().all(|key| {
+        matches!(
+            key.as_str(),
+            "font-family"
+                | "src"
+                | "font-weight"
+                | "font-style"
+                | "font-stretch"
+                | "font-display"
+                | "unicode-range"
+                | "size-adjust"
+                | "ascent-override"
+                | "descent-override"
+                | "line-gap-override"
+                | "font-feature-settings"
+                | "font-variation-settings"
+        )
+    });
+    (known && name.trim().eq_ignore_ascii_case("@font-face")).then_some(&rule.descriptors)
+}
+
+/// The face a rule declares, or none when its family or its one source is not proven.
+fn font_face(
+    rule: &dui_css::fonts::FontFaceRule,
+    body: &str,
+    sheet: &RemoteResource,
+    path: &str,
+    media: Option<&String>,
+    records: &[RemoteResource],
+) -> Option<sm::FontFace> {
+    let d = exact_descriptors(rule, body)?;
+    let base = Url::parse(&sheet.final_url).ok()?;
+    let family = font_family_norm(d.get("font-family")?);
+    if family.is_empty() {
+        return None;
+    }
+    let source = source(d.get("src")?, &base, records)?;
+    Some(sm::FontFace {
+        id: format!("{path}#font-face-{:010}", rule.start),
+        order: None,
+        settings: sm::FontFaceSettings::from_descriptors(|name| d.get(name).cloned()),
+        family,
+        style: d.get("font-style").cloned(),
+        weight: d.get("font-weight").cloned(),
+        stretch: d.get("font-stretch").cloned(),
+        display: d.get("font-display").cloned(),
+        unicode_range: d.get("unicode-range").cloned(),
+        stylesheet: Some(sheet.url.clone()),
+        stylesheet_sha256: Some(sheet.sha256.clone()),
+        screen_evidence: Some(sm::FontFaceScreenEvidence {
+            status: sm::FontFaceScreenApplicability::Applies,
+            media: media.cloned(),
+            owner_has_event_handler: None,
+            reason: None,
+        }),
+        sources: vec![source],
+        origin: sm::Origin::Syntax,
+        location: rule.location.clone(),
+    })
+}
+
+/// Whether `existing` already states `face`, from this rule or from the same one elsewhere.
+fn states_same_face(existing: &sm::FontFace, face: &sm::FontFace) -> bool {
+    existing.id == face.id
+        || (existing.stylesheet == face.stylesheet
+            && existing.stylesheet_sha256 == face.stylesheet_sha256
+            && existing.family == face.family
+            && existing.style == face.style
+            && existing.weight == face.weight
+            && existing.stretch == face.stretch
+            && existing.unicode_range == face.unicode_range
+            && existing.display == face.display
+            && existing
+                .screen_evidence
+                .as_ref()
+                .is_some_and(|e| e.status == sm::FontFaceScreenApplicability::Applies)
+            && existing.sources == face.sources)
 }
 
 fn append(
@@ -146,9 +248,6 @@ fn append(
     {
         return;
     }
-    let Ok(base) = Url::parse(&sheet.final_url) else {
-        return;
-    };
     // Identical CSS served from different locations can resolve relative URLs differently.
     let owner = sha256_hex(url.as_bytes());
     let path = format!("browserless-runtime-stylesheet/remote-{owner}.css");
@@ -165,100 +264,38 @@ fn append(
         return;
     }
     let mut added = false;
-    for rule in rules {
-        let Some(text) = body.get(rule.location.start as usize..rule.location.end as usize) else {
-            continue;
-        };
-        if !text
-            .split_once('{')
-            .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case("@font-face"))
-        {
-            continue;
-        }
-        let d = rule.descriptors;
-        if !d.keys().all(|key| {
-            matches!(
-                key.as_str(),
-                "font-family"
-                    | "src"
-                    | "font-weight"
-                    | "font-style"
-                    | "font-stretch"
-                    | "font-display"
-                    | "unicode-range"
-            )
-        }) {
-            continue;
-        }
-        let Some(family) = d
-            .get("font-family")
-            .map(|s| font_family_norm(s))
-            .filter(|s| !s.is_empty())
-        else {
-            continue;
-        };
-        let Some(source) = d.get("src").and_then(|s| source(s, &base, records)) else {
-            continue;
-        };
+    for face in rules
+        .iter()
+        .filter_map(|rule| font_face(rule, body, sheet, &path, media.as_ref(), records))
+    {
         let faces = &mut model
             .document_style
             .get_or_insert_with(Default::default)
             .font_faces;
-        let id = format!("{path}#font-face-{:010}", rule.start);
-        if faces.iter().any(|f| {
-            f.id == id
-                || (f.stylesheet.as_deref() == Some(url)
-                    && f.stylesheet_sha256.as_ref() == Some(&sheet.sha256)
-                    && f.family == family
-                    && f.style.as_ref() == d.get("font-style")
-                    && f.weight.as_ref() == d.get("font-weight")
-                    && f.stretch.as_ref() == d.get("font-stretch")
-                    && f.unicode_range.as_ref() == d.get("unicode-range")
-                    && f.display.as_ref() == d.get("font-display")
-                    && f.screen_evidence
-                        .as_ref()
-                        .is_some_and(|e| e.status == sm::FontFaceScreenApplicability::Applies)
-                    && f.sources.as_slice() == std::slice::from_ref(&source))
-        }) {
-            continue;
+        if !faces
+            .iter()
+            .any(|existing| states_same_face(existing, &face))
+        {
+            faces.push(face);
+            added = true;
         }
-        faces.push(sm::FontFace {
-            id,
-            family,
-            style: d.get("font-style").cloned(),
-            weight: d.get("font-weight").cloned(),
-            stretch: d.get("font-stretch").cloned(),
-            display: d.get("font-display").cloned(),
-            unicode_range: d.get("unicode-range").cloned(),
-            stylesheet: Some(url.to_owned()),
-            stylesheet_sha256: Some(sheet.sha256.clone()),
-            screen_evidence: Some(sm::FontFaceScreenEvidence {
-                status: sm::FontFaceScreenApplicability::Applies,
-                media: media.clone(),
-                owner_has_event_handler: None,
-                reason: None,
-            }),
-            sources: vec![source],
-            origin: sm::Origin::Syntax,
-            location: rule.location,
-        });
-        added = true;
     }
-    if added {
-        if let Some(i) = index {
-            model.files.insert(
-                i,
-                sm::SourceFile {
-                    path,
-                    language: sm::Language::Css,
-                    sha256: sheet.sha256.clone(),
-                    imports: vec![],
-                },
-            );
-        }
-        if let Some(doc) = &mut model.document_style {
-            doc.font_faces.sort_by(|a, b| a.id.cmp(&b.id));
-        }
+    if !added {
+        return;
+    }
+    if let Some(i) = index {
+        model.files.insert(
+            i,
+            sm::SourceFile {
+                path,
+                language: sm::Language::Css,
+                sha256: sheet.sha256.clone(),
+                imports: vec![],
+            },
+        );
+    }
+    if let Some(doc) = &mut model.document_style {
+        doc.font_faces.sort_by(|a, b| a.id.cmp(&b.id));
     }
 }
 

@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: auto; scrollbar-width: thin\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: auto\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: none; scrollbar-width: thin\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: none\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: auto; scrollbar-width: thin\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: auto\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: none; scrollbar-width: thin\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff\"><div style=\"width: 70px; height: 60px; background-color: #dddddd; overflow-x: scroll; overflow-y: scroll; scrollbar-width: none\"><div style=\"width: 130px; height: 110px; background-color: #0080ff\"></div></div></div>",
       "actions": [],
       "assertions": [
         {

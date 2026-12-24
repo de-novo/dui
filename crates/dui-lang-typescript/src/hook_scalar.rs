@@ -3,9 +3,14 @@
 //! and no control flow. Effects are not executed; they cannot change the already created
 //! first-render state value in this model.
 use super::{
-    Ast, File, Files, children, field, first, initial_media_query, m, symbol, unwrap_expr,
+    derived_values::SlotReads,
+    initial_media_query,
+    symbols::{Files, symbol},
 };
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use std::collections::BTreeSet;
+use tree_sitter::Node as Ast;
 
 fn react_use_state<'a>(file: &'a File, call: Ast<'a>) -> Option<Ast<'a>> {
     if call.kind() != "call_expression" {
@@ -216,10 +221,12 @@ fn scalar_from_function(
                 })
                 .or_else(|| {
                     initial_media_query::initializer_expression(
-                        file,
+                        SlotReads {
+                            file,
+                            slots: &[],
+                            props_object: None,
+                        },
                         function,
-                        &[],
-                        None,
                         callee,
                         initializer,
                     )

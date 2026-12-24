@@ -294,9 +294,12 @@ data class DuiModel(
                         UnresolvedStyleEntry(entry.optString("syntax"), entry.optString("text"), entry.optString("reason"))
                     }
                 }.orEmpty(),
-                children = json.optJSONArray("children")?.let { array ->
-                    (0 until array.length()).map { index -> parseNode(array.getJSONObject(index)) }
-                }.orEmpty(),
+                // Generated boxes are drawn as the first and last child of their element.
+                children = listOfNotNull(json.optJSONObject("generatedBoxes")?.optJSONObject("before")?.let(::parseNode)) +
+                    json.optJSONArray("children")?.let { array ->
+                        (0 until array.length()).map { index -> parseNode(array.getJSONObject(index)) }
+                    }.orEmpty() +
+                    listOfNotNull(json.optJSONObject("generatedBoxes")?.optJSONObject("after")?.let(::parseNode)),
                 parts = json.optJSONArray("parts")?.let { array ->
                     (0 until array.length()).map { index -> parseExpr(array.getJSONObject(index)) }
                 }.orEmpty(),
@@ -340,6 +343,10 @@ data class DuiModel(
 
         private fun parseFillPaint(json: JSONObject?): FillPaint {
             if (json == null) return FillPaint.Unsupported("missing")
+            // The Compose shaders interpolate in sRGB along a fixed angle or extent.
+            for (feature in listOf("interpolation", "corner", "radius")) {
+                if (json.has(feature)) return FillPaint.Unsupported("${json.optString("kind")} with $feature")
+            }
             return when (val kind = json.optString("kind")) {
                 "solid" -> FillPaint.Solid(json.optString("color"))
                 "linearGradient" -> FillPaint.LinearGradient(

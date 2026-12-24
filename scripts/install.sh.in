@@ -95,6 +95,9 @@ ensure_on_path() {
                 if [ -d "$candidate" ] && [ -w "$candidate" ]; then
                     if [ ! -e "$candidate/dui" ] || [ -L "$candidate/dui" ]; then
                         ln -sf "$bin_dir/dui" "$candidate/dui"
+                        if [ -x "$bin_dir/dui-desktop" ] && { [ ! -e "$candidate/dui-desktop" ] || [ -L "$candidate/dui-desktop" ]; }; then
+                            ln -sf "$bin_dir/dui-desktop" "$candidate/dui-desktop"
+                        fi
                         linked="$candidate/dui"
                         break
                     fi
@@ -121,7 +124,7 @@ main() {
     else
         case ${0##*/} in
             bash|sh|dash|-bash|-sh)
-                source_dir="https://github.com/de-novo/dui/releases/download/v$version" ;;
+                source_dir="https://github.com/de-novo/dui/releases/download/@TAG@" ;;
             *) source_dir=$(dirname "$0") ;;
         esac
     fi
@@ -158,6 +161,15 @@ main() {
     chmod 755 "$pending"
     mv -f "$pending" "$dest/dui"
     pending=''
+    if tar -tzf "$work/$archive" "$name/dui-desktop" >/dev/null 2>&1; then
+        [ ! -d "$dest/dui-desktop" ] || fail "installation path is a directory: $dest/dui-desktop"
+        pending=$(mktemp "$dest/.dui-desktop.XXXXXXXX")
+        tar -xzOf "$work/$archive" "$name/dui-desktop" > "$pending"
+        [ -s "$pending" ] || fail "empty dui-desktop executable in $archive"
+        chmod 755 "$pending"
+        mv -f "$pending" "$dest/dui-desktop"
+        pending=''
+    fi
     printf 'Installed %s at %s/dui\n' "$name" "$dest"
     ensure_on_path "$dest"
 }

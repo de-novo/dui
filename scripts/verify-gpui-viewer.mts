@@ -22,6 +22,11 @@ export type GpuiProbeGraph = {
 };
 
 type GpuiState = {
+  width?: number;
+  height?: number;
+  zoom?: number;
+  pan?: [number, number];
+  selected?: number | null;
   ready?: boolean;
   error?: string | null;
   renderer?: string;
@@ -135,6 +140,10 @@ function toggledViewport(current: [number, number]): [number, number] {
   return current[0] === 390 ? [1440, 920] : [390, 844];
 }
 
+function deviceScaleFactor(viewport: { mobile: boolean }) {
+  return viewport.mobile ? 2 : 1;
+}
+
 async function verifyViewport(
   page: ChromiumPage,
   pageUrl: string,
@@ -184,9 +193,12 @@ async function verifyViewport(
   await page.call("Emulation.setDeviceMetricsOverride", {
     width: viewport.width,
     height: viewport.height,
-    deviceScaleFactor: viewport.mobile ? 2 : 1,
+    deviceScaleFactor: deviceScaleFactor(viewport),
     mobile: viewport.mobile,
   });
+
+  if (viewport.mobile)
+    await page.call("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 
   async function evaluate<T>(expression: string): Promise<T> {
     try {
@@ -276,6 +288,11 @@ async function verifyViewport(
     `${viewport.width}x${viewport.height} ready`,
     (state) => state.renderer === "gpui" && (state.cards ?? 0) >= 1 && (state.visible ?? 0) >= 1,
     90_000,
+  );
+  assert.deepEqual(
+    [initial.width, initial.height],
+    [viewport.width, viewport.height],
+    "GPUI logical coordinates must match the CSS viewport before testing input",
   );
   const toolsDeadline = Date.now() + 20_000;
   let toolsHidden = true;
@@ -410,6 +427,69 @@ async function verifyViewport(
       20_000,
     );
   }
+  const x = Math.round(viewport.width / 2) - 5;
+  const y = Math.round(viewport.height * 0.45) + 1;
+  const before = await readState();
+  assert(before.zoom && before.pan);
+  const zoom = before.zoom;
+  const spread = 77 / 47;
+  if (viewport.mobile) {
+    const touch = (type: string, radius?: number) =>
+      page.call("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: radius
+          ? [
+              { x: x - radius, y, id: 1 },
+              { x: x + radius, y, id: 2 },
+            ]
+          : [],
+      });
+    await touch("touchStart", 47);
+    await touch("touchMove", 77);
+    const after = await waitFor("pinch out", (s) => Math.abs(s.zoom! / zoom - spread) < 0.01, 5000);
+    for (const [i, anchor] of [x, y].entries()) {
+      const expected: number = anchor + (before.pan[i]! - anchor) * spread;
+      assert(
+        Math.abs(after.pan![i]! - expected) < 2,
+        `pinch midpoint drift on axis ${i}: expected ${expected}, got ${after.pan![i]} at DPR ${deviceScaleFactor(viewport)}`,
+      );
+    }
+    await touch("touchMove", 47);
+    await page.call("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [{ x: x - 47, y, id: 1 }],
+    });
+    await page.call("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x + 85, y, id: 2 }],
+    });
+    await touch("touchEnd");
+    await waitFor("pinch in", (s) => Math.abs(s.zoom! / zoom - 1) < 0.01, 5000);
+    await touch("touchStart", 47);
+    await touch("touchCancel");
+    await pause(150);
+    const final = await readState();
+    assert.equal(final.selected, before.selected, "phantom tap");
+    assert(Math.abs(final.zoom! / zoom - 1) < 0.01);
+    assert(
+      Math.hypot(final.pan![0] - before.pan[0], final.pan![1] - before.pan[1]) < 2,
+      "release drift",
+    );
+    const finger = (type: string, top: number) =>
+      page.call("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y: top, id: 3 }] });
+    await finger("touchStart", y);
+    await finger("touchMove", y + 25);
+    await finger("touchMove", y + 60);
+    await waitFor("one-finger pan", (s) => s.pan![1] > final.pan![1] + 10, 5000);
+    await touch("touchCancel");
+  } else {
+    const wheel = (deltaY: number) =>
+      page.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY });
+    await wheel(-80);
+    await waitFor("wheel zoom", (s) => s.zoom! > zoom, 5000);
+    await wheel(80);
+    await waitFor("wheel restore", (s) => Math.abs(s.zoom! / zoom - 1) < 0.01, 5000);
+  }
   const settled = await layout();
   assertLayout(settled);
   assert.deepEqual([...problems], []);
@@ -439,7 +519,7 @@ async function verifyViewport(
 // GPUI paints with WebGPU or WebGL2. The shared viewer launcher disables the GPU,
 // so this check starts Chromium with a graphics backend still available.
 async function withGpuiChromium<T>(
-  viewport: { width: number; height: number },
+  viewport: { width: number; height: number; mobile: boolean },
   verify: (page: ChromiumPage) => Promise<T>,
 ): Promise<T> {
   const chromeBin = findChrome();
@@ -459,7 +539,9 @@ async function withGpuiChromium<T>(
       "--disable-dev-shm-usage",
       "--remote-debugging-port=0",
       `--window-size=${viewport.width},${viewport.height}`,
-      "--force-device-scale-factor=1",
+      // GPUI divides the physical canvas size by devicePixelRatio. CDP alone
+      // can change that ratio without resizing the device-pixel content box.
+      `--force-device-scale-factor=${deviceScaleFactor(viewport)}`,
       "--hide-scrollbars",
       `--user-data-dir=${userDataDir}`,
     ],

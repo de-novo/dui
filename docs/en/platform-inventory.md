@@ -1,0 +1,962 @@
+English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/platform-inventory.md)
+
+# Platform inventory
+
+[Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5 and GPUI 0.3.0 in the Cargo cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
+
+```sh
+python3 scripts/platforms/snapshot.py target/sdk-inputs
+python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
+python3 -B scripts/platforms/test_catalog.py
+node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
+node scripts/platforms/native-samples.mjs --write
+cargo test -p dui-core --test native_style_fixtures
+```
+
+The offline step combines Webref and Chromium data with SDK snapshots. It writes source hashes, a candidate catalog and a [binding](../../rules/input/native.v1.json) report. Candidates include methods, overloads and nonvisual APIs. Coverage is partial. The Apple inputs cover four modules each, using public symbol graphs for iOS and declaration scanning for macOS. Compose covers nine modules. Qt and WinUI include type indexes and selected base members. A missing name is inconclusive. Markup, annotations and SDK changes can affect extraction.
+
+`unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. `converter-value` marks a constant or constructor that converts inside another input, such as a named color. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
+
+Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
+
+## Offline conversion
+
+```sh
+node scripts/platforms/android.mjs res/layout/main.xml < res/layout/main.xml
+node scripts/platforms/convert.mjs < facts.json
+```
+
+The Android command reads UTF-8 layout XML and retains hierarchy, unmatched attributes and literal source ranges. Resource references for registered fields stay unresolved. The second command accepts one element’s ordered facts. Each fact provides platform, qualified path, value, optional unit and a [style source](source-model.md) named `from`. Supply lengths with proven model units and colors as four RGBA bytes. Unknown inputs retain their source and reason. Both commands validate declaration fragments against the schema. They do not run on the default map path or establish native layout, cascade or rendering.
+
+In declaration order the later declaration of a property wins. A later fact that cannot be read still replaces the earlier value: the property gets the model's `unresolved` value instead of keeping the stale one. An entry marked `assigns` is a plain property assignment, so a later fact of that input also removes what an earlier one wrote, even when the later constant writes nothing, as for WinUI `Visible` after `Collapsed` or Qt `clip: false` after `clip: true`. Compose `Modifier` functions and SwiftUI view modifiers are marked `modifier`, because they wrap one another instead of replacing one another: repeated padding adds up, the outer size constraint wins and transforms compose. When two modifier calls set one property, every declaration of it stays unresolved, except for equal keywords and for the Compose chains that [one element can express](#android-and-compose-values). The order of size and padding modifiers decides `boxSizing` (entries marked `box`). Compose lists modifiers from the outside in and SwiftUI from the inside out. A size outside every padding sizes the border box, padding outside every size adds to a content box, and an interleaved order leaves `boxSizing` unresolved.
+
+The model maps CSS `word-spacing` and Flutter `painting.TextStyle.wordSpacing` to `wordSpacing`. Web inputs accept `normal` and signed lengths. Percentages remain unresolved. The offline Flutter converter requires an explicit `dp` unit. GPUI applies the adjustment to word separators after whitespace processing, both when measuring lines and when positioning glyphs.
+
+Vector paint inputs take resolved values too. Android vector drawables and Compose `VectorPath` give stroke widths in viewport units without a unit, which the model stores as the drawing's user units. Flutter, Core Animation and SwiftUI stroke widths require `dp` and must be positive, because zero means a hairline or platform default there. Constants such as `evenOdd`, `Round` or a Boolean switch convert only through the values listed in the registry entry. `Shape.trim(from:to:)` writes `pathTrimStart` and `pathTrimEnd`.
+
+The [text shadow model](source-model.md#6-style) uses one `textShadow` property. The native rows below describe resolved facts for the offline converter. Each color is an RGBA byte tuple. A missing or unsupported required field leaves the whole list unresolved.
+
+| Input | Value and unit | Order and conversion |
+| --- | --- | --- |
+| [CSS `text-shadow`](https://www.w3.org/TR/css-text-decor-3/#text-shadow-property) | `none` or a comma-separated list of offsets, optional blur and optional color | First shadow on top. Reverse for painting. |
+| [`androidx.compose.ui.text.TextStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/TextStyle), [`androidx.compose.ui.text.SpanStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/SpanStyle) | `{offset: {x, y}, blurRadius, color}`, `px` | One layer |
+| [`painting.TextStyle.shadows`](https://api.flutter.dev/flutter/painting/TextStyle/shadows.html) | `[{offset: {dx, dy}, blurSigma, color}]`, `dp` | Paint order. Store `2 × blurSigma` as `blur`. |
+| [`Gtk.text-shadow`](https://docs.gtk.org/gtk4/css-properties.html) | `[{x, y, blur, color}]`, `px` | Optional `color`. Reverse for painting. |
+| [Android `TextView`](https://developer.android.com/reference/android/widget/TextView#attr_android:shadowRadius) | `R.attr.shadowColor`, `shadowDx`, `shadowDy`, `shadowRadius` | Raw XML floats use drawing pixels. A [zero radius](https://developer.android.com/reference/android/graphics/Paint#setShadowLayer(float,float,float,int)) clears the effect. |
+| [React Native `TextStyle`](https://reactnative.dev/docs/text-style-props#textshadowoffset) | `textShadowColor`, `textShadowOffset: {width, height}`, `textShadowRadius` | One layer. Offsets and radius require `dp`. |
+| [`UIKit.NSAttributedString.Key.shadow`](https://developer.apple.com/documentation/uikit/nsshadow) | `{shadowOffset: {width, height}, shadowBlurRadius, shadowColor}`, `dp` | One resolved layer in logical coordinates. |
+| [`UIKit.UILabel`](https://developer.apple.com/documentation/uikit/uilabel/shadowcolor) | `shadowColor`, `shadowOffset: {width, height}` | Logical offsets in `dp`, no blur. Explicit `null` color clears the effect. |
+
+Supply related fields once per declaration with the same `from`. The XML reader groups attributes only within one element and records the source range from the first through the last contributing attribute. Duplicate or incomplete groups retain their original sources in `unresolvedStyle`. Provide colors without a unit. The converter uses `dp` for resolved UIKit logical points. The model's `pt` represents a typographic length. The GPUI blur is approximate and does not establish pixel parity with a native toolkit.
+
+### Compound inputs
+
+One registry entry may write several properties. Such an entry has `writes` instead of one `property` and `kind`. A call or value object arrives as one fact whose `value` holds each bound argument or member as `{value, unit}` under its documented name, for example `{"horizontal": {"value": 16, "unit": "dp"}}` for Compose `padding(horizontal:)` or `{"left": …, "right": …, "top": …, "bottom": …}` for a Flutter `EdgeInsets`. The producer supplies arguments left at their SDK defaults. A name the entry does not list makes the whole fact unresolved, so a new overload or an unknown member never converts partly.
+
+| Write field | Meaning |
+| --- | --- |
+| `field` | The argument the write reads. Without it the write reads the whole fact value, as for an Android attribute that sets four edges. |
+| `fields` | Role names mapped to arguments, for values built from several arguments such as a translation, a scale or four corner radii. All roles or none must be present. |
+| `values` | Constants and their meaning: a keyword, a number or a whole model value. With `partial`, a constant this write does not list writes nothing here. |
+| `when` | The write applies only when another argument holds one of the listed members, as for a SwiftUI `Edge.Set`. |
+| `equal` | Two physical sides convert to one logical side only when both are equal, as for `EdgeInsets.symmetric`. |
+| `unset` | A `null` argument means not set. Without it, `null` (a system default) leaves the fact unresolved. |
+| `precedence` | Which write wins when two set one property. Within one call, explicit Compose `Text` arguments rank above the matching `style` member. |
+| `default` | A constant the platform uses until something sets the property, such as `boxSizing: border-box` for Android, React Native, GPUI and Flutter `Container` sizes, or GPUI's solid border style. Any explicit declaration of the property replaces it, whatever the order. |
+| `needs` | The write applies only when the named arguments hold one of the listed constants, or with `true` any non-null value. Otherwise the fact stays unresolved, as for a Flutter `Text.style` height without the merged `leadingDistribution`. |
+| `owners` | With kind `owner`, the constant depends on the element tag that owns the input, as the Android `tint` mode does: `SRC_ATOP` for `ImageView` and `ImageButton`, `SRC_IN` for `vector`, `bitmap`, `nine-patch` and `shape`. Another owner leaves that property unresolved and converts the rest. |
+
+An entry can also list `accepts` (arguments that must hold one of the listed constants, such as a rectangular shape), `required` (arguments that must be present; a list inside it names alternatives, one of which must be present, such as the color or the brush of a border), `ignore` (arguments with no style meaning for this node, such as the child placement of a SwiftUI frame, which the caller's wrapper node owns), `noEffect` (constants that draw nothing) and `substitute` (a constant that the SDK documents to act as another under a condition, such as Compose `MiddleEllipsis`, which falls back to `Clip` when `maxLines` is 2 or more). If one write fails, the whole fact stays unresolved. Two writes with the same property and precedence also leave it unresolved unless they write the same value.
+
+Some inputs mean something different when another fact of the same element is present. `context` lists such conditions. Each reads the last fact of the named input: `missing` holds when that input is absent or unresolved, `any` and `atLeast` test its value, and an unresolved value leaves the fact unresolved. A holding condition either substitutes the constant `as`, or leaves the fact unresolved with its reason. `scope: "parent"` names a fact of the parent, which one element's facts never show. `overrides` names properties that an input replaces whatever other inputs set, such as Android `lineHeight` over `lineSpacingExtra`; when the overriding input is unresolved, the overridden declarations are unresolved too. `keepUnresolved` writes the model's `unresolved` value when the input cannot be read, because the absent property would read as a default the SDK does not use, such as a transform pivot at the centre.
+
+Android layout attributes have no source order. The XML reader therefore orders each property's declarations by the precedence the [attribute reference](https://developer.android.com/reference/android/R.attr) documents: `padding` over `paddingTop` and `paddingVertical`, `paddingStart` and `paddingEnd` over `padding`, `layout_margin` over every edge, `lineHeight` over `lineSpacingExtra`, and `tintMode` over the owner's default mode of `tint`. When two attributes set different values without a documented order, as `layout_marginHorizontal` and `layout_marginStart` do, or when an unresolved attribute would win, the property stays unresolved. The reader also passes assessed gaps from `unconverted`, so their reasons reach `unresolvedStyle`, and each fact carries its element tag as `owner`. Separate `translationX/Y`, `rotation` and `scaleX/Y` attributes, and Qt `rotation` and `scale`, form one transform list, also across separate declarations; a later value of a part replaces the earlier one. Translation is applied after layout, so it comes first. Rotation and scale turn about the same pivot and commute only for a uniform scale, so a non-uniform scale with a rotation stays unresolved in Qt. Android documents its order in [RenderProperties](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/hwui/RenderProperties.cpp): translate, camera, rotate, scale. Qt `transformOrigin` and Android `transformPivotX/Y` write `transformOriginX/Y`. GTK multiplies the CSS `opacity` by the widget opacity, so the two inputs form one product.
+
+Notable conversions and limits:
+
+- Size constants: Android `match_parent` and `wrap_content` become `fill` and `fit`, Compose `fillMaxWidth()` with fraction 1 becomes `fill`, and Flutter `double.infinity` is the constant `infinity`. Android, React Native, GPUI and Flutter `Container` sizes include padding ([`R.attr.padding`](https://developer.android.com/reference/android/R.attr#padding): "A view's size will include its padding"), so they also write `boxSizing: border-box`. A Flutter `Expanded` child gets exactly its share, so it also writes zero minimum sizes.
+- Weights: Android `layout_weight` and Compose `weight` share all the remaining space by their proportion, while `grow` below a sum of 1 hands out only that fraction. A weight converts when it is at least 1, or 0 on Android. A fractional weight and a parent `weightSum` need the siblings and stay unresolved.
+- Visibility: Android `visible`, Flutter `Visibility(visible: true)` and GPUI `Visible` write nothing, because on these platforms a hidden ancestor hides the whole subtree and the model's `visible` would show the child again. UIKit `isHidden` and AppKit `hidden` depend on the fact's `parent`: a hidden arranged view of a stack view (`row` or `column`) leaves the layout and writes `display: none`, and one that a `frame` or constraints place keeps its room and writes `visibility: hidden`. Without a `parent` the value stays unresolved.
+- Alignment: GPUI places `Start` and `FlexStart` at opposite edges of a reversed row or column, or of lines that wrap in reverse. The model has one `start` keyword, so these values stay unresolved there. `align_self` depends on the parent's wrapping and stays unresolved for them. A SwiftUI flexible frame converts only when an axis has both a minimum and a maximum. Then the frame takes the proposed size clamped to them. With only a maximum it takes the larger of its child and the proposal, and no model property holds that.
+- Text: Android `letterSpacing` is in ems. `textStyle` flags write weight and slant. `ellipsize`, Compose and Flutter `TextOverflow`, SwiftUI `truncationMode`, and UIKit and AppKit line break modes write `inlineTruncation`, `blockEllipsis` and `truncationPosition`. SwiftUI `lineLimit` also writes `blockEllipsis`, because SwiftUI marks truncation with an ellipsis. Start and middle ellipses need a single line: with 2 or more lines Android draws none and Compose falls back to `Clip`. A Flutter ellipsis converts only with `maxLines`, because without it Flutter drops every line after the first one that overflows. `DefaultTextStyle` places the extra space of a line height proportionally when `leadingDistribution` is null. A `Text.style` or bare `TextStyle` height needs the `leadingDistribution` it merges with, and a Compose line height needs the `alignment` and `trim` of its `LineHeightStyle`; otherwise they stay unresolved. SwiftUI font designs map to the CSS generic families `system-ui`, `ui-serif`, `ui-monospace` and `ui-rounded`. Apple publishes no numbers for its font weights. The converter uses the CSS weight that the system's own HTML reader turns into the same font, as [Apple values](#apple-values-and-calls) describes.
+- Gradients: a Flutter `LinearGradient` or SwiftUI `LinearGradient` converts when both ends lie on a centre line along one axis, the tile mode clamps and every stop is opaque. Other geometry needs the laid-out size, and translucent stops depend on interpolation that the SDKs do not document.
+- Shadows: Compose `shadow` writes `elevation`, its two colours and the corners of its shape. Every input that sets an elevation also writes the light that casts it, `elevationLight`: `window` for Android, Compose and React Native, `overhead` for Flutter ([Elevation shadows](source-model.md#elevation-shadows)). A single Flutter `BoxShadow` writes the five `shadow*` properties. Its blur comes from the SDK rule `sigma = radius × 0.57735 + 0.5`. SwiftUI `shadow` and the Core Animation layer shadow follow the content, so they write a `dropShadow` operation of `filter`, whose blur is twice the radius. Borders drawn inside the bounds without moving content (Compose `border`, SwiftUI `border`, `CALayer.borderWidth`) write an outline whose offset is minus its width.
+- Borders and opacity: a Flutter `BorderSide` of width 0 with a solid style is a one-pixel hairline and stays unresolved; with style `none` it converts. GPUI border widths default to a solid style, which `border_style` `Dashed` replaces. Qt and GPUI apply opacity to each item or draw, so they write `opacityCompositing: per-draw`; Qt `layer.enabled: true` composites the item as one image (`group`). AppKit `NSBox` `fillColor` and `cornerRadius` draw only for a custom box, and `NSTextField.backgroundColor` only with `drawsBackground`. They convert when the element also has that fact, and stay unresolved without it.
+
+### Names that repeat an input
+
+A toolkit repeats one input under many names: an overload, a setter, a theme field or a widget's own padding. The files in [`rules/input/native-inputs`](../../rules/input/native-inputs) list these names, so that one entry of `native.v1.json` defines what the value means. Each platform group names its `source`, with the reference and, for an open toolkit, the repository and revision that were read.
+
+| List | Meaning |
+| --- | --- |
+| `aliases` | `inputs` mean the same as the entry `as`. `on` names the part of the element that takes the value, such as the icon of a button. `state` names the only runtime state that draws it, such as `focused`. |
+| `bundles` | The value is an object whose members are inputs of the type `of`, as for a Flutter `TextTheme` or `ButtonStyle`. Each member becomes its own fact. A `null` member is not set. |
+| `unconverted` | Assessed inputs without a conversion. `reason` is one of the [documented reasons](#assessed-gaps). `needs` names the missing model property, or what the caller has to resolve first. |
+
+Declarations for a part or a state do not apply to the element itself. `convertElement` returns them in `parts`, one list per part and state.
+
+These write fields read the surroundings of the element:
+
+| Write field | Meaning |
+| --- | --- |
+| `mirrored` | With `true`, the write names a physical side that the model stores by logical side, or the reverse. The fact's `direction` (`ltr` or `rtl`) selects it, and without a direction the fact stays unresolved. With `"swapped"`, as for React Native, `left` is the start side unless the fact says `swapSides: false`. |
+| `by` | Another `input` of the element selects the form of the write from `cases`. `missing` names the case for an absent input. A `null` case writes nothing. The input `@parent` reads the fact's `parent`: `horizontal`, `vertical`, `grid`, or `free` for a parent that places children by coordinates. |
+| `derived` | The value is computed from other inputs of the element, such as a Material surface tint over the surface color, whatever the order of the declarations. |
+| `skip` | Constants that write nothing here. |
+
+Some inputs fill one value together. A later value of one part replaces the earlier one, and one unresolved part leaves the group unresolved.
+
+| Group | Parts |
+| --- | --- |
+| `fontAxisSet`, `fontFeatureSet` | Font axes and OpenType features of several inputs. Explicit settings win over named ones. |
+| `decorationSet` | One switch, color or style per text line. Lines that differ in a value the model holds once stay unresolved. |
+| `fillLayerSet` | Background image, size, position, repeat, clip, origin and blend mode lists, with the top layer first |
+| `nineSlice` | The GTK `border-image-*` longhands, as one `borderImage` |
+| `iconEffect` | The GTK icon shadow and the icon filter, applied in that order |
+| `viewShadow` | React Native `shadow*` properties. They are drawn on iOS only. The conversion needs a background known to be opaque, because otherwise the content casts the shadow. |
+| `facadeTransform` | WinUI `Translation`, `Rotation`, `RotationAxis`, `Scale`, `CenterPoint` and `TransformMatrix`. A rotation with an uneven scale stays unresolved, because the reference does not state their order. |
+
+A Flutter `ColorFilter.matrix` converts when it equals a color function of CSS Filter Effects 1. Other matrices, blend mode filters and blurs that sample the edge stay unresolved. Shadow lists convert by the rule of each toolkit. Flutter and GPUI paint a later shadow over an earlier one, and CSS and React Native do the reverse. The GPUI blur is a standard deviation, so the CSS blur is twice as large. Qt applies the first transform of a list innermost, and both Qt `transform` and WinUI `RenderTransform` turn about the top left corner.
+
+The names that the web platform lists but Chrome does not support stay out of the model, as in [`browser-chromium-support.v1.json`](../../rules/browser-chromium-support.v1.json). The `corner*` shorthands of CSS Borders 4, which Chrome 161 supports, write the radius and the shape of their corners.
+
+### Apple values and calls
+
+A fact may hold a call of the SDK in place of a resolved value. The value is then `{api, args}`: `api` is the declared name, and `args` holds each argument as `{value, unit}` under the parameter name of the declaration.
+
+```json
+{"platform": "iOS", "path": "SwiftUICore.View.padding(_:_:)", "from": {"…": "…"}, "value": {
+  "edges": {"value": {"api": "SwiftUICore.Edge.Set.horizontal"}},
+  "length": {"value": 8, "unit": "dp"}}}
+```
+
+[`native-values/apple.v1.json`](../../rules/input/native-values/apple.v1.json) lists the constants and constructors with the reference that defines them. An argument of `null` is the `nil` of the call. A name that is not listed leaves the fact unresolved with the name as the reason. An input is named after the type that declares it, so an `NSTextField` font is `AppKit.NSControl.font`.
+
+Apple publishes no numbers for its system colors, text styles and font weights. [`apple-measured.v1.json`](../../rules/input/native-values/apple-measured.v1.json) records what the SDK of one named system version resolves them to. A Mac with Xcode and an iOS simulator runtime records them again. The script starts no simulator device.
+
+```sh
+node scripts/platforms/apple-values.mjs           # compare with the file
+node scripts/platforms/apple-values.mjs --write   # record
+```
+
+Such a value may depend on the settings of the screen. The fact supplies them in `environment`: `colorScheme` (`light` or `dark`), `contentSize`, `accentColor`, `contrast` (`normal` when absent) and `level` (`base` when absent). A value that depends on a color scheme, content size or accent color that is not given stays unresolved and names it. Colors of a calibrated or wide-gamut space that sRGB cannot hold stay unresolved.
+
+These fields of an entry describe Swift calls:
+
+| Field | Meaning |
+| --- | --- |
+| `declared` | The values that the declaration gives to arguments the call leaves out, such as a border width of 1. A default of `nil` that stands for the platform's own spacing stays unresolved, because the SDK does not state it. |
+| `inherit` | An argument that another input of the element supplies. SwiftUI `bold()` takes its weight from the font. |
+| `also` | Further properties that a value filled by several inputs writes. |
+| `part` | The place of this input in such a value, such as the color of a layer shadow. |
+
+| Write field | Meaning |
+| --- | --- |
+| `automatic` | The reason to report when the argument is absent or `nil` and the platform chooses. |
+| `defaults` | Values of the roles in `fields` that the call leaves out. |
+| `factor` | A number the value is multiplied by. |
+
+Native input files have three more fields. `families` says that every member of one type means the same as the member of that name on another type, such as the UIKit names that macOS shares. An alias may name an entry of another platform in `from`, and a part that replaces the entry's own in `part`. `value` says how the value of an alias differs in form: a fixed constant (`is`), one argument (`take`, `arg`), other argument names (`rename`), arguments without a style meaning (`drop`), fixed arguments (`given`), an argument that names the state or part (`stateFrom`, `onFrom`), or arguments that must hold certain constants (`only`).
+
+- The y axis of an AppKit view points up unless its superview is flipped. Facts whose meaning depends on it, such as a rotation or a masked corner, need `yAxis: "down"` on macOS. UIKit always points down.
+- A trait modifier of SwiftUI changes the font whatever their order: `fontWeight` wins over `bold`, and `bold` over the weight of `font`. Of two equal modifiers the one nearer to the text wins. Both were measured with `ImageRenderer` on macOS 26.5.
+- Other modifiers wrap the view before them. The converter joins them when one element can express the order, and reports the rest as needing a wrapper node.
+- `rotation3DEffect` turns the view around its anchor, moves it back by `anchorZ` and looks at it from a distance of the longer side of the view divided by `perspective` (1 unless given, and 0 for no perspective). Marks on a turned view lie within 0.6 pixels of those that `ImageRenderer` of macOS 26.5 draws ([`transform-order.test.mjs`](../../scripts/platforms/transform-order.test.mjs)). Each modifier draws a flat picture, so a second turn right after the first starts from a flattened one. A `ShapeStyle` with a `blendMode` draws the same pixels as the view with that mode; as a background it leaves the content on it unblended, and stays unresolved because that needs an element of its own.
+
+### Android and Compose values
+
+[`native-values/android.v1.json`](../../rules/input/native-values/android.v1.json) lists the constants, constructors and default values of the Android SDK and the androidx Compose libraries, read from the SDK resources and the androidx source archives. A fact may name one of them in any value position:
+
+| Form | Meaning |
+| --- | --- |
+| `{api}` | A named value, such as `ButtonDefaults.ContentPadding` or the theme color `R.attr.colorPrimary`. `alpha` replaces the alpha of a color, and `over` names the opaque color under it. |
+| `{api, args}` | A constructor such as `RoundedCornerShape`, or a function that returns a value object with the defaults of the SDK, such as `ButtonDefaults.buttonColors`. An argument replaces the default of that name. |
+| `{selector: [{states, value}]}` | An Android state list. Each state gets the first item that matches it, as a part of its own. A `-` before a state negates it. |
+| `{members}` | A value object, such as a `TextStyle`. |
+
+A value that the app's theme decides is never assumed. `convertElement(facts, …, {values})` and `androidLayout(file, xml, {values, direction})` take the values of the theme by name. Without them the fact stays unresolved and names the theme value. `sdkTheme("Compose", "light")`, `"dark"` and `"expressiveLight"`, and `sdkTheme("Android", "Theme.Material")` and `"Theme.Material.Light"`, return the themes that the SDK itself defines.
+
+In the file, `use` shows an input that takes the value, with `@` in its place, and `sample` stands for a theme value that the SDK leaves to the app. Both serve the tests, which convert every listed name.
+
+These fields describe Android and Compose inputs:
+
+| Field | Meaning |
+| --- | --- |
+| `always` | On a write: the constant holds whatever the arguments are, as for a call without arguments. |
+| `equalInput` | On a write: the opposite side is an input of its own. `layout_marginLeft` converts without a text direction when `layout_marginRight` is equal. |
+| `appends` | On an entry: each call adds tracks to the ones before it, as `GridConfigurationScope.column` does. |
+| `generic` | On an entry or a list: the reference documents the name, but the SDK data does not list it, such as a parameter of a composable. |
+| `style` | On a bundle: the value is a style resource. An attribute that the element sets itself wins over the same one in the style. |
+
+A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+
+A chain of Compose modifiers converts when one element can express it:
+
+- Padding outside everything that is drawn becomes a margin. Padding values add up.
+- An outer exact size fixes the inner ones. A `required` size or `wrapContent` inside it needs a wrapper node.
+- Opacity multiplies, and transforms join in the order of the chain.
+- An effect after a background, such as `background().alpha()`, does not reach that background, so it needs a wrapper node.
+
+Limits:
+
+- A corner size of 50 percent or more on every corner is a full round. Any other share of the smaller side has no model property.
+- `Modifier.blur` converts with an unbounded edge. The default edge repeats the border pixels, which the model's blur does not do.
+- `autoSizeStepGranularity` and preset sizes have no model property, so the text fits without steps.
+- A gradient color of a border or of a tint stays unresolved.
+- Sizes in `ems` count line heights (`lh`), as `TextView` computes them.
+- A drawable resource as a `background` or `foreground` is resolved to `{drawable, …}`: `color`, `image` with the project path of a vector or bitmap, `shape` with its resolved elements, or `inset` with `inset`, `insetLeft`, `insetTop`, `insetRight`, `insetBottom` and another drawable as `child`.
+  - A `ring` takes `innerRadius` or `innerRadiusRatio` (3), `thickness` or `thicknessRatio` (9), `useLevel` (true) and the drawable's `level` (0 to 10000), and becomes a `boxShape` around the middle of the box. The ratios count shares of the width, so they need a known `layout_width`. An open ring with a stroke has no form in the model. The stroke of a closed one becomes an inset shadow along both edges, so the fill ends under the outer edge of the stroke and not in its middle.
+  - An inset may be a length or a fraction. A tiled picture inside one, and a fraction inside another inset, stay open. The padding that a drawable gives its view is not written.
+- The shadow of a view with an `elevation` is as strong as the outline of the view is opaque. A color as `background` gives an outline as opaque as itself, so the converter writes its opacity into `elevationAmbientColor` and `elevationSpotColor`, and `elevationUnderBox: whole` when it is see-through. A plain view without a background has no outline and no shadow. `outlineProvider` with `bounds` or `paddedBounds` makes it opaque (`elevationUnderBox: band`), and with `none` takes it away. A drawable of the application, a style or a class with a background of its own does not tell its outline, and the converter leaves the shadow as it is. The `alpha` of the view multiplies the opacity of its outline, and below 1 the shadow fills the whole box, also under an opaque background: twelve views with four values of `alpha` and three outlines give the same shadow as views whose outline has the product as its opacity. So the converter writes `elevationUnderBox: whole` for a faded view with a known outline. A view that shows only its background also gets `opacityCompositing: per-draw`, with which dui draws the measured views within 2 of 255 levels. A view with a text or with other views inside gets `opacityCompositing: shadow-apart`: Android fades its content as one picture, and its shadow by itself below that picture. dui is within 1.5 of 255 levels of the two views that the [Android motion host](#android-motion-host) draws that way. A Compose layer with an `alpha` below 1 and a `shadowElevation` converts the same way, but its [outline](https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/ui/ui-graphics/src/androidMain/kotlin/androidx/compose/ui/graphics/layer/AndroidGraphicsLayer.android.kt) takes the opacity of the layer too, so its shadow fades twice.
+
+### Mesh gradients
+
+Compose's `MeshGradientPainter` in `Modifier.paint` becomes a [mesh gradient](source-model.md#platform-mapping-for-layered-fills) layer. The recorder gives `{rows, columns, hasBicubicColor, vertices}`, where each vertex has the `row`, `column`, `position`, `color` and handles of its `setVertex` call. AndroidX (Apache-2.0) [describes](https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/ui/ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/MeshGradient.kt) the rest: a missing handle follows the line between the two neighbors, 0.33 of the way to the next one, colors mix in Oklab, and `hasBicubicColor` makes them `smooth`. The painter has no size of its own, so it fills the box at every `contentScale`. `drawing-measures.mjs compose` draws seven grids both ways with Compose Multiplatform 1.13.0: straight, uneven, bent and folded ones, with see-through colors and with handles of their own (2026-12-24). The painter is on average within 1.2 of 255 levels of every picture. The rest comes from the desktop host, which mixes a color only at the corners of triangles about 8 pixels apart: up to 12 levels where a mix leaves sRGB, and coarser edges. With the same triangles, straight grids agree within 4. Android runs the colors in a shader for each pixel, as dui does.
+
+A SwiftUI `MeshGradient` becomes the same layer with the patch `sides` and mostly `smoothLevel` colors, over its `background`, however its points are given (`points`, `bezierPoints`, `locations`) and in both color spaces. The painter is within 3 of 255 of the recorded SwiftUI pixels, and within 5 in the perceptual space ([rules](source-model.md#measured-rules-of-native-drawings)).
+
+### Flutter decoration pictures and logo
+
+The members of a `DecorationImage` make one fill layer over the gradient of the decoration. Its provider resolves to `{path, scale}`, a file of the project. `scale` and the provider's own scale multiply into `resolution`. The fit is `scaleDown` and the place the center unless set. The opacity, the color filter and the inversion follow in this order as the layer's `filter`, as Flutter's engine applies them; the inversion is the engine's own matrix, which also raises the opacity of see-through pixels. A color filter is a matrix or a color with a blend mode. The modes `clear`, `src`, `dst`, `srcIn`, `dstIn`, `srcOut`, `dstOut`, `srcATop` and `modulate` are matrices; the others mix by the opacity of the pixel, or are not linear, and stay open. `centerSlice` needs the pixel size of the file.
+
+`FlutterLogo` is the control `brand-logo`. The mark is a trademark and is not in this repository: the caller passes its picture as the argument `picture`, a widget with a width and a height, which fills the slot `mark`. Its look has the sizes of [`flutter_logo.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/painting/flutter_logo.dart): a square of `size`, 24 unless given, that holds the mark alone, with the name beside it (`horizontal`) or below it (`stacked`). Without the picture the control lists the mark under `open`.
+
+### Assessed gaps
+
+`unconverted` lists assessed inputs that stay unconverted, each with one reason from `reasons`. The converter reports the reason text in `unresolvedStyle`.
+
+| Reason | Meaning |
+| --- | --- |
+| `not-visual` | It changes behaviour, focus, input, accessibility or motion, not what one state draws. |
+| `runtime-state` | It is drawn only in a runtime state, such as focus, press, selection or an empty field. |
+| `context` | Its meaning depends on the owning class, the parent layout or a wrapper node that the caller must resolve first. |
+| `resource` | The value is a drawable, image, shape or theme object that needs resource resolution. |
+| `physical-side` | It names a physical left or right side, and the model stores start and end sides. |
+| `no-model-property` | No model property holds this concept yet. |
+| `no-recipe` | The SDK reference does not document its values, unit or composition precisely enough to convert. |
+| `text-grammar` | The value is text in another grammar, which this converter does not parse. |
+| `shorthand` | The toolkit resolves it into longhands, which arrive as their own facts. |
+| `element` | It makes the content, control or particles of the element, which the [element tables](#icons-and-content) read. |
+| `component` | It is one component of a value. The fact supplies the whole value under the input that takes it. |
+| `layout-result` | It reports a size or position that layout computed, and sets neither. |
+| `not-a-style` | Its name matches a style concept, but it is a key, a direction, a count or a member of a calculation. |
+| `measure-code` | The app's own measuring or drawing code computes the result, which the caller must run first. |
+| `device` | The window or the device decides the value, so the caller must supply the resolved value. |
+
+Inventory members that are neither bound nor listed remain `unchecked`. The registry assesses the style members of each platform's main view, text, layout and paint APIs. It does not assess every inventory record.
+
+Concepts without a model property include a size that comes from both the content and the proposal, background tints and blend modes of a background drawable, line height as a multiple of the font's natural spacing, layout-affecting rotation, sizes that ignore the parent's constraints, children clipped to their own bounds by their parent, constraints between edges of different views, a repeated copy of an element, a custom shader, and a shadow that follows a given path.
+
+### Motion
+
+A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mjs` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
+
+| `motion` | Meaning |
+| --- | --- |
+| `change` | The values of `inputs`, or the `box`, move by `spec` when the application changes them |
+| `animate` | One `input` runs through `values` (`from`, `by`, `to`) or through the keyframes of `spec` |
+| `transition` | How the element appears and goes away |
+| `widget` | A widget of the platform animates its content by itself |
+| `shared` | The element comes from the box of `matched` on another screen |
+| `effect` | A view animation resource of Android, such as `<alpha>` in a `<set>` |
+| `bodies` | UIKit's physics move the element among the other `items` of its animator |
+
+[`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the page it comes from: the official documentation, or the published source of Android, Jetpack Compose and Flutter. Only the constants and formulas of such a source are used, none of its code. A duration, curve or spring that neither gives is an `open` entry with the reason, and nothing takes its place. Three results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, that a persistent SwiftUI spring moves in steps of 1/300 second, and the deceleration rates of a scroll view. Any style input of the registry can be animated.
+
+GTK documents the names and the default durations of the transitions of `GtkRevealer` and `GtkStack`, but no curve. `scripts/platforms/gtk-host/motion.py` therefore looks at a revealer and a stack after every frame of an animation of one second. Each pixel of the two pages says where it lies in its page, so a picture shows how far each page moved and what is cut off. `node scripts/platforms/gtk-motion.mjs --write` compares the values with the standard easing curves and records the nearest in [`rules/controls/measured/gtk-motion.v1.json`](../../rules/controls/measured/gtk-motion.v1.json). In GTK 4.24.1 every size, place and opacity follows a cubic ease-out within two points, or two of 255 steps, and only the crossfade of a stack is linear. A revealer that slides right or down holds its child at the edge that moves, and one that slides left or up at the edge that stays. The transitions that swing or rotate turn in depth, and GTK does not state the perspective, so they stay `open`. The file also has the knob of a switch (100 ms, the same curve) and the spinner (one turn in two seconds, linear); a look has no place for motion yet.
+
+A movement that friction slows down takes its distance, and an Android fling its length too, from the speed at the start. A fact gives that speed as an argument of the spec, in density-independent pixels per second for a fling. A page that covers another one has two widget rules: that of its builder for the page on top, and the same name with `.delegatedTransition` for the page below. Compose spline keyframes convert for inputs whose values are numbers.
+
+A box that moves along an arc takes the [`path`](source-model.md#animations) of its spec or of the fact: Compose's `ArcMode`, the arc tweens of a Flutter hero, and Android's `arcMotion` and `patternPathMotion`. A hero without a tween of its own takes the arc that a `MaterialApp` gives it; the fact names `RectTween` for a `CupertinoApp`. The simulations of Flutter that change their forces on the way (`BouncingScrollSimulation`) or stop at a bound (`ClampedSimulation`) become keyframes at the places the simulation has, to within 0.05 pixels. `node scripts/platforms/motion-samples.mjs compose flutter` samples these ways and simulations from the frameworks themselves into [`samples.json`](../../fixtures/native-motion/samples.json), which the tests of both sides read. Android's two come from the published source, as no host runs them.
+
+The physics of UIKit (`UIDynamicAnimator`) take the `items` with their middle and size, the `behaviors` as calls, each with the places of its own items in that list, and the `item` that the element is. An item may have a `shape` of `ellipse` or a `path` of segments around its middle (`collisionBoundsType`, `collisionBoundingPath`), and one with `members` holds the items at those places together (`UIDynamicItemGroup`). The converter runs them in UIKit's steps of 1/120 second and gives keyframes within 0.05 points. Gravity, pushes, attachments, item properties, eight kinds of field, straight boundaries and items that meet convert. An item that never comes to rest needs the `seconds` to show. Apple's reference gives units but no equations, so `scripts/platforms/uikit-motion-host` lets the real behaviors run under Mac Catalyst and `node scripts/platforms/uikit-motion.mjs` records the places in [`uikit-bodies.json`](../../fixtures/native-motion/uikit-bodies.json). The converter agrees with all of them within 0.005 points, except that an item which reaches a boundary slowly, or lies on one that moves, stops up to 0.1 points away from UIKit's place.
+
+These rules were measured:
+
+- The weight of an item is its area. A circle is a true circle. The curves of an oval or a path become lines of about 10 points, and the middle of the weight, not of the item, is what the item turns around. A group shows itself at whole points and counts a box where the box is, but any other shape in the middle of the group.
+- A boundary and the outline of an oval or a path touch 0.9 points before their edge, a box and a circle at the edge. Under 100 points a second nothing bounces.
+- All contacts of a step are solved together in eight turns, the slide before the push. What lies deeper than 0.45 points in another is then pushed out by a fifth of the rest, up to three times.
+- An item that would pass something that does not move is stopped on the way, there pushed out by three quarters of the depth at a time, and moves on for the rest of the step. Two items that both move are stopped like that only if gravity acts on one of them.
+- An item that snaps hangs on four springs of four swings a second, each 50 points long: two pull its top left corner and two its bottom right one, in line with the sides of the item as it was. Its `damping` is theirs, 0.5 unless the fact says otherwise.
+- The spring field divides by the mass and the vortex field by its square; the field looks at the middle of the item.
+
+These stay `open`: the noise fields; a slide that a bounce stops; boxes that start on top of each other. So do contacts of an item that has turned or touches with a corner, as every oval does, of a group with other shapes than boxes, and of three or more items that press on each other at once.
+
+Mac Catalyst does not snap, scrolls pages its own way and has neither the keyboard nor the status bar of a phone. `node scripts/platforms/uikit-simulator.mjs` therefore records those in [`uikit-simulator.json`](../../fixtures/native-motion/uikit-simulator.json) and [`uikit-status-bar.json`](../../fixtures/native-motion/uikit-status-bar.json). It is a measuring tool that nothing on the default path calls: it makes one simulated device from an installed iOS runtime, runs the host in `scripts/platforms/uikit-simulator-host`, then shuts the device down and deletes it. The results on iOS 26.5:
+
+- A page view controller that scrolls moves both pages by one width along a half cosine in 0.3 seconds, and forward comes from the right, also in an app that reads from right to left.
+- The status bar fades for both `.fade` and `.slide`, always eased at both ends, as long as the animation the application runs around the change. Without one it changes at once.
+- Scroll indicators flash for 1.5 seconds: a third to appear, a third to stay and a third to go.
+- A zoom takes 0.1 seconds and 0.3 more for each time the scale changes by the factor *e*, at most 0.4 seconds in all. The way back into the limits after a pinch follows the same rule.
+- What the application animates with the keyboard before it moves takes a critically damped spring of 0.3833 seconds, and after it has moved one of 0.5 seconds.
+
+A property animator that waits, runs backwards or goes on, and a transition that a finger drives, take their state from the fact: `fractionComplete`, `isReversed`, `isRunning`, `finalPosition` and what `continueAnimation` got, or the `percentComplete` of the finger and whether the transition `finishes`. UIKit starts the rest of the way anew: a curve goes on from where it has the value that shows, and a spring takes the way that is left. The host of Mac Catalyst records these with its clock held (`uikit-running.json`). A motion effect and the layout between two layouts of a collection view stand still at the place of the viewer or the `transitionProgress` that the fact gives.
+
+Core Animation's own values convert from the same host. Its clock can stand still, so a layer is compared at exact times (`uikit-layers.json`). Cubic keyframes take their tangents from `tensionValues`, `continuityValues` and `biasValues`, and paced ones their times from the distances. A `path` gives a movement, with a turn for `rotationMode`. An additive value uses `composition`, a cumulative one goes on from the repetition before, and each animation of a `CAAnimationGroup` becomes one of its own on the clock of the group. A tile of a `CATiledLayer` fades in evenly in 0.25 seconds or in its `fadeDuration`; `node scripts/platforms/tile-fade.mjs --write` records that in [`tile-fade.json`](../../fixtures/native-motion/tile-fade.json). Copy `k` of a `CAReplicatorLayer` shows its content as it was `k` times `instanceDelay` earlier, and the delays of replicators within each other add up; that is the style property `repeatedCopyDelay`. An animation that the app does not keep at its end is over for all copies when it is over for the first of them. One that is kept without a fill mode is taken to end so too, although there every copy goes on to its own end. `node scripts/platforms/copy-delay.mjs --write` records both in [`copy-delay.json`](../../fixtures/native-motion/copy-delay.json).
+
+A `KeyframeTrack` of SwiftUI with cubic or spring keyframes needs its `initialValue`. `KeyframeTimeline` gives the value at any time, so [`swiftui-tracks.json`](../../fixtures/native-motion/swiftui-tracks.json) compares whole tracks. A cubic keyframe takes its speeds from its neighbours, and a spring without a duration ends with 0.0001 of its way left. The converter follows SwiftUI also where the answer is odd, such as the speed after a spring that creeps. An animation that the application writes itself (`CustomAnimation`) comes with `samples`: `[seconds, share of the way]` from 0 to its end, which `Animation.animate` computes for a way of 1. They become a `points` easing, and `repeatCount`, `speed` and `delay` apply to it as to any other: on the way back SwiftUI runs the same samples forward from the other end. [`swiftui-customs.json`](../../fixtures/native-motion/swiftui-customs.json) has what a view showed, the same on iOS and macOS.
+
+A piece of `glassEffect` that comes or goes in a `GlassEffectContainer` depends on the other pieces, so its fact has `glass`: the pieces `before` and `after` the change in the order of the views, each a box with its `node` and, where the source gives one, the `id` of `glassEffectID`; its own `node`; the `spacing` of the container (8 without one); and `content`, the nodes that lie on it with their boxes. Both hosts show the same ([`swiftui-glass.json`](../../fixtures/native-motion/swiftui-glass.json)). With `matchedGeometry`, the default, a new piece becomes out of an old one when one covers half of the other (of the smaller area), one old piece for each new one: the glass goes from box to box, and the contents fade into each other, the new one from 0.2 of its size and the old one down to it. Otherwise a piece within the `spacing` of another that has more than a third of its area comes out of the nearest such one: from a box no larger than that piece, at its side, at 0.2 of the size. One without such a neighbour, and every piece with `materialize`, comes from 1.2 times its size, but at most 16 points more on each axis, and fades in. What lies on these fades in and has a blur of 10 that goes to 0. A piece that goes takes the same way back. All of it is straight along the way of the animation, whichever that is, and the contents keep their layout while the glass has another size (`decorationArea`). When every piece has an `id` and the list of them stays the same, nothing comes or goes. Close pieces of glass flow into one outline, which the model does not have: it draws each with its own.
+
+A text whose glyphs change one by one has them as `glyphs` in its fact: those of the text `before` and `after` the change, each with its `text`, the box of a text that has only this glyph, and the box of its `ink`, all as they lie in the new text. The converter hides the new text while it changes and returns each glyph as one of the `parts`, with its `text`; the old text goes at once. `ContentTransition.interpolate` fades the old and the new glyphs into each other along the animation of the application. They add up (`blendMode: plus-lighter`) inside the text, and nothing moves, not even what both texts have in common. `numericText` keeps the glyphs that both texts begin with and those that both end with, and moves them along that animation. All others change, also one that is the same in both texts, and each on two springs of the system, whatever the application gives: opacity, size (from 0.4) and blur (from a quarter of the height of the ink) on one with a stiffness of 350 and a damping of 37.4, and the way of 0.6 times the height of the ink on one of 235 and 17. A new glyph comes from below and an old one goes up, or the other way round with `countsDown` or when the `value` is smaller than the `previousValue`. The first one on each side begins at once, and the next ones follow after 0.12 s each, or faster, so that the last one begins no later than after 0.16 s. A glyph that keeps its character but gets another font stays unresolved. The hosts hold the time that SwiftUI reads, so that a recording does not depend on what else the Mac does, and both show the same ([`swiftui-texts.json`](../../fixtures/native-motion/swiftui-texts.json)).
+
+A `scroll` fact is an element that changes with its place in a scroll view: `scrollTransition` with the `size` of the element along the `axis`, the `viewport`, and one of the `values` for each phase. It becomes keyframes on the `view` timeline of the element ([`swiftui-scrolls.json`](../../fixtures/native-motion/swiftui-scrolls.json)). The `animated` form is a `change` instead, at the moment when half of the element is seen.
+
+Transitions between two contents or screens are compared as pictures and layers (`uikit-transitions.json`, `uikit-screens.json`). `CATransition` fades both contents while they move, and `startProgress` and `endProgress` cut it. A flip of `UIView.transition` turns around the middle of the element with the eye at 1.5 times its width and height together, under a shade of up to 75% black, so it needs the `size` of the element. Screens cover, dissolve and flip with UIKit's own spring or curve; `.presenting` after the name of the flip gives the screen below. Table rows take 0.3 s. Contents of SwiftUI are drawn with an animation that stays at one share of its way ([`swiftui-contents.json`](../../fixtures/native-motion/swiftui-contents.json)): `blurReplace` starts from 90% of the size and a blur of 7 points, and `upUp` goes away to 110%. The page curls stay `open`: they bend the page over a mesh.
+
+A screen that zooms out of an element (`UIViewController.Transition.zoom`, SwiftUI's `navigationTransition(.zoom)`) needs its `size`, its `background` and `cornerRadius`, and the `source`: the `node` of the element, where it is on the screen, and its own background and corners. A box goes from the element to the screen. The screen and a copy of the element lie in it, and the new one is there after 65% of the way. The converter returns what UIKit adds as `parts`: the shade over the screen below, the ground of the box, and the copy, whose `copyOf` names the node to copy. Several parts `before` an element keep their order. `.source` after the name of the transition hides the element while its copy moves, and `.presenting` keeps the screen below. UIKit moves these layers frame by frame on a spring of 0.34 seconds, so [`uikit-zooms.json`](../../fixtures/native-motion/uikit-zooms.json) holds frames with their times; the converter is within 0.25 points of them. On its way back SwiftUI also makes the box up to 34.67 points narrower, a frame behind the way at 60 frames a second. A `dimmingVisualEffect` is one more part over the shade: `backdropBlur` blurs and saturates what is behind it and `background` is its color, each as far as the box has gone. `regular` and `prominent` need the `colorScheme`. The system materials stay `open`, because Mac Catalyst draws those of the Mac. The elements beside the source do not move: it keeps its place and its size, and only its opacity is 0 while its copy moves. With `matchedGeometryEffect` too the neighbours have their final places at once (`keepsPlace`), but the content is laid out again at each size of the box, so there is no `scaled`.
+
+A `symbol` fact is an effect on an SF Symbol: the `effect` with its way (`bounce.up`, `replace.downUp.wholeSymbol`), the `phase` of one that comes or goes, the `options` for speed and repetition, and the `layers` when the effect goes through the nodes of the symbol one after the other. `runs` says what starts it in SwiftUI, a new `value` or a switch that is `active`, and `removed` that it ends. A wiggle to a side needs the `pointSize`. The hosts draw the symbol frame by frame, and its place, size, angle and opacity are read from the picture ([`uikit-symbols.json`](../../fixtures/native-motion/uikit-symbols.json)). Symbols that draw their lines, magic replacements and a wiggle without a way stay unresolved.
+
+AppKit has a host of its own, `scripts/platforms/appkit-motion-host`, whose windows are never shown on a screen; `node scripts/platforms/appkit-motion.mjs` records [`appkit-motion.json`](../../fixtures/native-motion/appkit-motion.json). The layers, keyframe tracks, contents and scroll transitions of the UIKit fixtures look the same there, so `macOS` takes the rules of `iOS` and adds what differs. In a layer whose y axis goes up, `fromTop` and `fromBottom` of a `CATransition` change their sides, so they need the `yAxis` of the view around it (`up`, or `down` in a flipped one). Views of `NSViewController.transition` take 0.6 s, rows of `NSTableView` 0.2 s and pages of `NSPageController` 0.25 s. A page that lies on another one has a shadow in the dark appearance only, so it needs the `colorScheme`; `.back` after the name of the style is the way back. A scroller that lies over the content flashes for 1.25 s. Pictures of an animated `NSImageView` keep their own times, but none is shorter than 1/30 s. An effect of a symbol that is removed leaves an `NSImageView` scaled, where UIKit and SwiftUI bring the symbol back. A popover fades in while it grows from the tip of its arrow, on a spring with a response of 0.32 s and a damping ratio of 0.8, and goes back on one of 0.35 s and 0.85, so `NSPopover.animates` needs the `anchor`: the side of the popover where the arrow is. The window server moves that window. The host opens it far outside every screen, asks the server for its frame and opacity (`CGWindowListCopyWindowInfo`) and stops if it would come near a screen. Stays `open`: a dragged picture, as a drag takes the mouse of the person at the Mac and the documentation gives no time.
+
+The mark under a chosen Material tab of Flutter grows on its way to the next one and shrinks again: the box takes the `stretch` way, unless the mark is as wide as the tab.
+
+A veil is one color that a transition lays over or under a screen. It is no node of the application, so the converter returns it as one of the `parts` beside the `animations`: an absolute node that covers its box, last inside the element, or before or after it in the parent, with a fading `background`. Compose's `unveilIn` and `veilOut` lay it over the content, or over the parent with `matchParentSize`; Flutter's zooming page lays it under the page that comes. Both were read from pictures of the hosts, every 40 and 25 ms, with the size and the opacity of Flutter's two pages.
+
+The page below a sheet of iOS (`CupertinoSheetRoute.delegatedTransition`) moves down by 7% of its height, shrinks around the middle of its top and gets darker, or lighter in the dark theme. Round corners cut it on the way: they start at those of the device, which Flutter takes as 0.9 times the room at the top (none when that is 20 or less), and end at 12. The fact gives the `size` of the page, the `brightness` and `topViewPadding`. The cut is Flutter's rounded superellipse as a path, and it goes away with the sheet. A page that is a sheet itself takes `CupertinoSheetTransition.secondary`. Seven cases were compared with the host's widgets every 25 ms.
+
+The navigation bars of two iOS screens do not move with their screens (`transitionBetweenRoutes`). Each part of both bars flies above them: the backgrounds go with the curve of the screens, the buttons fade, a new title comes from the edge, and the old title turns into the label of the back button in size, weight, spacing and color. The model needs no copies: the parts themselves are painted above the screens (`topLayer: painted`) and keep their place in the bar (`holds`). One fact stands for one part: its `role` (`background`, `leading`, `backChevron`, `backLabel`, `middle`, `largeTitle`, `trailing` or `bottom`), the `side` of its screen (`below` or `above`), and both `bars` with their `width`, `large` for an expanded large title, `userMiddle`, `searchable`, `border`, the `parts` with their `box` (and the `textBox` inside it, where they differ) and the `styles` of `title`, `largeTitle` and `back`. Six pairs of bars were compared with every part of the host's flight, there and back, also from right to left. A swipe back, which moves the screens with the finger, and a flight that turns around on its way are known only in playback.
+
+The circle of ink under a pressed Flutter control is such a part as well, under the content of the control. A free circle is a round node that scales; one that the control cuts off covers the control and is clipped to the circle, which may reach its corners. `InkRipple`, `InkSplash` and the circle behind a checkbox, a radio button and a switch convert. The fact gives where the finger is, in pixels from the middle, and whether it stays: only playback knows both. They were compared with every circle the host draws, as place, radius and opacity. `InkSparkle`, the default on Android, becomes two such nodes with a [`ripple`](source-model.md#platform-mapping-for-layered-fills) paint, one for the circle and one for its glitter, because the two fade at different times. The noise starts at the `turbulenceSeed` of the fact, or at 1337, where Flutter's debug builds start; a release build starts at random. Ink that its control does not cut off, and a `customBorder`, stay unresolved. It was compared with Flutter's pixels at five times.
+
+A marquee runs content that is too long for its box past it, with a copy of itself behind: Compose's `basicMarquee` rests before each run, and an Android `TextView` after it. The target is the node around the content, inside the box that cuts it; it moves, and [`repeatedCopies`](source-model.md) draws its content once more. The fact gives the widths of the content and its container as `sizes`, because the distance and the time follow from them. Compose was compared by which column of the content a place shows, from the left, from the right and with a negative velocity; Android follows the constants of its public source, and its [host](#android-motion-host) runs it that way.
+
+Other distances depend on the container as well, and they become a [`translateInContainer`](source-model.md#6-style): a percentage of the container's content box, so the same fact holds at every viewport. This covers Compose's `slideIntoContainer` and `slideOutOfContainer`, Android's `Slide` and the `%p` of its animation resources. The marquee keeps pixels, because the platforms give its speed in dp per second. A slide of Compose that needs only the size of its own content becomes a percentage. All directions were compared with the Compose host, with and without a container that changes its size; an enter counts from the size that the container had before, which the fact gives with the new one as `sizes.containerBefore` and `sizes.container` when they differ. A value that is a place in the parent (`x`, `y`, a layer's `position`) becomes a distance from `place`, where layout puts the node. Two Android properties that follow `pathData` get keyframes along the path at one speed, at most half a pixel off, as in Android itself.
+
+A Flutter builder (`AnimatedSwitcher.transitionBuilder`, `CupertinoDialogRoute.transitionBuilder`, the two of `DualTransitionBuilder`) is the application's own code, so what moves depends on it. Where it returns a transition of the framework around its child (`FadeTransition`, `ScaleTransition`, `SlideTransition`, `RotationTransition`, `SizeTransition`, also one inside another), the fact gives that call and it is converted, with a `Tween` or `CurvedAnimation` between. Any other widget in the builder leaves the motion unresolved.
+
+A scroller that a fling runs into its end glows there on Android before version 12 (API level 31) and under Flutter's `GlowingOverscrollIndicator`. The fact names the widget (`OverscrollConfiguration` of Compose, `EdgeEffect` of an Android view, or that of Flutter) with its color, and gives as `impact` the `side` and the `velocity` in the platform's own unit per second; for Android the `apiLevel` decides whether it glows at all. The glow is a part of the scroller: a node at the edge, cut to the slice of a circle that the platform paints, which grows from the edge and fades. Its lengths and sizes come from the public sources of [Android `EdgeEffect`](https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/widget/EdgeEffect.java) and [Flutter](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/widgets/overscroll_indicator.dart); six cases were compared with what the Flutter host paints. Not given: the glow under a finger that still pulls, whose size depends on the whole way of the finger, and its place off the middle.
+
+Since version 12 Android stretches the content instead (`overscroll` of Compose, `EdgeEffect` of a view), and so does Flutter's `StretchingOverscrollIndicator`. This becomes keyframes of the filter [`edgeStretch`](source-model.md#6-style) on the scroller. Android's spring moves the distance, so its `impact` also gives the `length` of the scroller in the pixels of the velocity; Flutter's spring moves the strength itself. For content that a finger lets go of, `impact` says how far it was `pulled`, as a share of that length, with the velocity of the finger away from the content. An effect without a visual part (`withoutVisualEffect`, or none at all) draws nothing, and one that the application writes stays unresolved. Six Flutter cases were compared with the host, and the shape of the stretch with the pixels of Flutter's own shader (`flutter-host/test/stretch_test.dart`, which needs `--enable-impeller`). The Android numbers come from the source of `EdgeEffect` and were not yet compared with a picture.
+
+A Flutter bar with `stretch` keeps its place while the list below it is pulled down, so it grows by the pull. The fact names the part by its `role`: the `bar` and the `background` of a `FlexibleSpaceBar` change their height from the `extent` at rest, `blurBackground` adds a node that blurs it, `fadeTitle` fades the title, and the large title of `CupertinoSliverNavigationBar` gets up to a tenth larger. `spec` is the simulation that brings the list back; a list that was let go at rest takes `BouncingScrollPhysics.rubberBandSpring`. Flutter ends that movement at once when less than a device pixel is left, and the model lets it run out.
+
+An item of a Flutter menu has its turn by its `index` among `count`. The panel, its items and the lens over text were compared with the values of the host's own widgets.
+
+An effect of an Apple symbol becomes tracks of the symbol's node, or of a node for each of its layers when the fact names them as `layers`: every layer then has its own turn, at most three frames after the one before. The `effect` may be a name with its ways (`bounce.down.wholeSymbol`) or a call with arguments, and `options` takes `speed`, `repeat` and `delay`. Bounce, wiggle, scale, appear, disappear, rotate, breathe, pulse, variable color and the replacement of one symbol by another convert. UIKit was held at single frames by the time of its display link, and size, place, angle and opacity were read from the pixels; the replacement and the effects that SwiftUI shares run by the same curves there. Not known from outside the symbol, and so unresolved: the way of a `wiggle` that names none, which layers turn together in `rotate`, the lines of `drawOn` and `drawOff`, and the magic replacement.
+
+Two marks that a control paints itself come and go. The indicator of a scroller fades out some time after the gesture that scrolls: keyframes of `scrollbarColor`, for the scroll bars of Flutter, Compose Material 3 and Android. The cursor of a Flutter field blinks: keyframes of `caretColor` that repeat every second, either on and off or in the five steps of a cursor that fades, whose times were measured to the millisecond. A fact gives the colors; where a theme or the platform decides one, or whether the cursor fades, and the fact does not say it, the input stays unresolved. UIKit's cursor is a view of its own, `UITextCursorView`, and its `background` fades in steps.
+
+Two more views of UIKit move by themselves ([`uikit-widgets.json`](../../fixtures/native-motion/uikit-widgets.json)). The filled part of a page indicator grows from 8 to 26 points over the time the page stays; with a `UIPageControlProgress` it stands where the application puts it. A `pictures` fact holds the pictures of an `animationImages` sequence, and becomes keyframes of the `background` of a part that covers the element. Each picture has the same time, 1/30 second unless `animationDuration` says otherwise, and the sequence repeats without end unless `animationRepeatCount` is above 0. UIKit shows it in place of the element's own picture, so an element that has one stays unresolved.
+
+An `<animation-list>` of Android is a `pictures` fact as well, whose `spec` gives the `durations` of its items and `oneshot`: each picture shows for its own time, and the list starts again or stays at its last picture. With `asBackground` the pictures take the place of the element's own background. `<extend>` in an animation resource lets the edge of a window go on past it while the window slides, and becomes keyframes of the filter [`edgeExtend`](source-model.md#6-style); a fraction needs the `size` of the window. The system paints that extension, not the framework, so the host has no picture of it. That it repeats the outermost row or column of pixels follows from the public source of the [window animations](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java), which leaves the corner between two extended edges empty, where `edgeExtend` fills it. No resource of the framework extends two edges that meet.
+
+The shared elements of Compose are painted in the overlay of their `SharedTransitionLayout`. That layout gets [`topLayerScope: painted`](source-model.md#6-style), so the overlay is over its content, in its clip and opacity, and under what follows it. An element inside another shared one is cut by that one's `OverlayClip` unless it has one itself; the fact names the outer element with `cutBy`. The Compose host draws both ([`samples.json`](../../fixtures/native-motion/samples.json), `sharedNesting`).
+
+A Compose layer that paints into a picture of its own has only its box to paint into, so it cuts what its content paints outside: with an opacity below 1, a blend mode, a color filter, a render effect or `CompositingStrategy.Offscreen`, and not with `ModulateAlpha` (`layerCuts` in [`samples.json`](../../fixtures/native-motion/samples.json)). The converter writes that cut as a `clipShape` of the box, or as `overflow: clip` where the shadow of the layer or the spread of a blur goes past the box. While an element fades, a track of `clipShape` with the composition `intersect` cuts it, and the clip goes when the opacity is 1 (`fadeCuts`). The layer cuts at its rectangle also where its shape is round, so `overflow: clip` then comes with `overflowClipRadius: 0`. A clip or a layer around a `scale` or a move, as in `alpha(0.5f).scale(1.5f)`, stays where it is while the element moves in it: the converter writes it as the rectangle that it is inside the transform, with its distances and radii divided by the scale, and a blur around a scale likewise. A shared element whose content is scaled is cut at the changing box while it fades (`clipsFading`; `sharedCuts`). One case stays open and is named: a cut around an element that turns, or around one whose blur or shadow it leaves whole.
+
+`scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
+
+<a id="android-motion-host"></a>
+#### The framework's own motion on the Android host
+
+`node scripts/platforms/android-motion.mjs` runs the framework's classes with the library that also draws its [views](#measured-looks), sets its clock forward a frame at a time and compares what the views did with [`fixtures/native-motion/android.json`](../../fixtures/native-motion/android.json); `--write` records it again. It needs the host's folder and a JDK, no device. The tests read only the record. Positions are whole pixels of a screen at 2x, so half a dp is the finest step.
+
+These do what the conversion takes from the public constants: `Slide` at all six edges, `Fade`, the `%p` of animation resources, `propertyXName` and `propertyYName` along `pathData`, `ArcMotion` and `PatternPathMotion`, `marqueeRepeatLimit`, and the glow and the stretch of `EdgeEffect`. The library runs the stretch's shader, so its picture could be compared too: it shows each line within 0.3 dp of where the formula has it. The speeds and lengths of `EdgeEffect` are pixels of the device, not dp.
+
+The host also answers what the constants alone do not:
+
+- **`animateLayoutChanges`.** `LayoutTransition` lists waits, but it clears them before it starts. A view that appears fades in from the first frame while the others make room, and one that goes fades out while they close up. Each part takes 300 ms.
+- **Scroll bars.** A bar that a scroll has to show first stays 750 ms, a constant of `View`. One that is still visible stays for `scrollbarDefaultDelayBeforeFade`, which is 400 ms in the Material themes and 300 ms in the older ones. Then it fades evenly for 250 ms.
+- **`ChangeBounds`.** The layout is the final one at once, and each target of the transition runs from its old bounds to its new ones. Without named targets that is every view, so the neighbours seem to follow; a neighbour that is not a target jumps to its last place on the first frame. The content is laid out once, at the final size, and never scaled. With `resizeClip` the view keeps its old size, a clip shrinks, and the final size comes at the end. Every box change of Android therefore has `keepsPlace` and `keepsContent` in its [`geometry`](source-model.md#9-motion).
+- **`indeterminateBehavior` and `indeterminateDuration`.** They move the level of a drawable that does not animate itself, evenly from 0 to 10000 in the duration: `repeat` starts again and `cycle` runs back. The indeterminate drawables of the Material themes animate themselves and ignore both.
+- **`animationResolution`.** `ProgressBar` has no field that keeps it, so it changes nothing.
+
+### Recorded samples
+
+`scripts/platforms/native-samples.mjs` builds one sample fact for each write in the registry and records the result in [`fixtures/native-styles/samples.json`](../../fixtures/native-styles/samples.json). The converter test fails when the record is stale. The `native_style_fixtures` test in `dui-core` checks every recorded declaration, and every declaration in the per-platform fixtures, against the model's value rules for its property.
+
+## Controls
+
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 37 and 29 in its design before Material 3, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 25, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 98, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 33, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 101, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 37 and 29 in its design before Material 3, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 101, Qt Quick 4.
+
+```sh
+echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
+```
+
+A JSON object on standard input is a tree of widgets. A JSON list stays the facts of one element. Each widget has `platform`, `type`, `arguments`, `facts` (its own style), `children` and `location`. Children inherit the platform and the location. An argument is a literal, a text, or another widget. The output is a source-model element. Arguments that the binding does not know go to `unresolvedStyle` with a reason. The Android layout reader adds `control` to each element whose class has a binding, and `controlTexts` for the literal texts of its slots.
+
+### Measured looks
+
+The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. One token has one inactive color: when two controls dim the same color differently, such as the stepper's arrows and a pop-up button's, each needs its own token, and the generator stops until it has one. What the host cannot capture stays in `open` with its reason.
+
+Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect. Where a field or a group box draws its text inside the title rect comes from the picture too: the same string is drawn alone, and the shift between the two inks is the text's origin.
+
+Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, the bar of a window with its title, toolbar and accessories, the tabs of a window, the color panel, the font panel and a drawer. The buttons of the pickers in the color panel carry pictures of the system, so the host puts a plain block of the same size on each: what they stand on and where is measured, and a picker of the app gives its own picture. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. Menus and popovers exist only while AppKit shows them. `Unseen.swift` makes their window transparent, and deaf to the mouse, while AppKit still prepares it, reads the layers and the labels at once and closes it, so nothing is seen. If a window could be seen or a menu stayed open for two seconds, the host would stop. Suggestions under a field open only in the active application, which the host never is. AppKit gives no offscreen picture of the actions behind a swiped row or of an open or save panel either, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
+
+AppKit gives the motion of an indeterminate progress indicator to Core Animation, whose public classes answer the durations, keyframes and curves. `Motion.swift` starts the indicator in a transparent window, writes that motion down and draws the exact pictures of some moments with `CARenderer`. The look says the same motion in `moves`, and the comparison samples the model at the same moments. In a bar, a pill runs through the track and fades behind its head, then runs back as in a mirror: two runs of 0.95 s. A spinner shows 24 frames in 0.8 s, in which eight spokes only change their opacity; an inactive window halves it. The filled part of a known progress begins a tenth of its height before the track, which cuts it. When the share is shorter than its round ends, AppKit draws the ends pressed to six tenths of their width; between that and twice as much the look is up to three points too long.
+
+The other measured kinds are drawn one by one: date pickers and the month grid, level indicators and gauges, segmented controls, combo buttons, path controls, push buttons with a picture, and steppers that stop at a limit. The comparison gives each one the same content as the host did: its texts, and a plain block for each picture.
+
+Tables, lists with sections, column browsers, rule editors, rulers, scrubbers, split views, tab views, the find bar, sheets and the items of the Touch Bar are measured with the rows, columns or panes that an application gives them. The font panel exists once per process and keeps the look of an active window once it was key, so the host draws it inactive first. It fills its list of families only on a screen, so the list stays empty in the picture and is named in `open`. The colors that a user keeps in the color panel are never recorded.
+
+A form cell (`NSFormCell`) is the variant `form` of a text field: it writes its title before a field with the old square bezel, and in Helvetica 12 as long as the application names no font. A disclosure button is an `expander` without a title, and SwiftUI's `DisclosureGroup` is its variant `group`. In dark mode AppKit draws the triangle of the group brighter than that of the button, and it does not dim it when the group is disabled.
+
+Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture, or with `--scale 2` its 2x one. A mark whose box starts or ends between two points is placed in the whole points around it, so that the renderer never scales it to whole pixels. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+
+On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
+
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,979 of 3,988 are equal, 9 near and 0 different. At 1x 3,964 are equal, 24 near and 0 different.
+
+A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
+
+The suggestions under a text field are a window that AppKit opens in the program that owns the field, so the host reads them like any other view ([`SuggestionCases.swift`](../../scripts/platforms/appkit-host/SuggestionCases.swift)). The host makes each window transparent from its making ([`Unseen.swift`](../../scripts/platforms/appkit-host/Unseen.swift)), also those that AppKit makes itself.
+
+A swipe over a table row uncovers its actions. The host sends the table a scroll event of its own process, so AppKit asks for the actions and makes their buttons, and reads them once each has stopped growing ([`SwipeCases.swift`](../../scripts/platforms/appkit-host/SwipeCases.swift)). A hidden window does not carry the swipe on, so the host gives the buttons the width they ask for. The row's cells move aside by that width, as they do while the buttons open. Whether the fill of a selected row moves with them is not measured.
+
+| Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
+|---|---|---|---|---|---|---|---|
+| `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |
+| `autocomplete-field` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `bottom-sheet` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `button` | 876 | 0 | 0 | 876 | 0 | 0 | |
+| `calendar` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `carousel` | 28 | 0 | 0 | 28 | 0 | 0 | |
+| `checkbox` | 120 | 0 | 0 | 120 | 0 | 0 | |
+| `color-button` | 152 | 0 | 0 | 152 | 0 | 0 | |
+| `color-picker` | 36 | 0 | 0 | 36 | 0 | 0 | |
+| `column-browser` | 24 | 0 | 0 | 20 | 4 | 0 | at 1x the tips of the arrows, in columns whose width is no whole number of points |
+| `date-picker` | 156 | 0 | 0 | 155 | 1 | 0 | at 1x the words of another script |
+| `divider` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `drawer` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `drop-down-list` | 68 | 0 | 0 | 68 | 0 | 0 | |
+| `expander` | 76 | 0 | 0 | 76 | 0 | 0 | |
+| `find-bar` | 12 | 0 | 0 | 12 | 0 | 0 | |
+| `font-picker` | 7 | 1 | 0 | 6 | 2 | 0 | in dark mode the light at the corners of the list |
+| `gauge` | 72 | 0 | 0 | 72 | 0 | 0 | |
+| `group-box` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `list` | 128 | 0 | 0 | 128 | 0 | 0 | |
+| `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
+| `menu` (with `menu-item`, `menu-separator`) | 60 | 0 | 0 | 60 | 0 | 0 | |
+| `menu-button` | 68 | 0 | 0 | 68 | 0 | 0 | |
+| `navigation-bar` | 140 | 0 | 0 | 127 | 13 | 0 | at 1x the light along the edge of the glass and titles between whole pixels |
+| `page` | 58 | 2 | 0 | 60 | 0 | 0 | in dark inactive windows the line of the box, which AppKit covers with some of the tabs at its side |
+| `password-field` | 20 | 0 | 0 | 20 | 0 | 0 | |
+| `path-control` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `popover` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `progress-bar` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `progress-ring` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `radio-button` | 100 | 0 | 0 | 100 | 0 | 0 | |
+| `radio-group` | 44 | 0 | 0 | 44 | 0 | 0 | |
+| `rating-bar` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `rule-editor` | 12 | 0 | 0 | 12 | 0 | 0 | |
+| `ruler` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `scrollbar` | 52 | 0 | 0 | 52 | 0 | 0 | |
+| `search-field` | 40 | 0 | 0 | 40 | 0 | 0 | |
+| `segmented-control` | 132 | 0 | 0 | 132 | 0 | 0 | |
+| `slider` | 152 | 0 | 0 | 152 | 0 | 0 | |
+| `split-button` | 104 | 0 | 0 | 104 | 0 | 0 | |
+| `split-view` | 34 | 6 | 0 | 36 | 4 | 0 | the light along the edge of a pane where content reaches it: AppKit brightens and saturates the colors under it, and the model has only white light |
+| `status-item` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `stepper` | 88 | 0 | 0 | 88 | 0 | 0 | |
+| `suggestion-list` | 64 | 0 | 0 | 64 | 0 | 0 | 16 pictures more are not compared: SwiftUI draws the list under a search field in a bar on a material, which mixes with what is behind the window |
+| `swipe-actions` | 44 | 0 | 0 | 44 | 0 | 0 | |
+| `switch` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `tab-bar` | 20 | 0 | 0 | 20 | 0 | 0 | |
+| `table` | 172 | 0 | 0 | 172 | 0 | 0 | |
+| `text-field` | 128 | 0 | 0 | 128 | 0 | 0 | |
+| `text-label` | 40 | 0 | 0 | 40 | 0 | 0 | |
+| `toggle-button` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `touch-bar-item` | 52 | 0 | 0 | 52 | 0 | 0 | |
+
+The caution sign of a critical alert is dui's own drawing from plain geometry, with the size and the colors of the measured picture ([`signs.mjs`](../../scripts/platforms/appkit-look/signs.mjs)). The glass of an alert depends on its height: in the dark a panel below about 180 points is lighter, `#222222` at 96 points and `#1f1f1f` at 122 instead of `#1b1b1b`, and lit from two corners instead of alike all round.
+
+How the light along the edge of a pane mixes with content under it was measured with blocks of 17 colors. For a color `c` in sRGB from 0 to 255 and its luminance `L = 0.2126 r + 0.7152 g + 0.0722 b`, each channel of the light is `38.5 + 2.97 c - 1.62 L` in the dark and `229.4 + 1.51 c - 1.41 L` in the light, cut to the range. It covers 57% of the outer half point and 33% of the inner one on a straight side. 204 measured channels differ from this by 0.25 on average and by 3.5 at most. The look does not draw this yet.
+
+`scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
+
+A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
+
+The `uikit` table `extends` the `cupertino` look, which describes Flutter's Cupertino widgets from Flutter's documentation. Each kind, color, text style or glyph that the host has not measured comes from there. The expanded control names each such entry in `open` as not measured for `uikit`. A kind leaves `cupertino` once the host measures it and Flutter does not draw it: the labeled value, icon label, menu picker, control group and split view.
+
+Mac Catalyst draws some of these values differently from an iPhone. The look cites them as `catalyst`. Public documentation says:
+
+| What | Under Mac Catalyst | Documentation |
+|---|---|---|
+| Size on screen | The iPad idiom shows views and text at 77% (17 pt text appears as 13 pt). The host measures in UIKit points before that scaling, so the look's sizes are iPad sizes. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| Split view, sheets, menus | Split views and form sheets take a Mac-like appearance, and pop-up and pull-down menus look like macOS menus. The split view's column is Catalyst's. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| `systemGray` in dark | Measured (152, 152, 157); the HIG gives (142, 142, 147) for iOS | [HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color) |
+| Inactive window | Only a Mac window is inactive. Tints turn gray there, and every `Inactive` token is Catalyst's. | — |
+
+Apple publishes no values for the element colors (`label`, `systemBackground`, the fills, the separator), so the look cannot say which of their measured values an iPhone shares. The measured `label` is black at 85% and the dark `systemBackground` is `#1e1e1e`. The HIG values of `systemBlue` for iOS 26, `#0088ff` and `#0091ff`, match the measurement.
+
+`node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit` compares every case except the hosted SwiftUI ones, which hold plain blocks to measure gaps. Light, dark, active and inactive, on macOS 26.5:
+
+| Kind | Equal | Near | Different | Open |
+|---|---|---|---|---|
+| `switch` | 16 | 0 | 0 | the knob's shadow |
+| `slider` | 22 | 0 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
+| `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
+| `button` | 392 | 2 | 6 | glass blur and shadow; in the dark, active prominent style the 1x picture of Catalyst is its 2x glass made smaller, so the window shows through the edge |
+| `text-field` | 20 | 0 | 0 | focus ring and cursor |
+| `progress-bar` | 12 | 0 | 0 | a progress view without a value |
+| `segmented-control` | 10 | 6 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
+| `stepper` | 12 | 0 | 0 | |
+| `progress-ring` | 16 | 0 | 0 | the words under a large ring |
+| `list-row` | 40 | 0 | 0 | a disabled row; the wider space around a symbol |
+| `calendar` | 52 | 0 | 0 | today's number, because the model does not say which day it is; a chosen week in rows of another height |
+| `table` | 22 | 2 | 0 | a table in a compact width |
+| `empty-state` | 12 | 0 | 0 | |
+| `tab-bar` | 16 | 0 | 0 | glass blur and shadow |
+| `tab-sidebar` | 8 | 0 | 0 | glass blur and shadow |
+| `alert-dialog` | 10 | 10 | 0 | glass blur and shadow |
+| `date-picker` | 41 | 3 | 0 | 8 with a missing text, see [below](#uikit-text-check); the compact style, which Mac Catalyst draws as a Mac's text field |
+| `color-button` | 16 | 0 | 0 | |
+| `gauge` | 8 | 0 | 0 | the labels of marked values, which the default style does not draw |
+| `group-box` | 12 | 0 | 0 | |
+| `navigation-bar` | 60 | 8 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
+| `page-indicator` | 8 | 0 | 0 | |
+| `toolbar` | 11 | 1 | 0 | glass blur and shadow |
+| `list` | 48 | 40 | 8 | the color of a chosen row in a `List` with grounds, see below; an index longer than the table |
+| `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
+| `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
+
+The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal. In AppKit the glass buttons, bars, sidebars, menus and window tabs have the same light. In a menu it lies behind the rows, because a chosen row covers it.
+
+A `List` of SwiftUI is a `list` whose children are `list-section`s, in the styles `inset-grouped`, `grouped`, `plain` and `inset`; `sidebar` and a list without a style draw like `inset-grouped`. The collection view behind it answers for the places of the rows, titles and footers. Its rows are 52.5 pt high at least, a point more than those of a `UITableView`, and its texts lack the wider letter spacing of UIKit's own. SwiftUI's texts are no labels, so their antialiasing counts as other pixels: 32 of its 48 pictures are near at 1x for that reason. The 8 different pictures show a chosen row in a style with grounds. Mac Catalyst paints it there in the color of the other rows in light and of the ground in dark, while the look gives it the gray of a chosen row elsewhere; the color of an iPad is not measured.
+
+UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. UIKit covers a pixel by the share of it that lies inside a shape, so the look sets [`pixelSnapping`](source-model.md#6-style) to `none`; tables, bars, search fields and SwiftUI's sliders stand on whole pixels and keep `auto`. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
+
+`scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), the colors of Material's scheme, and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). For a widget made of others, such as a dialog, it also records each text, icon and box in paint order (`described`). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so the host loads the one of the Mac it runs on, and `cupertino_icons` from the package; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
+
+Flutter's bindings give its Material widgets the `flutter` look, [`rules/controls/flutter.v1.json`](../../rules/controls/flutter.v1.json). It `extends` `material3` with what only Flutter draws: the 2023 slider, the underlined text field with its prefix, suffix, counter and outside icon, the switch's padding, the progress ring's size, the text colors of tinted containers, the calendar and the list of years, the date and time dialogs with their entry modes, table rows with a sorted column, the 56 dp app bar and the toolbars over selected text. What Compose and Flutter both draw stays in `material3`. On a touch platform Flutter pads a button, chip, switch or segmented control to a 48 dp tap target. These looks give such a control a [`minInteractiveSize`](source-model.md#6-style) of 48, so layout grows its frame and centers the control in it. In the comparison a Material widget sizes itself inside a box of its measured frame, and text uses Roboto from the SDK's `material_fonts`. The engine behind `flutter test` keeps a view of 3 device pixels per dp, and `Canvas.drawShadow` takes the light in device pixels, so the shadows of the 1x pictures are those of a box three times as high. The comparison multiplies our elevations by 3 for that reason.
+
+`node scripts/platforms/cupertino-look.mjs --write` keeps the measured part of the `cupertino` look in step with this host: the system colors from every `CupertinoColors` constant in both schemes, and the checkbox's fill and mark from the inks the host samples inside the box. It edits only those lines; the rest of the table is written from Flutter's documentation and checked by the comparison. Compared with Flutter, the looks give 240 equal, 32 near and 0 different of 272 pictures (light and dark):
+
+| Kind | Look | Equal | Near | Different | What differs |
+|---|---|---|---|---|---|
+| `button` | `flutter` | 50 | 0 | 0 | |
+| `calendar` | `flutter` | 6 | 2 | 0 | the outline of the chosen year at one pixel a point: Skia draws a stroke of at most one pixel by its method for hairlines, which covers less where the line runs askew |
+| `checkbox` | `flutter` | 14 | 0 | 0 | |
+| `date-picker` | `flutter` | 8 | 0 | 0 | |
+| `navigation-bar` | `flutter` | 2 | 0 | 0 | |
+| `navigation-indicator` | `flutter` | 2 | 0 | 0 | |
+| `progress-bar` | `flutter` | 2 | 0 | 0 | |
+| `progress-ring` | `flutter` | 2 | 0 | 0 | |
+| `radio-button` | `flutter` | 8 | 0 | 0 | |
+| `segmented-control` | `flutter` | 4 | 0 | 0 | |
+| `slider` | `flutter` | 8 | 0 | 0 | |
+| `switch` | `flutter` | 8 | 0 | 0 | |
+| `table` | `flutter` | 3 | 1 | 0 | the arrow of the sorted column |
+| `text-field` | `flutter` | 60 | 0 | 0 | |
+| `text-selection-toolbar` | `flutter` | 6 | 0 | 0 | |
+| `time-input` | `flutter` | 2 | 0 | 0 | |
+| `time-picker` | `flutter` | 1 | 1 | 0 | the keyboard glyph |
+| `button` | `cupertino` | 12 | 0 | 0 | |
+| `checkbox` | `cupertino` | 10 | 0 | 0 | |
+| `date-picker` | `cupertino` | 2 | 20 | 0 | the test host draws San Francisco at its default optical size 17 and we at the size of the text, so our texts are narrower and the columns of the wheels stand elsewhere |
+| `progress-ring` | `cupertino` | 2 | 0 | 0 | |
+| `radio-button` | `cupertino` | 8 | 0 | 0 | |
+| `search-field` | `cupertino` | 2 | 0 | 0 | |
+| `segmented-control` | `cupertino` | 2 | 0 | 0 | |
+| `slider` | `cupertino` | 4 | 0 | 0 | |
+| `switch` | `cupertino` | 8 | 0 | 0 | |
+| `text-field` | `cupertino` | 4 | 0 | 0 | |
+| `time-picker` | `cupertino` | 0 | 8 | 0 | the test host draws San Francisco at its default optical size 17 and we at the size of the text, so our texts are narrower and the columns of the wheels stand elsewhere |
+
+A device does neither. The Flutter engine registers the large system face once, from the system font at 29 points ([`platform_mac.mm`](https://github.com/flutter/flutter/blob/3.41.0/engine/src/flutter/txt/src/txt/platform_mac.mm), BSD), and Skia keeps the optical size of a face at every text size. The wheels use that face, so on a device they have optical size 29. This follows from the sources and was not measured on a device, so the look does not say it yet.
+
+`scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. Where a caret stands it drives 150, because a caret is hidden for every second half second and a date field takes the focus only 300 ms after it appears. The delays of the composables follow the frames' time and not the machine's clock, so the pictures do not depend on how busy the machine is. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A control that keeps its interactions to itself gets a real press of the pointer. A selected filter chip carries the check that Compose's documentation adds as its leading icon. A menu, a dialog, a tooltip or a scrim is opened over the screen and pictured there. The host runs in the locale `en-US`, and the dates and times come from the case.
+
+Run it with `DUI_GRADLE=<gradle>/bin/gradle JAVA_HOME=<jdk 21> GRADLE_USER_HOME=<cache> node scripts/platforms/compose-controls.mjs --write`. The script copies the Gradle project into `target/compose-host`, compiles it there with at most 4 workers, draws the cases in 3 processes and records [`rules/controls/measured/compose.v1.json`](../../rules/controls/measured/compose.v1.json). Neither the JDK nor Gradle is part of the repository.
+
+Versions are pinned in `build.gradle.kts`: Kotlin 2.5.0, Compose Multiplatform 1.13.0 and Material 3 1.13.0. Every library they bring is pinned in `gradle.lockfile` (`--write-locks`). All of them are under the Apache License 2.0. The measurements were taken with Gradle 9.9.4 (Apache-2.0) and Temurin JDK 21.0.13.1 (GPL-2.0 with the Classpath Exception). The host is a test tool and is never shipped.
+
+Text uses the Roboto files that dui draws with: the `damascene-fonts-roboto` crate, or the folder in `DUI_COMPOSE_FONTS`. As on Android, a text that names no font family, or the sans-serif, is set in Roboto; desktop Compose would take the system font of the machine.
+
+Besides the pictures, the host records:
+- each composable's frame;
+- the frame without `LocalMinimumInteractiveComponentSize`, as `ownFrame`, when it differs;
+- the width the app gave it (`given`);
+- the rect and the text style of each text it lays out, and the rects of named parts, such as each half of a split button. A text that only a screen reader gets, such as the number on a clock, is found by its description;
+- the `content` the host put in: texts, controls of their own, solid blocks where an app puts an icon, and covers where it puts a picture, so that the comparison can put the same content into a control;
+- the window color (`colorScheme.surface`) and the color of its content (`onSurface`);
+- what the `…Defaults` objects answer in the case's states: a button's colors, padding, minimum size, corner, border and text style, and the colors, sizes, gaps and stroke caps of the other kinds.
+
+Desktop Compose pads every clickable control to the 48 dp `minimumInteractiveComponentSize`, as Android does:
+- buttons (40), segmented rows (40), filter chips (32), sliders (44) and switches (32) grow in height;
+- checkboxes and radio buttons grow from 24 × 24 to 48 × 48;
+- text fields (56 dp) and progress indicators are not padded.
+
+Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places, so Compose bindings take the `compose` look. [`rules/controls/compose.v1.json`](../../rules/controls/compose.v1.json) extends `material3`, and `node scripts/platforms/compose-look.mjs --write` generates it from the measured file. A kind Compose draws otherwise starts from its `material3` entry and adds, after that entry's rules, the colors the `…Defaults` objects answer. Each color is named by the Material 3 token whose light and dark values it has. These kinds change:
+- The outlined button and the filter chip take `outlineVariant` and `onSurfaceVariant`. Disabled filled and elevated buttons take `onSurface/0.1` and `onSurfaceVariant/0.38`.
+- A disabled filled field keeps its container. A disabled checked box keeps the enabled mark color: `CheckboxDefaults` names another one, but the pictures do not show it.
+- The checkbox box is 20 dp across, because Compose centres its 2 dp stroke on an 18 dp square. The check takes the vertices the host drew.
+- Progress indicators take round caps, a 4 dp gap, a `secondaryContainer` track and a 4 dp stop dot.
+- The slider takes the handle design: a 16 dp track with 8 dp outer and 2 dp inner corners, and a 4 × 44 dp handle with a 6 dp gap on each side that narrows to 2 dp when focused or pressed. The pictures give the sizes that `SliderDefaults` does not answer.
+- State layers take the content color and the shape of their container in every variant.
+- Toggle buttons are round, take a 12 dp corner when selected and 8 dp when pressed, and have 16 dp of padding. A toggle button of a button group keeps the 24 dp of a common button.
+- The larger and extended floating action buttons take the paddings, gaps, corners and text styles the host laid out. The one that opens a menu turns round and changes its colors.
+- A search bar has no lens and no shadow of its own.
+- The slider also has a centered variant, whose track fills from the middle, and a vertical one, also reversed. Steps are dots.
+- Progress indicators also have the variant `wavy`. A `progress-ring` and a `refresh-indicator` have the variant `morphing`, a shape that turns from one glyph into the next; the ring also has it on a container.
+- Icon buttons are plain, `filled`, `tonal` or `outlined`. Icon toggle buttons are not measured.
+- List rows have the variant `segmented`, where the first and last row of a group take the large corners.
+- A short navigation bar puts the icon above or beside the label. A navigation rail also comes wide, open or closed. A top bar can have two rows.
+- A menu can hold groups with labels. A tooltip can be rich, with a title and an action.
+- An outlined field breaks its border around the raised label.
+- A date picker shows a month, the months of a range, or one or two fields to type into. A dialog can hold a date or time picker.
+- A carousel has the variant `centered-hero`.
+
+These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input` and `time-scroll`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `scripts/platforms/compose-look`, one file for each family.
+
+`--only a,b` draws only those kinds and records nothing, which is quicker while a look is being written. The pictures of the other kinds stay.
+
+Every other kind comes from `material3`, and its `open` says so.
+
+The menu that a selected text opens under a mouse belongs to Compose Foundation, which keeps the composable to itself, so the host reaches past its visibility. Desktop Compose has no `FloatingNavigationBar`. The sizes of its items come from the published source ([FloatingNavigationBar.kt](https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingNavigationBar.kt)) and their colors are those of the short bar's items; no picture proves them.
+
+What desktop Compose cannot stand for:
+- **Android's text stack.** Skia on the JVM shapes and rasterizes text with the given Roboto files. Android's font fallback, hinting and subpixel positioning are not reproduced, so the comparison counts text pixels apart.
+- **The window's light.** An elevation shadow depends on where the box stands in the window. The host cuts its pictures from a scene of 640 × 320 dp, so the comparison draws ours in a window of that size.
+- **Ripple timing.** The pictures show the settled pressed state. A ripple's growth and fade are not compared.
+- **System bars and window insets.** There is no status bar, navigation bar, display cutout or IME.
+- **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
+- **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 710 equal, 10 near and 0 different of 720:
+
+| Kind | Equal | Near | Different | What differs |
+|---|---|---|---|---|
+| `button` | 114 | 0 | 0 | |
+| `button-group` | 2 | 0 | 0 | |
+| `carousel` | 4 | 0 | 0 | |
+| `checkbox` | 14 | 0 | 0 | |
+| `chip` | 12 | 0 | 0 | |
+| `date-picker` | 8 | 8 | 0 | an edge of a digit between two pixels; the glyphs of the date pattern in an empty field, which the host does not name as a text |
+| `dialog` | 10 | 0 | 0 | |
+| `floating-action-button` | 76 | 0 | 0 | |
+| `floating-action-button-menu` | 4 | 0 | 0 | |
+| `icon-button` | 40 | 0 | 0 | |
+| `list-row` | 30 | 0 | 0 | |
+| `menu` | 6 | 0 | 0 | |
+| `menu-group` | 8 | 0 | 0 | |
+| `menu-item` | 4 | 0 | 0 | |
+| `navigation-bar` | 4 | 0 | 0 | |
+| `navigation-rail` | 8 | 0 | 0 | |
+| `navigation-rail-item` | 28 | 0 | 0 | |
+| `pane-divider` | 4 | 0 | 0 | |
+| `progress-bar` | 8 | 0 | 0 | |
+| `progress-ring` | 20 | 0 | 0 | |
+| `radio-button` | 12 | 0 | 0 | |
+| `range-slider` | 8 | 0 | 0 | |
+| `refresh-indicator` | 2 | 0 | 0 | |
+| `scrim` | 2 | 0 | 0 | |
+| `search-field` | 6 | 0 | 0 | |
+| `search-view` | 8 | 0 | 0 | |
+| `segmented-control` | 4 | 0 | 0 | |
+| `slider` | 30 | 0 | 0 | |
+| `split-button` | 2 | 0 | 0 | |
+| `split-button-leading` | 40 | 0 | 0 | |
+| `split-button-trailing` | 64 | 0 | 0 | |
+| `switch` | 12 | 0 | 0 | |
+| `tab-bar` | 0 | 2 | 0 | Compose gives each of three items the whole part of a third of the width, 106 dp, so the third stands 1.7 dp further left than an equal share would. It rounds down to a pixel, not to a dp (106.5 dp at two pixels a dp), and a look can only round to a dp |
+| `tab-bar-item` | 28 | 0 | 0 | |
+| `text-field` | 36 | 0 | 0 | |
+| `time-input` | 8 | 0 | 0 | |
+| `time-picker` | 10 | 0 | 0 | |
+| `time-scroll` | 10 | 0 | 0 | |
+| `toolbar` | 16 | 0 | 0 | |
+| `tooltip` | 8 | 0 | 0 | |
+
+`scripts/platforms/gtk-host` does the same for GTK 4 with libadwaita. It is a Python program that uses the public API through GObject introspection, draws each widget offscreen with `GtkWidgetPaintable` and the Cairo renderer, and needs Linux with an X or Wayland display. dui neither ships nor links it. `setup.sh ROOT` unpacks an Ubuntu release into a folder, so the machine keeps its own packages, and `run.sh ROOT OUT` draws every case there under Xvfb. `DUI_GTK_RUN=answers run.sh ROOT OUT` draws no control. It answers single questions about layout and text instead: baselines, the width of a cursor, missing glyphs, font settings and highlighted lines. Copy `OUT` to `target/gtk-host`; on any machine, `node scripts/platforms/gtk-controls.mjs --write` then records [`rules/controls/measured/gtk.v1.json`](../../rules/controls/measured/gtk.v1.json), and `node scripts/platforms/adwaita-look.mjs --write` turns it into the `adwaita` look, [`rules/controls/adwaita.v1.json`](../../rules/controls/adwaita.v1.json).
+
+The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 26.10: GTK 4.24.1, libadwaita 1.10.0, Pango 1.58.0 and Cairo 1.18.4, with the font Adwaita Sans 11 and the blue accent color. GTK and libadwaita are under the LGPL, so the [clean-room rule](../../CONTRIBUTING.md#2-clean-room-rule) limits the host to three sources: the public documentation, what the public API answers at runtime, and the pixels a running GTK draws. No theme file, icon or source text of theirs is read or stored. An icon in a case is the host's own solid square, and the marks of the look are plain geometry.
+
+`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 866 equal, 26 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 8 | 0 | 0 | 0 |  |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 24 | 0 | 0 | 0 |  |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 8 | 0 | 0 | 0 |  |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 4 | 0 | 0 | 0 |  |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 128 | 0 | 0 | 0 |  |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 16 | 0 | 0 | 0 |  |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
+
+Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited of 896:
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 8 | 0 | 0 | 0 |  |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 24 | 0 | 0 | 0 |  |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 8 | 0 | 0 | 0 |  |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 4 | 0 | 0 | 0 |  |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 116 | 12 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 16 | 0 | 0 | 0 |  |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+`scripts/platforms/android-host` does the same for Android's own views, those of the View system. It is a Java program that draws them with [layoutlib](https://android.googlesource.com/platform/frameworks/layoutlib/), the library behind the layout preview of Android Studio, which runs the framework's real view classes on a plain JVM. It starts no emulator, needs no Android SDK and accepts no licence on anyone's behalf. dui neither ships nor links it. `setup.sh target/android-host` downloads about 190 MB from Google's Maven repository and Maven Central, and with `JAVA_HOME` naming a JDK 21, `node scripts/platforms/android-controls.mjs --write` draws every case and records [`rules/controls/measured/android.v1.json`](../../rules/controls/measured/android.v1.json). `node scripts/platforms/android-look.mjs --write` turns it into the `android-views` look, [`rules/controls/android-views.v1.json`](../../rules/controls/android-views.v1.json). The pictures stay out of the repository.
+
+The recorded run used layoutlib 17.1.1, which is Android 17 (API level 37), under the Apache-2.0 licence like its resources. The theme is `Theme.DeviceDefault` in both schemes with the system's default palette; a device takes its accent from the wallpaper. Frames, texts, fonts, elevations and theme colors come from the public API. Fills, corners and marks come from the 2x pictures, with each view also drawn over black and over white. As for GTK, a builder in `scripts/platforms/android-look` names the place in a picture that shows a color, and the generator stops when a picture differs. Kinds the host does not draw keep the values that the Android Open Source Project publishes, each with its file in `source`.
+
+The time of a page stands still. A view without an endless movement is drawn when every movement has ended. An endless one is drawn in the middle of its first round, 667 ms after its start. `AnalogClock` reads a fixed time.
+
+What the host cannot show as a device does:
+
+- **Shadows.** layoutlib draws a shadow of its own under a raised view, not the ambient and spot shadows of a device. The look states the elevation.
+- **Ripples.** The ripple of a pressed view is drawn when it has reached the edge. Its light pattern is not drawn.
+- **Windows.** There is no window manager. A menu and an alert dialog are the framework's layouts in a view that has the background and the elevation the theme gives their window. A popup is drawn in the same way. A toast is the framework's own layout, which an application still gets for a toast with a view; since Android 11 the system draws a plain text toast itself.
+- **Text magnifier.** `Magnifier` copies pixels of the window's surface, and there is no surface.
+- **Lists.** A list draws the highlight of a pressed or selected row, so a row alone has no such picture.
+
+Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 326 equal, 2 near and none different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+
+| Kind | Equal | Near | Different | What differs |
+|---|---|---|---|---|
+| `alert-dialog` | 2 | 0 | 0 |  |
+| `autocomplete-field` | 6 | 0 | 0 |  |
+| `avatar` | 6 | 0 | 0 |  |
+| `back-button` | 6 | 0 | 0 |  |
+| `button` | 44 | 0 | 0 |  |
+| `calendar` | 2 | 0 | 0 |  |
+| `carousel` | 2 | 0 | 0 |  |
+| `checkbox` | 20 | 0 | 0 |  |
+| `clock` | 2 | 0 | 0 |  |
+| `date-picker` | 2 | 0 | 0 |  |
+| `divider` | 2 | 0 | 0 |  |
+| `drop-down-list` | 8 | 0 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items); text pixels do not count |
+| `icon-button` | 20 | 0 | 0 |  |
+| `keyboard` | 2 | 0 | 0 |  |
+| `link` | 2 | 0 | 0 |  |
+| `list` | 2 | 0 | 0 |  |
+| `list-row` | 8 | 0 | 0 |  |
+| `media-controls` | 4 | 0 | 0 |  |
+| `menu` | 2 | 0 | 0 |  |
+| `menu-button` | 6 | 0 | 0 |  |
+| `menu-item` | 6 | 0 | 0 |  |
+| `menu-separator` | 2 | 0 | 0 |  |
+| `navigation-bar` | 4 | 0 | 0 |  |
+| `picker-wheel` | 4 | 0 | 0 |  |
+| `popover` | 4 | 0 | 0 |  |
+| `progress-bar` | 10 | 0 | 0 |  |
+| `progress-ring` | 6 | 0 | 0 |  |
+| `radio-button` | 20 | 0 | 0 |  |
+| `rating-bar` | 10 | 0 | 0 |  |
+| `scrollbar` | 4 | 0 | 0 |  |
+| `search-field` | 6 | 0 | 0 |  |
+| `slider` | 12 | 0 | 0 |  |
+| `switch` | 20 | 0 | 0 |  |
+| `tab-strip` | 2 | 0 | 0 |  |
+| `text-field` | 12 | 0 | 0 |  |
+| `text-label` | 6 | 0 | 0 |  |
+| `time-picker` | 4 | 0 | 0 |  |
+| `toast` | 4 | 0 | 0 |  |
+| `toggle-button` | 18 | 0 | 0 |  |
+| `toolbar` | 2 | 0 | 0 |  |
+| `toolbar-button` | 14 | 0 | 0 |  |
+| `tooltip` | 2 | 0 | 0 |  |
+| `zoom-button` | 6 | 0 | 0 |  |
+| `zoom-controls` | 0 | 2 | 0 | the framework has bitmaps with embossed edges; the look describes them with gradients and inset shadows |
+
+<a id="android-text-widths"></a>
+**Widths of texts.** A text view gives each glyph an advance of whole pixels of the screen; kerning keeps its fraction. Its own width is rounded up to a pixel. Letter spacing stands only between glyphs, so a line of `n` glyphs has it `n - 1` times. With these rules the recorded widths of the texts of all three looks follow from the font, where a text in the middle of its box is recorded on an even number of pixels. The looks therefore set `glyphAdvanceRounding` and `textWidthRounding` to `device-pixel` in their `base`, and the converter of XML writes all three for a view with a text that no look covers. For the letter spacing they set [`letterSpacingEdges`](source-model.md) to `trim`; the initial value `keep` has it after the last glyph too. Compose uses the same text engine on Android, but the `compose` look is recorded from pictures of the desktop, where advances keep their fractions, so it says nothing about this; on a device Compose rounds them too.
+
+<a id="narrowed-items"></a>
+**Narrowed items (open).** A `Spinner` shows its item narrower than its text is. A `TextView` with `ellipsize="marquee"`, one line and no `textScaleX` of its own narrows a line that is slightly too wide ([`TextView.compressText`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/TextView.java), Apache-2.0). In pixels of the screen, with `over = (text + 1 - box) / box`, the scale is `1 - over - 0.005` where `over` is above 0 and at most 0.07; otherwise nothing changes. A hardware accelerated window turns this off, and every window of a device is one, so ordinary views never do it. A spinner measures its item before it takes it into the window, so there it happens, with the text's own width rounded up as the box. Five texts in the host agree to 0.001 (`narrowed-spinner` in [`android.json`](../../fixtures/native-motion/android.json)), from an `I` that is over the limit to 0.99 for a long item. The scale depends on the text and on the density of the screen, so no look can give it; it needs a rule in the layout of the control's text.
+
+#### Material Components for Android
+
+Most Android applications draw their controls with Material Components (`com.google.android.material`, Apache-2.0), not with the framework's own. Its views have a second look, `android-material`. `node scripts/platforms/android-host/material.mjs target/android-host` downloads version 1.14.0 and the AndroidX libraries it needs into the folder of the host, about 11 MB with a sum for each file. `node scripts/platforms/android-controls.mjs --material --write` draws the library's views in `Theme.Material3.Light` and `Theme.Material3.Dark` and records [`rules/controls/measured/android-material.v1.json`](../../rules/controls/measured/android-material.v1.json), and `node scripts/platforms/android-material-look.mjs --write` writes [`rules/controls/android-material.v1.json`](../../rules/controls/android-material.v1.json). The library is a tool of the measurement; dui neither ships nor links it.
+
+The look extends `material3`, the look that Compose extends too, and gives only what differs. The first 146 cases drawn in plain `material3` had 101 equal, 39 near and 152 different of 292; in `compose` they had 93, 36 and 163. Cards, dividers and menus need nothing of their own. The library's sliders, progress indicators and text fields are the current ones of Material, as in `compose`, so the generator starts from that look's entries. What differs for almost every kind is the line of a text: a text view is as high as its font asks for, while Compose uses Material's line heights.
+
+Compared with `--host android-material`, 634 of the 636 pictures of the 318 cases are equal, 2 are near and none is different. The kinds are `alert-dialog`, `badge`, `bottom-sheet`, `button`, `card`, `carousel`, `checkbox`, `chip`, `date-picker`, `divider`, `drop-down-list`, `floating-action-button`, `icon-button`, `list-row`, `menu`, `menu-item`, `navigation-bar`, `navigation-drawer`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `search-field`, `search-view`, `segmented-control`, `slider`, `snack-bar`, `split-button`, `switch`, `tab-bar`, `tab-strip`, `text-field`, `time-input`, `time-picker`, `toolbar` and `tooltip`.
+
+- A list row under the pointer is 1dp high and its card is see-through, so the shadow under it shows. Android decides by the opacity of the view's `Outline`, not by that of its background. With an opaque outline the shadow goes on under the box to the inner edge of its [band](source-model.md#elevation-shadows), and beyond that edge nothing is drawn (`elevationUnderBox: band`). With a see-through outline it fills the whole box (`whole`), weaker by the opacity of the outline. A view with an `alpha` below 1 casts it that way too, also with an opaque outline: three boxes 4 and 8dp high at half opacity equal the host's within 2 of 255 levels with `whole`, their shadow behind the faded box and faded with it (2026-12-24). A `MaterialShapeDrawable` always has an opaque outline; a color or a shape of the framework has one as opaque as its fill, and none when it is clear. Sixteen boxes with a clear fill, 1, 2, 4 and 8dp high and with both kinds of outline, follow the formulas of the band within 11 of 255 levels, apart from single pixels on the inner edge.
+- The two pictures of an uncontained carousel differ by 46 pixels. The library narrows the last item, which stands at the edge of the row, so that it shows the start of a round corner. With `rest` for the room that the whole items leave and `item` for the width of an item, both with the margins, its width is `1.5 × rest`, or `max(0.85 × item, 1.2 × rest)` when that is more than `0.85 × item`. The corners in the pictures of items of 100, 120, 150, 160 and 165dp agree with this within 1dp. A look has no condition for how many items fit, so dui cuts an item of full width.
+- The colors are those of the library's baseline theme. A device with dynamic color takes them from the wallpaper.
+- A pressed button shows its ripple 448 ms after the press, when it covers the button. The library ends the ripple of a `MaterialButton` by itself soon after; the host does not say why.
+- The loading indicator shows its first shape. The host does not run the spring that turns it into the next ones, so that motion stays `open`.
+- A wavy indicator is flat below 10% and above 90%. Its wave rises only after the value has moved, so the host moves the value once the view is on the page. The waves of a bar fill it without a rest, so in a bar whose width is no multiple of 40dp they are longer: a bar of 190dp has four waves of 47.5dp. The look says so with a glyph that [stretches](source-model.md#platform-controls): its part has the width of a whole number of waves, and the line keeps its thickness. The glyph has 100 waves, so a bar wider than 4000dp has none past that point. As many whole waves of at least 15dp as fit stand on the ring.
+- A slider with steps has a mark at each step and at both ends, and none under the handle. The library draws at most one interval per 8dp of the track (`mtrl_slider_tick_min_spacing`): where the steps are closer, `floor(track / 8dp)` even intervals take their place. A range slider has no mark under either handle. The library leaves out a mark whose middle lies in the room beside the handle, and so does the look. Only between the two handles of a range slider it cuts such a mark at the edge of that room, and `open` says so; no recorded picture shows it.
+- In a toolbar the text buttons take the color of what stands on the bar. Every button there has sides of 16dp, with a style of its own or without one.
+- The host draws the pickers without their dialog's activity, and a carousel at its start. The list of years shows the years that the layout gives, from the row of the chosen one on. The turning hand and the scrolling carousel have no picture. The highlights of the buttons of the pickers were measured one by one: the pointer, a finger and the focus on the arrows, the month, the mode button, the two boxes and the two halves of the day. The box of the hour or the minute stands 3dp high while it is pressed, and its row cuts the shadow off.
+- An application starts with its drawer and its search page closed. A view with `layout_gravity` at a side of a `DrawerLayout` and a `SearchView` therefore convert with `display: none`, which comes from the name of the element. A state that opens them takes it away.
+
+The library also has the design from before Material 3, in the styles `Widget.MaterialComponents.*`. It is a third look, `android-material2`. `node scripts/platforms/android-controls.mjs --material --older --write` draws the views in `Theme.MaterialComponents.Light` and `Theme.MaterialComponents` and records [`rules/controls/measured/android-material2.v1.json`](../../rules/controls/measured/android-material2.v1.json), and `node scripts/platforms/android-material2-look.mjs --write` writes [`rules/controls/android-material2.v1.json`](../../rules/controls/android-material2.v1.json). Where a shape is that of the newer design or of the framework, the generator starts from the entry of that look.
+
+Compared with `--host android-material2`, all 446 pictures of the 223 cases are equal. The kinds are `alert-dialog`, `badge`, `bottom-sheet`, `button`, `card`, `checkbox`, `chip`, `date-picker`, `divider`, `drop-down-list`, `floating-action-button`, `menu`, `menu-item`, `navigation-bar`, `navigation-drawer`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `segmented-control`, `slider`, `snack-bar`, `switch`, `tab-bar`, `tab-strip`, `text-field`, `time-input`, `time-picker`, `toolbar` and `tooltip`.
+
+- A filled field and a chip paint their color over that of the page and let nothing through, so they look the same on a raised surface. In the dark a surface is lighter the higher it stands; each kind has the color of its usual height.
+- The styles `*.PrimarySurface` have the accent color in light mode and that of the surface in the dark. Their variant is `primary-surface`, whose rules ask for `!scheme:dark`.
+- A `BottomAppBar` stands 8dp over the page and paints its shadow itself, the same on all sides: black at 27% at the edge of a box 2dp lower than the bar, at 8% halfway and clear after 6dp. The newer design has no shadow there. The cut for a floating button is an arc 5dp around it with a small arc of 8dp at each side, and the shadow follows it. With `fabAlignmentMode="end"` the middle of the button is 60dp from the end, and the actions move to the start. In the newer design only `Widget.Material3.BottomAppBar.Legacy` has the cut; the plain style puts the button into the bar, at its end and without a shadow. The shadow of the `Legacy` bar reaches 2.5dp and lies 1dp lower. A floating button of a layout whose `layout_anchor` names the bar becomes a child of the bar in its `floating-button` slot. Any other anchored child of a `CoordinatorLayout` is placed by `edgeConstraint`: `layout_anchorGravity` names a point of the anchor, `layout_gravity` the side of the point it lies on (centered on it by default), and its margins keep it inside the parent.
+- An exposed dropdown menu is a `drop-down-list`: the text field with an arrow at its end. An error gives the arrow the color of the error and adds no second mark. A row of a menu has the highlight of the framework's lists, not the one of Material. A `Spinner` keeps the look of the framework.
+
+A layout names a view of the library by its class or by its style. The design is the one that the view's own style names, `@style/Widget.Material3.*` or `@style/Widget.MaterialComponents.*`, or else that of the theme, `Theme.Material3.*` or `Theme.MaterialComponents.*`, given as `androidLayout(file, xml, {theme})`. Without either it is Material 3, except for a class that only the older design has. With such a theme or style a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page. A `RecyclerView` whose `layoutManager` is `CarouselLayoutManager` is a carousel; its items come from the application's adapter, so the layout alone leaves it empty. A drawer and a `SearchView` show their open state, although an application starts with both closed: a layout does not say when they open.
+
+Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
+
+macOS thickens the strokes of glyphs for its own screens (`AppleFontSmoothing`). Android and GTK do not, so the comparison with these hosts turns that off for the program that draws our pictures, under a name of its own (`draw-models-plain`); the setting of the user stays as it is.
+
+Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
+
+- **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. AppKit, Compose and Flutter have no such case. UIKit has 8, all in the wheels of its date picker.
+- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has no such case left.
+
+<a id="uikit-text-check"></a>In UIKit's 8 cases the text is the outermost row of a wheel, a strip two pixels high that has almost faded. UIKit's strip lies 11 steps from the ground and ours 17, and the check's limit of 12 lies between them.
+
+A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 12 in AppKit (8 in text fields, 4 in navigation bars), 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
+
+A smaller difference does not change the verdict and is reported per kind: texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out. Those are still open:
+
+- AppKit: none;
+- UIKit: 33 navigation bar texts, 5 tab bar texts, and 4 texts each of calendars, color buttons, date pickers and toolbars. The bold titles in light mode are the same color in the 2x picture; at 1x UIKit draws their stems darker;
+- Flutter: 9 texts in the wheels of the pickers and 2 in text fields.
+
+<a id="moved-texts"></a>A text can also be there and stand elsewhere, which none of these counts says. So the comparison looks for each text where ours stands ([`picture-shifts.mjs`](../../adapters/render-gpui/scripts/picture-shifts.mjs)). It reads both pictures as ink, from the ground's color to the text's, and moves our ink up to 6 points sideways and 8 up or down until it lies on the host's. A text that lies there already has not moved, and one that fits nowhere, because it is wider for example, is not counted. Each moved text is listed with its host, name and shift in pixels, and the last lines give the number of texts that moved by more than one pixel and by one. The verdicts do not change: equal still says nothing about the place of a text. A shift by one pixel is often only a place between two pixels that each side rounds its own way.
+
+A window whose size is no whole number of pixels covers the last column or row of its picture only in part. The host leaves the rest transparent, so the comparison skips those pixels, and only those: a window of whole size has none ([`windowEnd`](../../adapters/render-gpui/scripts/picture-diff.mjs)).
+
+The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
+
+### Android's clock, zoom buttons and keyboard
+
+The Android host measures the sizes of the clock and the zoom buttons, but these three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:
+
+- **`clock`.** The dial and the hands are the vector drawings `clock_dial`, `clock_hand_hour` and `clock_hand_minute`, turned as `AnalogClock` turns them. The colors are the system's own; a device takes them from the wallpaper. The hands need the time of the screen; without it only the dial shows, and `open` says so.
+- **`zoom-controls`.** The two buttons are bitmaps. Their faces, edges and signs are a drawing fitted to one bitmap each, the 2x files: its sizes, colors and gradients say nothing of a rule behind them, and the bitmaps of other densities may differ in detail. A `ZoomButton` alone has no picture of its own, only the image the application gives it.
+- **`keyboard`, `keyboard-row` and `keyboard-key`.** `KeyboardView` draws a character at 22 sp and a longer label at 14 sp in bold. A pressed key shows the platform's preview above it. A preview layout of the application's own (`keyPreviewLayout`) is not converted, because it depends on the key under the finger.
+
+### Open kinds
+
+A look uses only values that the platform publishes. These bound kinds have no such values yet. Their content is shown with a placeholder that names the reason:
+
+| Look | Kinds | Why |
+| --- | --- | --- |
+| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
+| `appkit` | `circular-slider`, `custom-box`, `file-picker`, `old-style-box`, `palette`, `text-area`, `token-field` | The open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. |
+| `adwaita` | `tooltip` | The GTK documentation shows no picture |
+| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured for `compose`, and `time-input` also for `flutter` |
+| `compose` | `brand-logo`, `text-selection-toolbar` | The logo is a trademark drawing. Android draws the toolbar over selected text, so the desktop host cannot measure it |
+
+A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
+
+## Icons and content
+
+An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. `node scripts/platforms/icon-tables.mjs DIR` builds them from the pinned sources, which it caches in `DIR`. With `--check` it only compares.
+
+| Table | Used for |
+| --- | --- |
+| `flutter-material-icons`, `cupertino-icons`, `flutter-animated-icons` | Flutter `Icons`, `CupertinoIcons` and `AnimatedIcons` |
+| `material-icons`, `material-symbols` | Compose `Icons` and the Google fonts. These code points differ from those of Flutter's own font |
+| `segoe-icons` | WinUI `Symbol`, `FontIcon` and `SymbolIcon` |
+
+GTK icon names keep their name and use the installed theme. Apple symbol names keep their name, variant and rendering mode. The repository holds no picture of them.
+
+[`rules/input/content.v1.json`](../../rules/input/content.v1.json) says for each argument of a native widget where its content goes: child elements, an image source, a symbol, a named slot, a state or a number. A platform control reads its own arguments first. An argument that no table explains goes to `unresolvedStyle`.
+
+Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source. A modifier with `beside`, such as `.safeAreaInset(edge:)`, puts its content next to the view. Without a `spacing` the two are 8 points apart, and two texts above each other touch, as in an `NSHostingView` of macOS 26.5. Beside one text the distance follows the font, so it is reported. A view that ignores the safe area, and a page that is scrolled, go on under such a bar; the box beside it does not show that. One with `around`, such as `.inspector(isPresented:content:)`, puts the view into a widget of the named class, at the argument that `as` names. `$gathers` lets a container take what the widgets inside it say, by one argument or several: a `List` collects the `sectionIndexLabel` of its sections for its index, and an `NSMenu` the states of its items, since one item with a mark moves the words of all. `$rows` is for a SwiftUI `List`, whose children are any views: it puts a `list-row` around each child that is none, and marks the ones whose `tag` is in the `selection`. A `Section` is a `list-section` only in there, with its own children as rows; in any other container it adds nothing to its header, content and footer. The `listStyle` decides the variant. On iOS every row stands in a section (`loose`): rows outside one are a section without a title, as SwiftUI draws them. iOS uses the rule for a `Form` too, which Apple documents as a grouped list there and as an aligned stack on macOS.
+
+SwiftUI `ImagePaint` becomes an image layer whose tile is a `part` of the picture, as wide as that part times `scale`. In an `ImageRenderer` picture of macOS 26.5 the tiles begin `origin × (pixels − 1)` image pixels from the corner of the shape, not at the corner, so the fact gives the `width` and `height` of the image in pixels and its `scale`.
+
+A `CAEmitterLayer` becomes [`particles`](source-model.md#icons-and-particles). What Apple's documentation leaves open was measured with `CARenderer` on macOS 26.5. A range is even and lies half on each side of its value. `emissionRange` is the half angle of a cone in space. `points` and `outline` of a shape start at its corners and edges, and a flat shape has no `surface` or `volume` of its own. `unordered` draws like `oldestFirst`, and `backToFront` sorts only inside a cell. `additive` adds the light of the particles to each other, not to the layer below. The `velocity` and `lifetime` factors of the layer reach the cells inside its cells too, `birthRate` and `spin` do not, and `scale` reaches them through their parents. A cell with cells of its own draws nothing while its velocity is 0. `minificationFilterBias` changes no pixel.
+
+`composes` names the control that a class builds into itself. `SwitchListTile` is a row with a `Switch` at its end, so `value` and `thumbIcon` move to that switch, and `controlAffinity` puts it at the start. `CupertinoTextFormFieldRow` is a form row that keeps `prefix` and gives its text field everything else.
+
+`themes` names the widgets and theme objects that give arguments to the controls below them: the nearest `ListTileTheme` above a tile, then `listTileTheme` of the nearest `Theme`, then `visualDensity` and `materialTapTargetSize` of that theme for every class. The control's own argument always wins. `merge` adds to the theme above it, `copyWith` keeps what it does not name, and `darkTheme` counts only when `themeMode` asks for it. A theme fact that no control reads is reported with its name, such as `theme.dense`.
+
+`entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`pango-markup.mjs`](../../adapters/native-map/pango-markup.mjs), which leaves a text with an unknown tag or attribute unresolved.
+
+The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
+
+```sh
+node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
+```
+
+The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.
+
+An input that the list has as `needs-control` is `converted` only with a case in [`fixtures/native-content`](../../fixtures/native-content) that proves it. A case is a widget as an application writes it, the facts it gives, and the inputs that each place in it stands for. The input is proven when three things hold: the whole widget converts, removing the value changes the facts, and the look of the control has a place for the change. Every argument label of a Swift initializer has to pass on its own. An input whose value reaches the model without a place in the look stays `needs-control`, and the note names the missing place. `node scripts/platforms/input-proofs.mjs` compares the cases with what the converter gives, and `--write` records it.
+
+| Verdict | Meaning |
+| --- | --- |
+| `converted` | The value reaches the model |
+| `same-as` | Another input holds the same fact |
+| `needs-control` | It belongs to a control that no look draws yet, or that the binding does not read |
+| `needs-context` | The producer has to supply more, such as the result of a closure or the traits of the screen |
+| `not-visual` | It does not change a settled picture |

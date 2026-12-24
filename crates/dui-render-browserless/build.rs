@@ -9,21 +9,10 @@ fn main() {
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     let worker = root.join("adapters/browserless-execute/worker.mjs");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");
-    println!("cargo:rerun-if-changed={}", worker.display());
+    // The worker is split into modules; Cargo scans the whole folder for changes.
     println!(
         "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/document-scripts.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/popover.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/remote-rules.mjs")
-            .display()
+        root.join("adapters/browserless-execute").display()
     );
     println!(
         "cargo:rerun-if-changed={}",
@@ -46,46 +35,8 @@ fn main() {
         esbuild.is_file(),
         "Install the project's browserless runtime dependencies with npm ci"
     );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/canvas-frame.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/clock.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/determinism.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/memory-checkpoint.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/font-urange.mjs")
-            .display()
-    );
     let bundled = out_dir.join("browserless-worker.js");
-    let status = Command::new(&esbuild)
-        .arg(&worker)
-        .args([
-            "--bundle",
-            "--platform=node",
-            "--format=esm",
-            "--minify",
-            "--external:canvas",
-            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
-        ])
-        .arg(format!("--outfile={}", bundled.display()))
-        .status()
-        .expect("could not run esbuild for the browserless worker");
-    assert!(status.success(), "browserless worker bundle failed");
+    bundle(&esbuild, &worker, &bundled, &["--external:canvas"]);
     let license = fs::read_to_string(root.join("node_modules/jsdom/LICENSE.txt"))
         .expect("jsdom license text");
     let mut source = fs::read_to_string(&bundled).expect("bundled worker");
@@ -95,19 +46,29 @@ fn main() {
     fs::write(&bundled, source).expect("write licensed browserless worker");
 
     let server_worker = root.join("adapters/browserless-execute/server-worker.mjs");
-    println!("cargo:rerun-if-changed={}", server_worker.display());
     let server_bundled = out_dir.join("browserless-server-worker.js");
-    let status = Command::new(&esbuild)
-        .arg(&server_worker)
+    bundle(&esbuild, &server_worker, &server_bundled, &[]);
+}
+
+/// Bundles one worker with everything it imports into one file.
+fn bundle(esbuild: &Path, worker: &Path, output: &Path, options: &[&str]) {
+    let status = Command::new(esbuild)
+        .arg(worker)
         .args([
             "--bundle",
             "--platform=node",
             "--format=esm",
-            "--minify",
-            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
+            // Identifiers stay: applications see the names of the platform's classes, and a
+            // process that need not rename them uses 20 MiB less.
+            "--minify-whitespace",
+            "--minify-syntax",
+            "--banner:js=import { createRequire as requireFrom } from \"node:module\"; const require = requireFrom(import.meta.url);",
+            // The name of the bundle in error stacks: its path differs in every execution.
+            "--footer:js=//# sourceURL=dui-runtime",
         ])
-        .arg(format!("--outfile={}", server_bundled.display()))
+        .args(options)
+        .arg(format!("--outfile={}", output.display()))
         .status()
-        .expect("could not run esbuild for the browserless server worker");
-    assert!(status.success(), "browserless server worker bundle failed");
+        .expect("could not run esbuild for a browserless worker");
+    assert!(status.success(), "a browserless worker bundle failed");
 }

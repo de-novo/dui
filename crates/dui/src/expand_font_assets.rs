@@ -15,27 +15,7 @@ pub struct FontMaterializeOutcome {
     pub linked: usize,
 }
 
-fn font_extension(path: &str) -> Option<&'static str> {
-    Some(
-        match path.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
-            "woff2" => "woff2",
-            "woff" => "woff",
-            "ttf" => "ttf",
-            "otf" => "otf",
-            _ => return None,
-        },
-    )
-}
-
-fn font_magic_matches(extension: &str, bytes: &[u8]) -> bool {
-    match extension {
-        "woff2" => bytes.starts_with(b"wOF2"),
-        "woff" => bytes.starts_with(b"wOFF"),
-        "ttf" => bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true"),
-        "otf" => bytes.starts_with(b"OTTO"),
-        _ => false,
-    }
-}
+use dui_core::source_model::{font_extension, font_magic_matches};
 
 fn font_asset_name_parts(asset: &str) -> Option<(&str, &'static str)> {
     let rest = asset.strip_prefix("asset-")?;

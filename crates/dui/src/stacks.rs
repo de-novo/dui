@@ -322,5 +322,27 @@ mod tests {
             bootstrap_modules,
             vec!["react-dom", "react-dom/client", "preact", "solid-js/web"]
         );
+
+        let ts_specs = dui_lang_typescript::bootstrap::specs();
+        assert_eq!(ts_specs.len(), bootstrap_specs().len());
+        for (ts_spec, cli_spec) in ts_specs.iter().zip(bootstrap_specs().iter()) {
+            assert_eq!(ts_spec.module, cli_spec.module);
+            assert_eq!(ts_spec.mount_methods_min1, cli_spec.mount_methods_min1);
+            assert_eq!(ts_spec.mount_methods_min2, cli_spec.mount_methods_min2);
+            assert_eq!(ts_spec.ambient_globals, cli_spec.ambient_globals);
+            for method in ts_spec
+                .root_factory_methods
+                .iter()
+                .chain(ts_spec.element_arg0_methods.iter())
+                .chain(ts_spec.element_arg1_methods.iter())
+            {
+                assert!(
+                    ts_spec.mount_methods_min1.contains(method)
+                        || ts_spec.mount_methods_min2.contains(method),
+                    "bootstrap method {method} in {} must be declared in mount_methods_min1/min2",
+                    ts_spec.module
+                );
+            }
+        }
     }
 }

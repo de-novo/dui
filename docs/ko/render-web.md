@@ -1,4 +1,11 @@
 [English](../en/render-web.md) | [简体中文](../zh-CN/render-web.md) | 한국어
+> 2026-12-23: 영어판에 `boxShape`를 `border-shape`로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `foregroundLayers`를 덮개 자식으로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageSlice`를 img의 테두리 이미지로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageResolution`을 `srcset` 밀도로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageCrop`을 `object-view-box`로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 flex·grid 생성 상자의 콘텐츠를 하나의 블록으로 감싸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 DOM 렌더러가 Chrome 자체의 다단 레이아웃(기본값 `nativeColumns`), `shape-outside`, `::first-letter`·`::first-line` 규칙을 쓴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 # 웹 렌더 어댑터 (dui 0.4)
 
@@ -14,7 +21,7 @@
 
 ## 증명 방식
 
-생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser.ts`의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.
+생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser/`(`src/join-browser.ts`가 페이지 스크립트 하나 `dist/browser.js`로 합친다)의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.
 
 PNG 파일만으로는 증명이 아니다. 확인 명령이 증명 진입점이며 셀마다 `rules/render/web.json`에 기록된다.
 
@@ -26,7 +33,7 @@ npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
-`generate`는 `schemas/source-model.v1.schema.json`과 `src/cells.ts`의 허용 값 mirror에서 전체 셀 목록을 도출하고 `adapters/render-web/fixtures` 아래에 픽스처를 쓰며 `rules/render/web.json`을 다시 생성한다. `check`는 모든 픽스처를 검증하고, 열 파일을 `rules/render/schema.json`에 대해 검증하고, 모든 셀이 정확히 한 번 있는지 확인하고, 지원 셀을 Chrome에 그려 픽셀 단정을 평가한다.
+`generate`는 `schemas/source-model.v1.schema.json`과 모델 검증기의 답(`keywords`는 모든 속성의 단어를 출력하고 `probe`는 속성이 받는 값을 알려 준다. Rust 소스를 읽는 스크립트는 없다)에서 전체 셀 목록을 도출하고 `adapters/render-web/fixtures` 아래에 픽스처를 쓰며 `rules/render/web.json`을 다시 생성한다. 커밋된 `web.json`의 셀이 더 이상 도출되지 않으면, 호출이 `--drop <cell>`로 그 셀을 지정하지 않은 한 아무것도 쓰기 전에 실패한다. `check`는 모든 픽스처를 검증하고, 열 파일을 `rules/render/schema.json`에 대해 검증하고, 모든 셀이 정확히 한 번 있는지 확인하고, 지원 셀을 Chrome에 그려 픽셀 단정을 평가한다. 이미 자기 파일이 있는 셀은 모델을 `fixtures/cells`에, 캡처 사양을 `fixtures/specs`에 그대로 둔다. 다른 모든 셀은 `fixtures/cell-sets`에 있는 속성 계열 셀 묶음의 항목이며(예: `style.border*` 셀은 `style.border.json`), 열 행은 그 셀을 `<묶음 파일>#<셀>`로 가리킨다. 한 셀이 두 형식에 모두 저장되어 있거나, 저장된 픽스처를 가리키는 열 행이 없으면 `check`는 실패한다. Chrome은 3D로 돌린 상자를 페이지 위치에 따라 조금 다르게 래스터화하므로, 사양에 `capture.stagesInTurn`이 있는 셀은 기준과 베이스라인을 차례로 대상 위치에서 캡처해 그 픽셀을 비교한다.
 
 검증기 크레이트는 의도적으로 루트 Cargo 워크스페이스 밖에 있고 자체 lock 파일을 가진다. TypeScript 패키지도 자체 lock 파일을 가진다. 의존성 버전은 정확히 고정되며 `dependency-catalog.json`에 표현된다.
 

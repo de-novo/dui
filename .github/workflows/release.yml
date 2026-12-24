@@ -1,0 +1,324 @@
+name: Release prebuilt binaries
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional git ref or v* tag to package (defaults to the current branch)"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Build, verify checksums, and generate Formula/dui.rb without publishing a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # Tag and manual runs each get their own group (the run id) so releases are never cancelled.
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build-gpui-viewer:
+    name: Build GPUI WebAssembly viewer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: adapters/render-gpui -> target
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+      - name: Upload GPUI WebAssembly viewer bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpui-wasm-viewer
+          path: adapters/render-gpui/target/web
+          retention-days: 7
+          if-no-files-found: error
+
+  package:
+    name: Package (${{ matrix.target }})
+    needs: build-gpui-viewer
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-15
+            with_desktop: true
+            cache_workspaces: |
+              . -> target
+              apps/desktop -> target
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            with_desktop: true
+            cache_workspaces: |
+              . -> target
+              apps/desktop -> target
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            with_desktop: false
+            cache_workspaces: . -> target
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build-gpui-viewer.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: ${{ matrix.cache_workspaces }}
+      - name: Download GPUI WebAssembly viewer bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gpui-wasm-viewer
+          path: adapters/render-gpui/target/web
+      - name: Package release archive
+        env:
+          DUI_EMBED_GPUI_WASM: "1"
+          DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
+          RELEASE_TARGET: ${{ matrix.target }}
+          WITH_DESKTOP: ${{ matrix.with_desktop }}
+        run: |
+          args=(
+            scripts/package-release.mts
+            --target "$RELEASE_TARGET"
+            --out-dir "$GITHUB_WORKSPACE/dist/$RELEASE_TARGET"
+          )
+          if [ "$WITH_DESKTOP" = "true" ]; then
+            args+=(--with-desktop)
+          fi
+          ./node_modules/.bin/tsc --project scripts
+          node "${args[@]}"
+      - name: Verify archive checksum and contents
+        env:
+          RELEASE_TARGET: ${{ matrix.target }}
+          WITH_DESKTOP: ${{ matrix.with_desktop }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dist_dir="$GITHUB_WORKSPACE/dist/$RELEASE_TARGET"
+          cd "$dist_dir"
+          sha_files=(dui-*-"${RELEASE_TARGET}".tar.gz.sha256)
+          if [ "${#sha_files[@]}" -ne 1 ]; then
+            echo "Expected 1 checksum file for $RELEASE_TARGET, found ${#sha_files[@]}" >&2
+            exit 1
+          fi
+          sha_file="${sha_files[0]}"
+          archive="${sha_file%.sha256}"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum -c "$sha_file"
+          else
+            shasum -a 256 -c "$sha_file"
+          fi
+          extract_dir="$RUNNER_TEMP/verify-$RELEASE_TARGET"
+          rm -rf "$extract_dir"
+          mkdir -p "$extract_dir"
+          tar -xzf "$archive" -C "$extract_dir"
+          top="${archive%.tar.gz}"
+          test -x "$extract_dir/$top/dui"
+          "$extract_dir/$top/dui" --version
+          test -f "$extract_dir/$top/LICENSE"
+          test -f "$extract_dir/$top/NOTICE"
+          test -f "$extract_dir/$top/THIRD_PARTY_NOTICES"
+          test -d "$extract_dir/$top/licenses"
+          if [ "$WITH_DESKTOP" = "true" ]; then
+            test -x "$extract_dir/$top/dui-desktop"
+          fi
+          test -x "$dist_dir/install.sh"
+      - name: Upload packaged release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/${{ matrix.target }}
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: Assemble formula and publish release
+    needs: [build-gpui-viewer, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build-gpui-viewer.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Download packaged target artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist/targets
+      - name: Verify checksums and collect release assets
+        id: assets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets_dir="$GITHUB_WORKSPACE/dist/assets"
+          rm -rf "$assets_dir"
+          mkdir -p "$assets_dir"
+
+          version=""
+          installer_ref=""
+          for target in aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-gnu; do
+            dir="$GITHUB_WORKSPACE/dist/targets/release-$target"
+            sha_files=("$dir"/dui-*-"$target".tar.gz.sha256)
+            if [ "${#sha_files[@]}" -ne 1 ]; then
+              echo "Expected 1 checksum file for $target, found ${#sha_files[@]}" >&2
+              exit 1
+            fi
+            sha_name=$(basename "${sha_files[0]}")
+            (cd "$dir" && sha256sum -c "$sha_name")
+            archive="${sha_name%.sha256}"
+            target_version="${archive#dui-}"
+            target_version="${target_version%-"$target".tar.gz}"
+            if [ -z "$version" ]; then
+              version="$target_version"
+            elif [ "$version" != "$target_version" ]; then
+              echo "Version mismatch across targets: expected $version, got $target_version ($target)" >&2
+              exit 1
+            fi
+            cp "$dir/$archive" "$assets_dir/$archive"
+            cp "$dir/$archive.sha256" "$assets_dir/$archive.sha256"
+            if [ -z "$installer_ref" ]; then
+              installer_ref="$dir/install.sh"
+              cp "$installer_ref" "$assets_dir/install.sh"
+            else
+              cmp -s "$installer_ref" "$dir/install.sh" || {
+                echo "install.sh differs for $target" >&2
+                exit 1
+              }
+            fi
+          done
+
+          node scripts/release-assets.mts "$version"
+      - name: Generate and syntax-check Homebrew formula
+        env:
+          RELEASE_VERSION: ${{ steps.assets.outputs.version }}
+          RELEASE_TAG: ${{ steps.assets.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node scripts/generate-homebrew-formula.mts \
+            --version "$RELEASE_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --repo "$REPOSITORY" \
+            --checksum-dir dist/assets \
+            --out dist/Formula/dui.rb
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -wc dist/Formula/dui.rb
+          fi
+      - name: Upload generated Homebrew formula artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homebrew-formula
+          path: dist/Formula/dui.rb
+          retention-days: 30
+          if-no-files-found: error
+      - name: Publish GitHub Release assets
+        if: steps.assets.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.assets.outputs.tag }}
+          CHANNEL: ${{ steps.assets.outputs.channel }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            create_args=(release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes)
+            if [ "$CHANNEL" != "stable" ]; then
+              create_args+=(--prerelease)
+            fi
+            gh "${create_args[@]}"
+          fi
+          gh release upload "$RELEASE_TAG" --clobber \
+            dist/assets/*.tar.gz \
+            dist/assets/*.tar.gz.sha256 \
+            dist/assets/install.sh
+      - name: Update Homebrew tap repository (when configured)
+        if: steps.assets.outputs.publish == 'true' && steps.assets.outputs.channel == 'stable'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'de-novo/homebrew-tap' }}
+          RELEASE_TAG: ${{ steps.assets.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HOMEBREW_TAP_TOKEN:-}" ]; then
+            echo "Skipping Homebrew tap update: HOMEBREW_TAP_TOKEN secret is not configured."
+            exit 0
+          fi
+          tap_dir="$RUNNER_TEMP/homebrew-tap"
+          rm -rf "$tap_dir"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=$auth_header" clone --depth 1 "https://github.com/${TAP_REPO}.git" "$tap_dir"
+          mkdir -p "$tap_dir/Formula"
+          cp dist/Formula/dui.rb "$tap_dir/Formula/dui.rb"
+          if git -C "$tap_dir" diff --quiet -- Formula/dui.rb && [ -z "$(git -C "$tap_dir" status --porcelain -- Formula/dui.rb)" ]; then
+            echo "Formula/dui.rb is already up to date for $RELEASE_TAG."
+            exit 0
+          fi
+          git -C "$tap_dir" add Formula/dui.rb
+          git -C "$tap_dir" \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -s -m "chore(formula): update dui to ${RELEASE_TAG}"
+          git -C "$tap_dir" -c "http.https://github.com/.extraheader=$auth_header" push origin HEAD

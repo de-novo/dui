@@ -101,25 +101,53 @@
         "clsx": 1
       }
     },
-    "crates/dui-lang-typescript/src/render.rs": {
+    "crates/dui-lang-typescript/src/render/class_helpers.rs": {
       "issue": "#530",
       "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
       "maxLines": {
-        "base-ui": 4,
-        "clsx": 18,
-        "tailwind": 9,
-        "cva": 7
+        "clsx": 12,
+        "tailwind": 7,
+        "cva": 3
+      }
+    },
+    "crates/dui-lang-typescript/src/render/class_values.rs": {
+      "issue": "#530",
+      "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
+        "cva": 2,
+        "clsx": 6,
+        "tailwind": 2
+      }
+    },
+    "crates/dui-lang-typescript/src/render/component_elements.rs": {
+      "issue": "#530",
+      "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
+        "base-ui": 1
+      }
+    },
+    "crates/dui-lang-typescript/src/render/render_prop.rs": {
+      "issue": "#530",
+      "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
+        "base-ui": 3
       }
     },
     "crates/dui-expand/src/class_expr.rs": {
       "issue": "#530",
       "reason": "Registry class-helper and class-merge evaluator kept until execution covers static Obora/demo/Next.js screens",
       "maxLines": {
-        "clsx": 15,
+        "clsx": 14,
         "cva": 4,
-        "tailwind": 5,
+        "tailwind": 5
+      }
+    },
+    "crates/dui-expand/src/class_expr/utilities.rs": {
+      "issue": "#530",
+      "reason": "Registry class-helper and class-merge evaluator kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
         "utility-group-emulation": 2,
-        "utility-prefix-semantics": 29
+        "utility-prefix-semantics": 27
       }
     }
   }

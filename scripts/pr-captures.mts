@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
-import { prepareCaptureHost } from "./prepare-capture-host.mts";
+import { prepareCaptureHost, prepareIsolatedCapture } from "./prepare-capture-host.mts";
 
 function git(root: string, args: string[]) {
   return execFileSync("git", ["-C", root, ...args], {
@@ -60,7 +60,8 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   ])
     delete env[key];
   console.log("Capturing", app, "at", sha);
-  const profile = prepareCaptureHost(project, env);
+  const profile =
+    prepareIsolatedCapture(project, app, env, stage) ?? prepareCaptureHost(project, env);
   // Large reports contain render trees and can exceed a subprocess pipe buffer.
   const file = join(stage, "capture.json");
   const runCapture = (args: string[]) => {

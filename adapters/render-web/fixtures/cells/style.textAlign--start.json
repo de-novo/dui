@@ -183,7 +183,7 @@
                 "property": "textAlign",
                 "value": {
                   "kind": "keyword",
-                  "value": "center"
+                  "value": "left"
                 },
                 "from": {
                   "syntax": "inline",

@@ -1,0 +1,172 @@
+//! Reads the source model of an archive into one card per screen.
+
+use super::{Archive, card::Card, controls::Choice, node_facts::NodeFacts};
+use dui_core::source_model::{Component, EdgeKind, EdgeTarget, ItemSchema, Screen, SourceModel};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, rc::Rc};
+
+impl Archive {
+    pub(in crate::viewer) fn read_member(text: &str, path: &str) -> Result<Self, String> {
+        let mut archive = Self::read(text)?;
+        if let Some((dir, _)) = path.rsplit_once('/') {
+            for card in &mut archive.cards {
+                card.images.base = format!("{dir}/");
+            }
+        }
+        Ok(archive)
+    }
+
+    pub fn read(text: &str) -> Result<Self, String> {
+        let mut model = SourceModel::from_json(text).map_err(|errors| {
+            errors
+                .first()
+                .map(|e| format!("{} {}", e.pointer, e.message))
+                .unwrap_or_else(|| "Invalid archive".into())
+        })?;
+        let (edges, present_edges) = screen_links(&model);
+        let item_schemas = Rc::new(
+            model
+                .item_schemas
+                .iter()
+                .map(|schema| (schema.id.clone(), schema.clone()))
+                .collect(),
+        );
+        // The adapter layout and style APIs both resolve the first component.
+        // Share document facts and project only the current screen into that position.
+        let screens = std::mem::take(&mut model.screens);
+        let components = std::mem::take(&mut model.components);
+        let document = Document {
+            metadata: Rc::new(shared_metadata(model)?),
+            item_schemas,
+        };
+        let mut archive = Self {
+            cards: document.cards(&screens, components)?,
+            edges,
+            present_edges,
+            ..Self::default()
+        };
+        archive.link_declared_overlays();
+        Ok(archive)
+    }
+}
+
+/// Links between screens, as pairs of card positions.
+type Links = Vec<(usize, usize)>;
+
+/// All links between the screens of a model, and those that present a screen.
+fn screen_links(model: &SourceModel) -> (Links, Links) {
+    let position = |id: &str| model.screens.iter().position(|screen| screen.id == id);
+    let mut links = Vec::new();
+    let mut presented = Vec::new();
+    for entry in model.screen_edges() {
+        let Some(edge) = model.edges.iter().find(|e| e.id == entry.edge) else {
+            continue;
+        };
+        let EdgeTarget::Screen { screen } = &edge.to else {
+            continue;
+        };
+        let (Some(from), Some(to)) = (position(&entry.from), position(screen)) else {
+            continue;
+        };
+        links.push((from, to));
+        match edge.kind {
+            EdgeKind::Present => presented.push((from, to)),
+            EdgeKind::Link | EdgeKind::Navigate => {}
+        }
+    }
+    (links, presented)
+}
+
+/// A model without its screens, which every card of the model shares.
+fn shared_metadata(mut model: SourceModel) -> Result<Value, String> {
+    model.edges.clear();
+    let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
+    for key in ["components", "screens", "edges"] {
+        metadata[key] = json!([]);
+    }
+    Ok(metadata)
+}
+
+/// What every card of one model shares.
+struct Document {
+    metadata: Rc<Value>,
+    item_schemas: Rc<BTreeMap<String, ItemSchema>>,
+}
+
+impl Document {
+    fn cards(&self, screens: &[Screen], components: Vec<Component>) -> Result<Vec<Card>, String> {
+        // Release each typed tree after its last screen has been converted.
+        let mut remaining = BTreeMap::new();
+        for screen in screens {
+            *remaining.entry(&screen.component).or_insert(0usize) += 1;
+        }
+        let mut components: BTreeMap<String, Component> =
+            components.into_iter().map(|c| (c.id.clone(), c)).collect();
+        let mut cards = Vec::with_capacity(screens.len());
+        for screen in screens {
+            let component = components
+                .get(&screen.component)
+                .ok_or("Missing screen component")?;
+            cards.push(self.card(screen, component)?);
+            if let Some(count) = remaining.get_mut(&screen.component) {
+                *count -= 1;
+                if *count == 0 {
+                    components.remove(&screen.component);
+                }
+            }
+        }
+        Ok(cards)
+    }
+
+    fn card(&self, screen: &Screen, component: &Component) -> Result<Card, String> {
+        let facts = NodeFacts::of(component, &self.item_schemas);
+        let slots = &component.slots;
+        let choices = slots
+            .iter()
+            .filter_map(|slot| {
+                let values = facts
+                    .branch_values
+                    .get(&slot.id)
+                    .map_or(&[][..], Vec::as_slice);
+                Choice::new(slot, values, &facts.outlet_slots)
+            })
+            .collect();
+        let route = screen.route.as_ref().or(screen.route_template.as_ref());
+        let at = &screen.location;
+        Ok(Card {
+            metadata: self.metadata.clone(),
+            item_schemas: self.item_schemas.clone(),
+            choices,
+            lists: facts.lists,
+            component: Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
+            slot_ids: slots.iter().map(|s| s.id.clone()).collect(),
+            slot_names: slots
+                .iter()
+                .map(|s| (s.id.clone(), s.name.clone()))
+                .collect(),
+            ..Card::undrawn(
+                screen.id.clone(),
+                screen.name.clone(),
+                route.unwrap_or(&screen.name).clone(),
+                format!("{}:{}:{}", at.file, at.line, at.column),
+                "Awaiting layout".into(),
+            )
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bad_version_is_rejected() {
+        assert!(
+            Archive::read(
+                &include_str!("../../../fixtures/basic.json")
+                    .replace("\"schemaVersion\": 1", "\"schemaVersion\": 2")
+            )
+            .is_err()
+        );
+    }
+}

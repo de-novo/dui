@@ -22,6 +22,79 @@ const reference = (): Json => readJson("fixtures/source-model/model.json") as Js
 const ok = validate(reference());
 assert.ok(ok, `reference model: ${ajv.errorsText(validate.errors, { separator: "\n" })}`);
 
+// Static document resources use the same provenance as executed resources.
+const stylesheet = {
+  url: "https://example.org/style.css",
+  finalUrl: "https://example.org/style.css",
+  kind: "stylesheet",
+  sha256: "a".repeat(64),
+  bytes: 42,
+  fetchedAt: "2026-01-01T00:00:00Z",
+  asset: "remote-" + "a".repeat(64),
+};
+const withResources = (remoteResources: unknown) => ({
+  ...reference(),
+  documentStyle: { externalStylesheets: [stylesheet.url], remoteResources },
+});
+assert.ok(validate(withResources([stylesheet])));
+for (const invalid of [
+  stylesheet,
+  [{ ...stylesheet, bytes: -1 }],
+  [{ ...stylesheet, asset: "local.css" }],
+  [{ ...stylesheet, kind: "script" }],
+  [{ ...stylesheet, privatePath: "local" }],
+  [{}],
+]) {
+  assert.equal(validate(withResources(invalid)), false);
+}
+
+const pageSource = { file: "index.html", css: "p {}", offset: { byte: 0, line: 1, column: 1 } };
+const group = { documents: ["index.html"], order: [0] };
+const withPages = (sources: unknown[], groups: unknown[]) => ({
+  ...reference(),
+  documentStyle: { pageStyles: { sources, groups } },
+});
+assert.ok(validate(withPages([pageSource], [group])));
+assert.ok(validate(withPages([{ file: "site.css", css: "" }], [group])));
+assert.equal(
+  validate(withPages([{ ...pageSource, offset: { ...pageSource.offset, line: 0 } }], [group])),
+  false,
+);
+for (const invalid of [
+  { ...group, order: [-1] },
+  { ...group, order: Array(257).fill(0) },
+  { ...group, documents: [] },
+  { ...group, unknown: true },
+]) {
+  assert.equal(validate(withPages([pageSource], [invalid])), false);
+}
+
+const condition = ajv.getSchema(
+  "https://github.com/de-novo/dui/blob/main/schemas/source-model.v1.schema.json#/$defs/builtCssContainerCondition",
+);
+assert.ok(condition);
+const width = { type: "width", maxWidth: { value: 7.5, unit: "rem" }, maxWidthExclusive: true };
+const query = { type: "not", query: width };
+const logic = {
+  type: "or",
+  queries: [
+    query,
+    { type: "and", queries: [width, { type: "unsupported", reason: "orientation" }] },
+  ],
+};
+assert.ok(condition({ query: "(width < 7.5rem)", logic: width }));
+assert.ok(condition({ query: "nested", logic }));
+for (const invalid of [
+  { ...width, maxWidth: "7.5rem" },
+  { ...width, query },
+  { type: "not" },
+  { type: "unsupported" },
+  { type: "and", queries: [{ type: "not", query: { type: "invalid" } }] },
+  { type: "or", queries: width },
+]) {
+  assert.equal(condition({ query: "invalid", logic: invalid }), false);
+}
+
 // Shapes the schema must reject. The Rust reader rejects the same ones (reader_rejects_bad_shapes).
 const rejected: [string, (model: Json) => void][] = [
   ["schema version", (m) => (m.schemaVersion = 2)],
@@ -115,7 +188,25 @@ const spacing = {
   location: at,
 };
 additive.components[0].root.unmodeledStyle = [spacing, { ...spacing, substitutedValue: "2px" }];
+// A path arc names its flag `largeArc`, as the Rust writer writes it.
+const arc = (flag: string) => ({
+  kind: "clipShape",
+  clips: [
+    {
+      shape: {
+        path: {
+          segments: [
+            { kind: "move", x: 0, y: 10 },
+            { kind: "arc", rx: 10, ry: 10, rotation: 0, [flag]: true, sweep: true, x: 20, y: 10 },
+            { kind: "close" },
+          ],
+        },
+      },
+    },
+  ],
+});
 additive.components[0].root.style.push(
+  declaration("clipShape", arc("largeArc")),
   declaration("backgroundClip", { kind: "keyword", value: "padding-box" }),
   declaration("overflowY", { kind: "keyword", value: "scroll" }),
   declaration("writingDirection", { kind: "keyword", value: "rtl" }),
@@ -309,6 +400,15 @@ const additiveRejected: [string, (model: Json) => void][] = [
     },
   ],
   [
+    "stretch past the whole length",
+    (m) => {
+      m.components[0].root.style[0] = declaration("filter", {
+        kind: "filters",
+        operations: [{ kind: "edgeStretch", x: 0, y: 1.5 }],
+      });
+    },
+  ],
+  [
     "empty tracks",
     (m) => {
       m.components[0].root.style[0] = declaration("gridTemplateColumns", {
@@ -327,11 +427,17 @@ const additiveRejected: [string, (model: Json) => void][] = [
     },
   ],
   [
+    "snake-case arc flag",
+    (m) => {
+      m.components[0].root.style[0] = declaration("clipShape", arc("large_arc"));
+    },
+  ],
+  [
     "unknown transform operation",
     (m) => {
       m.components[0].root.style[0] = declaration("transform", {
         kind: "transforms",
-        operations: [{ skew: { x: 1, y: 2 } }],
+        operations: [{ fold: { x: 1, y: 2 } }],
       });
     },
   ],

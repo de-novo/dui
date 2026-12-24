@@ -2,13 +2,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import Module, { registerHooks } from 'node:module';
+import Module, { createRequire, registerHooks } from 'node:module';
 import vm from 'node:vm';
-import { fixedDate } from './clock.mjs';
+import { applicationStack } from './application-stack.mjs';
+import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { trackHostWork } from './server-host-work.mjs';
+import { fixServerInputs } from './server-inputs.mjs';
+import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -27,7 +30,7 @@ if (!root || !entry || !statePath) {
 }
 const tempRoot = path.dirname(out);
 const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-const started = performance.now();
+const started = wallClockNow();
 const diagnostics = {
   unresolvedInputs: [],
   blocked: [],
@@ -84,7 +87,7 @@ function writeMemoryCapFailure(entry) {
     },
     memory: memoryEvidence(),
     metrics: {
-      wallMs: Math.round(performance.now() - started),
+      wallMs: Math.round(wallClockNow() - started),
       rssBytes: process.memoryUsage().rss,
     },
   };
@@ -174,7 +177,7 @@ if (fs.promises) {
     fs.promises[name] = async function confinedPromise(...args) {
       const file = pathArgument(args);
       if (file && !(access === 'read' ? readAllowed(file) : writeAllowed(file))) throw denyFs(file, `promises.${name}`, access);
-      return original.apply(this, args);
+      return trackHostWork(original.apply(this, args));
     };
   }
 }
@@ -367,9 +370,20 @@ function preparedRequest() {
   if (!officialMatch.matches) {
     const reason = officialMatch.reason ?? 'request URL does not match the official built route matcher for the emitted server entry';
     diagnostics.unresolvedInputs.push({ type: officialMatch.missing ? 'route-matcher-missing' : 'route-mismatch', route: officialMatch.route ?? routePattern, pathname: url.pathname, reason });
-    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } } };
+    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } } };
   }
   return { request, headers, url, target: `${url.pathname}${url.search}` };
+}
+/**
+ * Waits for the end of a response that its handler left open. One that never ends, because nothing
+ * is left to continue it or because timers repeat without end, is told and keeps what it wrote.
+ */
+async function responseEnd(response) {
+  if (response.writableEnded) return;
+  const ended = new Promise((resolve) => { response.once('finish', resolve); });
+  await Promise.race([ended, entryIsIdle(() => response.writableEnded), endlessTimers]);
+  // A browser also shows what such a response has sent, so this is no missing input.
+  if (!response.writableEnded) diagnostics.unfinishedResponse = true;
 }
 async function renderNodeStyle(handler) {
   const prepared = preparedRequest();
@@ -379,13 +393,11 @@ async function renderNodeStyle(handler) {
   const res = new MemoryResponse();
   const pending = [];
   const ctx = { waitUntil(promise) { pending.push(Promise.resolve(promise)); } };
-  await handler(req, res, ctx);
-  if (!res.writableEnded) {
-    await Promise.race([new Promise((resolve) => res.once('finish', resolve)), new Promise((resolve) => setTimeout(resolve, 1000))]);
-  }
-  await Promise.allSettled(pending);
+  await beforeEndlessTimers(handler(req, res, ctx));
+  await responseEnd(res);
+  if (res.writableEnded) await beforeEndlessTimers(Promise.allSettled(pending));
   const html = Buffer.concat(res.buffers).toString('utf8');
-  return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
+  return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
 function serverAsset(file) {
   const clean = String(file ?? '').replace(/^\/+/, '');
@@ -469,7 +481,15 @@ async function renderWebStyle(handler, owner) {
   }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); }, read: serverAsset });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
   await Promise.allSettled(pending);
-  return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
+  return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
+}
+/** What the entry gives, unless its timers reach their bound first. */
+function beforeEndlessTimers(work) {
+  return Promise.race([work, endlessTimers.then(() => {
+    const error = new Error('the server entry gave no answer before its recurring timers reached their bound');
+    error.code = 'endless-timers';
+    throw error;
+  })]);
 }
 let result;
 try {
@@ -480,8 +500,10 @@ try {
   if (!contract || typeof contract !== 'object' || typeof contract.export !== 'string') {
     throw new Error('built server entry has no declared construction contract');
   }
-  globalThis.Date = fixedDate(globalThis.Date);
-  const mod = await loadServerEntryModule(entry);
+  fixServerInputs((name) => {
+    diagnostics.unseeded = [...new Set([...(diagnostics.unseeded ?? []), name])].sort();
+  });
+  const mod = await beforeEndlessTimers(loadServerEntryModule(entry));
   await memoryCheckpoint('entry-loaded');
   let manifest;
   if (contract.manifest && typeof contract.manifest === 'object') {
@@ -493,11 +515,11 @@ try {
       runtimeRouteMatcher = selectOfficialMatcher(matchers, pathname);
       if (!runtimeRouteMatcher) {
         diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', pathname, reason: 'the official built route table has no matcher for the request URL' });
-        result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+        result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } };
       }
     } catch (error) {
       diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', reason: `official built route matcher module could not be executed: ${error instanceof Error ? error.message : String(error)}` });
-      result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+      result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } };
     }
   }
   if (!result) {
@@ -510,10 +532,10 @@ try {
     else if (contract.construct === 'class') server = new exported(...args);
     else throw new Error('declared built server construction kind is unsupported');
     if (contract.initialize && typeof server?.init === 'function') {
-      await server.init({
+      await beforeEndlessTimers(server.init({
         env: state.serverEnv ?? {},
         read: contract.assetReader ? serverAsset : undefined,
-      });
+      }));
     }
     await memoryCheckpoint('server-constructed');
     if (contract.invoke === 'node') {
@@ -525,7 +547,7 @@ try {
       const owner = server && typeof server === 'object' ? server : mod;
       const handler = typeof server === 'function' && invoke === 'respond' ? server : owner?.[invoke];
       if (typeof handler !== 'function') throw new Error('declared built server object has no web request handler');
-      result = await renderWebStyle(handler, owner);
+      result = await beforeEndlessTimers(renderWebStyle(handler, owner));
     }
     await memoryCheckpoint('render-complete');
   }
@@ -540,11 +562,12 @@ try {
       code: error?.code,
       permission: error?.permission,
       resource: error?.resource,
-      stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : undefined,
+      stack: typeof error?.stack === 'string' ? applicationStack(error.stack).split('\n').slice(0, 8) : undefined,
     },
-    metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss },
+    metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss },
   };
 }
+stopServerTimers();
 result.input = { root, entry, url: requestUrlText };
 await memoryCheckpoint('before-serialization');
 result.memory = memoryEvidence();

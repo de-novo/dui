@@ -1,6 +1,7 @@
 //! Input identity is a host concern. The worker reports the bytes it consumed,
 //! not a set of paths the host should trust or expose to a viewer client.
-use super::{ProbeContext, SourceModel, file_sha256, sha256_hex};
+use super::hashing::{file_sha256, sha256_hex};
+use dui_core::source_model::SourceModel;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -62,6 +63,13 @@ pub(super) struct Evidence {
     // All layout, routing and resource retries share this set. Once the
     // same file produces conflicting bytes, no later retry may undo it.
     reads: Mutex<Option<Hashes>>,
+}
+
+/// The files one execution was allowed to read.
+pub(super) struct ExecutedFiles<'a> {
+    pub artifact_root: &'a Path,
+    pub html: &'a Path,
+    pub bootstrap_js: Option<&'a Path>,
 }
 
 impl Evidence {
@@ -136,38 +144,40 @@ impl Evidence {
         current(&result.pinned).then(|| Arc::new(result))
     }
 
-    pub fn record(&self, context: &ProbeContext, payload: Option<Value>) -> bool {
+    pub fn record(&self, executed: &ExecutedFiles<'_>, payload: Option<Value>) -> bool {
         let Ok(mut guard) = self.reads.lock() else {
             return false;
         };
         let Some(mut reads) = guard.take() else {
             return false;
         };
-        if Self::append(context, payload, &mut reads).is_none() {
+        if Self::append(executed, payload, &mut reads).is_none() {
             return false;
         }
         *guard = Some(reads);
         true
     }
 
-    fn append(context: &ProbeContext, payload: Option<Value>, reads: &mut Hashes) -> Option<()> {
+    fn append(
+        executed: &ExecutedFiles<'_>,
+        payload: Option<Value>,
+        reads: &mut Hashes,
+    ) -> Option<()> {
         let payload = payload?;
         let rows = payload.as_array()?;
         if rows.len() > MAX_FILES {
             return None;
         }
-        let root = context.artifact_root.canonicalize().ok()?;
+        let root = executed.artifact_root.canonicalize().ok()?;
         let mut html = false;
         for row in rows {
             let relative = row.get("relative")?.as_str()?;
             let path = match row.get("kind")?.as_str()? {
                 "html" if relative.is_empty() && !html => {
                     html = true;
-                    context.html.canonicalize().ok()?
+                    executed.html.canonicalize().ok()?
                 }
-                "bootstrap" if relative.is_empty() => {
-                    context.bootstrap_js.as_ref()?.canonicalize().ok()?
-                }
+                "bootstrap" if relative.is_empty() => executed.bootstrap_js?.canonicalize().ok()?,
                 "asset" => relative_file(&root, relative)?,
                 _ => return None,
             };

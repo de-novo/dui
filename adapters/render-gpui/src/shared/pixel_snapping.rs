@@ -1,0 +1,224 @@
+//! `pixelSnapping`. dui-layout marks each box with its value
+//! ([`dui_layout::BoxNode::pixel_snapping`]); the device scale is known only here.
+//!
+//! - `round`: after the card is projected the painter moves the box's edges, and the origins
+//!   and baselines of its text lines, to the nearest device pixels.
+//! - `auto` and `half-down` leave the box where it is; [`super::style_values::frame`] and the
+//!   overflow clips say to which pixel a half goes.
+//! - `none`: the background and border cover the pixels at their edges in part
+//!   ([`paint_split`]). In a zoomed card nearly every edge lies between two pixels, whatever
+//!   the platform does, so the value counts only at the natural size.
+
+use super::{
+    group::fill_ring,
+    radii::EllipticalRadii,
+    style_values::{Rect, Values, keyword},
+};
+use crate::raster::{self, Place, Raster};
+use dui_layout::{BoxNode, PixelSnapping};
+use gpui::{Hsla, Rgba, Window};
+use std::collections::BTreeMap;
+
+/// Rounded areas are drawn on this part of a device pixel, far finer than a color can show.
+const FINEST: f64 = 1.0 / 4096.0;
+
+/// Whether `rect`, an area of `node`, has an edge between two device pixels that it covers in
+/// part.
+fn splits_pixels(node: &BoxNode, rect: Rect, device: f32) -> bool {
+    /// Less of a pixel than a color of 8 bits can show.
+    const LEAST: f32 = 1.0 / 512.0;
+    let between = |at: gpui::Pixels| {
+        let at = f32::from(at) * device;
+        (at - at.round()).abs() > LEAST
+    };
+    node.pixel_snapping == PixelSnapping::None
+        && [rect.left(), rect.top(), rect.right(), rect.bottom()]
+            .into_iter()
+            .any(between)
+}
+
+/// Fill the rounded `outer` area of `node` outside the rounded `inner` one, each pixel by the
+/// share of it that lies there. GPUI draws its quads on whole pixels, so this is done on the
+/// CPU. `false` when no edge lies between two pixels, so that a quad draws the same, and under
+/// a transform, whose areas are never put on pixels.
+pub(super) fn paint_split(
+    node: &BoxNode,
+    outer: (Rect, EllipticalRadii),
+    inner: Option<(Rect, EllipticalRadii)>,
+    ink: Hsla,
+    window: &mut Window,
+) -> bool {
+    let device = window.scale_factor();
+    let splits = |area: &(Rect, EllipticalRadii)| splits_pixels(node, area.0, device);
+    if crate::transform::active() || !(splits(&outer) || inner.as_ref().is_some_and(splits)) {
+        return false;
+    }
+    let (area, offset) = raster::local(outer.0, device);
+    let inner = inner.map(|(rect, radii)| (rect - offset, radii));
+    let color = Rgba::from(ink);
+    let key = format!("split:{area:?}:{:?}:{inner:?}:{color:?}:{device}", outer.1);
+    let place = Place {
+        zoom: FINEST,
+        ..Place::default()
+    };
+    raster::paint_cached(key, offset, window, || {
+        let mut out = Raster::placed(area, device, place)?;
+        let ink = raster::premultiply([color.r, color.g, color.b, color.a]);
+        fill_ring(&mut out, (area, outer.1), inner, |pixel, share| {
+            *pixel = ink.map(|value| value * share);
+        });
+        Some(out)
+    })
+    .is_some()
+}
+
+/// `edgeAntialiasing`: the top, right, bottom and left edges that are smoothed, or `None` when
+/// the box leaves it to its platform.
+fn smoothed(values: &Values) -> Option<[bool; 4]> {
+    match keyword(values, "edgeAntialiasing")? {
+        "auto" => None,
+        listed => Some(
+            ["top", "right", "bottom", "left"].map(|edge| listed.split(' ').any(|own| own == edge)),
+        ),
+    }
+}
+
+/// Puts the edges that `edgeAntialiasing` leaves rough on whole device pixels, and lets the
+/// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
+/// two rough edges, so an edge on a middle goes up or left (measured with `CARenderer`).
+pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
+    if device > 0.0
+        && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
+    {
+        let edge = |at: f64, smooth: bool| {
+            if smooth {
+                at
+            } else {
+                (at * device - 0.5).ceil() / device
+            }
+        };
+        let (from_x, from_y) = (edge(node.x, left), edge(node.y, top));
+        let to_x = edge(node.x + node.width, right);
+        let to_y = edge(node.y + node.height, bottom);
+        for line in &mut node.text_lines {
+            line.x += node.x - from_x;
+            line.y += node.y - from_y;
+            line.baseline += node.y - from_y;
+        }
+        (node.x, node.y) = (from_x, from_y);
+        (node.width, node.height) = (to_x - from_x, to_y - from_y);
+        node.pixel_snapping = if top || right || bottom || left {
+            PixelSnapping::None
+        } else {
+            PixelSnapping::Auto
+        };
+    }
+    for child in &mut node.children {
+        settle_edges(child, styles, device);
+    }
+}
+
+/// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
+/// card is not drawn at its natural size.
+pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
+    if zoomed && node.pixel_snapping == PixelSnapping::None {
+        node.pixel_snapping = PixelSnapping::Auto;
+    }
+    if node.pixel_snapping == PixelSnapping::Round && device > 0.0 {
+        let edge = |at: f64| (at * device).round() / device;
+        let (left, top) = (edge(node.x), edge(node.y));
+        let (right, bottom) = (edge(node.x + node.width), edge(node.y + node.height));
+        let (dx, dy) = (node.x - left, node.y - top);
+        node.x = left;
+        node.y = top;
+        node.width = right - left;
+        node.height = bottom - top;
+        for line in &mut node.text_lines {
+            // Line positions are relative to the box; keep them where they were on the page,
+            // then snap them.
+            line.x = edge(left + line.x + dx) - left;
+            let baseline = edge(top + line.baseline + dy) - top;
+            line.y += baseline - line.baseline;
+            line.baseline = baseline;
+        }
+    }
+    for child in &mut node.children {
+        apply(child, device, zoomed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(snapping: PixelSnapping) -> BoxNode {
+        let mut value = serde_json::from_value::<BoxNode>(serde_json::json!({
+            "id": "b", "kind": "element", "x": 10.3, "y": 20.7, "width": 30.4, "height": 9.9,
+        }))
+        .expect("box");
+        value.pixel_snapping = snapping;
+        value
+    }
+
+    #[test]
+    fn only_the_listed_edges_cover_a_part_of_their_pixels() {
+        // Core Animation covers the columns 10 to 20 of a box from 10.3 to 20.6 when no edge
+        // is smoothed, and a share of 0.7 of column 10 when the left one is.
+        let settled = |edges: &str| {
+            let mut settled = node(PixelSnapping::Auto);
+            (settled.x, settled.y) = (10.3, 10.3);
+            (settled.width, settled.height) = (10.3, 10.3);
+            let value = crate::RValue::Keyword(edges.into());
+            let values = Values::from([("edgeAntialiasing".into(), value)]);
+            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settled
+        };
+        let rough = settled("none");
+        assert_eq!((rough.x, rough.width), (10.0, 11.0));
+        assert_eq!((rough.y, rough.height), (10.0, 11.0));
+        assert_eq!(rough.pixel_snapping, PixelSnapping::Auto);
+        let left = settled("left");
+        assert_eq!((left.x, left.y, left.height), (10.3, 10.0, 11.0));
+        assert!((left.x + left.width - 21.0).abs() < 1e-9);
+        assert_eq!(left.pixel_snapping, PixelSnapping::None);
+    }
+
+    #[test]
+    fn marked_edges_go_on_whole_device_pixels() {
+        let mut snapped = node(PixelSnapping::Round);
+        apply(&mut snapped, 2.0, false);
+        assert_eq!(
+            (snapped.x, snapped.y, snapped.width, snapped.height),
+            (10.5, 20.5, 30.0, 10.0)
+        );
+        for other in [
+            PixelSnapping::Auto,
+            PixelSnapping::HalfDown,
+            PixelSnapping::None,
+        ] {
+            let mut free = node(other);
+            apply(&mut free, 2.0, false);
+            assert_eq!((free.x, free.width), (10.3, 30.4));
+        }
+    }
+
+    #[test]
+    fn a_zoomed_card_splits_no_pixels() {
+        for (zoomed, expected) in [(false, PixelSnapping::None), (true, PixelSnapping::Auto)] {
+            let mut free = node(PixelSnapping::None);
+            apply(&mut free, 2.0, zoomed);
+            assert_eq!(free.pixel_snapping, expected);
+        }
+    }
+
+    #[test]
+    fn only_free_edges_split_a_pixel() {
+        let at = |x: f32| Rect {
+            origin: gpui::point(gpui::px(x), gpui::px(2.0)),
+            size: gpui::size(gpui::px(4.0), gpui::px(1.0)),
+        };
+        assert!(splits_pixels(&node(PixelSnapping::None), at(7.5), 1.0));
+        assert!(!splits_pixels(&node(PixelSnapping::None), at(7.5), 2.0));
+        assert!(!splits_pixels(&node(PixelSnapping::Auto), at(7.5), 1.0));
+    }
+}

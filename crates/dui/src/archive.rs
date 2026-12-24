@@ -15,7 +15,10 @@ use std::{
 };
 
 pub(crate) enum Capture<'a> {
-    Run { force: bool },
+    Run {
+        force: bool,
+        inventory: Option<&'a crate::route_inventory::RouteInventory>,
+    },
     Replay(&'a Path, Option<u16>),
     Exercise(u16),
 }
@@ -208,7 +211,28 @@ pub(crate) fn capture(
         }
     }
     let result = publish(metadata, |staged| match action {
-        Capture::Run { force } => host::run_with_options(project, manifest, staged, force),
+        Capture::Run { force, inventory } => {
+            let reply = host::run_with_options(project, manifest, staged, force);
+            match (reply, inventory) {
+                (Ok(mut report), Some(inventory)) => {
+                    crate::route_inventory::attach_to_runtime_archive(
+                        staged,
+                        inventory,
+                        &mut report,
+                    )?;
+                    Ok(report)
+                }
+                (Err((5, mut report)), Some(inventory)) => {
+                    crate::route_inventory::attach_to_runtime_archive(
+                        staged,
+                        inventory,
+                        &mut report,
+                    )?;
+                    Err((5, report))
+                }
+                (reply, _) => reply,
+            }
+        }
         Capture::Replay(plan, port) => replay::run(project, manifest, plan, staged, port),
         Capture::Exercise(port) => analysis::exercise(project, manifest, staged, port),
     });
@@ -327,13 +351,9 @@ pub(crate) fn publish(mut metadata: Value, write: impl FnOnce(&Path) -> Reply) -
     }
 }
 
-pub(crate) fn history() -> Reply {
-    use dui_core::storage::{RunFilter, RunRepository, WorkspaceRepository};
-
-    let home = root()?;
-    let archive = home.join("projects");
-    fs::create_dir_all(&archive).map_err(io)?;
-    for project in fs::read_dir(&archive).map_err(io)? {
+/// Records the name of each archived project whose directory is that of its root.
+fn name_projects(archive: &Path) -> Result<(), (u8, Value)> {
+    for project in fs::read_dir(archive).map_err(io)? {
         let directory = project.map_err(io)?.path();
         let path = directory.join("runs");
         if !path.is_dir() {
@@ -350,17 +370,34 @@ pub(crate) fn history() -> Reply {
                 && let Some(root_path) = meta["projectRoot"].as_str()
             {
                 let id = ProjectId::from_primary_root_bytes(root_path.as_bytes());
-                if directory.file_name().and_then(|n| n.to_str()) == Some(id.as_str()) {
-                    let _ = project_name(&directory, Path::new(root_path))?;
+                if directory.file_name().and_then(|n| n.to_str()) == Some(id.as_str())
+                    && !directory.join("project.json").try_exists().map_err(io)?
+                {
+                    project_name(&directory, Path::new(root_path))?;
                 }
             }
         }
     }
+    Ok(())
+}
 
-    let (mut store, _) = crate::sqlite_store::SqliteStore::open(&home).map_err(io)?;
-    store.import_disk_archive(&archive).map_err(io)?;
+pub(crate) fn history() -> Reply {
+    history_in(&root()?)
+}
 
-    let summaries = store.list_runs(&RunFilter::default()).map_err(io)?;
+fn history_in(home: &Path) -> Reply {
+    use dui_core::storage::{RunFilter, RunRepository, WorkspaceRepository};
+
+    let archive = home.join("projects");
+    fs::create_dir_all(&archive).map_err(io)?;
+    name_projects(&archive)?;
+
+    let (mut store, _) = crate::sqlite_store::SqliteStore::open(home).map_err(io)?;
+    let import = store.import_disk_archive(&archive).map_err(io)?;
+
+    let (summaries, damaged) = store
+        .list_readable_runs(&RunFilter::default())
+        .map_err(io)?;
     let mut runs = Vec::with_capacity(summaries.len());
     for summary in summaries {
         let run = &summary.run;
@@ -376,47 +413,7 @@ pub(crate) fn history() -> Reply {
             .join(run.project_id().as_str())
             .join("runs")
             .join(run.id().as_str());
-        let cells = if let Ok(report) = read(&out.join("report.json"))
-            && let Some(items) = report["cells"].as_array()
-        {
-            items
-                .iter()
-                .map(|c| {
-                    json!({
-                        "path": c["path"],
-                        "state": c["state"],
-                        "scenario": c["scenario"],
-                        "width": c["width"],
-                        "status": c["status"],
-                        "image": c["image"],
-                        "reason": c["reason"]
-                    })
-                })
-                .collect::<Vec<_>>()
-        } else if let Some(agg) = store.load_run(run.id()).map_err(io)? {
-            agg.cells()
-                .iter()
-                .map(|c| {
-                    let path = agg.screens().get(c.screen_id()).map_or("/", |s| s.path());
-                    let scenario = agg
-                        .states()
-                        .get(c.state_id())
-                        .map_or("default", |s| s.scenario());
-                    json!({
-                        "path": path,
-                        "state": c.state_id().as_str(),
-                        "scenario": scenario,
-                        "width": c.width().pixels(),
-                        "status": c.status().kind(),
-                        "image": c.image_blob().map(|b| format!("{}.png", b.as_str())),
-                        "reason": c.status().reason()
-                    })
-                })
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
-        };
-        runs.push(json!({
+        let mut entry = json!({
             "projectId": run.project_id().as_str(),
             "projectName": project.display_name(),
             "projectRoot": project.primary_root(),
@@ -428,285 +425,50 @@ pub(crate) fn history() -> Reply {
             "id": run.id().as_str(),
             "timestampMs": run.created_at_ms(),
             "output": out,
-            "cells": cells
-        }));
-    }
-
-    for run in &mut runs {
-        if let Some(o) = run.as_object_mut() {
-            o.remove("cells");
+        });
+        // A run whose report cannot be read must at least load from the store.
+        if !read(&out.join("report.json")).is_ok_and(|report| report["cells"].is_array())
+            && let Err(error) = store.load_run(run.id())
+        {
+            entry["unreadable"] = json!(error.to_string());
         }
+        runs.push(entry);
     }
+    runs.extend(damaged.into_iter().chain(import.unreadable).map(|run| {
+        json!({
+            "projectId": run.project_id,
+            "id": run.id,
+            "output": archive.join(&run.project_id).join("runs").join(&run.id),
+            "unreadable": run.reason,
+        })
+    }));
     Ok(json!({"snapshots": runs}))
 }
 
-#[cfg(test)]
-pub(crate) struct ImportedRun {
-    pub project: dui_core::model::Project,
-    pub worktree: dui_core::model::Worktree,
-    pub commit: dui_core::model::Commit,
-    pub aggregate: dui_core::model::RunAggregate,
-    pub evidence: Vec<dui_core::model::Evidence>,
-}
-
+/// Imports one run as the store does, from the files an archive holds.
 #[cfg(test)]
 pub(crate) fn import_run(
+    store: &mut dui_storage::SqliteStore,
     snapshot: &Value,
     report: &Value,
     graph: &Value,
-) -> Result<ImportedRun, dui_core::model::DomainError> {
-    use dui_core::model::{
-        BlobId, Cell, CellStatus, Commit, Edge, EdgeEndpoint, Evidence, Project, Run, RunAggregate,
-        RunEnvironment, RunId, RunKind, Screen, ScreenOrigin, State, StateId, Width, Worktree,
-    };
-    use std::collections::{BTreeMap, BTreeSet};
-
-    let project_root = snapshot["projectRoot"].as_str().unwrap_or("/project");
-    let project_id = match snapshot["projectId"].as_str() {
-        Some(raw) => ProjectId::parse(raw)?,
-        None => ProjectId::from_primary_root_bytes(project_root.as_bytes()),
-    };
-    let project = Project::with_id(
-        project_id.clone(),
-        project_root,
-        snapshot["projectName"]
-            .as_str()
-            .unwrap_or("Unnamed project"),
-    )?;
-    let worktree_path = snapshot["worktree"].as_str().unwrap_or(project_root);
-    let app_relative = snapshot["app"].as_str().unwrap_or_default();
-    let worktree = Worktree::new(
-        project_id.clone(),
-        worktree_path,
-        app_relative,
-        snapshot["branch"].as_str().map(str::to_owned),
-    )?;
-    let commit = Commit::new(
-        project_id.clone(),
-        snapshot["commit"].as_str().map(str::to_owned),
-        snapshot["dirty"].as_bool().unwrap_or(false),
-        None,
-    );
-    let run_id = RunId::parse(snapshot["id"].as_str().unwrap_or("run"))?;
-    let kind = if let Some(live) = report.get("live").filter(|v| v.is_object()) {
-        RunKind::LiveSave {
-            source_run: RunId::parse(live["sourceRun"].as_str().unwrap_or("source"))?,
-            source_state: StateId::parse(live["sourceCell"]["state"].as_str().unwrap_or_default())
-                .unwrap_or_else(|_| StateId::derive(&live["sourceCell"]["state"])),
-            source_width: Width::new(live["sourceCell"]["width"].as_u64().unwrap_or(1) as u32)?,
-            revision: live["revision"].as_u64().unwrap_or(0),
-        }
-    } else {
-        RunKind::Capture
-    };
-    let mut versions = BTreeMap::new();
-    if let Some(map) = report["versions"].as_object() {
-        for (k, v) in map {
-            if let Some(s) = v.as_str() {
-                versions.insert(k.clone(), s.to_owned());
-            }
-        }
+) -> dui_core::model::RunId {
+    let dir = tempfile::tempdir().expect("run directory");
+    for (name, document) in [("snapshot", snapshot), ("report", report), ("graph", graph)] {
+        fs::write(
+            dir.path().join(format!("{name}.json")),
+            document.to_string(),
+        )
+        .expect(name);
     }
-    let source_files = report["sourceFiles"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect();
-    let run = Run::new(
-        run_id.clone(),
-        project_id,
-        worktree.id().clone(),
-        commit.id().clone(),
-        kind,
-        snapshot["timestampMs"].as_i64().unwrap_or(0),
-        RunEnvironment {
-            os: report["os"].as_str().unwrap_or_default().to_owned(),
-            compiler: report["compiler"].as_str().map(str::to_owned),
-            renderer: report["browser"]["product"].as_str().map(str::to_owned),
-            dui_version: snapshot["duiVersion"]
-                .as_str()
-                .unwrap_or(env!("CARGO_PKG_VERSION"))
-                .to_owned(),
-            versions,
-            language: report["language"].as_str().map(str::to_owned),
-            language_source: serde_json::from_value(
-                report
-                    .get("languageSource")
-                    .cloned()
-                    .unwrap_or_else(|| serde_json::json!("unknown")),
-            )
-            .ok(),
-        },
-        source_files,
-    );
-
-    let mut screens_by_path: BTreeMap<String, Screen> = BTreeMap::new();
-    let mut states_by_id = BTreeMap::new();
-    let mut cells = Vec::new();
-    let mut evidence_by_id = BTreeMap::new();
-
-    for raw in report["cells"].as_array().into_iter().flatten() {
-        let path = raw["path"].as_str().unwrap_or("/");
-        let screen = if let Some(existing) = screens_by_path.get(path) {
-            existing.clone()
-        } else {
-            let origin = match report["screenDiscovery"]["sources"].get(path) {
-                Some(Value::String(file)) => ScreenOrigin::Router { file: file.clone() },
-                Some(obj) if obj["kind"] == "anchor" => ScreenOrigin::Anchor {
-                    from: obj["from"].as_str().unwrap_or("/").to_owned(),
-                    selector: obj["selector"].as_str().map(str::to_owned),
-                },
-                _ => ScreenOrigin::Entry,
-            };
-            let created = Screen::new(path, origin)?;
-            screens_by_path.insert(path.to_owned(), created.clone());
-            created
-        };
-        let scenario = raw["scenario"].as_str().unwrap_or("default");
-        let mut inputs = BTreeMap::new();
-        if let Some(obj) = raw["input"].as_object() {
-            for (k, v) in obj {
-                inputs.insert(k.clone(), v.clone());
-            }
-        }
-        let plan_index = raw["planIndex"].as_u64().unwrap_or(0) as u32;
-        let state = match raw["state"].as_str().and_then(|s| StateId::parse(s).ok()) {
-            Some(id) => {
-                State::with_id(id, screen.id().clone(), scenario, None, inputs, plan_index)?
-            }
-            None => State::new(screen.id().clone(), scenario, None, inputs, plan_index)?,
-        };
-        let state_id = state.id().clone();
-        states_by_id.entry(state_id.clone()).or_insert(state);
-
-        let width = Width::new(raw["width"].as_u64().unwrap_or(0) as u32)?;
-        let status = CellStatus::from_wire(
-            raw["status"].as_str().unwrap_or("unverified"),
-            raw["reason"].as_str().map(str::to_owned),
-        )?;
-        let image_blob = raw["image"].as_str().map(|name| {
-            raw["imageSha256"]
-                .as_str()
-                .and_then(|s| BlobId::parse(s).ok())
-                .or_else(|| name.split('-').next().and_then(|s| BlobId::parse(s).ok()))
-                .unwrap_or_else(|| BlobId::from_image_bytes(name.as_bytes()))
-        });
-        let evidence_id = raw["observation"].as_object().map(|obs| {
-            let slots = obs
-                .get("slots")
-                .and_then(Value::as_object)
-                .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
-                .unwrap_or_default();
-            let hits = obs
-                .get("hits")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect();
-            let links = obs
-                .get("links")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect();
-            let ev = Evidence::new(
-                obs.get("path").and_then(Value::as_str).map(str::to_owned),
-                obs.get("width").and_then(Value::as_u64).map(|w| w as u32),
-                obs.get("ready").and_then(Value::as_bool),
-                obs.get("settled").and_then(Value::as_bool),
-                slots,
-                BTreeMap::new(),
-                hits,
-                links,
-                BTreeMap::new(),
-                raw["checks"].as_array().cloned().unwrap_or_default(),
-                vec![],
-            )
-            .with_screen_evidence(obs.get("screenEvidence"))
-            .with_api_responses(dui_core::model::ApiResponseEvidence::parse_map(
-                obs.get("apiResponses"),
-            ));
-            let id = ev.id().clone();
-            evidence_by_id.entry(id.clone()).or_insert(ev);
-            id
-        });
-        cells.push(Cell::new(
-            run_id.clone(),
-            screen.id().clone(),
-            state_id,
-            width,
-            None,
-            status,
-            image_blob,
-            evidence_id,
-            None,
-        )?);
-    }
-
-    let mut edges = Vec::new();
-    for raw in graph["edges"].as_array().into_iter().flatten() {
-        if raw["kind"] != "linksTo" {
-            continue;
-        }
-        let Some(from_path) = raw["source"]
-            .as_str()
-            .and_then(|s| s.strip_prefix("route:"))
-        else {
-            continue;
-        };
-        let Some(to_path) = raw["target"]
-            .as_str()
-            .and_then(|s| s.strip_prefix("route:"))
-        else {
-            continue;
-        };
-        let mut observed_widths = BTreeSet::new();
-        for w in raw["observedWidths"].as_array().into_iter().flatten() {
-            if let Some(px) = w.as_u64().and_then(|n| Width::new(n as u32).ok()) {
-                observed_widths.insert(px);
-            }
-        }
-        edges.push(Edge::discovered(
-            run_id.clone(),
-            EdgeEndpoint::Screen {
-                screen_id: Screen::derive_id(from_path),
-            },
-            EdgeEndpoint::Screen {
-                screen_id: Screen::derive_id(to_path),
-            },
-            raw["selector"].as_str().map(str::to_owned),
-            observed_widths,
-        ));
-    }
-
-    let aggregate = RunAggregate::publish(
-        run,
-        screens_by_path.into_values().collect(),
-        states_by_id.into_values().collect(),
-        cells,
-        edges,
-    )?;
-    Ok(ImportedRun {
-        project,
-        worktree,
-        commit,
-        aggregate,
-        evidence: evidence_by_id.into_values().collect(),
-    })
+    assert!(store.import_run_dir(dir.path()).expect("import"));
+    dui_core::model::RunId::parse(snapshot["id"].as_str().expect("run id")).expect("run id")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dui_core::storage::{
-        ArtifactStore, MemoryStore, RunFilter, RunRepository, WorkspaceRepository,
-    };
+    use dui_core::storage::{RunFilter, RunRepository};
 
     #[test]
     fn abandoned_staging_is_removed_and_live_staging_is_kept() {
@@ -729,6 +491,90 @@ mod tests {
         assert_eq!(remove_abandoned_staging(runs.path()), 1);
         assert!(!dead.exists());
         assert!(live.exists() && fresh.exists() && published.exists());
+    }
+
+    /// Archives a run as a capture leaves it on disk; the answer is its directory.
+    fn archived_run(home: &Path, project_root: &str, id: &str, timestamp: i64) -> PathBuf {
+        let project = ProjectId::from_primary_root_bytes(project_root.as_bytes());
+        let directory = home.join("projects").join(project.as_str());
+        let run = directory.join("runs").join(id);
+        fs::create_dir_all(&run).expect("run");
+        let snapshot = json!({
+            "id": id, "projectId": project.as_str(), "projectName": "demo",
+            "projectRoot": project_root, "worktree": project_root, "app": "", "branch": "main",
+            "commit": "abcdef123456", "dirty": false, "timestampMs": timestamp,
+        });
+        let report = json!({"os": "macos", "cells": [{
+            "path": "/", "scenario": "default", "state": "s0", "width": 1280, "planIndex": 0,
+            "status": "unverified", "reason": "not captured",
+        }]});
+        fs::write(run.join("snapshot.json"), snapshot.to_string()).expect("snapshot");
+        fs::write(run.join("report.json"), report.to_string()).expect("report");
+        run
+    }
+
+    #[test]
+    fn history_shows_the_other_runs_beside_an_unreadable_one() {
+        let home = tempfile::tempdir().expect("home");
+        let home = home.path();
+        let lost = archived_run(home, "/repo/a", "0001-lost", 1000);
+        archived_run(home, "/repo/a", "0002-good", 2000);
+        let listed = |body: &Value| -> Vec<(String, bool)> {
+            body["snapshots"]
+                .as_array()
+                .expect("snapshots")
+                .iter()
+                .map(|run| {
+                    let unreadable = run["unreadable"].as_str().is_some_and(|r| !r.is_empty());
+                    (run["id"].as_str().expect("id").to_owned(), unreadable)
+                })
+                .collect()
+        };
+        assert_eq!(
+            listed(&history_in(home).expect("history")),
+            [("0002-good".into(), false), ("0001-lost".into(), false)]
+        );
+
+        // The store's copy of one run is damaged and its report is gone.
+        fs::remove_file(lost.join("report.json")).expect("remove");
+        let database = rusqlite::Connection::open(home.join("dui.db")).expect("database");
+        database
+            .execute("UPDATE screens SET origin_json = '{}'", [])
+            .expect("damage");
+        drop(database);
+        // Two runs the store never read: a cut-off report and a cut-off snapshot.
+        let cut = archived_run(home, "/repo/b", "0003-cut", 3000);
+        fs::write(cut.join("report.json"), "{\"cells\": [").expect("cut");
+        let blank = archived_run(home, "/repo/b", "0004-blank", 4000);
+        fs::write(blank.join("snapshot.json"), "").expect("blank");
+        archived_run(home, "/repo/b", "0005-good", 5000);
+
+        let body = history_in(home).expect("history");
+        assert_eq!(
+            listed(&body),
+            [
+                ("0005-good".into(), false),
+                ("0002-good".into(), false),
+                ("0001-lost".into(), true),
+                ("0003-cut".into(), true),
+                ("0004-blank".into(), true),
+            ]
+        );
+        assert_eq!(body["snapshots"][3]["output"], json!(cut));
+    }
+
+    #[test]
+    fn history_shows_the_runs_of_a_project_with_a_damaged_name() {
+        let home = tempfile::tempdir().expect("home");
+        let run = archived_run(home.path(), "/repo/a", "0001-good", 1000);
+        let record = run
+            .ancestors()
+            .nth(2)
+            .expect("project")
+            .join("project.json");
+        fs::write(record, "{").expect("damage");
+        let body = history_in(home.path()).expect("history");
+        assert_eq!(body["snapshots"][0]["projectName"], "demo");
     }
 
     #[test]
@@ -797,7 +643,8 @@ mod tests {
         assert!(detached["branch"].is_null());
         assert_eq!(detached["projectId"], baseline["projectId"]);
 
-        let mut store = MemoryStore::new();
+        let home = tempfile::tempdir().unwrap();
+        let (mut store, _) = dui_storage::SqliteStore::open(home.path()).unwrap();
         let mut snap_main = baseline.clone();
         snap_main["id"] = json!("0001-main");
         snap_main["projectName"] = json!("demo");
@@ -808,22 +655,18 @@ mod tests {
         snap_feat["timestampMs"] = json!(2000);
         let report = json!({"os":"macos","cells":[{"path":"/","scenario":"default","state":"s0","width":1280,"planIndex":0,"status":"verified","image":"a.png"}]});
         let graph = json!({"nodes":[],"edges":[]});
-        let b1 = import_run(&snap_main, &report, &graph).unwrap();
-        let b2 = import_run(&snap_feat, &report, &graph).unwrap();
-        assert_eq!(b1.project.id(), b2.project.id());
-        assert_ne!(b1.worktree.id(), b2.worktree.id());
-        for imported in [&b1, &b2] {
-            store.upsert_project(&imported.project).unwrap();
-            store.upsert_worktree(&imported.worktree).unwrap();
-            store.put_commit(&imported.commit).unwrap();
-            for ev in &imported.evidence {
-                store.put_evidence(ev).unwrap();
-            }
-            store.save_run(&imported.aggregate).unwrap();
+        for snapshot in [&snap_main, &snap_feat] {
+            import_run(&mut store, snapshot, &report, &graph);
         }
+        let runs = store.list_runs(&RunFilter::default()).unwrap();
+        let [feature_run, main_run] = runs.as_slice() else {
+            panic!("two runs: {runs:?}");
+        };
+        assert_eq!(feature_run.run.project_id(), main_run.run.project_id());
+        assert_ne!(feature_run.run.worktree_id(), main_run.run.worktree_id());
         let listed = store
             .list_runs(&RunFilter {
-                project_id: Some(b1.project.id().clone()),
+                project_id: Some(main_run.run.project_id().clone()),
                 branch: Some("layout/new".into()),
                 ..RunFilter::default()
             })

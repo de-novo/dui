@@ -778,9 +778,8 @@ fn undecided_feature_input_is_unresolved_only_where_text_is_shaped() {
 }
 
 /// Regression: an undecomposable `font` shorthand must not emit evidence for
-/// `font-language-override` or `font-size-adjust` at all. No part of the pipeline
-/// consumes those properties at any value, so the entries only degraded every
-/// element whose shorthand uses a custom property.
+/// `font-language-override` at all. No part of the pipeline consumes that property at any
+/// value, so the entry only degraded every element whose shorthand uses a custom property.
 #[test]
 fn opaque_font_shorthand_emits_no_unconsumable_longhands() {
     let root = element(
@@ -796,10 +795,8 @@ fn opaque_font_shorthand_emits_no_unconsumable_longhands() {
         .expect("span")
         .clone();
     let serialized = serde_json::to_string(&span).expect("span json");
-    for unconsumable in ["font-language-override", "font-size-adjust"] {
-        assert!(
-            !serialized.contains(unconsumable),
-            "{unconsumable} must not surface from an opaque font shorthand: {serialized}"
-        );
-    }
+    assert!(
+        !serialized.contains("font-language-override"),
+        "font-language-override must not surface from an opaque font shorthand: {serialized}"
+    );
 }

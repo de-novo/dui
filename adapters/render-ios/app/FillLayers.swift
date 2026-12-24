@@ -75,6 +75,9 @@ struct DuiFillLayerPainter {
             if kind == "conicGradient" { reasons.append("conic gradients are outside Core Graphics' native gradient primitives") }
             if !["solid", "linearGradient", "radialGradient", "conicGradient", "image"].contains(kind) { reasons.append("unknown fill paint kind \(kind)") }
             if kind == "image" { reasons.append("image fill resource loading is outside the expanded-model renderer") }
+            if paint["interpolation"] != nil || paint["corner"] != nil || paint["radius"] != nil {
+                reasons.append("gradient color space, corner direction or explicit radius is outside the native gradient painter")
+            }
             if fillBool(paint["repeating"]) { reasons.append("repeating fill gradients are unsupported") }
             if let repeatObject = fillObject(layer["repeat"]) {
                 for axis in ["x", "y"] {

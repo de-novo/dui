@@ -1,0 +1,271 @@
+//! Lays a model out and lists its boxes as evidence.
+
+use super::{
+    context::SharedPaintContext, controls::select_is_closed, first_line, measure::GpuiTextMeasurer,
+    native_paint, node_styles::paint_context, text_font, text_runs::GlyphCoverage,
+};
+use crate::{LayoutBox, RenderEnv};
+use dui_core::source_model::SourceModel;
+use dui_layout::{
+    BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment, TextMeasurer,
+    TextStyle, drawing_text::DrawingTextLayouts, layout_model_with_units,
+};
+use gpui::WindowTextSystem;
+use serde::Serialize;
+use serde_json::Value;
+use std::{collections::BTreeMap, rc::Rc};
+
+pub struct SharedLayout {
+    pub tree: BoxTree,
+    pub coverage: GlyphCoverage,
+    pub probe_missing: usize,
+    pub missing_by_probe: BTreeMap<&'static str, usize>,
+    /// What the font, line and container units of each element are worth.
+    units: Rc<LengthUnitsById>,
+    /// The page's own fonts, alive while this layout is drawn.
+    pub fonts: crate::page_fonts::PageFonts,
+    /// The text boxes of each element's drawing, broken into lines.
+    drawing_text: Rc<DrawingTextLayouts>,
+    /// Where the selected text is highlighted.
+    pub(super) selection: Rc<dui_layout::TextSelectionBoxes>,
+}
+
+impl SharedLayout {
+    /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
+    /// knows the lengths in units of fonts, lines and query containers.
+    pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+        let model = self.fonts.page_model(model);
+        let mut context = paint_context(
+            &model,
+            env,
+            Some(&self.tree.component),
+            (self.units.clone(), self.drawing_text.clone()),
+        )?;
+        first_line::locate(&mut context, &self.tree.root);
+        native_paint::follow_containers(&self.tree.root, &mut context);
+        super::text_selection::prepare(&mut context, &model, env, self.selection.clone());
+        Some(context)
+    }
+
+    /// Report each page face that did not load and each `@font-face` rule that takes no part.
+    pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
+        for issue in self.fonts.report() {
+            report.push(issue);
+        }
+    }
+}
+
+/// Run the shared layout engine with GPUI measurement. Fixed Hangul, CJK and emoji
+/// probes are shaped first so glyph coverage is checked even for documents without them.
+pub fn layout_shared(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+    text_system: Rc<WindowTextSystem>,
+) -> Result<SharedLayout, String> {
+    let fonts = crate::page_fonts::PageFonts::load(model, env);
+    let page_model = fonts.page_model(model);
+    let model = &*page_model;
+    let source: SourceModel = serde_json::from_value(model.clone())
+        .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
+    let component_id = component
+        .map(str::to_owned)
+        .or_else(|| source.components.first().map(|entry| entry.id.clone()))
+        .ok_or_else(|| "model has no components".to_owned())?;
+    let coverage = GlyphCoverage::default();
+    let mut measurer = GpuiTextMeasurer::new(
+        text_system,
+        coverage.clone(),
+        text_font::is_web(model),
+        env.device_scale,
+    );
+    let mut missing_by_probe = BTreeMap::new();
+    for probe in ["한국어", "中文漢字", "😀"] {
+        let style = TextStyle {
+            font: dui_layout::TextFont {
+                family: "system-ui".to_owned(),
+                size: 16.0,
+                weight: 400.0,
+                italic: false,
+                letter_spacing: 0.0,
+                word_spacing: 0.0,
+                features: Vec::new(),
+                variation_axes: Vec::new(),
+                variant_numeric: None,
+                ..Default::default()
+            },
+            line_height: None,
+            white_space: "normal".to_owned(),
+            overflow_wrap: "normal".to_owned(),
+        };
+        let before = coverage.missing.get();
+        measurer.measure(probe, &style, None);
+        missing_by_probe.insert(probe, coverage.missing.get() - before);
+    }
+    let probe_missing = coverage.missing.get();
+    let input = LayoutInput {
+        component: component_id,
+        width: env.width as f64,
+        height: env.height as f64,
+        root_font_size: Some(env.root_font_size as f64),
+        font_scale: Some(env.font_scale as f64),
+        zoom: None,
+        color_scheme: Some(env.color_scheme.clone()),
+    };
+    let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
+        .map_err(|error| error.to_string())?;
+    let drawing_text = source
+        .components
+        .iter()
+        .find(|entry| entry.id == tree.component)
+        .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
+        .unwrap_or_default();
+    let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
+    Ok(SharedLayout {
+        selection: Rc::new(selection),
+        tree,
+        units: Rc::new(units),
+        drawing_text: Rc::new(drawing_text),
+        coverage,
+        probe_missing,
+        missing_by_probe,
+        fonts,
+    })
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutEvidenceBox {
+    pub id: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub border: EdgeSizes,
+    pub padding: EdgeSizes,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_lines: Vec<TextLineFragment>,
+}
+
+fn flatten_evidence(
+    tree: &BoxTree,
+    context: Option<&SharedPaintContext>,
+) -> Vec<LayoutEvidenceBox> {
+    let mut out: BTreeMap<String, LayoutEvidenceBox> = BTreeMap::new();
+    fn walk(
+        node: &BoxNode,
+        context: Option<&SharedPaintContext>,
+        inside_closed_select: bool,
+        page: Option<&dui_layout::transform::Homography>,
+        out: &mut BTreeMap<String, LayoutEvidenceBox>,
+    ) {
+        // Boxes report their painted bounds, as getBoundingClientRect does: the border box
+        // through the nearest transform's page matrix.
+        let page = node.transform.as_ref().map(|t| &t.page).or(page);
+        if node.kind == "placeholder" {
+            // Placeholder strips are renderer artifacts, not semantic elements; like the
+            // legacy element recorder and the web oracle, they export no geometry box.
+            for child in &node.children {
+                walk(child, context, inside_closed_select, page, out);
+            }
+            return;
+        }
+        let (x, y, width, height) = page
+            .and_then(|page| dui_layout::transform::painted_bounds(node, page))
+            .unwrap_or((node.x, node.y, node.width, node.height));
+        let closed_select = context
+            .and_then(|context| context.nodes.get(&node.id))
+            .is_some_and(select_is_closed);
+        let suppressed = inside_closed_select || closed_select;
+        out.insert(
+            node.id.clone(),
+            LayoutEvidenceBox {
+                id: node.id.clone(),
+                kind: node.kind.clone(),
+                tag: node.tag.clone(),
+                x: if inside_closed_select { 0.0 } else { x as f32 },
+                y: if inside_closed_select { 0.0 } else { y as f32 },
+                width: if inside_closed_select {
+                    0.0
+                } else {
+                    width as f32
+                },
+                height: if inside_closed_select {
+                    0.0
+                } else {
+                    height as f32
+                },
+                border: node.border,
+                padding: node.padding,
+                text_lines: node.text_lines.clone(),
+            },
+        );
+        for child in &node.children {
+            walk(child, context, suppressed, page, out);
+        }
+    }
+    // The boxes of the frame that is painted: scroll containers at their initial offset
+    // and sticky boxes where they stick.
+    walk(
+        &dui_layout::scrolled(&tree.root),
+        context,
+        false,
+        None,
+        &mut out,
+    );
+    if let Some(context) = context {
+        fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
+            for child in crate::drawn_children(node) {
+                if child.get("kind").and_then(Value::as_str) == Some("element")
+                    && let Some(id) = child.get("id").and_then(Value::as_str)
+                {
+                    out.entry(id.to_owned())
+                        .or_insert_with(|| LayoutEvidenceBox {
+                            id: id.to_owned(),
+                            kind: "element".to_owned(),
+                            tag: child.get("tag").and_then(Value::as_str).map(str::to_owned),
+                            x: 0.0,
+                            y: 0.0,
+                            width: 0.0,
+                            height: 0.0,
+                            border: EdgeSizes::default(),
+                            padding: EdgeSizes::default(),
+                            text_lines: Vec::new(),
+                        });
+                }
+                zero_model_descendants(child, out);
+            }
+        }
+        for node in context.nodes.values() {
+            if select_is_closed(node) {
+                zero_model_descendants(node, &mut out);
+            }
+        }
+    }
+    out.into_values().collect()
+}
+
+/// Full shared-layout evidence exported for proof oracles: the same box geometry used by
+/// painting, plus resolved border/padding edges and node-relative text fragments.
+pub fn flatten_layout_evidence(
+    tree: &BoxTree,
+    context: Option<&SharedPaintContext>,
+) -> Vec<LayoutEvidenceBox> {
+    flatten_evidence(tree, context)
+}
+
+pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Vec<LayoutBox> {
+    flatten_evidence(tree, context)
+        .into_iter()
+        .map(|node| LayoutBox {
+            id: node.id,
+            x: node.x,
+            y: node.y,
+            width: node.width,
+            height: node.height,
+        })
+        .collect()
+}

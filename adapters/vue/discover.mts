@@ -34,7 +34,7 @@ const excluded = new Set([
 type RouteFileFacts = {
   requiresAuthentication: boolean;
   layoutOnly: boolean;
-  redirectTo?: string;
+  navigationTarget?: string;
 };
 
 // Read only static facts from the page file. A dynamic guard or navigation call stays unknown.
@@ -56,12 +56,12 @@ function routeFileFacts(file: string | undefined): RouteFileFacts {
     /^<router-?view(?:\s[^>]*)?\/?><\/router-view>$|^<router-?view(?:\s[^>]*)?\/?>$/.test(
       templateFacts,
     );
-  const redirectTo =
+  const navigationTarget =
     source.match(/(?:router|\$router)\.(?:replace|push)\(\s*(['"])(\/[^'"]*)\1\s*\)/)?.[2] ??
     source.match(
       /(?:router|\$router)\.(?:replace|push)\(\s*\{\s*name\s*:\s*(['"])(\/[^'"]*)\1\s*\}\s*\)/,
     )?.[2];
-  return { requiresAuthentication, layoutOnly, redirectTo };
+  return { requiresAuthentication, layoutOnly, navigationTarget };
 }
 
 function conventionRoutes(): RouteFact[] {
@@ -106,7 +106,7 @@ function screen(path: string) {
 const routeFiles: Record<string, string> = {};
 const routeModel = [];
 const layouts: Record<string, unknown> = {};
-const redirects: Record<string, unknown> = {};
+const navigationTargets: Record<string, unknown> = {};
 for (const path of paths) {
   const fact = byPath.get(path)!;
   if (fact.file && existsSync(join(app, fact.file))) {
@@ -119,18 +119,19 @@ for (const path of paths) {
       name: fact.name,
       ...(fileFacts.requiresAuthentication ? { requiresAuthentication: true } : {}),
       ...(fileFacts.layoutOnly ? { layout: true } : {}),
-      ...(fileFacts.redirectTo ? { redirectTo: fileFacts.redirectTo } : {}),
+      ...(fileFacts.navigationTarget ? { navigationTarget: fileFacts.navigationTarget } : {}),
     });
     if (fileFacts.layoutOnly) layouts[path] = { source: fact.file };
-    if (fileFacts.redirectTo) redirects[path] = { to: fileFacts.redirectTo, source: fact.file };
+    if (fileFacts.navigationTarget)
+      navigationTargets[path] = { to: fileFacts.navigationTarget, source: fact.file };
   } else {
     unresolved.add(`${path} (missing ${fact.file ?? "page file"})`);
   }
 }
-// Router-only layouts and static redirects are navigation nodes, not screens to capture.
-// When the router entry itself is such a node, start the capture at the first concrete screen;
-// the redirect remains explicit in screenDiscovery instead of becoming an unverifiable screen cell.
-const screenPaths = paths.filter((path) => !layouts[path] && !redirects[path]);
+// A page can navigate during setup, conditionally, or on a user action.
+// Keep the source navigation evidence without discarding the requested page.
+// Only a router outlet without page content is layout-only.
+const screenPaths = paths.filter((path) => !layouts[path]);
 const captureEntry = screenPaths.includes(entry) ? entry : (screenPaths[0] ?? entry);
 const discoveredPaths = new Set([captureEntry, ...screenPaths]);
 const extraScenarios: Record<string, unknown>[] = [];
@@ -186,7 +187,7 @@ const config = {
     router: "vue-router",
     ...(routeModel.length ? { routeModel } : {}),
     ...(Object.keys(layouts).length ? { layouts } : {}),
-    ...(Object.keys(redirects).length ? { redirects } : {}),
+    ...(Object.keys(navigationTargets).length ? { navigationTargets } : {}),
   },
 };
 if (profile.routeSelector !== false) {

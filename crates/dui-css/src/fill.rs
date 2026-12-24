@@ -1,34 +1,12 @@
 //! CSS background-fill parsing into the platform-neutral layered-fill value.
 //! This parser is deliberately bounded: unsupported grammar stays unresolved upstream
 //! rather than dropping a layer or guessing interpolation behavior.
-use crate::value::{color, length};
+use crate::css_text::{components, split_top, words};
+pub use crate::position::parse_position;
+use crate::value::color;
 use dui_core::source_model::{self as m, StyleValue as V};
 
-fn fill_length(raw: &str) -> Option<m::Length> {
-    match length(raw)? {
-        V::Length { value, unit } => Some(m::Length { value, unit }),
-        V::Clamp { .. }
-        | V::LengthExpression { .. }
-        | V::Color { .. }
-        | V::Number { .. }
-        | V::Keyword { .. }
-        | V::Tracks { .. }
-        | V::GridAreas { .. }
-        | V::GridLine { .. }
-        | V::Transforms { .. }
-        | V::FillLayers { .. }
-        | V::Image { .. }
-        | V::ClipShape { .. }
-        | V::ScrollbarColor { .. }
-        | V::FontFeatures { .. }
-        | V::FontVariationAxes { .. }
-        | V::DashPattern { .. }
-        | V::BorderSpacing { .. }
-        | V::Position { .. }
-        | V::Token { .. }
-        | V::Unresolved { .. } => None,
-    }
-}
+use crate::length_sum::{length_from_zero, style_value};
 
 const NONE: m::FillPosition = m::FillPosition {
     x: m::FillAxisPosition {
@@ -43,18 +21,6 @@ const NONE: m::FillPosition = m::FillPosition {
 
 pub(super) fn default_position() -> m::FillPosition {
     NONE.clone()
-}
-fn center_position() -> m::FillPosition {
-    m::FillPosition {
-        x: m::FillAxisPosition {
-            alignment: 0.5,
-            offset: None,
-        },
-        y: m::FillAxisPosition {
-            alignment: 0.5,
-            offset: None,
-        },
-    }
 }
 pub(super) fn default_repeat() -> m::FillRepeat {
     m::FillRepeat {
@@ -78,6 +44,11 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
             repeat: Some(default_repeat()),
             clip: Some(m::FillBox::BorderBox),
             origin: Some(m::FillBox::PaddingBox),
+            mode: None,
+            composite: None,
+            blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     // CSS writes the front-most layer first. The neutral value uses painter order.
@@ -132,7 +103,7 @@ pub fn parse_image_paint(raw: &str) -> Option<m::FillPaint> {
     parse_paint(raw)
 }
 
-fn parse_paint(raw: &str) -> Option<m::FillPaint> {
+pub(crate) fn parse_paint(raw: &str) -> Option<m::FillPaint> {
     let lower = raw.to_ascii_lowercase();
     if lower == "none" {
         return None;
@@ -141,306 +112,41 @@ fn parse_paint(raw: &str) -> Option<m::FillPaint> {
         let argument = raw.get(4..)?.strip_suffix(')')?;
         return Some(m::FillPaint::Image {
             reference: image_reference(argument)?,
+            part: None,
         });
     }
-    for (prefix, repeating) in [
-        ("repeating-linear-gradient(", true),
-        ("linear-gradient(", false),
-        ("repeating-radial-gradient(", true),
-        ("radial-gradient(", false),
-        ("repeating-conic-gradient(", true),
-        ("conic-gradient(", false),
-    ] {
-        if let Some(inner) = lower
-            .strip_prefix(prefix)
-            .and_then(|_| raw.strip_suffix(')'))
-        {
-            let inner = &inner[prefix.len()..];
-            return parse_gradient(prefix, inner, repeating);
-        }
-    }
-    None
-}
-
-fn parse_gradient(prefix: &str, inner: &str, repeating: bool) -> Option<m::FillPaint> {
-    let parts = split_top(inner, ',')?;
-    if parts.len() < 2 {
-        return None;
-    }
-    if prefix.contains("linear") {
-        let mut first = parts[0].trim();
-        let mut angle = 180.0; // CSS initial: to bottom.
-        let stops_start = if parse_stop(first).is_some() {
-            0
-        } else if let Some(a) = first
-            .strip_suffix("deg")
-            .and_then(|v| v.trim().parse::<f64>().ok())
-        {
-            angle = a;
-            1
-        } else if first.starts_with("to ") {
-            first = &first[3..];
-            let mut x: f64 = 0.0;
-            let mut y: f64 = 0.0;
-            for word in first.split_ascii_whitespace() {
-                match word {
-                    "top" => y -= 1.0,
-                    "bottom" => y += 1.0,
-                    "left" => x -= 1.0,
-                    "right" => x += 1.0,
-                    _ => return None,
-                }
-            }
-            angle = if x == 0.0 && y == 0.0 {
-                return None;
-            } else if x != 0.0 && y != 0.0 {
-                // A corner-directed gradient angle depends on the box aspect ratio.
-                // The neutral value is a single fixed angle, so it cannot represent
-                // this grammar without guessing.
-                return None;
-            } else {
-                y.atan2(x).to_degrees() + 90.0
-            };
-            1
-        } else {
-            0
-        };
-        if stops_start == 1 && parts.len() < 3 {
-            return None;
-        }
-        let stops = parse_stops(&parts[stops_start..])?;
-        return Some(m::FillPaint::LinearGradient {
-            angle,
-            stops,
-            repeating,
-        });
-    }
-    if prefix.contains("radial") {
-        let mut shape = m::FillRadialShape::Ellipse;
-        let mut extent = m::FillRadialExtent::FarthestCorner;
-        let mut center = center_position();
-        let mut stop_index = 0;
-        let first = parts[0].trim();
-        if parse_stop(first).is_none() {
-            let words = words(first);
-            let mut at = None;
-            let mut i = 0;
-            let mut consumed = false;
-            while i < words.len() {
-                match words[i].as_str() {
-                    "circle" => {
-                        shape = m::FillRadialShape::Circle;
-                        consumed = true;
-                    }
-                    "ellipse" => {
-                        shape = m::FillRadialShape::Ellipse;
-                        consumed = true;
-                    }
-                    "closest-side" => {
-                        extent = m::FillRadialExtent::ClosestSide;
-                        consumed = true;
-                    }
-                    "farthest-side" => {
-                        extent = m::FillRadialExtent::FarthestSide;
-                        consumed = true;
-                    }
-                    "closest-corner" => {
-                        extent = m::FillRadialExtent::ClosestCorner;
-                        consumed = true;
-                    }
-                    "farthest-corner" => {
-                        extent = m::FillRadialExtent::FarthestCorner;
-                        consumed = true;
-                    }
-                    "at" => {
-                        at = Some(i + 1);
-                        consumed = true;
-                        break;
-                    }
-                    _ => break,
-                }
-                i += 1;
-            }
-            if let Some(start) = at {
-                center = parse_position(&words[start..].join(" "))?;
-                consumed = true;
-            }
-            if !consumed {
-                return None;
-            }
-            stop_index = 1;
-        }
-        if parts.len() < stop_index + 2 {
-            return None;
-        }
-        let stops = parse_stops(&parts[stop_index..])?;
-        return Some(m::FillPaint::RadialGradient {
-            shape,
-            extent,
-            center,
-            stops,
-            repeating,
-        });
-    }
-    if prefix.contains("conic") {
-        let mut from_angle = 0.0;
-        let mut center = center_position();
-        let mut stop_index = 0;
-        let first = parts[0].trim();
-        if parse_stop(first).is_none() {
-            let words = words(first);
-            let mut i = 0;
-            if words.first().is_some_and(|w| w == "from") {
-                from_angle = words.get(1)?.strip_suffix("deg")?.parse().ok()?;
-                i = 2;
-            }
-            if words.get(i).is_some_and(|w| w == "at") {
-                center = parse_position(&words[i + 1..].join(" "))?;
-            } else if i == 0 {
-                return None;
-            }
-            stop_index = 1;
-        }
-        if parts.len() < stop_index + 2 {
-            return None;
-        }
-        let stops = parse_stops(&parts[stop_index..])?;
-        return Some(m::FillPaint::ConicGradient {
-            from_angle,
-            center,
-            stops,
-            repeating,
-        });
-    }
-    None
-}
-
-fn parse_stops(parts: &[&str]) -> Option<Vec<m::FillColorStop>> {
-    let mut stops = Vec::new();
-    for part in parts {
-        stops.push(parse_stop(part.trim())?);
-    }
-    (stops.len() >= 2).then_some(stops)
-}
-
-// Parse `<color> [position] [position]`. Double positions become a start/end range.
-fn parse_stop(raw: &str) -> Option<m::FillColorStop> {
-    let ws = words(raw);
-    if ws.is_empty() {
-        return None;
-    }
-    let color_end = color_token_len(raw)?;
-    let color = parse_color(&raw[..color_end])?;
-    let rest = raw[color_end..].trim();
-    let positions = if rest.is_empty() {
-        vec![]
-    } else {
-        rest.split_ascii_whitespace()
-            .map(fill_length)
-            .collect::<Option<Vec<_>>>()?
-    };
-    if positions.len() > 2 {
-        return None;
-    }
-    Some(m::FillColorStop {
-        color,
-        start: positions.first().cloned(),
-        end: positions.get(1).cloned(),
-    })
-}
-
-fn color_token_len(raw: &str) -> Option<usize> {
-    let lower = raw.to_ascii_lowercase();
-    if lower.starts_with("transparent") {
-        return Some("transparent".len());
-    }
-    if lower.starts_with('#') {
-        return Some(raw.find(char::is_whitespace).unwrap_or(raw.len()));
-    }
-    for prefix in ["rgb(", "rgba(", "oklch(", "color-mix("] {
-        if lower.starts_with(prefix) {
-            let mut depth = 0;
-            for (i, ch) in raw.char_indices() {
-                match ch {
-                    '(' => depth += 1,
-                    ')' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            return Some(i + 1);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            return None;
-        }
-    }
-    None
+    crate::gradient::parse(raw)
 }
 
 fn parse_color(raw: &str) -> Option<String> {
-    let raw = raw.trim();
-    if raw.eq_ignore_ascii_case("transparent") {
-        return Some("#00000000".into());
+    match color(raw)? {
+        V::Color { value, .. } => Some(value),
+        V::Clamp { .. }
+        | V::Length { .. }
+        | V::LengthExpression { .. }
+        | V::Number { .. }
+        | V::Keyword { .. }
+        | V::Tracks { .. }
+        | V::GridAreas { .. }
+        | V::GridLine { .. }
+        | V::Transforms { .. }
+        | V::FillLayers { .. }
+        | V::Filters { .. }
+        | V::Image { .. }
+        | V::ClipShape { .. }
+        | V::ScrollbarColor { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
+        | V::DashPattern { .. }
+        | V::NineSlice { .. }
+        | V::ImageSlice { .. }
+        | V::Reflection { .. }
+        | V::TextShadows { .. }
+        | V::BorderSpacing { .. }
+        | V::Position { .. }
+        | V::Token { .. }
+        | V::Unresolved { .. } => None,
     }
-    if let V::Color { value, .. } = color(raw)? {
-        return Some(value);
-    }
-    let lower = raw.to_ascii_lowercase();
-    let inner = lower
-        .strip_prefix("rgb(")
-        .or_else(|| lower.strip_prefix("rgba("))?
-        .strip_suffix(')')?;
-    parse_rgb(inner)
-}
-
-fn parse_rgb(inner: &str) -> Option<String> {
-    let (parts, alpha) = if inner.contains('/') {
-        let (color, alpha) = inner.split_once('/')?;
-        (
-            words(color),
-            alpha.trim().parse::<f64>().ok().or_else(|| {
-                alpha
-                    .strip_suffix('%')?
-                    .parse::<f64>()
-                    .ok()
-                    .map(|v| v / 100.0)
-            })?,
-        )
-    } else if inner.contains(',') {
-        let p: Vec<_> = inner.split(',').map(str::trim).collect();
-        if p.len() == 3 {
-            (p.iter().map(|s| s.to_string()).collect(), 1.0)
-        } else if p.len() == 4 {
-            (
-                p[..3].iter().map(|s| s.to_string()).collect(),
-                p[3].parse().ok()?,
-            )
-        } else {
-            return None;
-        }
-    } else {
-        (words(inner), 1.0)
-    };
-    if parts.len() != 3 || !(0.0..=1.0).contains(&alpha) {
-        return None;
-    }
-    let mut hex = String::from('#');
-    for part in parts {
-        let n = if let Some(percent) = part.strip_suffix('%') {
-            percent.parse::<f64>().ok()? * 255.0 / 100.0
-        } else {
-            part.parse::<f64>().ok()?
-        };
-        if !(0.0..=255.0).contains(&n) {
-            return None;
-        }
-        hex.push_str(&format!("{:02x}", n.round() as u8));
-    }
-    if alpha < 1.0 {
-        hex.push_str(&format!("{:02x}", (alpha * 255.0).round() as u8));
-    }
-    Some(hex)
 }
 
 pub fn parse_size(raw: &str) -> Option<m::FillSize> {
@@ -453,7 +159,7 @@ pub fn parse_size(raw: &str) -> Option<m::FillSize> {
             width: if w == "auto" {
                 None
             } else {
-                Some(fill_length(w)?)
+                Some(length_from_zero(w)?)
             },
             height: None,
         }),
@@ -461,12 +167,12 @@ pub fn parse_size(raw: &str) -> Option<m::FillSize> {
             width: if w == "auto" {
                 None
             } else {
-                Some(fill_length(w)?)
+                Some(length_from_zero(w)?)
             },
             height: if h == "auto" {
                 None
             } else {
-                Some(fill_length(h)?)
+                Some(length_from_zero(h)?)
             },
         }),
         _ => None,
@@ -514,135 +220,40 @@ pub fn parse_box(raw: &str) -> Option<m::FillBox> {
     })
 }
 
-pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
-    // CSS keywords and units are ASCII case-insensitive. Position components contain no
-    // case-sensitive identifiers or strings, so normalize each component once.
-    let ws = words(raw)
-        .into_iter()
-        .map(|word| word.to_ascii_lowercase())
-        .collect::<Vec<_>>();
-    let length_percentage_axis = |word: &str| -> Option<m::FillAxisPosition> {
-        if let Some(percent) = word.strip_suffix('%') {
-            return Some(m::FillAxisPosition {
-                alignment: percent.parse::<f64>().ok()? / 100.0,
-                offset: None,
-            });
-        }
-        let offset = fill_length(word)?;
-        Some(m::FillAxisPosition {
-            alignment: 0.0,
-            offset: Some(offset),
-        })
+/// `background-position` also takes three values: one edge without an offset
+/// (<https://www.w3.org/TR/css-backgrounds-3/#typedef-bg-position>).
+pub(crate) fn parse_background_position(raw: &str) -> Option<m::FillPosition> {
+    let parts = words(raw);
+    let [first, second, third] = parts.as_slice() else {
+        return parse_position(raw);
     };
-    let keyword_axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        let alignment = match (word, horizontal) {
-            ("left", true) | ("top", false) => 0.0,
-            ("right", true) | ("bottom", false) => 1.0,
-            ("center", _) => 0.5,
-            _ => return None,
-        };
-        Some(m::FillAxisPosition {
-            alignment,
-            offset: None,
-        })
+    let keyword = |word: &str| {
+        matches!(
+            word.to_ascii_lowercase().as_str(),
+            "left" | "right" | "top" | "bottom" | "center"
+        )
     };
-    let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        keyword_axis(word, horizontal).or_else(|| length_percentage_axis(word))
+    let (pair, single) = match (keyword(first), keyword(second), keyword(third)) {
+        (true, false, true) => ([first, second], third),
+        (true, true, false) => ([second, third], first),
+        _ => return None,
     };
-    let center = || m::FillAxisPosition {
-        alignment: 0.5,
-        offset: None,
-    };
-    let horizontal_keyword = |word: &str| matches!(word, "left" | "right" | "center");
-    let vertical_keyword = |word: &str| matches!(word, "top" | "bottom" | "center");
-    match ws.as_slice() {
-        [one] => {
-            let one = one.as_str();
-            // CSS Backgrounds 3 §2.6 keeps the historical one-keyword form: a vertical
-            // keyword supplies the vertical axis and the omitted horizontal axis is center.
-            if matches!(one, "top" | "bottom") {
-                Some(m::FillPosition {
-                    x: center(),
-                    y: keyword_axis(one, false)?,
-                })
-            } else {
-                Some(m::FillPosition {
-                    x: axis(one, true)?,
-                    y: center(),
-                })
-            }
-        }
-        [first, second] => {
-            let first = first.as_str();
-            let second = second.as_str();
-            // The keyword-only production is unordered (`&&` in the CSS Values
-            // `<position>` grammar), so `bottom right` and `right bottom` are the
-            // same position. Ambiguous centers backtrack onto the opposite axes.
-            let first_is_keyword = horizontal_keyword(first) || vertical_keyword(first);
-            let second_is_keyword = horizontal_keyword(second) || vertical_keyword(second);
-            if first_is_keyword && second_is_keyword {
-                if horizontal_keyword(first) && vertical_keyword(second) {
-                    return Some(m::FillPosition {
-                        x: keyword_axis(first, true)?,
-                        y: keyword_axis(second, false)?,
-                    });
-                }
-                if vertical_keyword(first) && horizontal_keyword(second) {
-                    return Some(m::FillPosition {
-                        x: keyword_axis(second, true)?,
-                        y: keyword_axis(first, false)?,
-                    });
-                }
-                return None;
-            }
-            Some(m::FillPosition {
-                x: axis(first, true)?,
-                y: axis(second, false)?,
-            })
-        }
-        // Edge-offset forms such as `right 10px bottom 20px` are normalized into
-        // alignment+offset. Generic `<position>` accepts the two axis pairs in either order
-        // and explicitly rejects the three-value background-position legacy form.
-        [a, b, c, d] => {
-            let edge_axis = |edge: &str, offset: &str, horizontal: bool| {
-                let positive = if horizontal {
-                    edge == "right"
-                } else {
-                    edge == "bottom"
-                };
-                if horizontal {
-                    if !matches!(edge, "left" | "right") {
-                        return None;
-                    }
-                } else if !matches!(edge, "top" | "bottom") {
-                    return None;
-                }
-                let mut v = fill_length(offset)?;
-                if positive {
-                    v.value = -v.value;
-                }
-                Some(m::FillAxisPosition {
-                    alignment: if positive { 1.0 } else { 0.0 },
-                    offset: Some(v),
-                })
-            };
-            let pair = |edge: &str, offset: &str| {
-                edge_axis(edge, offset, true)
-                    .map(|axis| (true, axis))
-                    .or_else(|| edge_axis(edge, offset, false).map(|axis| (false, axis)))
-            };
-            let (first_horizontal, first) = pair(a, b)?;
-            let (second_horizontal, second) = pair(c, d)?;
-            if first_horizontal == second_horizontal {
-                return None;
-            }
-            let (x, y) = if first_horizontal {
-                (first, second)
-            } else {
-                (second, first)
-            };
-            Some(m::FillPosition { x, y })
-        }
+    let edge = pair[0].to_ascii_lowercase();
+    let horizontal = matches!(edge.as_str(), "left" | "right");
+    let single = single.to_ascii_lowercase();
+    // The lone keyword names the other axis; `center` fits either.
+    let single_position = parse_position(&single)?;
+    let other_edge = if horizontal { "top 0px" } else { "left 0px" };
+    let paired = parse_position(&format!("{} {} {other_edge}", pair[0], pair[1]))?;
+    match (horizontal, single.as_str()) {
+        (true, "top" | "bottom" | "center") => Some(m::FillPosition {
+            x: paired.x,
+            y: single_position.y,
+        }),
+        (false, "left" | "right" | "center") => Some(m::FillPosition {
+            x: single_position.x,
+            y: paired.y,
+        }),
         _ => None,
     }
 }
@@ -695,7 +306,7 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
             size = parse_size(&size_words.join(" "))?;
         }
         if !position_words.is_empty() {
-            position = parse_position(&position_words.join(" "))?;
+            position = parse_background_position(&position_words.join(" "))?;
         }
         match boxes.as_slice() {
             [one] => {
@@ -721,70 +332,18 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
             repeat: Some(repeat),
             clip: Some(clip),
             origin: Some(origin),
+            mode: None,
+            composite: None,
+            blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     layers.reverse();
     Some(layers)
 }
 
-pub(super) fn words(raw: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut current = String::new();
-    let mut depth = 0usize;
-    for ch in raw.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                current.push(ch)
-            }
-            ')' => {
-                depth = depth.saturating_sub(1);
-                current.push(ch)
-            }
-            '/' if depth == 0 && raw.contains(" / ") => {
-                if !current.trim().is_empty() {
-                    out.push(current.trim().into());
-                    current.clear();
-                }
-                out.push("/".into());
-            }
-            c if c.is_whitespace() && depth == 0 => {
-                if !current.trim().is_empty() {
-                    out.push(current.trim().into());
-                    current.clear();
-                }
-            }
-            _ => current.push(ch),
-        }
-    }
-    if !current.trim().is_empty() {
-        out.push(current.trim().into());
-    }
-    out
-}
-
-pub(super) fn split_top(raw: &str, delimiter: char) -> Option<Vec<&str>> {
-    let mut parts = Vec::new();
-    let mut depth = 0usize;
-    let mut start = 0usize;
-    for (i, ch) in raw.char_indices() {
-        match ch {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.checked_sub(1)?,
-            c if c == delimiter && depth == 0 => {
-                parts.push(&raw[start..i]);
-                start = i + c.len_utf8();
-            }
-            _ => {}
-        }
-    }
-    (depth == 0).then(|| {
-        parts.push(&raw[start..]);
-        parts
-    })
-}
-
-fn apply_layer_list<T: Clone>(
+pub(crate) fn apply_layer_list<T: Clone>(
     layers: &mut [m::FillLayer],
     raw: &str,
     parse: impl Fn(&str) -> Option<T>,
@@ -812,14 +371,70 @@ pub fn apply_size(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
 }
 
 pub fn apply_position(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
-    apply_layer_list(layers, raw, parse_position, |layer, value| {
+    apply_layer_list(layers, raw, parse_background_position, |layer, value| {
         layer.position = Some(value);
+    })
+}
+
+/// `background-position-x` and `background-position-y` replace one axis.
+pub fn apply_position_axis(layers: &mut [m::FillLayer], raw: &str, horizontal: bool) -> Option<()> {
+    let parse = |raw: &str| {
+        let parts = components(raw);
+        // The logical edges need a writing mode; they stay unresolved here.
+        let text = match (parts.as_slice(), horizontal) {
+            ([one], true) => format!("{one} 0px"),
+            ([one], false) => format!("0px {one}"),
+            ([edge, offset], true) => format!("{edge} {offset} top 0px"),
+            ([edge, offset], false) => format!("left 0px {edge} {offset}"),
+            _ => return None,
+        };
+        let position = parse_position(&text)?;
+        Some(if horizontal { position.x } else { position.y })
+    };
+    apply_layer_list(layers, raw, parse, |layer, value| {
+        let position = layer.position.get_or_insert_with(default_position);
+        if horizontal {
+            position.x = value;
+        } else {
+            position.y = value;
+        }
     })
 }
 
 pub fn apply_repeat(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
     apply_layer_list(layers, raw, parse_repeat, |layer, value| {
         layer.repeat = Some(value);
+    })
+}
+
+/// `background-blend-mode` (Compositing and Blending 1 §3.2): one `<blend-mode>` per
+/// layer, repeated from the top layer like the other layer-aligned longhands.
+pub fn apply_blend_mode(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, blend_mode, |layer, value| {
+        layer.blend_mode = Some(value);
+    })
+}
+
+fn blend_mode(raw: &str) -> Option<m::FillBlendMode> {
+    use m::FillBlendMode as B;
+    Some(match raw.to_ascii_lowercase().as_str() {
+        "normal" => B::Normal,
+        "multiply" => B::Multiply,
+        "screen" => B::Screen,
+        "overlay" => B::Overlay,
+        "darken" => B::Darken,
+        "lighten" => B::Lighten,
+        "color-dodge" => B::ColorDodge,
+        "color-burn" => B::ColorBurn,
+        "hard-light" => B::HardLight,
+        "soft-light" => B::SoftLight,
+        "difference" => B::Difference,
+        "exclusion" => B::Exclusion,
+        "hue" => B::Hue,
+        "saturation" => B::Saturation,
+        "color" => B::Color,
+        "luminosity" => B::Luminosity,
+        _ => return None,
     })
 }
 
@@ -830,7 +445,16 @@ pub fn apply_origin(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
 }
 
 pub fn apply_clip(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
-    apply_layer_list(layers, raw, parse_box, |layer, value| {
+    // Clipping to the glyphs is its own property, `backgroundClip`; the layer keeps the
+    // widest box around them.
+    let parse = |raw: &str| {
+        if raw.eq_ignore_ascii_case("text") {
+            Some(m::FillBox::BorderBox)
+        } else {
+            parse_box(raw)
+        }
+    };
+    apply_layer_list(layers, raw, parse, |layer, value| {
         layer.clip = Some(value);
     })
 }
@@ -839,9 +463,12 @@ pub fn apply_clip(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
 pub struct LayerGeometry<'a> {
     pub size: Option<&'a str>,
     pub position: Option<&'a str>,
+    pub position_x: Option<&'a str>,
+    pub position_y: Option<&'a str>,
     pub repeat: Option<&'a str>,
     pub origin: Option<&'a str>,
     pub clip: Option<&'a str>,
+    pub blend_mode: Option<&'a str>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -852,6 +479,7 @@ pub enum FillCompositionError {
     Repeat,
     Origin,
     Clip,
+    BlendMode,
 }
 
 impl FillCompositionError {
@@ -863,6 +491,7 @@ impl FillCompositionError {
             Self::Repeat => "background-repeat",
             Self::Origin => "background-origin",
             Self::Clip => "background-clip",
+            Self::BlendMode => "background-blend-mode",
         }
     }
 }
@@ -881,6 +510,12 @@ pub fn compose_layers(
     if let Some(value) = geometry.position {
         apply_position(&mut layers, value).ok_or(FillCompositionError::Position)?;
     }
+    for (value, horizontal) in [(geometry.position_x, true), (geometry.position_y, false)] {
+        if let Some(value) = value {
+            apply_position_axis(&mut layers, value, horizontal)
+                .ok_or(FillCompositionError::Position)?;
+        }
+    }
     if let Some(value) = geometry.repeat {
         apply_repeat(&mut layers, value).ok_or(FillCompositionError::Repeat)?;
     }
@@ -889,6 +524,9 @@ pub fn compose_layers(
     }
     if let Some(value) = geometry.clip {
         apply_clip(&mut layers, value).ok_or(FillCompositionError::Clip)?;
+    }
+    if let Some(value) = geometry.blend_mode {
+        apply_blend_mode(&mut layers, value).ok_or(FillCompositionError::BlendMode)?;
     }
     Ok(layers)
 }
@@ -907,9 +545,12 @@ pub fn parse_context(raw: &str) -> Option<Vec<m::FillLayer>> {
         LayerGeometry {
             size: fields.get("size").copied(),
             position: fields.get("position").copied(),
+            position_x: None,
+            position_y: None,
             repeat: fields.get("repeat").copied(),
             origin: fields.get("origin").copied(),
             clip: fields.get("clip").copied(),
+            blend_mode: None,
         },
     )
     .ok()
@@ -942,10 +583,7 @@ pub fn size_scalar_text(property: m::StyleProperty, text: &str) -> Option<Option
         ) => Some(length),
         _ => None,
     };
-    Some(length.map(|length| m::StyleValue::Length {
-        value: length.value,
-        unit: length.unit,
-    }))
+    Some(length.map(style_value))
 }
 
 pub fn scalar_from_layers(
@@ -970,20 +608,14 @@ pub fn scalar_from_layers(
             Some(m::FillSize::Explicit {
                 width: Some(length),
                 ..
-            }) => Some(m::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
+            }) => Some(style_value(length.clone())),
             _ => None,
         },
         P::TileHeight => match &layer.size {
             Some(m::FillSize::Explicit {
                 height: Some(length),
                 ..
-            }) => Some(m::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
+            }) => Some(style_value(length.clone())),
             _ => None,
         },
         P::DotRadius | P::DotColor => {
@@ -1002,10 +634,7 @@ pub fn scalar_from_layers(
                     css: None,
                 })
             } else {
-                ink.start.as_ref().map(|length| m::StyleValue::Length {
-                    value: length.value,
-                    unit: length.unit,
-                })
+                ink.start.clone().map(style_value)
             }
         }
         _ => None,
@@ -1018,6 +647,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn blend_modes_repeat_from_the_top_layer_and_reject_unknown_names() {
+        let mut layers = parse_layers("url(a.png), url(b.png), url(c.png)").expect("layers");
+        apply_blend_mode(&mut layers, "multiply, color-dodge").expect("modes");
+        // Painter order: index 2 is the top (first listed) layer.
+        let modes: Vec<_> = layers.iter().map(|layer| layer.blend_mode).collect();
+        assert_eq!(
+            modes,
+            [
+                Some(m::FillBlendMode::Multiply),
+                Some(m::FillBlendMode::ColorDodge),
+                Some(m::FillBlendMode::Multiply)
+            ]
+        );
+        assert_eq!(apply_blend_mode(&mut layers, "plus-lighter"), None);
+    }
+
+    #[test]
     fn image_urls_preserve_case_and_supported_layer_order() {
         let actual = parse_layers(r#"URL("./Media/Brand Logo.SVG?v=A#B"), url(HTTPS://cdn.example/Path/Logo.png?Sig=X#Y)"#).expect("layers");
         assert_eq!(actual.len(), 2);
@@ -1026,7 +672,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::External {
                     url: "https://cdn.example/Path/Logo.png?Sig=X#Y".into()
-                }
+                },
+                part: None,
             }
         );
         assert_eq!(
@@ -1034,7 +681,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Media/Brand Logo.SVG".into()
-                }
+                },
+                part: None,
             }
         );
         let shorthand = parse_shorthand("UrL('Icons/Light.SVG') no-repeat").expect("background");
@@ -1043,7 +691,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Icons/Light.SVG".into()
-                }
+                },
+                part: None,
             }
         );
     }
@@ -1092,6 +741,32 @@ mod tests {
     }
 
     #[test]
+    fn edge_offsets_percentages_and_calc_positions() {
+        let read = |raw: &str| {
+            let position = parse_background_position(raw).unwrap_or_else(|| panic!("{raw}"));
+            [position.x, position.y].map(|axis| (axis.alignment, axis.offset))
+        };
+        let px = |value| Some(m::LengthSum::px(value));
+        for (raw, expected) in [
+            ("right 10px bottom 20%", [(1.0, px(-10.0)), (0.8, None)]),
+            ("right 10px center", [(1.0, px(-10.0)), (0.5, None)]),
+            ("center bottom 4px", [(0.5, None), (1.0, px(-4.0))]),
+            ("top 4px left", [(0.0, None), (0.0, px(4.0))]),
+            (
+                "calc(100% - 12px) calc(50% + 2 * 3px)",
+                [(1.0, px(-12.0)), (0.5, px(6.0))],
+            ),
+        ] {
+            assert_eq!(read(raw), expected, "{raw}");
+        }
+        for raw in ["left 10px right", "center 10px top", "10px left top"] {
+            assert_eq!(parse_background_position(raw), None, "{raw}");
+        }
+        // The generic `<position>` grammar has no three-value form.
+        assert_eq!(parse_position("right 10px center"), None);
+    }
+
+    #[test]
     fn parses_dotted_radial_tile() {
         let layers = parse_context(
             "image\x1fradial-gradient(#cecece 0.8px, transparent 0.8px)\x1esize\x1f20px 20px",
@@ -1103,7 +778,7 @@ mod tests {
         };
         assert_eq!(stops[0].color, "#cecece");
         assert_eq!(stops[1].color, "#00000000");
-        assert_eq!(stops[0].start.as_ref().map(|l| l.value), Some(0.8));
+        assert_eq!(stops[0].start, Some(m::LengthSum::px(0.8)));
         assert!(matches!(
             layers[0].size,
             Some(m::FillSize::Explicit {
@@ -1114,11 +789,15 @@ mod tests {
     }
 
     #[test]
-    fn corner_directed_linear_gradients_stay_unresolved() {
-        assert_eq!(
-            parse_layers("linear-gradient(to right bottom, #000, #fff)"),
-            None
-        );
+    fn corner_and_side_directed_linear_gradients() {
+        assert!(matches!(
+            parse_layers("linear-gradient(to right bottom, #000, #fff)").expect("corner")[0].paint,
+            m::FillPaint::LinearGradient {
+                angle: 135.0,
+                corner: Some(m::FillCorner::BottomRight),
+                ..
+            }
+        ));
         assert!(matches!(
             parse_layers("linear-gradient(to right, #000, #fff)").expect("side gradient")[0].paint,
             m::FillPaint::LinearGradient { angle: 90.0, .. }
@@ -1136,6 +815,10 @@ mod tests {
             layers[1].paint,
             m::FillPaint::LinearGradient { .. }
         ));
+        assert_eq!(
+            parse_shorthand("linear-gradient(#fff,#000)0 0/10px 20px"),
+            parse_shorthand("linear-gradient(#fff, #000) 0 0 / 10px 20px")
+        );
         assert!(parse_shorthand("#fff").expect("shorthand").is_empty());
         assert_eq!(
             parse_shorthand("linear-gradient(#fff, #000) 0% 0% / 10px 10px no-repeat")

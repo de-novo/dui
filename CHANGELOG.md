@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
+
 ## [v0.2.1] - 2026-12-20
 
 - TypeScript 7.1 stable API subpaths are now supported by the compiler oracle, fixing `dui` on projects using TypeScript 7.1+ ([#1590](https://github.com/de-novo/dui/pull/1590)).

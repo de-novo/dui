@@ -1,0 +1,47 @@
+// When the document settles and which later virtual times are offered as states.
+import { state } from '../host/artifacts.mjs';
+import { lastMutationTime } from './clock.mjs';
+
+// The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
+// time. A timer still pending at that moment changes the document at a time a reader may
+// or may not have reached (an auto-hide delay, a carousel interval). That due time is an
+// execution-state dimension: the default output is the combined final document with
+// time-dependent unknowns, and a bounded set of exact virtual times is offered with
+// `time:` provenance.
+export const SETTLE_QUIET_MS = 500;
+// Time-state work is bounded twice: by the number of offered states (including settle)
+// and by the virtual horizon after settle. Anything past either bound is explicit
+// unknown metadata rather than a guessed screen.
+export const TIME_STATE_MAX_COUNT = 8;
+export const TIME_STATE_HORIZON_MS = 10000;
+export let settleTime = null;
+export function settleAfterQuiet() {
+  settleTime = lastMutationTime + SETTLE_QUIET_MS;
+}
+const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
+export const requestedSettleState = requestedExecutionTime.selection === 'settle';
+export const requestedTimeMs = (() => {
+  if (requestedExecutionTime.selection !== 'time') return null;
+  const value = Number(requestedExecutionTime.timeMs);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
+})();
+export const postSettleStateTimes = new Set();
+export let timeStateBeyondHorizon = false;
+export function markTimeStateBeyondHorizon() {
+  timeStateBeyondHorizon = true;
+}
+export function notePostSettleTime(stateTime) {
+  if (settleTime === null || typeof stateTime !== 'number' || stateTime <= settleTime) return;
+  if (stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+    markTimeStateBeyondHorizon();
+    return;
+  }
+  postSettleStateTimes.add(stateTime);
+}
+
+export function executionTimeStateId(kind, timeMs) {
+  return kind === 'settle' ? 'settle' : `t${timeMs}`;
+}
+export function executionTimeProvenance(kind, timeMs) {
+  return kind === 'settle' ? 'time:settle' : `time:t${timeMs}`;
+}

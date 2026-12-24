@@ -1,0 +1,78 @@
+//! `opticalInset*`: layout aligns a box's alignment rectangle, its frame less the insets, and
+//! the frame reaches past it (UIKit `alignmentRectInsets`: "the frame of the view minus the
+//! alignment rect insets"; Android optical bounds).
+use super::*;
+use crate::engine::optical_insets::UNAPPLIED;
+use sm::StyleProperty as P;
+
+fn row(align: &str, first: Vec<(P, sm::StyleValue)>) -> BoxTree {
+    let mut a = element("a", "div", Vec::new());
+    a.style = vec![
+        declaration(P::Width, px(60.0)),
+        declaration(P::Height, px(40.0)),
+    ];
+    a.style.extend(
+        first
+            .into_iter()
+            .map(|(property, value)| declaration(property, value)),
+    );
+    let mut b = element("b", "div", Vec::new());
+    b.style = vec![
+        declaration(P::Width, px(20.0)),
+        declaration(P::Height, px(20.0)),
+    ];
+    let mut row = element(
+        "row",
+        "div",
+        vec![sm::Node::Element(a), sm::Node::Element(b)],
+    );
+    row.style = vec![
+        declaration(P::Display, keyword("flex")),
+        declaration(P::AlignItems, keyword(align)),
+        declaration(P::Height, px(100.0)),
+    ];
+    layout_test_tree(element("root", "div", vec![sm::Node::Element(row)]))
+}
+
+fn at(tree: &BoxTree, id: &str) -> (f64, f64, f64, f64) {
+    let row = box_by_id(tree, "row");
+    let node = box_by_id(tree, id);
+    (node.x - row.x, node.y - row.y, node.width, node.height)
+}
+
+#[test]
+fn the_alignment_rectangle_is_placed_and_the_frame_reaches_past_it() {
+    let tree = row(
+        "start",
+        vec![
+            (P::OpticalInsetStart, px(5.0)),
+            (P::OpticalInsetTop, px(3.0)),
+        ],
+    );
+    assert_eq!(at(&tree, "a"), (-5.0, -3.0, 60.0, 40.0));
+    assert_eq!(at(&tree, "b").0, 55.0);
+    let tree = row(
+        "center",
+        vec![(P::OpticalInsetTop, px(3.0)), (P::OpticalInsetEnd, px(4.0))],
+    );
+    assert_eq!(at(&tree, "a").1, 28.5);
+    assert_eq!(at(&tree, "b").0, 56.0);
+    assert!(box_by_id(&tree, "a").unresolved.is_empty());
+}
+
+#[test]
+fn an_automatic_margin_keeps_the_frame_and_is_reported() {
+    let tree = row(
+        "start",
+        vec![
+            (P::OpticalInsetStart, px(5.0)),
+            (P::MarginStart, keyword("auto")),
+        ],
+    );
+    assert!(
+        box_by_id(&tree, "a")
+            .unresolved
+            .iter()
+            .any(|reason| reason == UNAPPLIED)
+    );
+}

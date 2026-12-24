@@ -84,7 +84,7 @@ impl ProjectManifest {
         let mut seen = BTreeSet::new();
         let mut projects = Vec::with_capacity(items.len());
         for item in items {
-            if item["comparisonOnly"] == true {
+            if item["comparisonOnly"] == true || item["captureOnly"] == true {
                 continue;
             }
             let key = optional_string(item, "key")
@@ -233,12 +233,13 @@ mod tests {
     }
 
     #[test]
-    fn skips_comparison_only_runs_before_resolving_paths() {
+    fn skips_comparison_only_and_capture_only_runs_before_resolving_paths() {
         let runs = ProjectManifest::parse(
             r#"{"runs":[
             {"key":"pixels","comparisonOnly":true,"archive":"capture.png"},
+            {"key":"native-shots","captureOnly":true,"archive":"shots/graph.json"},
             {"key":"workspace","project":"Workspace"},
-            {"key":"dispatch","comparisonOnly":false}
+            {"key":"dispatch","comparisonOnly":false,"captureOnly":false}
         ]}"#,
         )
         .expect("Pages manifest");

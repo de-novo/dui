@@ -109,7 +109,19 @@
       "build": [["npm", "run", "build"]],
       "archive": {
         "kind": "static-build",
-        "maxRoutes": 10
+        "maxRoutes": 10,
+        "modelRoutes": [
+          "/",
+          "/404",
+          "/about",
+          "/blog",
+          "/category/tutorials",
+          "/contact",
+          "/get-started-website-with-astro-tailwind-css",
+          "/homes/mobile-app",
+          "/homes/personal",
+          "/homes/saas"
+        ]
       }
     },
     {
@@ -131,7 +143,19 @@
       "build": [["pnpm", "run", "build"]],
       "archive": {
         "kind": "static-build",
-        "maxRoutes": 10
+        "maxRoutes": 10,
+        "modelRoutes": [
+          "/",
+          "/404",
+          "/about",
+          "/archives",
+          "/posts",
+          "/posts/adding-new-posts-in-astropaper-theme",
+          "/posts/astro-paper-v6",
+          "/posts/how-to-add-latex-equations-in-blog-posts",
+          "/posts/how-to-configure-astropaper-theme",
+          "/posts/how-to-integrate-giscus-comments"
+        ]
       }
     },
     {

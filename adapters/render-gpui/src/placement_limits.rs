@@ -1,0 +1,40 @@
+//! Why the painter cannot show some box, scroll and placement styles yet.
+
+pub fn reason(property: &str) -> Option<&'static str> {
+    Some(match property {
+        "embeddedContentSizing" => {
+            "an embedded document is not laid out, so its content size is unknown"
+        }
+        "scrollMarkerGroup" => "scroll marker boxes are not generated, so their group has no box",
+        "topLayer" => {
+            "the box is placed and painted in the top layer, but its `::backdrop` box is not \
+             generated, so the backdrop behind it is not drawn"
+        }
+        "contentVisibility" => {
+            "whether `auto` skips content far from the viewport depends on a viewport position \
+             dui-layout does not decide"
+        }
+        "masonryTolerance" => {
+            "dui-layout has no masonry layout, and Chrome 159 has none to measure it against"
+        }
+        "justifyItems" | "justifySelf" => {
+            "dui-layout places a baseline alignment along the inline axis at the start"
+        }
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsupported_placement_styles_name_their_cause() {
+        assert!(reason("scrollMarkerGroup").is_some_and(|text| text.contains("marker")));
+        assert_eq!(reason("marginTrim"), None);
+        assert!(reason("topLayer").is_some_and(|text| text.contains("::backdrop")));
+        assert_eq!(reason("edgeConstraint"), None);
+        assert_eq!(reason("scrollbarInsetEnd"), None);
+        assert_eq!(reason("width"), None);
+    }
+}

@@ -1,0 +1,76 @@
+// One builder per control kind the UIKit host measured. Each reads its measured cases and
+// returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
+// `cupertino` look, which the table extends.
+import { alertAction, alertDialog } from "./alert.mjs";
+import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
+import { button, buttonToggle } from "./buttons.mjs";
+import { calendar } from "./calendar.mjs";
+import { decoration } from "./calendar-marks.mjs";
+import { datePicker } from "./dates.mjs";
+import { emptyState } from "./empty.mjs";
+import { field } from "./fields.mjs";
+import { findBar } from "./find.mjs";
+import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
+import { groupBox } from "./group.mjs";
+import { listRow } from "./list.mjs";
+import { colorButton, gauge, pageIndicator } from "./meters.mjs";
+import { page } from "./page.mjs";
+import { progressRing } from "./ring.mjs";
+import { search, token } from "./search.mjs";
+import { listSection } from "./sections.mjs";
+import { segment, segmentedControl } from "./segments.mjs";
+import { slider } from "./sliders.mjs";
+import { stepper } from "./steppers.mjs";
+import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
+import { tabBar, tabBarItem } from "./tabs.mjs";
+import { table, tableRow } from "./table.mjs";
+import { list, sectionHeader } from "./tables.mjs";
+import { progress, toggle } from "./values.mjs";
+import { pickerWheel } from "./wheels.mjs";
+
+export const CONTROLS = {
+  "alert-dialog": alertDialog,
+  "back-button": backButton,
+  button,
+  "button-group": controlGroup,
+  calendar,
+  "calendar-decoration": decoration,
+  chip: token,
+  "color-button": colorButton,
+  "date-picker": datePicker,
+  "dialog-action": alertAction,
+  "drop-down-list": menuPicker,
+  "empty-state": emptyState,
+  "find-bar": findBar,
+  gauge,
+  "group-box": groupBox,
+  "icon-label": iconLabel,
+  "labeled-value": labeledValue,
+  list,
+  "list-row": listRow,
+  "list-section": listSection,
+  "list-section-header": sectionHeader,
+  "navigation-bar": navigationBar,
+  page,
+  "page-indicator": pageIndicator,
+  "picker-wheel": pickerWheel,
+  "progress-bar": progress,
+  "progress-ring": progressRing,
+  "search-field": search,
+  segment,
+  "segmented-control": segmentedControl,
+  slider,
+  "split-view": splitView,
+  stepper,
+  switch: toggle,
+  "tab-bar": tabBar,
+  "tab-bar-item": tabBarItem,
+  "tab-sidebar": tabSidebar,
+  "tab-sidebar-item": tabSidebarItem,
+  table,
+  "table-row": tableRow,
+  "text-field": field,
+  toolbar,
+  "toggle-button": buttonToggle,
+  "toolbar-button": toolbarButton,
+};

@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { CLIP_SHAPE_FORMS, clipShapeCellValue } from "./clip-shape-values.js";
+import { IMAGE_FORMS, imageCellValue } from "./image-values.js";
 
 export type Json = Record<string, any>;
 
@@ -16,8 +18,11 @@ export type CellValue =
   | { kind: "gridLine" }
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
+  | { kind: "filters" }
+  | { kind: "filter"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "image"; form: string }
   | { kind: "scrollbarColor" }
   | { kind: "fontFeatures" }
   | { kind: "fontVariationAxes" }
@@ -25,6 +30,7 @@ export type CellValue =
   | { kind: "borderSpacing" }
   | { kind: "position"; form: string }
   | { kind: "text" }
+  | { kind: "textShadows" }
   | { kind: "inherit" }
   | { kind: "token" }
   | { kind: "unresolved"; text?: string; reason?: string; refinement?: Json };
@@ -40,6 +46,9 @@ export type Cell = {
 export type PropertyAcceptance = {
   keywords: string[];
   freeText: boolean;
+  /** Text the model writes as a quoted string, such as a family name or a language. */
+  quotedText: boolean;
+  textShadows: boolean;
   lengthUnits: string[];
   clamp: boolean;
   number: boolean;
@@ -48,8 +57,13 @@ export type PropertyAcceptance = {
   gridAreas: boolean;
   gridLine: boolean;
   transforms: boolean;
+  filters: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  /** The clip shape forms of `CLIP_SHAPE_FORMS` the property holds. */
+  clipShapeForms: string[];
+  /** An image or a gradient, as `IMAGE_FORMS` tests them. */
+  image: boolean;
   scrollbarColor: boolean;
   fontFeatures: boolean;
   fontVariationAxes: boolean;
@@ -59,6 +73,23 @@ export type PropertyAcceptance = {
   unresolved: boolean;
   inherit: boolean;
 };
+
+/**
+ * The functions of a `filters` value that CSS has (Filter Effects 1 §13), one cell each; the
+ * model's others have no CSS function and the adapter reports them.
+ */
+export const CSS_FILTER_FUNCTIONS = [
+  "blur",
+  "brightness",
+  "contrast",
+  "dropShadow",
+  "grayscale",
+  "hueRotate",
+  "invert",
+  "opacity",
+  "saturate",
+  "sepia",
+];
 
 export const adapterRoot = resolve(import.meta.dirname, "..");
 export const repoRoot = resolve(adapterRoot, "..", "..");
@@ -71,17 +102,26 @@ export function cellFileName(cell: string): string {
   return `${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`;
 }
 
-function probe(cases: Json[]): boolean[] {
-  const stdout = execFileSync(validatorBinary, ["probe"], {
-    input: JSON.stringify(cases),
+/** Asks the model validator, which links the model itself, and returns its answer. */
+function askModel(command: string, input: unknown): Json {
+  const stdout = execFileSync(validatorBinary, [command], {
+    input: JSON.stringify(input),
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
-  const parsed = JSON.parse(stdout) as {
-    ok: boolean;
-    results: { index: number; valid: boolean }[];
-  };
-  if (!parsed.ok) throw new Error("model validator probe failed");
+  const parsed = JSON.parse(stdout) as Json;
+  if (!parsed.ok) throw new Error(`model validator ${command} failed`);
+  return parsed;
+}
+
+/** Every word the keyword values of the properties are made of, each once. */
+function candidateKeywords(properties: string[]): string[] {
+  const words = askModel("keywords", properties).keywords as string[][];
+  return [...new Set(words.flat())];
+}
+
+function probe(cases: Json[]): boolean[] {
+  const parsed = askModel("probe", cases) as { results: { index: number; valid: boolean }[] };
   return cases.map((_, index) => parsed.results[index]?.valid === true);
 }
 
@@ -97,26 +137,22 @@ export function deriveAcceptance(): {
   const properties = schema.$defs.styleProperty.enum as string[];
   const lengthUnits = schema.$defs.length.properties.unit.enum as string[];
   const roles = schema.$defs.elementRole.enum as string[];
-  const validate = readFileSync(
-    resolve(repoRoot, "crates/dui-core/src/source_model/validate.rs"),
-    "utf8",
-  );
-  const accepts = validate.slice(validate.indexOf("fn accepts"));
-  const keywords = [
-    ...new Set(
-      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
-        .map((match) => match[1])
-        .filter((word) => !["grid", "transform"].includes(word) || true),
-    ),
-  ];
+  // The validator decides below which of the candidates each property takes.
+  const keywords = candidateKeywords(properties);
 
   const cases: Json[] = [];
-  const keys: { property: string; probe: string; keyword?: string; unit?: string }[] = [];
+  const keys: {
+    property: string;
+    probe: string;
+    keyword?: string;
+    unit?: string;
+    form?: string;
+  }[] = [];
   const push = (
     property: string,
     probeName: string,
     value: Json,
-    extra: { keyword?: string; unit?: string } = {},
+    extra: { keyword?: string; unit?: string; form?: string } = {},
   ) => {
     keys.push({ property, probe: probeName, ...extra });
     cases.push({ property, value });
@@ -144,6 +180,7 @@ export function deriveAcceptance(): {
     });
     push(property, "gridLine", { kind: "gridLine", name: "aside" });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
+    push(property, "filters", { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
@@ -170,6 +207,9 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    for (const form of ["insetRound", ...CLIP_SHAPE_FORMS])
+      push(property, "clipShapeForm", clipShapeCellValue(form), { form });
+    push(property, "image", imageCellValue("linearGradient"));
     push(property, "scrollbarColor", {
       kind: "scrollbarColor",
       thumb: "#112233",
@@ -203,6 +243,17 @@ export function deriveAcceptance(): {
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
+    push(property, "quotedText", { kind: "keyword", value: '"zz quoted probe"' });
+    push(property, "textShadows", {
+      kind: "textShadows",
+      layers: [
+        {
+          x: { value: 1, unit: "px" },
+          y: { value: -2, unit: "px" },
+          blur: { value: 3, unit: "px" },
+        },
+      ],
+    });
     for (const keyword of keywords) {
       push(property, "keyword", { kind: "keyword", value: keyword }, { keyword });
     }
@@ -213,6 +264,8 @@ export function deriveAcceptance(): {
     acceptance.set(property, {
       keywords: [],
       freeText: false,
+      quotedText: false,
+      textShadows: false,
       lengthUnits: [],
       clamp: false,
       number: false,
@@ -221,8 +274,11 @@ export function deriveAcceptance(): {
       gridAreas: false,
       gridLine: false,
       transforms: false,
+      filters: false,
       fillLayers: false,
       clipShape: false,
+      clipShapeForms: [],
+      image: false,
       scrollbarColor: false,
       fontFeatures: false,
       fontVariationAxes: false,
@@ -245,8 +301,11 @@ export function deriveAcceptance(): {
     else if (key.probe === "gridAreas") entry.gridAreas = true;
     else if (key.probe === "gridLine") entry.gridLine = true;
     else if (key.probe === "transforms") entry.transforms = true;
+    else if (key.probe === "filters") entry.filters = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "clipShapeForm" && key.form) entry.clipShapeForms.push(key.form);
+    else if (key.probe === "image") entry.image = true;
     else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
     else if (key.probe === "fontFeatures") entry.fontFeatures = true;
     else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
@@ -256,6 +315,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
+    else if (key.probe === "quotedText") entry.quotedText = true;
+    else if (key.probe === "textShadows") entry.textShadows = true;
     else if (key.probe === "keyword" && key.keyword && key.keyword !== "inherit")
       entry.keywords.push(key.keyword);
   });
@@ -296,12 +357,25 @@ export function deriveCells(): {
         style(property, { kind: "transform", operation }, `transforms:${operation}`);
       }
     }
+    if (accepted.filters) {
+      style(property, { kind: "filters" }, "filters");
+      for (const operation of CSS_FILTER_FUNCTIONS) {
+        style(property, { kind: "filter", operation }, `filters:${operation}`);
+      }
+    }
     if (accepted.fillLayers) style(property, { kind: "fillLayers" }, "fillLayers");
     if (accepted.clipShape) {
-      style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
-      for (const shape of ["inset", "xywh", "rect", "circle", "ellipse", "polygon", "box"]) {
-        style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
+      // Only the forms the property holds: an image crop is a view box, a border shape no
+      // bare reference box.
+      if (accepted.clipShapeForms.includes("insetRound"))
+        style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
+      for (const shape of CLIP_SHAPE_FORMS) {
+        if (accepted.clipShapeForms.includes(shape))
+          style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
+    }
+    if (accepted.image) {
+      for (const form of IMAGE_FORMS) style(property, { kind: "image", form }, `image:${form}`);
     }
     if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
     if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");
@@ -315,7 +389,8 @@ export function deriveCells(): {
         style(property, { kind: "position", form }, `position:${form}`);
       }
     }
-    if (accepted.freeText) style(property, { kind: "text" }, "text");
+    if (accepted.textShadows) style(property, { kind: "textShadows" }, "textShadows");
+    if (accepted.freeText || accepted.quotedText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =
         property === "whiteSpace"

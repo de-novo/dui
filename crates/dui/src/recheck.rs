@@ -195,14 +195,15 @@ pub fn run(run_dir: &Path, project: &Path, manifest: Option<&Path>) -> Reply {
     let mapped = read(&source.join("manifest.json"))
         .ok()
         .is_some_and(|m| m.get("screenDiscovery").is_some());
-    let effective =
-        if manifest.is_some() || (!mapped && crate::manifest_has_explicit_target(&current)) {
-            current
-        } else {
-            let discovered = temp.path().join("map.json");
-            screen_map::discover(&project, &discovered)?;
-            discovered
-        };
+    let effective = if manifest.is_some()
+        || (!mapped && crate::capture_manifest::manifest_has_explicit_target(&current))
+    {
+        current
+    } else {
+        let discovered = temp.path().join("map.json");
+        screen_map::discover(&project, &discovered)?;
+        discovered
+    };
     archive::publish(metadata, |out| {
         std::fs::create_dir_all(out).map_err(io)?;
         analysis::store(&out.join(PLAN_FILE), &json!(selected))?;

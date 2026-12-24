@@ -3,8 +3,8 @@
 //! The resolver reads only syntax facts already present in the parsed module graph. It never
 //! scans source text and never treats an external or missing module as a component.
 use crate::{
-    Files, export_text,
-    syntax::{File, children, field, unwrap_expr},
+    symbols::{Files, export_text},
+    syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model::Location;
 use std::collections::BTreeMap;
@@ -16,11 +16,26 @@ pub const MAX_EXPORT_DEPTH: usize = 8;
 pub type ModuleDefaultExports = BTreeMap<String, ModuleDefaultExport>;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ModuleDefaultRedirect {
+    Route {
+        route: String,
+        evidence: String,
+        location: Location,
+    },
+    Unresolved {
+        reason: String,
+        evidence: String,
+        location: Location,
+    },
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ModuleDefaultExport {
     Resolved {
         file: String,
         name: String,
         renderable: bool,
+        redirect: Option<ModuleDefaultRedirect>,
     },
     Unresolved {
         reason: String,
@@ -321,17 +336,232 @@ pub(crate) fn resolve_default_export<'a>(
     resolve_export(files, file, DEFAULT_COMPONENT_NAME)
 }
 
+pub(crate) fn next_navigation_redirect_name<'a>(file: &'a File, call: Ast<'a>) -> Option<&'a str> {
+    if call.kind() != "call_expression" {
+        return None;
+    }
+    let callee = field(call, "function").map(unwrap_expr)?;
+    match callee.kind() {
+        "identifier" => {
+            let name = file.text(callee);
+            let (module, exported) = file.bindings.get(name)?;
+            if crate::initial_media_query::import_is_shadowed(file, call, name) {
+                return None;
+            }
+            (module == "next/navigation"
+                && matches!(exported.as_str(), "redirect" | "permanentRedirect"))
+            .then_some(exported.as_str())
+        }
+        "member_expression" => {
+            let object = field(callee, "object").map(unwrap_expr)?;
+            if object.kind() != "identifier" {
+                return None;
+            }
+            let name = file.text(object);
+            let (module, exported) = file.bindings.get(name)?;
+            if crate::initial_media_query::import_is_shadowed(file, call, name) {
+                return None;
+            }
+            if module != "next/navigation" || exported != "*" {
+                return None;
+            }
+            let property = file.name(callee, "property")?;
+            matches!(property, "redirect" | "permanentRedirect").then_some(property)
+        }
+        _ => None,
+    }
+}
+
+fn eval_redirect_call(
+    files: &Files,
+    file: &File,
+    call: Ast<'_>,
+    kind: &str,
+    local_consts: &BTreeMap<String, String>,
+) -> ModuleDefaultRedirect {
+    let evidence = format!("next/navigation:{kind}");
+    let location = file.loc(call);
+    let Some(argument) = field(call, "arguments").and_then(first).map(unwrap_expr) else {
+        return ModuleDefaultRedirect::Unresolved {
+            reason: format!("{kind}() is missing a target route argument"),
+            evidence,
+            location,
+        };
+    };
+    let resolved = if argument.kind() == "identifier" {
+        local_consts
+            .get(file.text(argument))
+            .cloned()
+            .or_else(|| crate::routes::static_string(files, file, argument))
+    } else {
+        crate::routes::static_string(files, file, argument)
+    };
+    match resolved {
+        Some(route) if crate::routes::internal_route(&route) => ModuleDefaultRedirect::Route {
+            route,
+            evidence,
+            location,
+        },
+        Some(other) => ModuleDefaultRedirect::Unresolved {
+            reason: format!(
+                "redirect target {other:?} is not an internal absolute route path starting with /"
+            ),
+            evidence,
+            location,
+        },
+        None => ModuleDefaultRedirect::Unresolved {
+            reason: format!(
+                "dynamic redirect target `{}` cannot be statically resolved",
+                file.text(argument)
+            ),
+            evidence,
+            location,
+        },
+    }
+}
+
+fn collect_nested_redirect_calls<'a>(
+    file: &'a File,
+    node: Ast<'a>,
+    out: &mut Vec<(Ast<'a>, &'a str)>,
+) {
+    if matches!(
+        node.kind(),
+        "function_declaration" | "function_expression" | "arrow_function" | "method_definition"
+    ) {
+        return;
+    }
+    if let Some(kind) = next_navigation_redirect_name(file, node) {
+        out.push((node, kind));
+    }
+    for child in children(node) {
+        collect_nested_redirect_calls(file, child, out);
+    }
+}
+
+fn contains_non_redirect_return(file: &File, node: Ast<'_>) -> bool {
+    if matches!(
+        node.kind(),
+        "function_declaration" | "function_expression" | "arrow_function" | "method_definition"
+    ) {
+        return false;
+    }
+    if node.kind() == "return_statement" {
+        return !first(node)
+            .map(unwrap_expr)
+            .is_some_and(|expr| next_navigation_redirect_name(file, expr).is_some());
+    }
+    children(node)
+        .into_iter()
+        .any(|child| contains_non_redirect_return(file, child))
+}
+
+fn detect_next_navigation_redirect(
+    files: &Files,
+    file: &File,
+    function: Ast<'_>,
+) -> Option<ModuleDefaultRedirect> {
+    if !file
+        .bindings
+        .values()
+        .any(|(module, _)| module == "next/navigation")
+    {
+        return None;
+    }
+    let body = field(function, "body")?;
+    if body.kind() != "statement_block" {
+        let expr = unwrap_expr(body);
+        let kind = next_navigation_redirect_name(file, expr)?;
+        return Some(eval_redirect_call(
+            files,
+            file,
+            expr,
+            kind,
+            &BTreeMap::new(),
+        ));
+    }
+    let mut local_consts = BTreeMap::new();
+    let mut seen_branching_redirect: Option<(Ast<'_>, &str)> = None;
+    let mut saw_non_redirect_return = false;
+    for stmt in children(body) {
+        match stmt.kind() {
+            "lexical_declaration" if file.text(stmt).starts_with("const") => {
+                for decl in children(stmt) {
+                    if decl.kind() == "variable_declarator"
+                        && let Some(name) = file.name(decl, "name")
+                        && let Some(value) = field(decl, "value")
+                        && let Some(text) = crate::routes::static_string(files, file, value)
+                    {
+                        local_consts.insert(name.to_owned(), text);
+                    }
+                }
+            }
+            "expression_statement" | "return_statement" => {
+                if let Some(expr) = first(stmt).map(unwrap_expr)
+                    && let Some(kind) = next_navigation_redirect_name(file, expr)
+                {
+                    if saw_non_redirect_return {
+                        return None;
+                    }
+                    if let Some((first_call, first_kind)) = seen_branching_redirect {
+                        return Some(ModuleDefaultRedirect::Unresolved {
+                            reason: "redirect target depends on runtime control flow".into(),
+                            evidence: format!("next/navigation:{first_kind}"),
+                            location: file.loc(first_call),
+                        });
+                    }
+                    return Some(eval_redirect_call(files, file, expr, kind, &local_consts));
+                }
+                if stmt.kind() == "return_statement" {
+                    saw_non_redirect_return = true;
+                }
+                let mut nested = Vec::new();
+                collect_nested_redirect_calls(file, stmt, &mut nested);
+                if seen_branching_redirect.is_none() {
+                    seen_branching_redirect = nested.first().copied();
+                }
+            }
+            _ => {
+                if contains_non_redirect_return(file, stmt) {
+                    saw_non_redirect_return = true;
+                }
+                let mut nested = Vec::new();
+                collect_nested_redirect_calls(file, stmt, &mut nested);
+                if seen_branching_redirect.is_none() {
+                    seen_branching_redirect = nested.first().copied();
+                }
+            }
+        }
+    }
+    if saw_non_redirect_return {
+        return None;
+    }
+    seen_branching_redirect.map(|(call, kind)| ModuleDefaultRedirect::Unresolved {
+        reason: "redirect target depends on runtime control flow".into(),
+        evidence: format!("next/navigation:{kind}"),
+        location: file.loc(call),
+    })
+}
+
 pub(crate) fn resolve_all_defaults(files: &Files) -> ModuleDefaultExports {
     files
         .values()
         .filter(|file| !file.path.ends_with(".css"))
         .map(|file| {
             let resolved = match resolve_default_export(files, file) {
-                Ok((target, name)) => ModuleDefaultExport::Resolved {
-                    file: target.path.clone(),
-                    name: name.to_owned(),
-                    renderable: target.renderable_component_declaration(name).is_some(),
-                },
+                Ok((target, name)) => {
+                    let redirect = target.component_declaration(name).and_then(|function| {
+                        detect_next_navigation_redirect(files, target, function)
+                    });
+                    let renderable = redirect.is_none()
+                        && target.renderable_component_declaration(name).is_some();
+                    ModuleDefaultExport::Resolved {
+                        file: target.path.clone(),
+                        name: name.to_owned(),
+                        renderable,
+                        redirect,
+                    }
+                }
                 Err(error) => ModuleDefaultExport::Unresolved {
                     reason: error.reason,
                     location: error.location,
@@ -355,6 +585,7 @@ pub(crate) fn cross_file_default_candidates(
             file,
             name,
             renderable: true,
+            ..
         } = resolved
         else {
             continue;

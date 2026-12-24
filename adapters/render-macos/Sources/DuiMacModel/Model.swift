@@ -162,7 +162,7 @@ public struct ElementNode: Decodable {
     public let unresolvedStyle: [UnresolvedStyle]
     public let children: [ModelNode]
 
-    enum CodingKeys: String, CodingKey { case id, tag, role, props, style, unresolvedStyle, children }
+    enum CodingKeys: String, CodingKey { case id, tag, role, props, style, unresolvedStyle, children, generatedBoxes }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -172,8 +172,16 @@ public struct ElementNode: Decodable {
         props = try container.decodeIfPresent([String: Expr].self, forKey: .props) ?? [:]
         style = try container.decodeIfPresent([StyleDeclaration].self, forKey: .style) ?? []
         unresolvedStyle = try container.decodeIfPresent([UnresolvedStyle].self, forKey: .unresolvedStyle) ?? []
-        children = try container.decodeIfPresent([ModelNode].self, forKey: .children) ?? []
+        // Generated boxes are drawn as the first and last child of their element.
+        let generated = try container.decodeIfPresent(GeneratedBoxes.self, forKey: .generatedBoxes)
+        let own = try container.decodeIfPresent([ModelNode].self, forKey: .children) ?? []
+        children = [generated?.before].compactMap { $0 } + own + [generated?.after].compactMap { $0 }
     }
+}
+
+private struct GeneratedBoxes: Decodable {
+    let before: ModelNode?
+    let after: ModelNode?
 }
 
 public struct UnresolvedStyle: Decodable {

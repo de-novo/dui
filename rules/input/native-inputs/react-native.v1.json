@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "platforms": [
+    {
+      "platform": "ReactNative",
+      "source": {
+        "reference": "https://reactnative.dev/docs/view-style-props",
+        "repository": "https://github.com/facebook/react-native"
+      },
+      "aliases": [
+        {
+          "as": "ViewStyle.backgroundImage",
+          "inputs": [
+            "ViewStyle.experimental_backgroundImage"
+          ]
+        },
+        {
+          "as": "ViewStyle.backgroundPosition",
+          "inputs": [
+            "ViewStyle.experimental_backgroundPosition"
+          ]
+        },
+        {
+          "as": "ViewStyle.backgroundRepeat",
+          "inputs": [
+            "ViewStyle.experimental_backgroundRepeat"
+          ]
+        },
+        {
+          "as": "ViewStyle.backgroundSize",
+          "inputs": [
+            "ViewStyle.experimental_backgroundSize"
+          ]
+        },
+        {
+          "as": "ViewStyle.overflow",
+          "inputs": [
+            "ImageStyle.overflow"
+          ]
+        }
+      ],
+      "bundles": [],
+      "unconverted": [
+        {
+          "reason": "component",
+          "needs": "TextStyle.textAlignVertical: the same setting under its web name",
+          "inputs": [
+            "TextStyle.verticalAlign"
+          ]
+        }
+      ]
+    }
+  ]
+}

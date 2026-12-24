@@ -1,6 +1,7 @@
 //! CSS animation-name evidence parsing. The result is data only: callers decide how
 //! conservative an unknown value must be in their cascade proof.
 
+use crate::css_text::css_words;
 use crate::syntax::is_css_ident_with_escapes;
 use std::collections::BTreeSet;
 
@@ -80,48 +81,6 @@ pub enum AnimationTimings {
     Unknown,
 }
 
-fn css_words(raw: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut start = None;
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, c) in raw.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            c if c.is_whitespace() && depth == 0 => {
-                if let Some(from) = start.take() {
-                    out.push(&raw[from..index]);
-                }
-            }
-            _ => {}
-        }
-        if !c.is_whitespace() && start.is_none() {
-            start = Some(index);
-        }
-    }
-    if let Some(from) = start {
-        out.push(&raw[from..]);
-    }
-    out
-}
-
 fn css_unescape(raw: &str) -> String {
     let mut out = String::new();
     let mut chars = raw.chars().peekable();
@@ -196,7 +155,7 @@ fn timing_function_keyword(lower: &str) -> bool {
     )
 }
 
-fn timing_function_token(lower: &str) -> bool {
+pub(crate) fn timing_function_token(lower: &str) -> bool {
     timing_function_keyword(lower)
         || lower.starts_with("cubic-bezier(")
         || lower.starts_with("steps(")
@@ -210,166 +169,157 @@ fn css_wide_keyword(lower: &str) -> bool {
     )
 }
 
+/// The parts of one shorthand item, and which productions a word has filled already.
+#[derive(Default)]
+struct AnimationItem {
+    timing: SingleAnimationTiming,
+    duration: bool,
+    delay: bool,
+    timing_function: bool,
+    iteration: bool,
+    direction: bool,
+    fill: bool,
+    play: bool,
+    timeline: bool,
+    none: bool,
+}
+
 /// Parse one shorthand item using CSS Animations' unfulfilled-longhand priority. Keyword
 /// tokens that can fill a non-name production do so first; only an otherwise unconsumed
 /// keyword can become the keyframes name.
 fn parse_single_animation_item(item: &str) -> Option<SingleAnimationTiming> {
-    let mut timing = SingleAnimationTiming::default();
-    let mut duration = false;
-    let mut delay = false;
-    let mut timing_function = false;
-    let mut iteration = false;
-    let mut direction = false;
-    let mut fill = false;
-    let mut play = false;
-    let mut timeline = false;
-    let mut none = false;
-    let mut invalid = false;
-    let claim_name =
-        |name: String, timing: &mut SingleAnimationTiming, none: bool, invalid: &mut bool| {
-            if timing.name.is_some() || none {
-                *invalid = true;
-            } else {
-                timing.name = Some(name);
-            }
-        };
+    let mut parts = AnimationItem::default();
     for word in css_words(item) {
+        parts.read(word)?;
+    }
+    Some(parts.timing)
+}
+
+/// Whether this is the first word for a production. It is filled afterwards.
+fn first(filled: &mut bool) -> bool {
+    !std::mem::replace(filled, true)
+}
+
+impl AnimationItem {
+    /// `None` when the word makes the item invalid or its meaning unknown.
+    fn read(&mut self, word: &str) -> Option<()> {
         let lower = word.to_ascii_lowercase();
         if lower == "none" {
-            if !fill {
-                // `none` is also the initial animation-fill-mode keyword. Greedy shorthand
-                // parsing gives unfulfilled non-name productions priority.
-                fill = true;
-            } else if timing.name.is_some() || none {
-                invalid = true;
-            } else {
-                none = true;
+            // `none` is also the initial animation-fill-mode keyword. Greedy shorthand
+            // parsing gives unfulfilled non-name productions priority.
+            if first(&mut self.fill) {
+                return Some(());
             }
-            continue;
-        }
-        if css_wide_keyword(&lower) {
-            invalid = true;
-            break;
-        }
-        if let Some(time_ms) = parse_time_ms(word) {
-            if !duration {
-                if time_ms < 0.0 {
-                    invalid = true;
-                    break;
-                }
-                timing.duration_ms = time_ms;
-                duration = true;
-            } else if !delay {
-                timing.delay_ms = time_ms;
-                delay = true;
-            } else {
-                invalid = true;
+            self.name_is_free().then(|| self.none = true)
+        } else if css_wide_keyword(&lower) {
+            None
+        } else if let Some(time_ms) = parse_time_ms(word) {
+            self.read_time(time_ms)
+        } else if timing_function_token(&lower) {
+            if first(&mut self.timing_function) {
+                return Some(());
             }
-            continue;
-        }
-        if timing_function_token(&lower) {
-            if !timing_function {
-                timing_function = true;
-            } else if timing_function_keyword(&lower) {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
-            } else {
-                // steps() and cubic-bezier() cannot be keyframes names, so a second one
-                // cannot be reassigned to the name.
-                invalid = true;
+            // steps() and cubic-bezier() cannot be keyframes names, so a second one
+            // cannot be reassigned to the name.
+            timing_function_keyword(&lower).then(|| self.claim_name(css_unescape(word)))?
+        } else if lower == "infinite" || lower.parse::<f64>().is_ok() {
+            self.read_iteration_count(word, &lower)
+        } else if let Some(direction) = direction_keyword(&lower) {
+            if first(&mut self.direction) {
+                self.timing.direction = direction;
+                return Some(());
             }
-            continue;
-        }
-        if lower == "infinite" || lower.parse::<f64>().is_ok() {
-            if !iteration {
-                timing.iteration_count = if lower == "infinite" {
-                    AnimationIterationCount::Infinite
-                } else {
-                    let count = lower.parse::<f64>().ok()?;
-                    if !count.is_finite() || count < 0.0 {
-                        invalid = true;
-                        break;
-                    }
-                    AnimationIterationCount::Finite(count)
-                };
-                iteration = true;
-            } else if lower == "infinite" {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
-            } else {
-                invalid = true;
+            self.claim_name(css_unescape(word))
+        } else if let Some(fill_mode) = fill_mode_keyword(&lower) {
+            if first(&mut self.fill) {
+                self.timing.fill_mode = fill_mode;
+                return Some(());
             }
-            continue;
-        }
-        if matches!(
-            lower.as_str(),
-            "normal" | "reverse" | "alternate" | "alternate-reverse"
-        ) {
-            if !direction {
-                timing.direction = match lower.as_str() {
-                    "reverse" => AnimationDirection::Reverse,
-                    "alternate" => AnimationDirection::Alternate,
-                    "alternate-reverse" => AnimationDirection::AlternateReverse,
-                    _ => AnimationDirection::Normal,
-                };
-                direction = true;
-            } else {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            self.claim_name(css_unescape(word))
+        } else if let Some(play_state) = play_state_keyword(&lower) {
+            if first(&mut self.play) {
+                self.timing.play_state = play_state;
+                return Some(());
             }
-            continue;
-        }
-        if matches!(lower.as_str(), "forwards" | "backwards" | "both") {
-            if !fill {
-                timing.fill_mode = match lower.as_str() {
-                    "forwards" => AnimationFillMode::Forwards,
-                    "backwards" => AnimationFillMode::Backwards,
-                    _ => AnimationFillMode::Both,
-                };
-                fill = true;
-            } else {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            self.claim_name(css_unescape(word))
+        } else if lower == "auto" || lower.starts_with("scroll(") || lower.starts_with("view(") {
+            if first(&mut self.timeline) {
+                self.timing.document_timeline = lower == "auto";
+                return Some(());
             }
-            continue;
-        }
-        if matches!(lower.as_str(), "running" | "paused") {
-            if !play {
-                timing.play_state = if lower == "paused" {
-                    AnimationPlayState::Paused
-                } else {
-                    AnimationPlayState::Running
-                };
-                play = true;
-            } else {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
-            }
-            continue;
-        }
-        if lower == "auto" || lower.starts_with("scroll(") || lower.starts_with("view(") {
-            if !timeline {
-                timing.document_timeline = lower == "auto";
-                timeline = true;
-            } else if lower == "auto" {
-                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
-            } else {
-                invalid = true;
-            }
-            continue;
-        }
-        if word.starts_with("--") {
+            (lower == "auto").then(|| self.claim_name(css_unescape(word)))?
+        } else if word.starts_with("--") {
             // A dashed ident can denote either a scroll-timeline name or (at least
             // syntactically) an animation name in the shorthand. Keep that ambiguity
             // unknown instead of choosing the wrong longhand.
-            invalid = true;
-            break;
-        }
-        let Some(name) = name_token(word) else {
-            invalid = true;
-            break;
-        };
-        claim_name(name, &mut timing, none, &mut invalid);
-        if invalid {
-            break;
+            None
+        } else {
+            self.claim_name(name_token(word)?)
         }
     }
-    (!invalid).then_some(timing)
+
+    fn name_is_free(&self) -> bool {
+        self.timing.name.is_none() && !self.none
+    }
+
+    fn claim_name(&mut self, name: String) -> Option<()> {
+        self.name_is_free().then(|| self.timing.name = Some(name))
+    }
+
+    /// The first time is the duration, the second the delay.
+    fn read_time(&mut self, time_ms: f64) -> Option<()> {
+        if first(&mut self.duration) {
+            if time_ms < 0.0 {
+                return None;
+            }
+            self.timing.duration_ms = time_ms;
+            return Some(());
+        }
+        first(&mut self.delay).then(|| self.timing.delay_ms = time_ms)
+    }
+
+    fn read_iteration_count(&mut self, word: &str, lower: &str) -> Option<()> {
+        if !first(&mut self.iteration) {
+            return (lower == "infinite").then(|| self.claim_name(css_unescape(word)))?;
+        }
+        self.timing.iteration_count = if lower == "infinite" {
+            AnimationIterationCount::Infinite
+        } else {
+            let count = lower.parse::<f64>().ok()?;
+            if !count.is_finite() || count < 0.0 {
+                return None;
+            }
+            AnimationIterationCount::Finite(count)
+        };
+        Some(())
+    }
+}
+
+fn direction_keyword(lower: &str) -> Option<AnimationDirection> {
+    match lower {
+        "normal" => Some(AnimationDirection::Normal),
+        "reverse" => Some(AnimationDirection::Reverse),
+        "alternate" => Some(AnimationDirection::Alternate),
+        "alternate-reverse" => Some(AnimationDirection::AlternateReverse),
+        _ => None,
+    }
+}
+
+fn fill_mode_keyword(lower: &str) -> Option<AnimationFillMode> {
+    match lower {
+        "forwards" => Some(AnimationFillMode::Forwards),
+        "backwards" => Some(AnimationFillMode::Backwards),
+        "both" => Some(AnimationFillMode::Both),
+        _ => None,
+    }
+}
+
+fn play_state_keyword(lower: &str) -> Option<AnimationPlayState> {
+    match lower {
+        "running" => Some(AnimationPlayState::Running),
+        "paused" => Some(AnimationPlayState::Paused),
+        _ => None,
+    }
 }
 
 /// Parse one `animation` shorthand value into per-item document-clock timing evidence.
@@ -391,6 +341,30 @@ pub fn animation_shorthand_timings(raw: &str) -> AnimationTimings {
         out.push(timing);
     }
     AnimationTimings::Items(out)
+}
+
+/// Only keyword easing is accepted here. A custom linear() function can
+/// change the output even at progress one.
+pub fn retained_translation_timing(raw: &str) -> Option<SingleAnimationTiming> {
+    if raw.contains(['(', ')', '\\']) {
+        return None;
+    }
+    let AnimationTimings::Items(items) = animation_shorthand_timings(raw) else {
+        return None;
+    };
+    let [timing] = items.as_slice() else {
+        return None;
+    };
+    (timing.document_timeline
+        && timing.iteration_count == AnimationIterationCount::Finite(1.0)
+        && timing.direction == AnimationDirection::Normal
+        && timing.play_state == AnimationPlayState::Running
+        && timing.delay_ms == 0.0
+        && matches!(
+            timing.fill_mode,
+            AnimationFillMode::Both | AnimationFillMode::Forwards
+        ))
+    .then(|| timing.clone())
 }
 
 fn simple_animation_list(raw: &str) -> Option<Vec<&str>> {

@@ -1,4 +1,11 @@
 [English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
+> 2026-12-23：英文版新增了把 `boxShape` 写成 `border-shape` 的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了用覆盖子元素绘制 `foregroundLayers` 的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了把 `imageSlice` 画成 img 自身边框图像的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了把 `imageResolution` 写成 `srcset` 密度描述符的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了把 `imageCrop` 写成 `object-view-box` 的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了把 flex 或 grid 生成盒子的内容包在一个块中的规则。本译文尚未同步。
+> 2026-12-23：英文版新增说明：DOM 渲染器使用 Chrome 自身的多列布局（默认 `nativeColumns`）、`shape-outside` 以及 `::first-letter`、`::first-line` 规则。本译文尚未同步。
 
 # Web 渲染适配器（dui 0.4）
 
@@ -14,7 +21,7 @@
 
 ## 证明方式
 
-每个生成的夹具都通过 `adapters/render-web/model-validator` 中的小型 Rust 验证器接受 `dui-core` 验证。随后 `src/browser.ts` 中的 DOM 渲染器在 Chrome 中绘制模型。装置在每个视口通过 Chrome DevTools Protocol 捕获 PNG，并把适配器输出与独立的静态 HTML 参考区域比较。颜色比较允许 RGB 通道最大差异为 2；几何在捕获比例下精确比较。条件、role、layer、motion、token、继承、unresolved placeholder、长度单位、网格轨道和 transform 夹具会添加该单元所需的交互或环境输入。
+每个生成的夹具都通过 `adapters/render-web/model-validator` 中的小型 Rust 验证器接受 `dui-core` 验证。随后 `src/browser/`（由 `src/join-browser.ts` 合并为一个页面脚本 `dist/browser.js`）中的 DOM 渲染器在 Chrome 中绘制模型。装置在每个视口通过 Chrome DevTools Protocol 捕获 PNG，并把适配器输出与独立的静态 HTML 参考区域比较。颜色比较允许 RGB 通道最大差异为 2；几何在捕获比例下精确比较。条件、role、layer、motion、token、继承、unresolved placeholder、长度单位、网格轨道和 transform 夹具会添加该单元所需的交互或环境输入。
 
 仅有 PNG 文件不是证明。检查命令才是证明入口，并逐单元记录在 `rules/render/web.json` 中。
 
@@ -26,7 +33,7 @@ npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
-`generate` 从 `schemas/source-model.v1.schema.json` 和 `src/cells.ts` 中的接受规则镜像推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。
+`generate` 从 `schemas/source-model.v1.schema.json` 和模型验证器的回答（`keywords` 输出每个属性的单词，`probe` 说明属性接受哪些值；没有脚本读取 Rust 源码）推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。如果已提交的 `web.json` 中有单元不再被推导出来，它会在写入任何内容之前失败，除非调用用 `--drop <cell>` 指明该单元。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。已有独立文件的单元仍把模型放在 `fixtures/cells`、把截图规格放在 `fixtures/specs`。其他所有单元都是 `fixtures/cell-sets` 中其属性族单元集的条目（例如 `style.border*` 单元在 `style.border.json` 中），列中的行以 `<单元集文件>#<单元>` 指向它。若一个单元同时以两种形式存储，或某个已存储的夹具没有列行指向它，`check` 失败。Chrome 会按页面位置对 3D 旋转的盒子做略有不同的光栅化，因此规格中设置了 `capture.stagesInTurn` 的单元会依次在目标的位置截取参考和基线，再比较这些像素。
 
 验证器 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 

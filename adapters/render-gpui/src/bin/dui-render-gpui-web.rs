@@ -49,6 +49,7 @@ fn write_state(state: Value) {
 
 #[cfg(target_family = "wasm")]
 fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
+    dui_render_gpui::set_svg_fallback(&fallback);
     cx.text_system()
         .add_fonts(vec![
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_REGULAR),
@@ -116,8 +117,71 @@ fn resolve_member_url(base: &web_sys::Url, file: &str) -> Result<web_sys::Url, S
 }
 
 #[cfg(target_family = "wasm")]
+async fn archive_image(base: &web_sys::Url, name: &str, limit: usize) -> Option<Vec<u8>> {
+    use wasm_bindgen::{JsCast, JsValue};
+    use wasm_bindgen_futures::JsFuture;
+    use web_sys::js_sys::{Function, Promise, Reflect, Uint8Array};
+    let member = resolve_member_url(base, name).ok()?;
+    let window = web_sys::window()?;
+    if member.origin() != window.location().origin().ok()?
+        || !matches!(member.protocol().as_str(), "http:" | "https:")
+    {
+        return None;
+    }
+    // Never follow redirects. Bound the stream even without Content-Length.
+    let call = |object: &JsValue, key: &str| {
+        Reflect::get(object, &key.into())
+            .ok()?
+            .dyn_into::<Function>()
+            .ok()?
+            .call0(object)
+            .ok()
+    };
+    let options = web_sys::js_sys::Object::new();
+    Reflect::set(&options, &"redirect".into(), &"error".into()).ok()?;
+    Reflect::set(&options, &"mode".into(), &"same-origin".into()).ok()?;
+    let fetch = Reflect::get(&window, &"fetch".into())
+        .ok()?
+        .dyn_into::<Function>()
+        .ok()?;
+    let promise = fetch
+        .call2(&window, &member.href().into(), &options)
+        .ok()?
+        .dyn_into::<Promise>()
+        .ok()?;
+    let response = JsFuture::from(promise)
+        .await
+        .ok()?
+        .dyn_into::<web_sys::Response>()
+        .ok()?;
+    if !response.ok() {
+        return None;
+    }
+    let reader = call(&Reflect::get(&response, &"body".into()).ok()?, "getReader")?;
+    let mut bytes = Vec::with_capacity(limit);
+    loop {
+        let part = JsFuture::from(call(&reader, "read")?.dyn_into::<Promise>().ok()?)
+            .await
+            .ok()?;
+        if Reflect::get(&part, &"done".into()).ok()?.as_bool()? {
+            return Some(bytes);
+        }
+        let chunk = Reflect::get(&part, &"value".into())
+            .ok()?
+            .dyn_into::<Uint8Array>()
+            .ok()?;
+        if chunk.length() as usize > limit - bytes.len() {
+            let _ = call(&reader, "cancel");
+            return None;
+        }
+        bytes.extend(chunk.to_vec());
+    }
+}
+
+#[cfg(target_family = "wasm")]
 async fn load_archive_url(
     url: &web_sys::Url,
+    viewport: Option<(u32, u32)>,
     extra_inputs: Option<&web_sys::Url>,
     extra_diff: Option<&web_sys::Url>,
     extra_comments: Option<&web_sys::Url>,
@@ -127,7 +191,7 @@ async fn load_archive_url(
         .rsplit('/')
         .next()
         .ok_or("Missing archive filename")?;
-    let mut archive = Archive::load(file, async |name| {
+    let mut archive = Archive::load_at(file, viewport, async |name| {
         if name == file {
             download(&url.href()).await
         } else {
@@ -136,6 +200,9 @@ async fn load_archive_url(
     })
     .await?;
 
+    archive
+        .load_images(async |name, limit| archive_image(url, name, limit).await)
+        .await;
     if let Some(inputs_url) = extra_inputs
         && let Ok(raw) = download(&inputs_url.href()).await
         && let Ok(inputs) = SourceInputs::parse(&raw)
@@ -159,8 +226,61 @@ async fn load_archive_url(
 
 #[cfg(target_family = "wasm")]
 enum LaunchInput {
-    Single(Result<Archive, String>),
-    Workspace(Vec<ProjectBundle>, usize),
+    Single(Result<(Archive, String), String>),
+    Workspace {
+        bundles: Vec<ProjectBundle>,
+        active: usize,
+        manifest_url: Option<web_sys::Url>,
+    },
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_project_entry(
+    manifest_url: &web_sys::Url,
+    entry: &dui_render_gpui::viewer::ProjectEntry,
+    viewport: (u32, u32),
+    state: Option<dui_render_gpui::viewer::StateRequest>,
+) -> Result<Archive, String> {
+    if entry.archive == "builtin:demo" {
+        return Archive::read(&demo());
+    }
+    let archive_url = resolve_member_url(manifest_url, &entry.archive)?;
+    if !archive_url.pathname().ends_with(".json")
+        && matches!(archive_url.protocol().as_str(), "http:" | "https:")
+    {
+        archive_url.set_pathname(&format!(
+            "{}/graph.json",
+            archive_url.pathname().trim_end_matches('/')
+        ));
+    }
+    if let Some(request) = state {
+        let url = resolve_member_url(&archive_url, &request.path)?;
+        let mut archive = request.read(&download(&url.href()).await?)?;
+        archive
+            .load_images(async |name, limit| archive_image(&archive_url, name, limit).await)
+            .await;
+        return Ok(archive);
+    }
+    let inputs_url = entry
+        .source_inputs
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    let diff_url = entry
+        .diff
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    let comments_url = entry
+        .comments
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    load_archive_url(
+        &archive_url,
+        Some(viewport),
+        inputs_url.as_ref(),
+        diff_url.as_ref(),
+        comments_url.as_ref(),
+    )
+    .await
 }
 
 #[cfg(target_family = "wasm")]
@@ -248,53 +368,42 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
             Ok(m) => m,
             Err(e) => return LaunchInput::Single(Err(e)),
         };
+        let active = project
+            .as_deref()
+            .and_then(|key| manifest.projects.iter().position(|e| e.key == key))
+            .unwrap_or(0);
         let mut bundles = Vec::with_capacity(manifest.projects.len());
-        for entry in manifest.projects {
-            let archive = if entry.archive == "builtin:demo" {
-                Archive::read(&demo())
+        for (idx, entry) in manifest.projects.into_iter().enumerate() {
+            if idx == active {
+                let archive = load_project_entry(
+                    &manifest_url,
+                    &entry,
+                    if viewport_size().0 < 760. {
+                        (390, 844)
+                    } else {
+                        (1440, 920)
+                    },
+                    None,
+                )
+                .await;
+                bundles.push(ProjectBundle {
+                    entry,
+                    archive,
+                    loaded: true,
+                });
             } else {
-                match resolve_member_url(&manifest_url, &entry.archive) {
-                    Ok(archive_url) => {
-                        if !archive_url.pathname().ends_with(".json")
-                            && matches!(archive_url.protocol().as_str(), "http:" | "https:")
-                        {
-                            archive_url.set_pathname(&format!(
-                                "{}/graph.json",
-                                archive_url.pathname().trim_end_matches('/')
-                            ));
-                        }
-                        let inputs_url = entry
-                            .source_inputs
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        let diff_url = entry
-                            .diff
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        let comments_url = entry
-                            .comments
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        load_archive_url(
-                            &archive_url,
-                            inputs_url.as_ref(),
-                            diff_url.as_ref(),
-                            comments_url.as_ref(),
-                        )
-                        .await
-                    }
-                    Err(e) => Err(e),
-                }
-            };
-            bundles.push(ProjectBundle { entry, archive });
-        }
-        let launch = workspace(bundles, project);
-        return match launch {
-            LaunchInput::Workspace(mut bundles, active) => {
-                attach_live_diff(&mut bundles, active, options, &page).await;
-                LaunchInput::Workspace(bundles, active)
+                bundles.push(ProjectBundle {
+                    entry,
+                    archive: Ok(Archive::default()),
+                    loaded: false,
+                });
             }
-            single @ LaunchInput::Single(_) => single,
+        }
+        attach_live_diff(&mut bundles, active, options, &page).await;
+        return LaunchInput::Workspace {
+            bundles,
+            active,
+            manifest_url: Some(manifest_url),
         };
     }
 
@@ -314,7 +423,14 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
                 url.pathname().trim_end_matches('/')
             ));
         }
-        return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
+        url.set_hash("");
+        let scope =
+            dui_render_gpui::viewer::value_sets::archive_scope("web", url.href().as_bytes());
+        return LaunchInput::Single(
+            load_archive_url(&url, None, None, None, None)
+                .await
+                .map(|archive| (archive, scope)),
+        );
     }
 
     LaunchInput::Single(Err("Missing archive".into()))
@@ -325,7 +441,11 @@ fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInpu
     let initial = project
         .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
         .unwrap_or(0);
-    LaunchInput::Workspace(bundles, initial)
+    LaunchInput::Workspace {
+        bundles,
+        active: initial,
+        manifest_url: None,
+    }
 }
 
 #[cfg(target_family = "wasm")]
@@ -343,7 +463,7 @@ pub async fn start() {
     let options = launch_options();
     let launch = load_launch(&options).await;
     let (width, height) = viewport_size();
-    gpui_platform::single_threaded_web().run(move |cx| {
+    dui_render_gpui::run_application(move |cx| {
         if let Err(error) = fallback.and_then(|bytes| load_fonts(cx, bytes)) {
             write_state(json!({"ready":false,"error":error}));
             return;
@@ -363,8 +483,32 @@ pub async fn start() {
                 cx.new(|cx| {
                     let mut viewer = match launch {
                         LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
-                        LaunchInput::Workspace(bundles, active) => {
-                            Viewer::new_workspace(bundles, active, write_state, window, cx)
+                        LaunchInput::Workspace {
+                            bundles,
+                            active,
+                            manifest_url,
+                        } => {
+                            let mut viewer =
+                                Viewer::new_workspace(bundles, active, write_state, window, cx);
+                            if let Some(base_url) = manifest_url {
+                                viewer.set_project_loader(
+                                    move |index, generation, viewport, state, entry, window, cx| {
+                                        let base = base_url.clone();
+                                        cx.spawn_in(window, async move |this, cx| {
+                                            let archive =
+                                                load_project_entry(&base, &entry, viewport, state)
+                                                    .await;
+                                            let _ = this.update_in(cx, |viewer, window, cx| {
+                                                viewer.finish_project_load(
+                                                    index, generation, archive, window, cx,
+                                                );
+                                            });
+                                        })
+                                        .detach();
+                                    },
+                                );
+                            }
+                            viewer
                         }
                     };
                     viewer.apply_launch(&options, window, cx);

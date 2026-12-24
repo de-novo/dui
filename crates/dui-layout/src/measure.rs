@@ -1,5 +1,26 @@
+use crate::math_font::{MathConstants, MathInk};
+use crate::math_sign::{Sign, SignAxis};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
+
+pub(crate) fn is_zero(value: &f64) -> bool {
+    *value == 0.0
+}
+
+/// CSS Text 3 §7.1. Fixed-width spaces and zero-width breaks are not separators.
+pub fn is_word_separator(ch: char) -> bool {
+    matches!(
+        ch,
+        ' ' | '\u{a0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039f}' | '\u{1091f}'
+    )
+}
+
+pub fn word_spacing_advance(text: &str, spacing: f64) -> f64 {
+    if spacing == 0.0 {
+        return 0.0;
+    }
+    text.chars().filter(|&ch| is_word_separator(ch)).count() as f64 * spacing
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -9,6 +30,8 @@ pub struct TextFont {
     pub weight: f64,
     pub italic: bool,
     pub letter_spacing: f64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub word_spacing: f64,
     /// Resolved glyph-shaping feature settings beyond the shaper defaults
     /// (CSS Fonts 4 §7 union of the font-variant and font-feature-settings
     /// inputs). Empty means no deviation from default shaping.
@@ -24,6 +47,99 @@ pub struct TextFont {
     /// dependent measurement unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variant_numeric: Option<String>,
+    /// How the glyphs are stretched, slanted or spaced evenly. Absent draws them as the font
+    /// has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyphs: Option<GlyphShape>,
+    /// Whether a bold or slanted face may be faked where the font has none.
+    #[serde(default, skip_serializing_if = "FontSynthesis::is_allowed")]
+    pub synthesis: FontSynthesis,
+    /// CSS Fonts 4 `font-palette` of a colour font: `light`, `dark` or the `--name` of an
+    /// `@font-palette-values` rule. Absent is `normal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub palette: Option<String>,
+}
+
+/// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
+/// `glyphAdvanceRounding` and `fontLeading` do
+/// to the glyphs and their lines.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlyphShape {
+    /// The horizontal stretch of the glyphs and their advances.
+    pub scale_x: f64,
+    /// The shift toward the line end per unit of height above the baseline.
+    pub skew_x: f64,
+    /// One advance for every glyph, before letter spacing.
+    pub fixed_advance: Option<f64>,
+    /// The size of the glyphs, as a part of the font size: less than one for small capitals
+    /// the font does not have. The metrics of the line stay those of the font size.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub size: f64,
+    /// Glyphs stand on whole device pixels (`glyphPlacement: pixel`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_places: bool,
+    /// Glyphs advance by whole device pixels (`glyphAdvanceRounding: device-pixel`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_advances: bool,
+    /// The lines are as high as the ascent and the descent of their fonts, without the line gap
+    /// (`fontLeading: none`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_line_gap: bool,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+fn is_one(value: &f64) -> bool {
+    *value == 1.0
+}
+
+impl Default for GlyphShape {
+    fn default() -> Self {
+        Self {
+            scale_x: 1.0,
+            skew_x: 0.0,
+            fixed_advance: None,
+            size: 1.0,
+            whole_places: false,
+            whole_advances: false,
+            without_line_gap: false,
+        }
+    }
+}
+
+impl GlyphShape {
+    /// The advance of a cluster of glyphs that the font gives `advance` at the size of the
+    /// glyphs.
+    pub fn advance(self, advance: f64) -> f64 {
+        self.fixed_advance.unwrap_or(advance * self.scale_x)
+    }
+}
+
+/// CSS Fonts 4 `font-synthesis-weight` and `font-synthesis-style`: whether a missing bold or
+/// slanted face may be faked. Both may be by default.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FontSynthesis {
+    pub weight: bool,
+    pub style: bool,
+}
+
+impl Default for FontSynthesis {
+    fn default() -> Self {
+        Self {
+            weight: true,
+            style: true,
+        }
+    }
+}
+
+impl FontSynthesis {
+    pub fn is_allowed(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -57,8 +173,17 @@ pub struct FontMetrics {
     pub cap_height: Option<f64>,
     /// Advance width of U+6C34 CJK UNIFIED IDEOGRAPH WATER (`ic`).
     pub water_advance: Option<f64>,
+    /// Advance of the same character in vertical text.
+    pub water_height: Option<f64>,
     /// The normal line height the measurer uses for this font.
     pub normal_line_height: Option<f64>,
+    /// The part of the em box below the baseline (CSS Inline 3 §A.1): the font's typographic
+    /// descent, scaled so that ascent and descent make one em. `None` when the measurer does
+    /// not read those metrics.
+    pub em_box_descent: Option<f64>,
+    /// How far the tallest and the deepest glyph of the font reach over and under the
+    /// baseline (OpenType `head` `yMax` and `yMin`).
+    pub glyph_extent: Option<(f64, f64)>,
 }
 
 pub trait TextMeasurer {
@@ -69,8 +194,54 @@ pub trait TextMeasurer {
         available_width: Option<f64>,
     ) -> TextMeasure;
 
+    /// The measurer this one wraps. Every question a wrapper does not answer itself goes to
+    /// that one, so a new method with a default needs no line in any wrapper.
+    fn inner(&mut self) -> Option<&mut dyn TextMeasurer> {
+        None
+    }
+
+    /// The measurer of horizontal text inside the vertical lines this one sets, when it sets
+    /// vertical lines.
+    fn horizontal(&mut self) -> Option<&mut dyn TextMeasurer> {
+        self.inner()?.horizontal()
+    }
+
+    /// Whether the lines this measurer sets are vertical lines whose boxes align on the
+    /// central baseline: in a vertical writing mode whose glyphs are not all sideways the
+    /// dominant baseline is `central` (CSS Inline 3 §4.1, `dominant-baseline: auto`).
+    fn central_baseline(&mut self) -> bool {
+        match self.inner() {
+            Some(inner) => inner.central_baseline(),
+            None => false,
+        }
+    }
+
+    /// The device pixels of the screen along one CSS pixel.
+    fn device_scale(&mut self) -> f64 {
+        self.inner().map_or(1.0, TextMeasurer::device_scale)
+    }
+
+    /// Whether the font draws a character in another way with an OpenType feature.
+    fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
+        match self.inner() {
+            Some(inner) => inner.has_glyph_for(feature, ch, style),
+            None => false,
+        }
+    }
+
+    /// The places in a word, counted in characters, where the platform's own rules for this
+    /// language tag allow a hyphen. `None` when the measurer has no such rules; the shared
+    /// patterns decide then.
+    fn hyphenation(&mut self, word: &str, language: &str) -> Option<Vec<usize>> {
+        match self.inner() {
+            Some(inner) => inner.hyphenation(word, language),
+            None => None,
+        }
+    }
+
     /// Constant per-character advance for an entire ASCII word, when known.
-    /// Contextual shapers keep the default so each prefix is measured in context.
+    /// Contextual shapers keep the default so each prefix is measured in context. A wrapper
+    /// answers this one itself: it may give characters another advance.
     fn uniform_ascii_advance(&self, _word: &str, _style: &TextStyle) -> Option<f64> {
         None
     }
@@ -80,8 +251,11 @@ pub trait TextMeasurer {
     /// leading is distributed before the contributions are united, so glyph
     /// fallback fonts can independently determine the maximum ascent and
     /// descent.
-    fn shaped_font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.shaped_font_metrics(text, style),
+            None => None,
+        }
     }
 
     /// Raw ascent/descent metrics of the first available font in the style's
@@ -89,22 +263,65 @@ pub trait TextMeasurer {
     /// line-height layout uses only this font's metrics; glyph fallback fonts
     /// must not be mixed into the result. These metrics are independent of the
     /// CSS line-height and of the shaped text.
-    fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.first_available_font_metrics(style),
+            None => None,
+        }
+    }
+
+    /// The horizontal ink of the glyph `text` shapes to, left and right of its pen origin in
+    /// CSS px, when the measurer has the glyph's outline. A drop cap's box is its ink (CSS
+    /// Inline 3 §7.5). Measurers without outlines keep the default `None`.
+    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.glyph_ink(text, style),
+            None => None,
+        }
     }
 
     /// Font-relative unit metrics for the same font data used by text measurement.
     /// Implementations leave metrics they cannot prove as `None`.
-    fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
-        FontMetrics::default()
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        match self.inner() {
+            Some(inner) => inner.font_metrics(style),
+            None => FontMetrics::default(),
+        }
+    }
+
+    /// The average and the largest width of a character of the first available font, by which
+    /// HTML §15.5.6 sizes a text field. `None` when the measurer does not know them.
+    fn field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.field_character_widths(style),
+            None => None,
+        }
+    }
+
+    /// The width and height in ems of a picture that only the operating system has. `None`
+    /// when this platform does not have it.
+    fn symbol_extent(
+        &mut self,
+        symbol: &dui_core::source_model::Symbol,
+        weight: f64,
+        variant: &str,
+        scale: &str,
+    ) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.symbol_extent(symbol, weight, variant, scale),
+            None => None,
+        }
     }
 
     /// Reason the platform measurer cannot prove the normal line height for
     /// this style even though the style names font data it is responsible for.
     /// Measurers that are instead using their documented deterministic fallback
     /// keep the default `None`.
-    fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
-        None
+    fn normal_line_height_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        match self.inner() {
+            Some(inner) => inner.normal_line_height_unknown_reason(style),
+            None => None,
+        }
     }
 
     /// Reason the platform measurer cannot prove the first available font's
@@ -114,12 +331,62 @@ pub trait TextMeasurer {
     /// proven value the box's rectangle cannot be proven either. Measurers that
     /// are instead using their documented deterministic fallback keep the
     /// default `None`.
-    fn first_available_font_metrics_unknown_reason(
-        &mut self,
-        _style: &TextStyle,
-    ) -> Option<String> {
-        None
+    fn first_available_font_metrics_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        match self.inner() {
+            Some(inner) => inner.first_available_font_metrics_unknown_reason(style),
+            None => None,
+        }
     }
+
+    /// The advance of `ch` standing upright in a vertical line: the height of the font that
+    /// draws it, its ascent and descent each rounded to whole pixels, as Chrome measures it.
+    /// Measurers that cannot tell the font keep the default `None`.
+    fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
+        match self.inner() {
+            Some(inner) => inner.upright_advance(ch, style),
+            None => None,
+        }
+    }
+
+    /// The formula constants of the first available font at the style's size, from its `MATH`
+    /// table or made up from its other tables. Measurers that cannot read a font keep the
+    /// default `None`.
+    fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
+        self.inner()?.math_constants(style)
+    }
+
+    /// The forms the first available font of a style has for a sign of a formula along an axis,
+    /// for a mirrored sign those of its pair. `None` without the glyph or the outlines.
+    fn math_sign(
+        &mut self,
+        ch: char,
+        style: &TextStyle,
+        axis: SignAxis,
+        right_to_left: bool,
+    ) -> Option<Sign> {
+        self.inner()?.math_sign(ch, style, axis, right_to_left)
+    }
+
+    /// The ink of `text` set on one line. Measurers without outlines keep the default `None`.
+    fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
+        self.inner()?.math_ink(text, style)
+    }
+
+    /// How the vertical form of `ch` stands in its cell, when the face that draws it is known.
+    fn upright_form(&mut self, ch: char, style: &TextStyle) -> Option<UprightForm> {
+        self.inner()?.upright_form(ch, style)
+    }
+}
+
+/// How a character stands in its cell of a vertical line, in px.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct UprightForm {
+    /// The horizontal advance of the form, which is centered on the line. It can differ from
+    /// that of the form the character has in horizontal text.
+    pub across: f64,
+    /// How far it moves up in the form of half its length (`halt`): an opening bracket stands
+    /// in the second half of its cell.
+    pub rise: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -154,9 +421,11 @@ impl DeterministicTextMeasurer {
 
 impl TextMeasurer for DeterministicTextMeasurer {
     fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
-        word.bytes()
-            .all(|b| b.is_ascii_graphic())
-            .then(|| self.grapheme_width('0', style.font.size.max(0.0)) + style.font.letter_spacing)
+        word.bytes().all(|b| b.is_ascii_graphic()).then(|| {
+            let shape = style.font.glyphs.unwrap_or_default();
+            let advance = self.grapheme_width('0', style.font.size.max(0.0) * shape.size);
+            shape.advance(advance) + style.font.letter_spacing
+        })
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
@@ -166,7 +435,10 @@ impl TextMeasurer for DeterministicTextMeasurer {
             x_height: None,
             cap_height: None,
             water_advance: Some(size * self.wide_glyph_width_ratio),
+            water_height: Some(size),
             normal_line_height: Some((size * 1.2).max(size)),
+            em_box_descent: None,
+            glyph_extent: None,
         }
     }
 
@@ -184,12 +456,13 @@ impl TextMeasurer for DeterministicTextMeasurer {
         let family = style.font.family.split(',').next().unwrap_or("").trim();
         let fixed_pitch =
             family.eq_ignore_ascii_case("monospace") || family.eq_ignore_ascii_case("ui-monospace");
+        let shape = style.font.glyphs.unwrap_or_default();
         let width_of = |value: &str| -> f64 {
             value
                 .chars()
                 .map(|ch| {
                     let glyph = if fixed_pitch && ch == ' ' { '0' } else { ch };
-                    self.grapheme_width(glyph, size) + spacing
+                    shape.advance(self.grapheme_width(glyph, size * shape.size)) + spacing
                 })
                 .sum()
         };
@@ -200,10 +473,13 @@ impl TextMeasurer for DeterministicTextMeasurer {
 
 /// Distribute the leading of one inline font contribution over its ascent and
 /// descent. The ascent half is floored and the descent receives the remainder,
-/// matching the fixed-point line-layout behavior this model verifies against.
+/// matching the fixed-point line-layout behavior this model verifies against: Chrome 161
+/// takes the line height in 1/64 px and drops what half of it has below that. Arial of 16px
+/// moves down a pixel at 4.98px and 7px, not at 5px and 7px.
 pub fn inline_leading_metrics(ascent: f64, descent: f64, line_height: f64) -> (f64, f64) {
     let leading = line_height - ascent - descent;
-    let ascent_leading = (leading / 2.0).floor();
+    let units = ((line_height * 64.0).round() - (ascent + descent) * 64.0) / 2.0;
+    let ascent_leading = (units.trunc() / 64.0).floor();
     (ascent + ascent_leading, descent + leading - ascent_leading)
 }
 
@@ -243,11 +519,20 @@ fn measure_with_advances_impl(
     mut width_of: impl FnMut(&str) -> Option<f64>,
     mut normal_line_metrics: impl FnMut(&str) -> Option<(f64, f64)>,
 ) -> Option<TextMeasure> {
-    let size = style.font.size.max(0.0);
-    let normalized = if style.white_space.starts_with("pre") {
+    let normalized = if style.white_space.starts_with("pre") || style.white_space == "break-spaces"
+    {
         text.to_owned()
     } else {
-        text.split_whitespace().collect::<Vec<_>>().join(" ")
+        text.split([' ', '\t', '\n', '\r', '\x0c'])
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    // Callers supply shaped advances. Apply spacing after whitespace processing
+    // to both tentative wraps and final lines, without changing cached glyphs.
+    let mut width_of = |run: &str| {
+        width_of(run)
+            .map(|width| (width + word_spacing_advance(run, style.font.word_spacing)).max(0.0))
     };
     let mut lines: Vec<String> = Vec::new();
     let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
@@ -276,7 +561,7 @@ fn measure_with_advances_impl(
     if lines.is_empty() {
         lines.push(String::new());
     }
-    let explicit_line_height = style.line_height.map(|height| height.max(size));
+    let explicit_line_height = style.line_height.map(|height| height.max(0.0));
     let mut max_width = 0.0f64;
     let mut height = 0.0;
     let mut ascent = 0.0f64;
@@ -315,6 +600,25 @@ fn measure_with_advances_impl(
 mod tests {
     use super::*;
 
+    #[test]
+    fn half_the_leading_is_counted_in_sixty_fourths_of_a_pixel() {
+        // The top of 16px Arial over its line box in Chrome 161, with its ascent of 14 and
+        // descent of 3.
+        for (height, above) in [
+            (4.5, -7.0),
+            (4.96, -7.0),
+            (4.98, -6.0),
+            (5.0, -6.0),
+            (7.0, -5.0),
+        ] {
+            assert_eq!(
+                inline_leading_metrics(14.0, 3.0, height).0,
+                14.0 + above,
+                "{height}"
+            );
+        }
+    }
+
     fn style(size: f64, line_height: f64) -> TextStyle {
         TextStyle {
             font: TextFont {
@@ -323,14 +627,32 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                word_spacing: 0.0,
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                ..Default::default()
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),
             overflow_wrap: "normal".to_owned(),
         }
+    }
+
+    #[test]
+    fn word_spacing_uses_surviving_spaces_before_breaking_lines() {
+        let mut m = DeterministicTextMeasurer::default();
+        let mut s = style(10., 12.);
+        let base = m.measure("a b", &s, None).width;
+        s.font.word_spacing = 4.;
+        assert_eq!(m.measure("a   b", &s, None).width, base + 4.);
+        assert_eq!(m.measure("a b", &s, Some(base + 1.)).height, 24.);
+        assert_eq!(m.measure("a\u{a0}b", &s, Some(base + 1.)).height, 12.);
+        assert_eq!(word_spacing_advance("a\u{3000}b\u{200b}c", 4.), 0.);
+        s.white_space = "pre".into();
+        let expanded = m.measure("a  b", &s, None).width;
+        s.font.word_spacing = -1.;
+        assert!((expanded - m.measure("a  b", &s, None).width - 10.).abs() < 1e-6);
     }
 
     #[test]

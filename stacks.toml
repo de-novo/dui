@@ -177,6 +177,7 @@ check = "cargo test --locked -p dui --bin dui tsx_map"
 [stack.bootstrap]
 module = "react-dom"
 mount_methods_min2 = ["render", "hydrate"]
+element_arg0_methods = ["render", "hydrate"]
 ambient_globals = ["ReactDOM"]
 
 [[stack]]
@@ -193,6 +194,8 @@ check = "cargo test --locked -p dui --bin dui tsx_map"
 module = "react-dom/client"
 mount_methods_min1 = ["createRoot"]
 mount_methods_min2 = ["hydrateRoot"]
+root_factory_methods = ["createRoot"]
+element_arg1_methods = ["hydrateRoot"]
 
 [[stack]]
 id = "preact"
@@ -207,6 +210,7 @@ check = "cargo test --locked -p dui --bin dui tsx_map"
 [stack.bootstrap]
 module = "preact"
 mount_methods_min2 = ["render", "hydrate"]
+element_arg0_methods = ["render", "hydrate"]
 
 [[stack]]
 id = "solid-web"
@@ -221,3 +225,4 @@ check = "cargo test --locked -p dui --bin dui tsx_map"
 [stack.bootstrap]
 module = "solid-js/web"
 mount_methods_min2 = ["render", "hydrate"]
+element_arg0_methods = ["render", "hydrate"]

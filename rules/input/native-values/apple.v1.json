@@ -1,0 +1,3155 @@
+{
+ "schemaVersion": 1,
+ "platforms": [
+  {
+   "platforms": [
+    "iOS"
+   ],
+   "source": "https://developer.apple.com/documentation/swiftui",
+   "cases": [
+    {
+     "type": "SwiftUICore.Font.Weight",
+     "names": [
+      "ultraLight",
+      "thin",
+      "light",
+      "regular",
+      "medium",
+      "semibold",
+      "bold",
+      "heavy",
+      "black"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Font.Width",
+     "names": [
+      "compressed",
+      "condensed",
+      "standard",
+      "expanded"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Font.Design",
+     "names": [
+      "default",
+      "serif",
+      "rounded",
+      "monospaced"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Font.TextStyle",
+     "names": [
+      "callout",
+      "caption",
+      "caption2",
+      "footnote",
+      "headline",
+      "subheadline",
+      "title",
+      "title2",
+      "title3",
+      "largeTitle",
+      "body"
+     ]
+    },
+    {
+     "type": "SwiftUICore.HorizontalAlignment",
+     "names": [
+      "leading",
+      "center",
+      "trailing"
+     ]
+    },
+    {
+     "type": "SwiftUICore.VerticalAlignment",
+     "names": [
+      "top",
+      "center",
+      "bottom",
+      "firstTextBaseline",
+      "lastTextBaseline"
+     ]
+    },
+    {
+     "type": "SwiftUICore.TextAlignment",
+     "names": [
+      "leading",
+      "center",
+      "trailing"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Edge.Set",
+     "names": [
+      "top",
+      "bottom",
+      "leading",
+      "trailing",
+      "horizontal",
+      "vertical",
+      "all"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Edge",
+     "names": [
+      "top",
+      "bottom",
+      "leading",
+      "trailing"
+     ]
+    },
+    {
+     "type": "SwiftUICore.VerticalEdge.Set",
+     "names": [
+      "top",
+      "bottom",
+      "all"
+     ]
+    },
+    {
+     "type": "SwiftUICore.VerticalEdge",
+     "names": [
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "type": "SwiftUICore.HorizontalEdge.Set",
+     "names": [
+      "leading",
+      "trailing",
+      "all"
+     ]
+    },
+    {
+     "type": "SwiftUICore.HorizontalEdge",
+     "names": [
+      "leading",
+      "trailing"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Axis.Set",
+     "names": [
+      "horizontal",
+      "vertical"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Axis",
+     "names": [
+      "horizontal",
+      "vertical"
+     ]
+    },
+    {
+     "type": "SwiftUICore.BlendMode",
+     "names": [
+      "normal",
+      "multiply",
+      "screen",
+      "overlay",
+      "darken",
+      "lighten",
+      "colorDodge",
+      "colorBurn",
+      "softLight",
+      "hardLight",
+      "difference",
+      "exclusion",
+      "hue",
+      "saturation",
+      "color",
+      "luminosity",
+      "sourceAtop",
+      "destinationOver",
+      "destinationOut",
+      "plusDarker",
+      "plusLighter"
+     ]
+    },
+    {
+     "type": "SwiftUICore.GraphicsContext.BlendMode",
+     "names": [
+      "normal",
+      "multiply",
+      "screen",
+      "overlay",
+      "darken",
+      "lighten",
+      "colorDodge",
+      "colorBurn",
+      "softLight",
+      "hardLight",
+      "difference",
+      "exclusion",
+      "hue",
+      "saturation",
+      "color",
+      "luminosity",
+      "clear",
+      "copy",
+      "sourceIn",
+      "sourceOut",
+      "sourceAtop",
+      "destinationOver",
+      "destinationIn",
+      "destinationOut",
+      "destinationAtop",
+      "xor",
+      "plusDarker",
+      "plusLighter"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Gradient.ColorSpace",
+     "names": [
+      "device",
+      "perceptual"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Color.RGBColorSpace",
+     "names": [
+      "sRGB",
+      "sRGBLinear",
+      "displayP3"
+     ]
+    },
+    {
+     "type": "SwiftUICore.RoundedCornerStyle",
+     "names": [
+      "circular",
+      "continuous"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SymbolVariants",
+     "names": [
+      "none",
+      "circle",
+      "square",
+      "rectangle",
+      "fill",
+      "slash"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Prominence",
+     "names": [
+      "standard",
+      "increased"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.LineStyle.Pattern",
+     "names": [
+      "solid",
+      "dot",
+      "dash",
+      "dashDot",
+      "dashDotDot"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.Scale",
+     "names": [
+      "default",
+      "secondary"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.Case",
+     "names": [
+      "uppercase",
+      "lowercase"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.TruncationMode",
+     "names": [
+      "head",
+      "middle",
+      "tail"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.AlignmentStrategy",
+     "names": [
+      "default",
+      "layoutBased",
+      "writingDirectionBased"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Text.WritingDirectionStrategy",
+     "names": [
+      "default",
+      "layoutBased",
+      "contentBased"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.DynamicRange",
+     "names": [
+      "standard",
+      "constrainedHigh",
+      "high"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.Interpolation",
+     "names": [
+      "none",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.TemplateRenderingMode",
+     "names": [
+      "template",
+      "original"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.Orientation",
+     "names": [
+      "up",
+      "upMirrored",
+      "down",
+      "downMirrored",
+      "left",
+      "leftMirrored",
+      "right",
+      "rightMirrored"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SymbolRenderingMode",
+     "names": [
+      "monochrome",
+      "multicolor",
+      "hierarchical",
+      "palette"
+     ]
+    },
+    {
+     "type": "SwiftUICore.ColorScheme",
+     "names": [
+      "light",
+      "dark"
+     ]
+    },
+    {
+     "type": "SwiftUICore.LayoutDirection",
+     "names": [
+      "leftToRight",
+      "rightToLeft"
+     ]
+    },
+    {
+     "type": "SwiftUICore.ControlSize",
+     "names": [
+      "mini",
+      "small",
+      "regular",
+      "large",
+      "extraLarge"
+     ]
+    },
+    {
+     "type": "SwiftUICore.RedactionReasons",
+     "names": [
+      "placeholder",
+      "privacy",
+      "invalidated"
+     ]
+    },
+    {
+     "type": "SwiftUICore.LayoutDirectionBehavior",
+     "names": [
+      "fixed",
+      "mirrors"
+     ]
+    },
+    {
+     "type": "SwiftUICore.ButtonSizing",
+     "names": [
+      "automatic",
+      "fitted",
+      "flexible"
+     ]
+    },
+    {
+     "type": "SwiftUI.ScrollEdgeEffectStyle",
+     "names": [
+      "automatic",
+      "soft",
+      "hard"
+     ]
+    },
+    {
+     "type": "SwiftUI.ScrollIndicatorVisibility",
+     "names": [
+      "automatic",
+      "visible",
+      "hidden",
+      "never"
+     ]
+    },
+    {
+     "type": "SwiftUI.ContentMarginPlacement",
+     "names": [
+      "automatic",
+      "scrollContent",
+      "scrollIndicators"
+     ]
+    },
+    {
+     "type": "SwiftUI.Visibility",
+     "names": [
+      "automatic",
+      "visible",
+      "hidden"
+     ]
+    },
+    {
+     "type": "SwiftUI.AlternatingRowBackgroundBehavior",
+     "names": [
+      "automatic",
+      "enabled",
+      "disabled"
+     ]
+    },
+    {
+     "type": "SwiftUI.TableColumnAlignment",
+     "names": [
+      "automatic",
+      "leading",
+      "center",
+      "trailing",
+      "numeric"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SafeAreaRegions",
+     "names": [
+      "all",
+      "container",
+      "keyboard"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SymbolColorRenderingMode",
+     "names": [
+      "flat",
+      "gradient"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SymbolVariableValueMode",
+     "names": [
+      "color",
+      "draw"
+     ]
+    },
+    {
+     "type": "SwiftUICore.MaterialActiveAppearance",
+     "names": [
+      "automatic",
+      "active",
+      "inactive",
+      "matchWindow"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.Scale",
+     "names": [
+      "small",
+      "medium",
+      "large"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Font.Leading",
+     "names": [
+      "standard",
+      "tight",
+      "loose"
+     ]
+    }
+   ],
+   "constants": [
+    {
+     "type": "unitPoint",
+     "values": {
+      "SwiftUICore.UnitPoint.topLeading": {
+       "x": {
+        "value": 0
+       },
+       "y": {
+        "value": 0
+       }
+      },
+      "SwiftUICore.UnitPoint.top": {
+       "x": {
+        "value": 0.5
+       },
+       "y": {
+        "value": 0
+       }
+      },
+      "SwiftUICore.UnitPoint.topTrailing": {
+       "x": {
+        "value": 1
+       },
+       "y": {
+        "value": 0
+       }
+      },
+      "SwiftUICore.UnitPoint.leading": {
+       "x": {
+        "value": 0
+       },
+       "y": {
+        "value": 0.5
+       }
+      },
+      "SwiftUICore.UnitPoint.center": {
+       "x": {
+        "value": 0.5
+       },
+       "y": {
+        "value": 0.5
+       }
+      },
+      "SwiftUICore.UnitPoint.trailing": {
+       "x": {
+        "value": 1
+       },
+       "y": {
+        "value": 0.5
+       }
+      },
+      "SwiftUICore.UnitPoint.bottomLeading": {
+       "x": {
+        "value": 0
+       },
+       "y": {
+        "value": 1
+       }
+      },
+      "SwiftUICore.UnitPoint.bottom": {
+       "x": {
+        "value": 0.5
+       },
+       "y": {
+        "value": 1
+       }
+      },
+      "SwiftUICore.UnitPoint.bottomTrailing": {
+       "x": {
+        "value": 1
+       },
+       "y": {
+        "value": 1
+       }
+      },
+      "SwiftUICore.UnitPoint.zero": {
+       "x": {
+        "value": 0
+       },
+       "y": {
+        "value": 0
+       }
+      }
+     }
+    },
+    {
+     "type": "alignment",
+     "values": {
+      "SwiftUICore.Alignment.topLeading": {
+       "horizontal": {
+        "value": "leading"
+       },
+       "vertical": {
+        "value": "top"
+       }
+      },
+      "SwiftUICore.Alignment.top": {
+       "horizontal": {
+        "value": "center"
+       },
+       "vertical": {
+        "value": "top"
+       }
+      },
+      "SwiftUICore.Alignment.topTrailing": {
+       "horizontal": {
+        "value": "trailing"
+       },
+       "vertical": {
+        "value": "top"
+       }
+      },
+      "SwiftUICore.Alignment.leading": {
+       "horizontal": {
+        "value": "leading"
+       },
+       "vertical": {
+        "value": "center"
+       }
+      },
+      "SwiftUICore.Alignment.center": {
+       "horizontal": {
+        "value": "center"
+       },
+       "vertical": {
+        "value": "center"
+       }
+      },
+      "SwiftUICore.Alignment.trailing": {
+       "horizontal": {
+        "value": "trailing"
+       },
+       "vertical": {
+        "value": "center"
+       }
+      },
+      "SwiftUICore.Alignment.bottomLeading": {
+       "horizontal": {
+        "value": "leading"
+       },
+       "vertical": {
+        "value": "bottom"
+       }
+      },
+      "SwiftUICore.Alignment.bottom": {
+       "horizontal": {
+        "value": "center"
+       },
+       "vertical": {
+        "value": "bottom"
+       }
+      },
+      "SwiftUICore.Alignment.bottomTrailing": {
+       "horizontal": {
+        "value": "trailing"
+       },
+       "vertical": {
+        "value": "bottom"
+       }
+      },
+      "SwiftUICore.Alignment.leadingFirstTextBaseline": {
+       "horizontal": {
+        "value": "leading"
+       },
+       "vertical": {
+        "value": "firstTextBaseline"
+       }
+      },
+      "SwiftUICore.Alignment.centerFirstTextBaseline": {
+       "horizontal": {
+        "value": "center"
+       },
+       "vertical": {
+        "value": "firstTextBaseline"
+       }
+      },
+      "SwiftUICore.Alignment.trailingFirstTextBaseline": {
+       "horizontal": {
+        "value": "trailing"
+       },
+       "vertical": {
+        "value": "firstTextBaseline"
+       }
+      },
+      "SwiftUICore.Alignment.leadingLastTextBaseline": {
+       "horizontal": {
+        "value": "leading"
+       },
+       "vertical": {
+        "value": "lastTextBaseline"
+       }
+      },
+      "SwiftUICore.Alignment.centerLastTextBaseline": {
+       "horizontal": {
+        "value": "center"
+       },
+       "vertical": {
+        "value": "lastTextBaseline"
+       }
+      },
+      "SwiftUICore.Alignment.trailingLastTextBaseline": {
+       "horizontal": {
+        "value": "trailing"
+       },
+       "vertical": {
+        "value": "lastTextBaseline"
+       }
+      }
+     }
+    },
+    {
+     "type": "materialStyle",
+     "values": {
+      "SwiftUICore.Material.ultraThin": {
+       "material": {
+        "value": "ultraThin"
+       }
+      },
+      "SwiftUICore.Material.thin": {
+       "material": {
+        "value": "thin"
+       }
+      },
+      "SwiftUICore.Material.regular": {
+       "material": {
+        "value": "regular"
+       }
+      },
+      "SwiftUICore.Material.thick": {
+       "material": {
+        "value": "thick"
+       }
+      },
+      "SwiftUICore.Material.ultraThick": {
+       "material": {
+        "value": "ultraThick"
+       }
+      },
+      "SwiftUICore.Material.bar": {
+       "material": {
+        "value": "bar"
+       }
+      },
+      "SwiftUICore.ShapeStyle.ultraThinMaterial": {
+       "material": {
+        "value": "ultraThin"
+       }
+      },
+      "SwiftUICore.ShapeStyle.thinMaterial": {
+       "material": {
+        "value": "thin"
+       }
+      },
+      "SwiftUICore.ShapeStyle.regularMaterial": {
+       "material": {
+        "value": "regular"
+       }
+      },
+      "SwiftUICore.ShapeStyle.thickMaterial": {
+       "material": {
+        "value": "thick"
+       }
+      },
+      "SwiftUICore.ShapeStyle.ultraThickMaterial": {
+       "material": {
+        "value": "ultraThick"
+       }
+      },
+      "SwiftUICore.ShapeStyle.bar": {
+       "material": {
+        "value": "bar"
+       }
+      }
+     }
+    },
+    {
+     "type": "glass",
+     "values": {
+      "SwiftUICore.Glass.regular": {
+       "style": {
+        "value": "regular"
+       }
+      },
+      "SwiftUICore.Glass.clear": {
+       "style": {
+        "value": "clear"
+       }
+      }
+     }
+    },
+    {
+     "type": "lineStyle",
+     "values": {
+      "SwiftUICore.Text.LineStyle.single": {
+       "pattern": {
+        "value": "solid"
+       },
+       "color": {
+        "value": null
+       }
+      }
+     }
+    },
+    {
+     "type": "cornerStyle",
+     "values": {
+      "SwiftUICore.Edge.Corner.Style.concentric": {
+       "concentric": {
+        "value": true
+       }
+      },
+      "SwiftUICore.RoundedRectangularShapeCorners.concentric": {
+       "concentric": {
+        "value": true
+       }
+      }
+     }
+    }
+   ],
+   "same": {
+    "SwiftUICore.ShapeStyle.black": "SwiftUICore.Color.black",
+    "SwiftUICore.ShapeStyle.blue": "SwiftUICore.Color.blue",
+    "SwiftUICore.ShapeStyle.brown": "SwiftUICore.Color.brown",
+    "SwiftUICore.ShapeStyle.clear": "SwiftUICore.Color.clear",
+    "SwiftUICore.ShapeStyle.cyan": "SwiftUICore.Color.cyan",
+    "SwiftUICore.ShapeStyle.gray": "SwiftUICore.Color.gray",
+    "SwiftUICore.ShapeStyle.green": "SwiftUICore.Color.green",
+    "SwiftUICore.ShapeStyle.indigo": "SwiftUICore.Color.indigo",
+    "SwiftUICore.ShapeStyle.mint": "SwiftUICore.Color.mint",
+    "SwiftUICore.ShapeStyle.orange": "SwiftUICore.Color.orange",
+    "SwiftUICore.ShapeStyle.pink": "SwiftUICore.Color.pink",
+    "SwiftUICore.ShapeStyle.purple": "SwiftUICore.Color.purple",
+    "SwiftUICore.ShapeStyle.red": "SwiftUICore.Color.red",
+    "SwiftUICore.ShapeStyle.teal": "SwiftUICore.Color.teal",
+    "SwiftUICore.ShapeStyle.white": "SwiftUICore.Color.white",
+    "SwiftUICore.ShapeStyle.yellow": "SwiftUICore.Color.yellow"
+   },
+   "makers": [
+    {
+     "make": "textStyle",
+     "each": {
+      "SwiftUICore.Font.callout": {
+       "style": "callout"
+      },
+      "SwiftUICore.Font.caption": {
+       "style": "caption"
+      },
+      "SwiftUICore.Font.caption2": {
+       "style": "caption2"
+      },
+      "SwiftUICore.Font.footnote": {
+       "style": "footnote"
+      },
+      "SwiftUICore.Font.headline": {
+       "style": "headline"
+      },
+      "SwiftUICore.Font.subheadline": {
+       "style": "subheadline"
+      },
+      "SwiftUICore.Font.title": {
+       "style": "title"
+      },
+      "SwiftUICore.Font.title2": {
+       "style": "title2"
+      },
+      "SwiftUICore.Font.title3": {
+       "style": "title3"
+      },
+      "SwiftUICore.Font.largeTitle": {
+       "style": "largeTitle"
+      },
+      "SwiftUICore.Font.body": {
+       "style": "body"
+      }
+     }
+    },
+    {
+     "make": "textStyle",
+     "inputs": [
+      "SwiftUICore.Font.system(_:design:)",
+      "SwiftUICore.Font.system(_:design:weight:)"
+     ],
+     "args": {
+      "style": "style",
+      "design": "design",
+      "weight": "weight"
+     }
+    },
+    {
+     "make": "systemFont",
+     "inputs": [
+      "SwiftUICore.Font.system(size:weight:design:)"
+     ]
+    },
+    {
+     "make": "boldFont",
+     "inputs": [
+      "SwiftUICore.Font.bold()",
+      "SwiftUICore.Font.bold(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "italic": {
+       "is": true
+      }
+     },
+     "inputs": [
+      "SwiftUICore.Font.italic()",
+      "SwiftUICore.Font.italic(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "features": "smallCaps"
+     },
+     "inputs": [
+      "SwiftUICore.Font.smallCaps()",
+      "SwiftUICore.Font.smallCaps(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "features": "lowercaseSmallCaps"
+     },
+     "inputs": [
+      "SwiftUICore.Font.lowercaseSmallCaps()",
+      "SwiftUICore.Font.lowercaseSmallCaps(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "features": "uppercaseSmallCaps"
+     },
+     "inputs": [
+      "SwiftUICore.Font.uppercaseSmallCaps()",
+      "SwiftUICore.Font.uppercaseSmallCaps(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "features": "monospacedDigit"
+     },
+     "inputs": [
+      "SwiftUICore.Font.monospacedDigit()"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "design": {
+       "is": "monospaced"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.Font.monospaced()",
+      "SwiftUICore.Font.monospaced(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "weight": "weight"
+     },
+     "inputs": [
+      "SwiftUICore.Font.weight(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "width": "width"
+     },
+     "inputs": [
+      "SwiftUICore.Font.width(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "size": "size"
+     },
+     "inputs": [
+      "SwiftUICore.Font.pointSize(_:)"
+     ]
+    },
+    {
+     "make": "scaleFont",
+     "inputs": [
+      "SwiftUICore.Font.scaled(by:)"
+     ]
+    },
+    {
+     "make": "rgb",
+     "args": {
+      "space": "colorSpace",
+      "alpha": "opacity"
+     },
+     "inputs": [
+      "SwiftUICore.Color.init(_:red:green:blue:opacity:)",
+      "SwiftUICore.Color.Resolved.init(colorSpace:red:green:blue:opacity:)",
+      "SwiftUICore.GraphicsContext.Shading.color(_:red:green:blue:opacity:)"
+     ]
+    },
+    {
+     "make": "gray",
+     "args": {
+      "space": "colorSpace",
+      "alpha": "opacity"
+     },
+     "inputs": [
+      "SwiftUICore.Color.init(_:white:opacity:)",
+      "SwiftUICore.GraphicsContext.Shading.color(_:white:opacity:)"
+     ]
+    },
+    {
+     "make": "hsb",
+     "args": {
+      "alpha": "opacity"
+     },
+     "inputs": [
+      "SwiftUICore.Color.init(hue:saturation:brightness:opacity:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "cgColor"
+     },
+     "inputs": [
+      "SwiftUICore.Color.init(cgColor:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "color"
+     },
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Shading.color(_:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "style"
+     },
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Shading.style(_:)"
+     ]
+    },
+    {
+     "make": "timesAlpha",
+     "inputs": [
+      "SwiftUICore.Color.opacity(_:)",
+      "SwiftUICore.ShapeStyle.opacity(_:)"
+     ]
+    },
+    {
+     "make": "mix",
+     "args": {
+      "with": "rhs",
+      "by": "fraction",
+      "in": "colorSpace"
+     },
+     "inputs": [
+      "SwiftUICore.Color.mix(with:by:in:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "insets",
+     "inputs": [
+      "SwiftUICore.EdgeInsets.init(top:leading:bottom:trailing:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "unitPoint",
+     "inputs": [
+      "SwiftUICore.UnitPoint.init(x:y:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "alignment",
+     "inputs": [
+      "SwiftUICore.Alignment.init(horizontal:vertical:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "strokeStyle",
+     "given": {
+      "lineWidth": {
+       "value": 1,
+       "unit": "dp"
+      },
+      "lineCap": "butt",
+      "lineJoin": "miter",
+      "miterLimit": 10,
+      "dash": {
+       "value": [],
+       "unit": "dp"
+      },
+      "dashPhase": {
+       "value": 0,
+       "unit": "dp"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "fillStyle",
+     "given": {
+      "eoFill": false,
+      "antialiased": true
+     },
+     "inputs": [
+      "SwiftUICore.FillStyle.init(eoFill:antialiased:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "lineStyle",
+     "given": {
+      "pattern": "solid",
+      "color": null
+     },
+     "inputs": [
+      "SwiftUICore.Text.LineStyle.init(pattern:color:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "stop",
+     "inputs": [
+      "SwiftUICore.Gradient.Stop.init(color:location:)"
+     ]
+    },
+    {
+     "make": "gradientColors",
+     "inputs": [
+      "SwiftUICore.Gradient.init(colors:)"
+     ]
+    },
+    {
+     "make": "gradientStops",
+     "inputs": [
+      "SwiftUICore.Gradient.init(stops:)"
+     ]
+    },
+    {
+     "make": "linearGradient",
+     "inputs": [
+      "SwiftUICore.LinearGradient.init(gradient:startPoint:endPoint:)",
+      "SwiftUICore.LinearGradient.init(colors:startPoint:endPoint:)",
+      "SwiftUICore.LinearGradient.init(stops:startPoint:endPoint:)",
+      "SwiftUICore.ShapeStyle.linearGradient(_:startPoint:endPoint:)",
+      "SwiftUICore.ShapeStyle.linearGradient(colors:startPoint:endPoint:)",
+      "SwiftUICore.ShapeStyle.linearGradient(stops:startPoint:endPoint:)"
+     ]
+    },
+    {
+     "make": "radialGradient",
+     "inputs": [
+      "SwiftUICore.RadialGradient.init(gradient:center:startRadius:endRadius:)",
+      "SwiftUICore.RadialGradient.init(colors:center:startRadius:endRadius:)",
+      "SwiftUICore.RadialGradient.init(stops:center:startRadius:endRadius:)",
+      "SwiftUICore.ShapeStyle.radialGradient(_:center:startRadius:endRadius:)",
+      "SwiftUICore.ShapeStyle.radialGradient(colors:center:startRadius:endRadius:)",
+      "SwiftUICore.ShapeStyle.radialGradient(stops:center:startRadius:endRadius:)"
+     ]
+    },
+    {
+     "make": "ellipticalGradient",
+     "inputs": [
+      "SwiftUICore.EllipticalGradient.init(gradient:center:startRadiusFraction:endRadiusFraction:)",
+      "SwiftUICore.EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:)",
+      "SwiftUICore.EllipticalGradient.init(stops:center:startRadiusFraction:endRadiusFraction:)",
+      "SwiftUICore.ShapeStyle.ellipticalGradient(_:center:startRadiusFraction:endRadiusFraction:)",
+      "SwiftUICore.ShapeStyle.ellipticalGradient(colors:center:startRadiusFraction:endRadiusFraction:)",
+      "SwiftUICore.ShapeStyle.ellipticalGradient(stops:center:startRadiusFraction:endRadiusFraction:)"
+     ]
+    },
+    {
+     "make": "meshGradient",
+     "inputs": [
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
+     ]
+    },
+    {
+     "make": "angularGradient",
+     "inputs": [
+      "SwiftUICore.AngularGradient.init(gradient:center:angle:)",
+      "SwiftUICore.AngularGradient.init(gradient:center:startAngle:endAngle:)",
+      "SwiftUICore.AngularGradient.init(colors:center:angle:)",
+      "SwiftUICore.AngularGradient.init(colors:center:startAngle:endAngle:)",
+      "SwiftUICore.AngularGradient.init(stops:center:angle:)",
+      "SwiftUICore.AngularGradient.init(stops:center:startAngle:endAngle:)",
+      "SwiftUICore.ShapeStyle.conicGradient(_:center:angle:)",
+      "SwiftUICore.ShapeStyle.angularGradient(_:center:startAngle:endAngle:)",
+      "SwiftUICore.ShapeStyle.conicGradient(colors:center:angle:)",
+      "SwiftUICore.ShapeStyle.angularGradient(colors:center:startAngle:endAngle:)",
+      "SwiftUICore.ShapeStyle.conicGradient(stops:center:angle:)",
+      "SwiftUICore.ShapeStyle.angularGradient(stops:center:startAngle:endAngle:)"
+     ]
+    },
+    {
+     "make": "imagePaint",
+     "inputs": [
+      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "capsule",
+     "inputs": [
+      "SwiftUICore.Capsule.init(style:)",
+      "SwiftUICore.Shape.capsule",
+      "SwiftUICore.Shape.capsule(style:)",
+      "SwiftUI.ButtonBorderShape.capsule"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "circle",
+     "inputs": [
+      "SwiftUICore.Circle.init()",
+      "SwiftUICore.Shape.circle",
+      "SwiftUI.ButtonBorderShape.circle"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "ellipse",
+     "inputs": [
+      "SwiftUICore.Ellipse.init()",
+      "SwiftUICore.Shape.ellipse"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "rectangle",
+     "inputs": [
+      "SwiftUICore.Rectangle.init()",
+      "SwiftUICore.Shape.rect"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "roundedRectangle",
+     "inputs": [
+      "SwiftUICore.RoundedRectangle.init(cornerRadius:style:)",
+      "SwiftUICore.RoundedRectangle.init(cornerSize:style:)",
+      "SwiftUI.ButtonBorderShape.roundedRectangle(radius:)"
+     ]
+    },
+    {
+     "make": "shape",
+     "shape": "unevenRoundedRectangle",
+     "inputs": [
+      "SwiftUICore.UnevenRoundedRectangle.init(topLeadingRadius:bottomLeadingRadius:bottomTrailingRadius:topTrailingRadius:style:)",
+      "SwiftUICore.UnevenRoundedRectangle.init(cornerRadii:style:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerRadii",
+     "given": {
+      "topLeading": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "bottomLeading": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "bottomTrailing": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "topTrailing": {
+       "value": 0,
+       "unit": "dp"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.RectangleCornerRadii.init(topLeading:bottomLeading:bottomTrailing:topTrailing:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerStyle",
+     "args": {
+      "fixed": "radius"
+     },
+     "inputs": [
+      "SwiftUICore.Edge.Corner.Style.fixed(_:)",
+      "SwiftUICore.RoundedRectangularShapeCorners.fixed(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerStyle",
+     "args": {
+      "fixed": "value"
+     },
+     "points": [
+      "fixed"
+     ],
+     "inputs": [
+      "SwiftUICore.Edge.Corner.Style.init(floatLiteral:)",
+      "SwiftUICore.Edge.Corner.Style.init(integerLiteral:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerStyle",
+     "given": {
+      "concentric": true
+     },
+     "args": {
+      "minimum": "minimum"
+     },
+     "inputs": [
+      "SwiftUICore.Edge.Corner.Style.concentric(minimum:)",
+      "SwiftUICore.RoundedRectangularShapeCorners.concentric(minimum:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "corners": {
+      "all": [
+       "topLeading",
+       "topTrailing",
+       "bottomLeading",
+       "bottomTrailing"
+      ]
+     },
+     "args": {
+      "all": "corners"
+     },
+     "inputs": [
+      "SwiftUICore.ConcentricRectangle.init(corners:isUniform:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "corners": {
+      "all": [
+       "topLeading",
+       "topTrailing",
+       "bottomLeading",
+       "bottomTrailing"
+      ]
+     },
+     "inputs": [
+      "SwiftUICore.RoundedRectangularShapeCorners.init(all:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "corners": {
+      "topLeading": [
+       "topLeading"
+      ],
+      "topTrailing": [
+       "topTrailing"
+      ],
+      "bottomLeading": [
+       "bottomLeading"
+      ],
+      "bottomTrailing": [
+       "bottomTrailing"
+      ]
+     },
+     "inputs": [
+      "SwiftUICore.RoundedRectangularShapeCorners.init(topLeading:topTrailing:bottomLeading:bottomTrailing:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "corners": {
+      "topLeadingCorner": [
+       "topLeading"
+      ],
+      "topTrailingCorner": [
+       "topTrailing"
+      ],
+      "bottomLeadingCorner": [
+       "bottomLeading"
+      ],
+      "bottomTrailingCorner": [
+       "bottomTrailing"
+      ],
+      "uniformTopCorners": [
+       "topLeading",
+       "topTrailing"
+      ],
+      "uniformBottomCorners": [
+       "bottomLeading",
+       "bottomTrailing"
+      ],
+      "uniformLeadingCorners": [
+       "topLeading",
+       "bottomLeading"
+      ],
+      "uniformTrailingCorners": [
+       "topTrailing",
+       "bottomTrailing"
+      ]
+     },
+     "inputs": [
+      "SwiftUICore.ConcentricRectangle.init(topLeadingCorner:topTrailingCorner:bottomLeadingCorner:bottomTrailingCorner:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformBottomCorners:topLeadingCorner:topTrailingCorner:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformLeadingCorners:topTrailingCorner:bottomTrailingCorner:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformLeadingCorners:uniformTrailingCorners:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformTopCorners:bottomLeadingCorner:bottomTrailingCorner:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformTopCorners:uniformBottomCorners:)",
+      "SwiftUICore.ConcentricRectangle.init(uniformTrailingCorners:topLeadingCorner:bottomLeadingCorner:)"
+     ]
+    },
+    {
+     "make": "glassTint",
+     "inputs": [
+      "SwiftUICore.Glass.tint(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "gridItem",
+     "given": {
+      "spacing": null,
+      "alignment": null
+     },
+     "inputs": [
+      "SwiftUI.GridItem.init(_:spacing:alignment:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "gridSize",
+     "args": {
+      "fixed": "size"
+     },
+     "inputs": [
+      "SwiftUI.GridItem.Size.fixed(_:)"
+     ]
+    },
+    {
+     "make": "gridFlexible",
+     "inputs": [
+      "SwiftUI.GridItem.Size.flexible(minimum:maximum:)"
+     ]
+    },
+    {
+     "make": "angle",
+     "inputs": [
+      "SwiftUICore.Angle.init(degrees:)",
+      "SwiftUICore.Angle.degrees(_:)",
+      "SwiftUICore.Angle.init(radians:)",
+      "SwiftUICore.Angle.radians(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "shadowStyle",
+     "given": {
+      "kind": "drop",
+      "x": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "y": {
+       "value": 0,
+       "unit": "dp"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.ShadowStyle.drop(color:radius:x:y:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "shadowStyle",
+     "given": {
+      "kind": "inner",
+      "x": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "y": {
+       "value": 0,
+       "unit": "dp"
+      }
+     },
+     "inputs": [
+      "SwiftUICore.ShadowStyle.inner(color:radius:x:y:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "leading": "leading"
+     },
+     "inputs": [
+      "SwiftUICore.Font.leading(_:)"
+     ]
+    }
+   ]
+  },
+  {
+   "platforms": [
+    "iOS",
+    "macOS"
+   ],
+   "source": "https://developer.apple.com/documentation/foundation/attributedstring/lineheight",
+   "cases": [
+    {
+     "type": "Foundation.AttributedString.LineHeight",
+     "names": [
+      "variable",
+      "loose",
+      "normal",
+      "tight"
+     ]
+    }
+   ],
+   "constants": [],
+   "same": {},
+   "makers": [
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "multiple": "factor"
+     },
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.multiple(factor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "exact": "points"
+     },
+     "points": [
+      "exact"
+     ],
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.exact(points:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "increase": "increase"
+     },
+     "points": [
+      "increase"
+     ],
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.leading(increase:)"
+     ]
+    }
+   ]
+  },
+  {
+   "platforms": [
+    "iOS"
+   ],
+   "source": "https://developer.apple.com/documentation/uikit",
+   "cases": [
+    {
+     "type": "UIKit.NSTextAlignment",
+     "names": [
+      "left",
+      "center",
+      "right",
+      "justified",
+      "natural"
+     ]
+    },
+    {
+     "type": "UIKit.NSLineBreakMode",
+     "names": [
+      "byWordWrapping",
+      "byCharWrapping",
+      "byClipping",
+      "byTruncatingHead",
+      "byTruncatingTail",
+      "byTruncatingMiddle"
+     ]
+    },
+    {
+     "type": "UIKit.UIFont.Weight",
+     "names": [
+      "ultraLight",
+      "thin",
+      "light",
+      "regular",
+      "medium",
+      "semibold",
+      "bold",
+      "heavy",
+      "black"
+     ]
+    },
+    {
+     "type": "UIKit.UIFont.Width",
+     "names": [
+      "compressed",
+      "condensed",
+      "standard",
+      "expanded"
+     ]
+    },
+    {
+     "type": "UIKit.UIFontDescriptor.SystemDesign",
+     "names": [
+      "default",
+      "serif",
+      "rounded",
+      "monospaced"
+     ]
+    },
+    {
+     "type": "UIKit.UIFont.TextStyle",
+     "names": [
+      "callout",
+      "caption1",
+      "caption2",
+      "footnote",
+      "headline",
+      "subheadline",
+      "title1",
+      "title2",
+      "title3",
+      "largeTitle",
+      "body"
+     ]
+    },
+    {
+     "type": "UIKit.NSUnderlineStyle",
+     "names": [
+      "single",
+      "thick",
+      "double",
+      "patternDot",
+      "patternDash",
+      "patternDashDot",
+      "patternDashDotDot",
+      "byWord"
+     ]
+    },
+    {
+     "type": "UIKit.NSParagraphStyle.LineBreakStrategy",
+     "names": [
+      "pushOut",
+      "hangulWordPriority",
+      "standard"
+     ]
+    },
+    {
+     "type": "UIKit.NSWritingDirection",
+     "names": [
+      "natural",
+      "leftToRight",
+      "rightToLeft"
+     ]
+    },
+    {
+     "type": "UIKit.NSDirectionalRectEdge",
+     "names": [
+      "top",
+      "leading",
+      "bottom",
+      "trailing",
+      "all"
+     ]
+    },
+    {
+     "type": "UIKit.UIRectCorner",
+     "names": [
+      "topLeft",
+      "topRight",
+      "bottomLeft",
+      "bottomRight",
+      "allCorners"
+     ]
+    },
+    {
+     "type": "UIKit.UIStackView.Alignment",
+     "names": [
+      "fill",
+      "leading",
+      "top",
+      "firstBaseline",
+      "center",
+      "trailing",
+      "bottom",
+      "lastBaseline"
+     ]
+    },
+    {
+     "type": "UIKit.UIStackView.Distribution",
+     "names": [
+      "fill",
+      "fillEqually",
+      "fillProportionally",
+      "equalSpacing",
+      "equalCentering"
+     ]
+    },
+    {
+     "type": "UIKit.NSLayoutConstraint.Axis",
+     "names": [
+      "horizontal",
+      "vertical"
+     ]
+    },
+    {
+     "type": "UIKit.UIView.ContentMode",
+     "names": [
+      "scaleToFill",
+      "scaleAspectFit",
+      "scaleAspectFill",
+      "redraw",
+      "center",
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "topLeft",
+      "topRight",
+      "bottomLeft",
+      "bottomRight"
+     ]
+    },
+    {
+     "type": "UIKit.UIView.AutoresizingMask",
+     "names": [
+      "flexibleWidth",
+      "flexibleHeight",
+      "flexibleLeftMargin",
+      "flexibleRightMargin",
+      "flexibleTopMargin",
+      "flexibleBottomMargin"
+     ]
+    },
+    {
+     "type": "UIKit.UIControl.State",
+     "names": [
+      "normal",
+      "highlighted",
+      "disabled",
+      "selected",
+      "focused"
+     ]
+    },
+    {
+     "type": "UIKit.UIScrollEdgeEffect.Style",
+     "names": [
+      "automatic",
+      "soft",
+      "hard"
+     ]
+    },
+    {
+     "type": "UIKit.UIUserInterfaceStyle",
+     "names": [
+      "unspecified",
+      "light",
+      "dark"
+     ]
+    },
+    {
+     "type": "UIKit.UITraitEnvironmentLayoutDirection",
+     "names": [
+      "unspecified",
+      "leftToRight",
+      "rightToLeft"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.RenderingMode",
+     "names": [
+      "automatic",
+      "alwaysOriginal",
+      "alwaysTemplate"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.Orientation",
+     "names": [
+      "up",
+      "down",
+      "left",
+      "right",
+      "upMirrored",
+      "downMirrored",
+      "leftMirrored",
+      "rightMirrored"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.DynamicRange",
+     "names": [
+      "unspecified",
+      "standard",
+      "constrainedHigh",
+      "high"
+     ]
+    },
+    {
+     "type": "UIKit.UIBlurEffect.Style",
+     "names": [
+      "extraLight",
+      "light",
+      "dark",
+      "regular",
+      "prominent",
+      "systemUltraThinMaterial",
+      "systemThinMaterial",
+      "systemMaterial",
+      "systemThickMaterial",
+      "systemChromeMaterial",
+      "systemUltraThinMaterialLight",
+      "systemThinMaterialLight",
+      "systemMaterialLight",
+      "systemThickMaterialLight",
+      "systemChromeMaterialLight",
+      "systemUltraThinMaterialDark",
+      "systemThinMaterialDark",
+      "systemMaterialDark",
+      "systemThickMaterialDark",
+      "systemChromeMaterialDark"
+     ]
+    },
+    {
+     "type": "UIKit.UIGlassEffect.Style",
+     "names": [
+      "regular",
+      "clear"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolWeight",
+     "names": [
+      "unspecified",
+      "ultraLight",
+      "thin",
+      "light",
+      "regular",
+      "medium",
+      "semibold",
+      "bold",
+      "heavy",
+      "black"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolScale",
+     "names": [
+      "default",
+      "unspecified",
+      "small",
+      "medium",
+      "large"
+     ]
+    },
+    {
+     "type": "UIKit.UICollectionView.ScrollDirection",
+     "names": [
+      "vertical",
+      "horizontal"
+     ]
+    },
+    {
+     "type": "UIKit.NSAttributedString.TextEffectStyle",
+     "names": [
+      "letterpressStyle"
+     ]
+    },
+    {
+     "type": "UIKit.UIVibrancyEffectStyle",
+     "names": [
+      "label",
+      "secondaryLabel",
+      "tertiaryLabel",
+      "quaternaryLabel",
+      "fill",
+      "secondaryFill",
+      "tertiaryFill",
+      "separator"
+     ]
+    },
+    {
+     "type": "UIKit.NSTextList.MarkerFormat",
+     "names": [
+      "box",
+      "check",
+      "circle",
+      "diamond",
+      "disc",
+      "hyphen",
+      "square",
+      "lowercaseHexadecimal",
+      "uppercaseHexadecimal",
+      "octal",
+      "lowercaseAlpha",
+      "uppercaseAlpha",
+      "lowercaseLatin",
+      "uppercaseLatin",
+      "lowercaseRoman",
+      "uppercaseRoman",
+      "decimal"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayerContentsGravity",
+     "names": [
+      "center",
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "topLeft",
+      "topRight",
+      "bottomLeft",
+      "bottomRight",
+      "resize",
+      "resizeAspect",
+      "resizeAspectFill"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayerContentsFilter",
+     "names": [
+      "nearest",
+      "linear",
+      "trilinear"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayerCornerCurve",
+     "names": [
+      "circular",
+      "continuous"
+     ]
+    },
+    {
+     "type": "QuartzCore.CACornerMask",
+     "names": [
+      "layerMinXMinYCorner",
+      "layerMaxXMinYCorner",
+      "layerMinXMaxYCorner",
+      "layerMaxXMaxYCorner"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAShapeLayerFillRule",
+     "names": [
+      "nonZero",
+      "evenOdd"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAShapeLayerLineCap",
+     "names": [
+      "butt",
+      "round",
+      "square"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAShapeLayerLineJoin",
+     "names": [
+      "miter",
+      "round",
+      "bevel"
+     ]
+    },
+    {
+     "type": "QuartzCore.CATextLayerAlignmentMode",
+     "names": [
+      "natural",
+      "left",
+      "right",
+      "center",
+      "justified"
+     ]
+    },
+    {
+     "type": "QuartzCore.CATextLayerTruncationMode",
+     "names": [
+      "none",
+      "start",
+      "end",
+      "middle"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAGradientLayerType",
+     "names": [
+      "axial",
+      "radial",
+      "conic"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayer.DynamicRange",
+     "names": [
+      "automatic",
+      "standard",
+      "constrainedHigh",
+      "high"
+     ]
+    },
+    {
+     "type": "UIKit.UIRectEdge",
+     "names": [
+      "top",
+      "left",
+      "bottom",
+      "right",
+      "all"
+     ]
+    },
+    {
+     "type": "UIKit.UIScrollView.ContentInsetAdjustmentBehavior",
+     "names": [
+      "automatic",
+      "scrollableAxes",
+      "never",
+      "always"
+     ]
+    },
+    {
+     "type": "UIKit.UIContentInsetsReference",
+     "names": [
+      "automatic",
+      "none",
+      "safeArea",
+      "layoutMargins",
+      "readableContent"
+     ]
+    },
+    {
+     "type": "UIKit.UICollectionViewFlowLayout.SectionInsetReference",
+     "names": [
+      "fromContentInset",
+      "fromSafeArea",
+      "fromLayoutMargins"
+     ]
+    },
+    {
+     "type": "UIKit.NSLayoutManager.TextLayoutOrientation",
+     "names": [
+      "horizontal",
+      "vertical"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolConfiguration.ColorRenderingMode",
+     "names": [
+      "automatic",
+      "flat",
+      "gradient"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolConfiguration.VariableValueMode",
+     "names": [
+      "automatic",
+      "color",
+      "draw"
+     ]
+    },
+    {
+     "type": "UIKit.NSTextList.Options",
+     "names": [
+      "prependEnclosingMarker"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayer.ToneMapMode",
+     "names": [
+      "automatic",
+      "never",
+      "ifSupported"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAEdgeAntialiasingMask",
+     "names": [
+      "layerLeftEdge",
+      "layerRightEdge",
+      "layerBottomEdge",
+      "layerTopEdge"
+     ]
+    }
+   ],
+   "constants": [
+    {
+     "type": "matrix",
+     "values": {
+      "QuartzCore.CATransform3DIdentity": [
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "CoreFoundation.CGAffineTransform.identity": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "same": {},
+   "makers": [
+    {
+     "make": "rgb",
+     "inputs": [
+      "UIKit.UIColor.init(red:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "rgb",
+     "given": {
+      "space": "displayP3"
+     },
+     "args": {
+      "red": "displayP3Red"
+     },
+     "inputs": [
+      "UIKit.UIColor.init(displayP3Red:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "gray",
+     "inputs": [
+      "UIKit.UIColor.init(white:alpha:)"
+     ]
+    },
+    {
+     "make": "hsb",
+     "inputs": [
+      "UIKit.UIColor.init(hue:saturation:brightness:alpha:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "cgColor"
+     },
+     "inputs": [
+      "UIKit.UIColor.init(cgColor:)",
+      "UIKit.UIColor.init(CGColor:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "uiColor"
+     },
+     "inputs": [
+      "SwiftUI.Color.init(uiColor:)"
+     ]
+    },
+    {
+     "make": "withAlpha",
+     "inputs": [
+      "UIKit.UIColor.withAlphaComponent(_:)"
+     ]
+    },
+    {
+     "make": "byAppearance",
+     "inputs": [
+      "UIKit.UIColor.init(dynamicProvider:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "self"
+     },
+     "inputs": [
+      "UIKit.UIColor.standardDynamicRange"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "inputs": [
+      "UIKit.UIFont.systemFont(ofSize:)",
+      "UIKit.UIFont.systemFont(ofSize:weight:)",
+      "UIKit.UIFont.systemFont(ofSize:weight:width:)"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "given": {
+      "weight": "semibold"
+     },
+     "inputs": [
+      "UIKit.UIFont.boldSystemFont(ofSize:)"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "given": {
+      "italic": true
+     },
+     "inputs": [
+      "UIKit.UIFont.italicSystemFont(ofSize:)"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "given": {
+      "design": "monospaced"
+     },
+     "inputs": [
+      "UIKit.UIFont.monospacedSystemFont(ofSize:weight:)"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "given": {
+      "features": {
+       "tnum": 1
+      }
+     },
+     "inputs": [
+      "UIKit.UIFont.monospacedDigitSystemFont(ofSize:weight:)"
+     ]
+    },
+    {
+     "make": "textStyle",
+     "inputs": [
+      "UIKit.UIFont.preferredFont(forTextStyle:)",
+      "UIKit.UIFont.preferredFont(forTextStyle:compatibleWith:)",
+      "UIKit.UIFontDescriptor.preferredFontDescriptor(withTextStyle:)",
+      "UIKit.UIFontDescriptor.preferredFontDescriptor(withTextStyle:compatibleWith:)"
+     ]
+    },
+    {
+     "make": "descriptorFont",
+     "args": {
+      "size": "pointSize"
+     },
+     "inputs": [
+      "UIKit.UIFont.init(descriptor:size:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "size": "fontSize"
+     },
+     "inputs": [
+      "UIKit.UIFont.withSize(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "size": "newPointSize"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.withSize(_:)"
+     ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "design": "design"
+     },
+     "inputs": [
+      "UIKit.UIFontDescriptor.withDesign(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "insets",
+     "inputs": [
+      "UIKit.UIEdgeInsets.init(top:left:bottom:right:)",
+      "UIKit.NSDirectionalEdgeInsets.init(top:leading:bottom:trailing:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "offset",
+     "inputs": [
+      "UIKit.UIOffset.init(horizontal:vertical:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "blurEffect",
+     "inputs": [
+      "UIKit.UIBlurEffect.init(style:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "glassEffect",
+     "inputs": [
+      "UIKit.UIGlassEffect.init(style:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "vibrancyEffect",
+     "args": {
+      "effect": "blurEffect"
+     },
+     "inputs": [
+      "UIKit.UIVibrancyEffect.init(blurEffect:style:)",
+      "UIKit.UIVibrancyEffect.init(forBlurEffect:style:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "dimension",
+     "args": {
+      "absolute": "absoluteDimension"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutDimension.absolute(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "dimension",
+     "args": {
+      "fractionalWidth": "fractionalWidth"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutDimension.fractionalWidth(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "dimension",
+     "args": {
+      "fractionalHeight": "fractionalHeight"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutDimension.fractionalHeight(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "dimension",
+     "args": {
+      "estimated": "estimatedDimension"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutDimension.estimated(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "layoutSize",
+     "args": {
+      "width": "width",
+      "height": "height"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutSize.init(widthDimension:heightDimension:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "layoutSpacing",
+     "args": {
+      "fixed": "fixedSpacing"
+     },
+     "inputs": [
+      "UIKit.NSCollectionLayoutSpacing.fixed(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerRadiusValue",
+     "args": {
+      "fixed": "radius"
+     },
+     "inputs": [
+      "UIKit.UICornerRadius.fixed(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerRadiusValue",
+     "args": {
+      "fixed": "value"
+     },
+     "points": [
+      "fixed"
+     ],
+     "inputs": [
+      "UIKit.UICornerRadius.init(floatLiteral:)",
+      "UIKit.UICornerRadius.init(integerLiteral:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "cornerRadiusValue",
+     "given": {
+      "concentric": true
+     },
+     "args": {
+      "minimum": "minimum"
+     },
+     "inputs": [
+      "UIKit.UICornerRadius.containerConcentric(minimum:)"
+     ]
+    },
+    {
+     "make": "capsuleCorners",
+     "inputs": [
+      "UIKit.UICornerConfiguration.capsule(maximumRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "radius": [
+       "topLeft",
+       "topRight",
+       "bottomLeft",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.corners(radius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "radius": [
+       "topLeft",
+       "topRight",
+       "bottomLeft",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformCorners(radius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.corners(topLeftRadius:topRightRadius:bottomLeftRadius:bottomRightRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "bottomRadius": [
+       "bottomLeft",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformBottomRadius(_:topLeftRadius:topRightRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "topRadius": [
+       "topLeft",
+       "topRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformTopRadius(_:bottomLeftRadius:bottomRightRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "leftRadius": [
+       "topLeft",
+       "bottomLeft"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformLeftRadius(_:topRightRadius:bottomRightRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "rightRadius": [
+       "topRight",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformRightRadius(_:topLeftRadius:bottomLeftRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "leftRadius": [
+       "topLeft",
+       "bottomLeft"
+      ],
+      "rightRadius": [
+       "topRight",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformEdges(leftRadius:rightRadius:)"
+     ]
+    },
+    {
+     "make": "cornerSet",
+     "physical": true,
+     "corners": {
+      "topLeftRadius": [
+       "topLeft"
+      ],
+      "topRightRadius": [
+       "topRight"
+      ],
+      "bottomLeftRadius": [
+       "bottomLeft"
+      ],
+      "bottomRightRadius": [
+       "bottomRight"
+      ],
+      "topRadius": [
+       "topLeft",
+       "topRight"
+      ],
+      "bottomRadius": [
+       "bottomLeft",
+       "bottomRight"
+      ]
+     },
+     "inputs": [
+      "UIKit.UICornerConfiguration.uniformEdges(topRadius:bottomRadius:)"
+     ]
+    },
+    {
+     "make": "affine",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.init(a:b:c:d:tx:ty:)",
+      "CoreFoundation.CGAffineTransform.init(_:_:_:_:_:_:)"
+     ]
+    },
+    {
+     "make": "affineTranslate",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.init(translationX:y:)",
+      "CoreFoundation.CGAffineTransform.translatedBy(x:y:)"
+     ]
+    },
+    {
+     "make": "affineScale",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.init(scaleX:y:)",
+      "CoreFoundation.CGAffineTransform.scaledBy(x:y:)"
+     ]
+    },
+    {
+     "make": "affineRotate",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.init(rotationAngle:)",
+      "CoreFoundation.CGAffineTransform.rotated(by:)"
+     ]
+    },
+    {
+     "make": "affineConcat",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.concatenating(_:)"
+     ]
+    },
+    {
+     "make": "affineInvert",
+     "inputs": [
+      "CoreFoundation.CGAffineTransform.inverted()"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "point",
+     "points": [
+      "x",
+      "y"
+     ],
+     "inputs": [
+      "CoreFoundation.CGPoint.init(x:y:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "size",
+     "points": [
+      "width",
+      "height"
+     ],
+     "inputs": [
+      "CoreFoundation.CGSize.init(width:height:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "vector",
+     "args": {
+      "x": "dx",
+      "y": "dy"
+     },
+     "points": [
+      "x",
+      "y"
+     ],
+     "inputs": [
+      "CoreFoundation.CGVector.init(dx:dy:)"
+     ]
+    },
+    {
+     "make": "rect",
+     "inputs": [
+      "CoreFoundation.CGRect.init(x:y:width:height:)",
+      "CoreFoundation.CGRect.init(origin:size:)"
+     ]
+    },
+    {
+     "make": "matrixTranslate",
+     "args": {
+      "x": "tx",
+      "y": "ty",
+      "z": "tz"
+     },
+     "inputs": [
+      "QuartzCore.CATransform3DMakeTranslation(_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixTranslate",
+     "args": {
+      "self": "t",
+      "x": "tx",
+      "y": "ty",
+      "z": "tz"
+     },
+     "inputs": [
+      "QuartzCore.CATransform3DTranslate(_:_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixScale",
+     "args": {
+      "x": "sx",
+      "y": "sy",
+      "z": "sz"
+     },
+     "inputs": [
+      "QuartzCore.CATransform3DMakeScale(_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixScale",
+     "args": {
+      "self": "t",
+      "x": "sx",
+      "y": "sy",
+      "z": "sz"
+     },
+     "inputs": [
+      "QuartzCore.CATransform3DScale(_:_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixRotate",
+     "inputs": [
+      "QuartzCore.CATransform3DMakeRotation(_:_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixRotate",
+     "args": {
+      "self": "t"
+     },
+     "inputs": [
+      "QuartzCore.CATransform3DRotate(_:_:_:_:_:)"
+     ]
+    },
+    {
+     "make": "matrixConcat",
+     "inputs": [
+      "QuartzCore.CATransform3DConcat(_:_:)"
+     ]
+    },
+    {
+     "make": "matrixInvert",
+     "inputs": [
+      "QuartzCore.CATransform3DInvert(_:)"
+     ]
+    },
+    {
+     "make": "matrixProjection",
+     "inputs": [
+      "SwiftUICore.ProjectionTransform.init()",
+      "SwiftUICore.ProjectionTransform.init(_:)"
+     ]
+    },
+    {
+     "make": "matrixFrom",
+     "inputs": [
+      "QuartzCore.CATransform3DMakeAffineTransform(_:)"
+     ]
+    },
+    {
+     "make": "matrix",
+     "inputs": [
+      "QuartzCore.CATransform3D.init(m11:m12:m13:m14:m21:m22:m23:m24:m31:m32:m33:m34:m41:m42:m43:m44:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(pointSize:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(pointSize:weight:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(pointSize:weight:scale:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(weight:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(scale:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(font:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(font:scale:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(hierarchicalColor:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(paletteColors:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "args": {
+      "other": "otherConfiguration"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.applying(_:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "mode": "monochrome"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.preferringMonochrome()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "mode": "multicolor"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.preferringMulticolor()"
+     ]
+    },
+    {
+     "make": "textTab",
+     "inputs": [
+      "UIKit.NSTextTab.init(textAlignment:location:options:)"
+     ]
+    }
+   ]
+  },
+  {
+   "platforms": [
+    "macOS"
+   ],
+   "source": "https://developer.apple.com/documentation/appkit",
+   "cases": [
+    {
+     "type": "AppKit.NSScrollEdgeEffectStyle",
+     "names": [
+      "automaticStyle",
+      "hardStyle",
+      "softStyle"
+     ]
+    }
+   ],
+   "constants": [
+    {
+     "type": "matrix",
+     "values": {
+      "QuartzCore.CATransform3DIdentity": [
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "same": {
+    "AppKit.NSColor.black": "AppKit.NSColor.blackColor",
+    "AppKit.NSColor.blue": "AppKit.NSColor.blueColor",
+    "AppKit.NSColor.brown": "AppKit.NSColor.brownColor",
+    "AppKit.NSColor.clear": "AppKit.NSColor.clearColor",
+    "AppKit.NSColor.cyan": "AppKit.NSColor.cyanColor",
+    "AppKit.NSColor.darkGray": "AppKit.NSColor.darkGrayColor",
+    "AppKit.NSColor.gray": "AppKit.NSColor.grayColor",
+    "AppKit.NSColor.green": "AppKit.NSColor.greenColor",
+    "AppKit.NSColor.lightGray": "AppKit.NSColor.lightGrayColor",
+    "AppKit.NSColor.magenta": "AppKit.NSColor.magentaColor",
+    "AppKit.NSColor.orange": "AppKit.NSColor.orangeColor",
+    "AppKit.NSColor.purple": "AppKit.NSColor.purpleColor",
+    "AppKit.NSColor.quaternarySystemFill": "AppKit.NSColor.quaternarySystemFillColor",
+    "AppKit.NSColor.quinaryLabel": "AppKit.NSColor.quinaryLabelColor",
+    "AppKit.NSColor.quinarySystemFill": "AppKit.NSColor.quinarySystemFillColor",
+    "AppKit.NSColor.red": "AppKit.NSColor.redColor",
+    "AppKit.NSColor.secondarySystemFill": "AppKit.NSColor.secondarySystemFillColor",
+    "AppKit.NSColor.systemBlue": "AppKit.NSColor.systemBlueColor",
+    "AppKit.NSColor.systemBrown": "AppKit.NSColor.systemBrownColor",
+    "AppKit.NSColor.systemCyan": "AppKit.NSColor.systemCyanColor",
+    "AppKit.NSColor.systemFill": "AppKit.NSColor.systemFillColor",
+    "AppKit.NSColor.systemGray": "AppKit.NSColor.systemGrayColor",
+    "AppKit.NSColor.systemGreen": "AppKit.NSColor.systemGreenColor",
+    "AppKit.NSColor.systemIndigo": "AppKit.NSColor.systemIndigoColor",
+    "AppKit.NSColor.systemMint": "AppKit.NSColor.systemMintColor",
+    "AppKit.NSColor.systemOrange": "AppKit.NSColor.systemOrangeColor",
+    "AppKit.NSColor.systemPink": "AppKit.NSColor.systemPinkColor",
+    "AppKit.NSColor.systemPurple": "AppKit.NSColor.systemPurpleColor",
+    "AppKit.NSColor.systemRed": "AppKit.NSColor.systemRedColor",
+    "AppKit.NSColor.systemTeal": "AppKit.NSColor.systemTealColor",
+    "AppKit.NSColor.systemYellow": "AppKit.NSColor.systemYellowColor",
+    "AppKit.NSColor.tertiarySystemFill": "AppKit.NSColor.tertiarySystemFillColor",
+    "AppKit.NSColor.white": "AppKit.NSColor.whiteColor",
+    "AppKit.NSColor.yellow": "AppKit.NSColor.yellowColor"
+   },
+   "makers": [
+    {
+     "make": "rgb",
+     "inputs": [
+      "AppKit.NSColor.init(red:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "rgb",
+     "args": {
+      "red": "srgbRed"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(srgbRed:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "rgb",
+     "args": {
+      "red": "deviceRed"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(deviceRed:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "rgb",
+     "given": {
+      "space": "displayP3"
+     },
+     "args": {
+      "red": "displayP3Red"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(displayP3Red:green:blue:alpha:)"
+     ]
+    },
+    {
+     "make": "gray",
+     "inputs": [
+      "AppKit.NSColor.init(white:alpha:)"
+     ]
+    },
+    {
+     "make": "gray",
+     "args": {
+      "white": "deviceWhite"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(deviceWhite:alpha:)"
+     ]
+    },
+    {
+     "make": "hsb",
+     "inputs": [
+      "AppKit.NSColor.init(hue:saturation:brightness:alpha:)"
+     ]
+    },
+    {
+     "make": "hsb",
+     "args": {
+      "hue": "deviceHue"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(deviceHue:saturation:brightness:alpha:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "cgColor"
+     },
+     "inputs": [
+      "AppKit.NSColor.init(cgColor:)"
+     ]
+    },
+    {
+     "make": "withAlpha",
+     "inputs": [
+      "AppKit.NSColor.withAlphaComponent(_:)"
+     ]
+    },
+    {
+     "make": "textStyle",
+     "inputs": [
+      "AppKit.NSFont.preferredFont(forTextStyle:options:)"
+     ]
+    },
+    {
+     "make": "systemFont",
+     "args": {
+      "size": "fontSize"
+     },
+     "inputs": [
+      "AppKit.NSFont.messageFont(ofSize:)",
+      "AppKit.NSFont.menuFont(ofSize:)",
+      "AppKit.NSFont.controlContentFont(ofSize:)",
+      "AppKit.NSFont.labelFont(ofSize:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "insets",
+     "inputs": [
+      "Foundation.NSEdgeInsets.init(top:left:bottom:right:)"
+     ]
+    },
+    {
+     "make": "same",
+     "args": {
+      "value": "nsColor"
+     },
+     "inputs": [
+      "SwiftUI.Color.init(nsColor:)"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,174 @@
+//! Draws many models with the real GPU renderer, without a window on the screen, and
+//! writes a picture and a render report of each. `draw-models LIST`, where each line of
+//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, and may end with `<TAB>SCALE`, the
+//! whole number of picture pixels of one logical pixel (1), and `<TAB>SCREEN`, the device
+//! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
+//! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`.
+
+use dui_core::source_model::SourceModel;
+use dui_render_gpui::{
+    Card, RenderEnv, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
+};
+use gpui::prelude::*;
+use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
+
+#[derive(Default)]
+struct Sheet(Option<Rc<Card>>);
+
+impl Render for Sheet {
+    fn render(&mut self, window: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        begin_frame(window);
+        div()
+            .size_full()
+            .children(self.0.clone().map(Card::element))
+    }
+}
+
+/// The model, when `dui-core` accepts it. A model the core rejects is never drawn, so a
+/// picture cannot stand for a model no viewer would show.
+fn valid_model(text: &str) -> Result<Value, String> {
+    if let Err(errors) = SourceModel::from_json(text) {
+        let first = errors.first().map_or_else(
+            || "validation failed".to_owned(),
+            |error| format!("{}: {}", error.pointer, error.message),
+        );
+        return Err(format!("invalid model: {first}"));
+    }
+    serde_json::from_str(text).map_err(|error| error.to_string())
+}
+
+fn draw(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    model: &str,
+    out: &str,
+    (width, height, screen): (f32, f32, f32),
+) -> Result<Value, String> {
+    let asset_dir = Path::new(model).parent().map(Path::to_owned);
+    let model = fs::read_to_string(model)
+        .map_err(|error| error.to_string())
+        .and_then(|text| valid_model(&text))?;
+    let env = RenderEnv {
+        device_scale: screen,
+        ..card_env(&model, width, height, asset_dir)
+    };
+    let report = cx
+        .update_window(window.into(), |view, window, cx| {
+            let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
+            let report = card.report.clone();
+            let view = view
+                .downcast::<Sheet>()
+                .map_err(|_| "the window has another view".to_owned())?;
+            view.update(cx, |sheet, cx| {
+                sheet.0 = Some(Rc::new(card));
+                cx.notify();
+            });
+            window.refresh();
+            window.draw(cx).clear(cx);
+            Ok::<_, String>(report)
+        })
+        .map_err(|error| error.to_string())??;
+    let picture = cx
+        .capture_screenshot(window.into())
+        .map_err(|error| error.to_string())?;
+    picture.save(out).map_err(|error| error.to_string())?;
+    serde_json::to_value(&report).map_err(|error| error.to_string())
+}
+
+/// Gives the text system the font files of `dir`, such as the faces a toolkit's own test
+/// draws with, so that the pictures compare the same faces. A variable font comes in as one
+/// face for each weight.
+fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
+    let mut known = Vec::new();
+    let mut files: Vec<_> = fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    for file in files {
+        let face = matches!(
+            file.extension().and_then(|extension| extension.to_str()),
+            Some("ttf" | "otf")
+        );
+        let (true, Ok(bytes)) = (face, fs::read(&file)) else {
+            continue;
+        };
+        let taken = weight_faces(&bytes).and_then(|faces| {
+            let faces = faces.unwrap_or_else(|| vec![bytes]);
+            known.extend(faces.iter().cloned());
+            let faces = faces.into_iter().map(std::borrow::Cow::Owned).collect();
+            fonts.add_fonts(faces).map_err(|error| error.to_string())
+        });
+        if let Err(error) = taken {
+            eprintln!("draw-models: {} was not taken: {error}", file.display());
+        }
+    }
+    if let Err(error) = know_font_files(known) {
+        eprintln!("draw-models: {error}");
+    }
+}
+
+fn main() {
+    let list = env::args().nth(1).unwrap_or_else(|| {
+        eprintln!("usage: draw-models LIST");
+        process::exit(2);
+    });
+    let list = fs::read_to_string(&list).unwrap_or_else(|error| {
+        eprintln!("draw-models: failed to read {list}: {error}");
+        process::exit(2);
+    });
+    let fonts = gpui_platform::current_platform(true).text_system();
+    if let Ok(dir) = env::var("DUI_DRAW_FONTS") {
+        add_fonts(fonts.as_ref(), Path::new(&dir));
+    }
+    let mut cx = HeadlessAppContext::with_platform(
+        fonts.clone(),
+        Arc::new(()),
+        gpui_platform::current_headless_renderer,
+    );
+    cx.update(|cx| register_text_system(cx, fonts));
+    let mut windows: BTreeMap<(u32, u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
+    for line in list.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [model, out, width, height, ref scales @ ..] = fields[..] else {
+            eprintln!("draw-models: bad line {line}");
+            continue;
+        };
+        let scale = scales.first().copied().unwrap_or("1");
+        let screen = scales.get(1).copied().unwrap_or(scale);
+        let result = match (
+            width.parse::<u32>(),
+            height.parse::<u32>(),
+            scale.parse::<u32>(),
+            screen.parse::<f32>(),
+        ) {
+            (Ok(width), Ok(height), Ok(scale), Ok(screen)) => {
+                let extent = (width as f32, height as f32, screen);
+                let window = match windows.get(&(width, height, scale)) {
+                    Some(window) => Ok(*window),
+                    None => cx
+                        .open_window(size(px(extent.0), px(extent.1)), |_, cx| {
+                            cx.new(|_| Sheet::default())
+                        })
+                        .map_err(|error| error.to_string())
+                        .inspect(|window| {
+                            cx.simulate_window_scale_factor_change((*window).into(), scale as f32);
+                            windows.insert((width, height, scale), *window);
+                        }),
+                };
+                window.and_then(|window| draw(&mut cx, window, model, out, extent))
+            }
+            _ => Err("bad viewport".to_owned()),
+        };
+        let value = result.unwrap_or_else(|error| json!({ "error": error }));
+        if let Err(error) = fs::write(format!("{out}.json"), format!("{value}\n")) {
+            eprintln!("draw-models: failed to write the report of {out}: {error}");
+        }
+    }
+}

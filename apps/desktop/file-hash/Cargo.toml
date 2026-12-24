@@ -1,0 +1,14 @@
+# Takes the place of the crates.io package `xxhash-rust` (BSL-1.0, outside dui's licence
+# allowlist) for `notify`, which gpui-kit's theme folder watcher uses. See src/lib.rs.
+[package]
+name = "xxhash-rust"
+version = "0.8.21"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[features]
+xxh3 = []
+
+[dependencies]
+twox-hash = { version = "2.1.2", default-features = false, features = ["alloc", "xxhash3_64"] }

@@ -1,0 +1,193 @@
+// What is said about a widget after it is made: setter calls such as `setItems(_:animated:)`
+// and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
+// belong to, so that the converter has one form to read. rules/input/content.v1.json has the
+// meaning of each in `calls` and `modifiers`.
+import { beside, overlay } from "./overlays.mjs";
+
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
+const nameOf = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
+
+/** The arguments a rule takes over, under the names the widget has for them. */
+function taken(gives, given) {
+  const names = Object.keys(given).filter((name) => own(gives, name));
+  return Object.fromEntries(names.map((name) => [gives[name], given[name]]));
+}
+
+// A setter whose other argument names the place: `setViewController(_:for:)`.
+const placed = ({ named }, given) => (named ? { [nameOf(given[named])]: given._ } : {});
+
+// An entry of a list that a setter says something about is drawn as a part of its own, such as a
+// segment that cannot be chosen.
+const isMarked = (entry) => Boolean(entry?.control);
+function marked(list, { mark, at, unless }, given) {
+  const place = given[at];
+  if (!(place in list) || typeof given[unless] !== "boolean") return;
+  const entry = isMarked(list[place]) ? list[place].content[0] : list[place];
+  return list.with(place, given[unless] ? entry : { control: mark, content: [entry] });
+}
+
+// One change of a list that the widget holds, such as its segments.
+function changedList(list, rule, given) {
+  const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
+  if (rule.clear) return [];
+  if (rule.mark) return marked(list, rule, given);
+  if (rule.remove) return list.toSpliced(given[rule.remove], 1);
+  if (value === undefined) return;
+  if (rule.replace) {
+    const entry = list[given[rule.replace]];
+    return entry === undefined ? undefined : list.with(given[rule.replace], isMarked(entry) ? { ...entry, content: [value] } : value);
+  }
+  return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
+}
+
+/** The widget with its setter calls done, in their order. */
+function withCalls(node, rules) {
+  const { calls = [], ...rest } = node;
+  const output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
+  for (const { name, arguments: given = {} } of calls) {
+    const rule = own(rules, name);
+    // A text for another state than the one on screen.
+    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => nameOf(given[key]) !== value)) continue;
+    const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
+    if (!rule || (rule.list && !list)) output.unread.push(name);
+    else if (list) output.arguments[rule.list] = list;
+    else Object.assign(output.arguments, rule.sets, taken(rule.gives, given), placed(rule, given));
+  }
+  return output;
+}
+
+/** What a rule makes of the arguments: a widget of its own, or the arguments under new names. */
+const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : { ...rule.sets, ...taken(rule.gives, given) });
+
+/** The tree with arguments for each widget of these types in it, such as the icon of every
+ * dialog that a view presents. What the widget says itself is stronger. */
+function givenWithin(node, types, given) {
+  if (types.includes(node.type)) return { ...node, arguments: { ...given, ...node.arguments } };
+  const inside = { ...node };
+  const change = (value) => givenWithin(value, types, given);
+  if (node.arguments) inside.arguments = mapArguments(node.arguments, change);
+  for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], change);
+  return inside;
+}
+
+const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
+
+/** What a modifier shows over the view: what it is given, or a widget made from its arguments.
+ * `undefined` when it is given nothing to show. */
+function presented(rule, given) {
+  const content = own(given, "content");
+  const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
+  const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
+  return made === undefined ? undefined : overlay(place, [made].flat());
+}
+
+const isText = (node) => typeof node === "string" || node.type?.endsWith(".Text");
+
+/** The space of the platform between a view and a bar beside it: none between two texts, and
+ * between others that of the rule. `undefined` beside one text, whose font decides. */
+function ownSpace(edge, sides, { gap, texts = gap }) {
+  if (!["top", "bottom"].includes(edge) || texts === gap) return gap;
+  const count = sides.filter(isText).length;
+  return [gap, undefined, texts][count];
+}
+
+/** The view with a bar at one of its edges. The platform has its own space between them when
+ * the application gives none, and `isGuess` says that the space is not known. */
+function barred(node, rule, { content, spacing, alignment, ...given }) {
+  if (content === undefined) return;
+  const [edge, bar] = [nameOf(given[rule.beside]), [content].flat()];
+  const gap = spacing ?? ownSpace(edge, [node, bar[0]], rule);
+  const made = beside(node, bar, { edge, alignment: nameOf(alignment ?? undefined), gap: gap ?? rule.gap });
+  return made && { made, isGuess: gap === undefined };
+}
+
+/** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
+ * itself when that is not shown, and `undefined` for arguments that are not understood. */
+function boxed(view, name, rule, given) {
+  if (rule.around) return surrounded(view, rule, given);
+  if (rule.beside) {
+    const held = barred(view, rule, given);
+    return held && { type: "modified", arguments: {}, unread: held.isGuess ? [`${name} without spacing`] : [], children: [held.made] };
+  }
+  const made = presented(rule, given);
+  if (!made) return;
+  return isShown(rule, given) ? { type: "modified", arguments: {}, unread: [], children: [view, made] } : view;
+}
+
+/** The view in the widget that a modifier puts around it, such as the split view of an
+ * inspector. A view that is such a widget itself takes the arguments. */
+function surrounded(view, { around, as, gives, ...rule }, given) {
+  if (!isShown(rule, given)) return view;
+  const facts = taken(gives, given);
+  if (view.type === around) return { ...view, arguments: { ...view.arguments, ...facts } };
+  return { type: around, arguments: { [as]: view, ...facts }, unread: [] };
+}
+
+/** The labels of a modifier that its rule explains. */
+const explained = ({ gives, shown = [], silent = [], beside: edge }) =>
+  new Set([...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), "content"]);
+
+/** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
+ * the title of a page for the bar above it. */
+function withModifiers(node, rules) {
+  const { modifiers = [], ...rest } = node;
+  let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
+  const up = [];
+  for (const { name, arguments: given = {} } of modifiers) {
+    // The same name with other labels can be another modifier.
+    const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
+    const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
+    const isBox = known && (rule.over || rule.beside || rule.around);
+    const box = isBox ? boxed(output, name, rule, given) : undefined;
+    if (!known || (isBox && !box)) output.unread.push(name);
+    else if (box) output = box;
+    else {
+      const facts = { ...rule.sets, ...made(rule, given) };
+      if (rule.on) up.push({ on: rule.on, belongs: rule.belongs, name, arguments: facts });
+      else if (rule.within) output = givenWithin(output, rule.within, facts);
+      else Object.assign(output.arguments, facts);
+    }
+  }
+  return { node: output, up };
+}
+
+const mapValue = (value, change) =>
+  Array.isArray(value) ? value.map((item) => mapValue(item, change)) : isNode(value) || value?.control ? change(value) : value;
+
+// Arguments for the widget in another argument, such as the scopes of the search in a bar.
+function givenTo(node, { belongs, arguments: given }) {
+  const inner = own(node.arguments, belongs);
+  if (!isNode(inner)) return false;
+  node.arguments = { ...node.arguments, [belongs]: { ...inner, arguments: { ...given, ...inner.arguments } } };
+  return true;
+}
+
+/** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
+ * `rules` are the `calls` and `modifiers` of the platform. */
+export function settled(root, { calls = {}, modifiers = {} }, kindOf) {
+  const visit = (node) => {
+    const waiting = [];
+    const inner = (value) => {
+      const { node: changed, up } = visit(value);
+      waiting.push(...up);
+      return changed;
+    };
+    const inside = { ...node };
+    for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
+    for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
+    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers);
+    const kind = kindOf(node);
+    // What the widget says itself is stronger than what its content says.
+    const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
+    for (const { arguments: given } of mine.filter(({ belongs }) => !belongs)) changed.arguments = { ...given, ...changed.arguments };
+    others.push(...mine.filter((one) => one.belongs && !givenTo(changed, one)));
+    return { node: tidy(changed), up: [...others, ...up] };
+  };
+  const { node, up } = visit(root);
+  return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;
+}
+const mapArguments = (given, change) => Object.fromEntries(Object.entries(given).map(([name, value]) => [name, mapValue(value, change)]));
+function tidy({ unread, ...node }) {
+  return unread?.length ? { ...node, unread } : node;
+}
