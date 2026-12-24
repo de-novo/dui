@@ -2098,8 +2098,8 @@
           }
         },
         "UIKit.UIPickerView": {"kind": "picker-wheel"},
-        "UIKit.UIPopoverController": {"kind": "popover"},
-        "UIKit.UIPopoverPresentationController": {"kind": "popover"},
+        "UIKit.UIPopoverController": {"kind": "popover", "absent": {"arrowDirection": {"variant": "below"}}, "arguments": {"arrowDirection": {"variant": {"down": "above", "up": "below", "left": "right", "right": "left"}}}},
+        "UIKit.UIPopoverPresentationController": {"kind": "popover", "absent": {"arrowDirection": {"variant": "below"}}, "arguments": {"arrowDirection": {"variant": {"down": "above", "up": "below", "left": "right", "right": "left"}}}},
         "UIKit.UIPrintInteractionController": {"kind": "print-dialog"},
         "UIKit.UIPrinterPickerController": {"kind": "print-dialog"},
         "UIKit.UIProgressView": {
