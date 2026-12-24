@@ -457,7 +457,31 @@ export function toggleButton(facts) {
   };
 }
 
+/// The menus of SwiftUI without a bezel: the words with a little room, and an arrow after them
+/// unless the style shows none.
+const BARE_MENUS = "variant:borderless|borderless-plain";
+function bareMenu(facts, name) {
+  const { regular, entries } = sized((size) => ({ height: facts.frame(`menu-button.${name}-swiftui-${size}`).height }));
+  const shown = "menu-button.borderless-swiftui-regular";
+  const words = facts.probe(shown, "words");
+  const start = words.x - words.bearing;
+  const width = facts.frame(shown).width - facts.frame("menu-button.borderless-plain-swiftui-regular").width;
+  const paddingEnd = name === "borderless" ? start + width : start;
+  const own = `variant:${name}`;
+  return [
+    { if: [own], style: { ...regular, borderRadius: 0, paddingStart: start, paddingEnd, background: "#00000000" } },
+    ...entries.map((entry) => ({ if: [own, ...entry.if], style: entry.style })),
+  ];
+}
+
 /// A pull-down button draws like a pop-up button with its menu's first item as title.
 export function pullDown(facts) {
-  return popup(facts, "menu-button", { arrow: "down" });
+  const look = popup(facts, "menu-button", { arrow: "down" });
+  const { root } = look;
+  root.when.push(...["borderless", "borderless-plain"].flatMap((name) => bareMenu(facts, name)));
+  root.parts = [
+    ...root.parts.map((part) => (part.glyph ? { ...part, only: [`!${BARE_MENUS}`, ...part.only] } : part)),
+    ...arrows(facts, "menu-button.borderless-swiftui", { arrow: "down" }, "menuArrow", {}, ["variant:borderless"]),
+  ];
+  return look;
 }

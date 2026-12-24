@@ -13,6 +13,7 @@ import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
+import { iconLabel } from "./icon-label.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
@@ -34,6 +35,7 @@ import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
 import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { textArea } from "./text-area.mjs";
+import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { circularSlider } from "./circular-slider.mjs";
 import { progress, ring, slider } from "./values.mjs";
@@ -60,6 +62,7 @@ export const CONTROLS = {
   "find-bar": findBar,
   gauge,
   "group-box": groupBox,
+  "icon-label": iconLabel,
   list,
   "list-row": listRow,
   "list-section": listSection,
@@ -114,6 +117,7 @@ export const CONTROLS = {
   "color-picker": colorPanel,
   "font-picker": fontPanel,
   drawer,
+  "token-field": tokenField,
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,
