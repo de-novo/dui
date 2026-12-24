@@ -3,7 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
-  bindWindowForResources, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
+  bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
@@ -23,7 +23,7 @@ fixHardware();
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
-  const file = resolveLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
+  const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;
     try {

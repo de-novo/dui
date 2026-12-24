@@ -5,36 +5,30 @@ import vm from 'node:vm';
 import { checkIntegrity, classicScriptUrl, executableClassicScript } from '../document-scripts.mjs';
 import { readArtifact, rootReal } from '../host/artifacts.mjs';
 import { errors, serializeError } from '../host/errors.mjs';
-import { baseUrl, documentScriptsMode, htmlPath, shellClassicScriptsMode } from '../host/options.mjs';
+import {
+  baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
+} from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
-import { resolveLocal } from '../network/served-resources.mjs';
+import { fetchLocal } from '../network/served-resources.mjs';
+import { runAsCurrentScript } from './current-script.mts';
+import { runInsertedScript } from './inserted-scripts.mts';
 import { loadDynamicHtmlModule } from './module-graph.mjs';
 
 const executedScripts = new WeakSet();
 export const documentScriptFailures = [];
 export const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
 function runWithCurrentScript(script, source, filename, recorded = false) {
-  const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
-  Object.defineProperty(window.document, 'currentScript', {
-    configurable: true,
-    get: () => script,
-  });
-  try {
-    return vm.runInContext(source, context, {
-      filename,
-      importModuleDynamically: async (spec) => {
-        if (recorded) {
-          documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
-          throw new TypeError('Recorded classic scripts cannot import modules');
-        }
-        return loadDynamicHtmlModule(spec, filename);
-      },
-    });
-  } finally {
-    if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
-    else delete window.document.currentScript;
-  }
+  return runAsCurrentScript(script, () => vm.runInContext(source, context, {
+    filename,
+    importModuleDynamically: async (spec) => {
+      if (recorded) {
+        documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
+        throw new TypeError('Recorded classic scripts cannot import modules');
+      }
+      return loadDynamicHtmlModule(spec, filename);
+    },
+  }));
 }
 export function executeInlineScript(script, source = null) {
   if (executedScripts.has(script)) return;
@@ -65,7 +59,7 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
     return;
   }
-  const file = recorded ? url.href : resolveLocal(url.href, documentScriptsMode);
+  const file = recorded ? url.href : fetchLocal(url.href, documentScriptsMode, 'script');
   if (!file) {
     network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
@@ -101,6 +95,18 @@ export function readScriptRecord(name, limit) {
   return bytes;
 }
 
+function insertExternalClassicScript(script) {
+  if (executedScripts.has(script) || !executableClassicScript(script)) return;
+  runInsertedScript(script, () => {
+    const failuresBefore = documentScriptFailures.length;
+    executeExternalClassicScript(script);
+    const unavailable = documentScriptFailures.slice(failuresBefore)
+      .find((failure) => failure.type === 'external-script-unavailable');
+    if (!unavailable) return 'ran';
+    // Only a running server says for sure that it has no such script.
+    return servedMode && unavailable.reason === 'no-local-artifact-file' ? 'failed' : 'unknown';
+  });
+}
 export function installScriptObserver() {
   const scriptObserver = new window.MutationObserver((records) => {
     const added = [];
@@ -113,7 +119,7 @@ export function installScriptObserver() {
     }
     for (const script of added) {
       if (script.src) {
-        if (shellClassicScriptsMode) executeExternalClassicScript(script);
+        if (shellClassicScriptsMode) insertExternalClassicScript(script);
         else network.pending.push({ url: script.src, type: 'script' });
       } else executeInlineScript(script);
     }

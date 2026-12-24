@@ -5,6 +5,7 @@ import { servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
 import { servedOrigin } from './served-origin.mts';
+import { takingServerMessage } from './update-requests.mts';
 
 type Delivery = () => void;
 const waiting: Delivery[] = [];
@@ -26,7 +27,7 @@ export function serverSpoke(): Promise<void> {
 /** Runs what the server sent so far, in order. Returns how many events that were. */
 export function takeServerEvents(): number {
   const taken = waiting.splice(0);
-  for (const delivery of taken) delivery();
+  takingServerMessage(() => { for (const delivery of taken) delivery(); });
   return taken.length;
 }
 
@@ -47,6 +48,12 @@ function handlerAttributes(type: any, names: string[]) {
       },
     });
   }
+}
+// Bytes from the host belong to another realm: `data instanceof ArrayBuffer` has to hold in the page.
+function pageBytes(data: ArrayBuffer): Uint8Array {
+  const bytes = new window.Uint8Array(data.byteLength);
+  bytes.set(new Uint8Array(data));
+  return bytes;
 }
 function sameHost(url: URL) {
   const own = new URL(servedOrigin!);
@@ -78,7 +85,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       }));
       this.#socket.addEventListener('message', ({ data }) => deliver(() => {
         connections.messages += 1;
-        this.dispatchEvent(new window.MessageEvent('message', { data, origin: target.origin }));
+        this.dispatchEvent(new window.MessageEvent('message', { data: this.#received(data), origin: target.origin }));
       }));
       this.#socket.addEventListener('error', () => deliver(() => this.dispatchEvent(new window.Event('error'))));
       this.#socket.addEventListener('close', ({ code, reason, wasClean }) => deliver(() => {
@@ -86,6 +93,12 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         this.readyState = 3;
         this.dispatchEvent(new window.CloseEvent('close', { code, reason, wasClean }));
       }));
+    }
+    /** The payload as an object of the page: text, or bytes in the form `binaryType` asks for. */
+    #received(data: unknown) {
+      if (typeof data === 'string') return data;
+      const bytes = pageBytes(data as ArrayBuffer);
+      return this.binaryType === 'arraybuffer' ? bytes.buffer : new window.Blob([bytes]);
     }
     get url() { return this.#socket.url; }
     get protocol() { return this.#socket.protocol; }
