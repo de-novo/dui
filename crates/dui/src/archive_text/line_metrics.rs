@@ -65,11 +65,8 @@ pub(super) enum NormalLineHeight {
 pub(super) fn archived_vertical_error(reason: Reason) -> bool {
     matches!(
         reason,
-        "unsupported-weight"
-            | "invalid-unicode-range"
-            | "ambiguous-face"
+        "invalid-font-face"
             | "unverified-face"
-            | "unsupported-style"
             | "face-limit"
             | "unavailable-asset"
             | "invalid-face"

@@ -431,7 +431,14 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
 fn supported_pseudo_element_name(name: &str) -> bool {
     matches!(
         name,
-        "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+        "before"
+            | "after"
+            | "first-line"
+            | "first-letter"
+            | "selection"
+            | "backdrop"
+            | "placeholder"
+            | "-webkit-input-placeholder"
     )
 }
 

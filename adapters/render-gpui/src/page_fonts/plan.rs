@@ -2,9 +2,9 @@
 //! need: the descriptors, the `src` entries a browser would try in order, and the reason for
 //! every face or entry a browser would not use.
 
-use super::descriptors::FaceRanges;
 use crate::font_files::Metrics;
 use dui_core::source_model::{font_format_supported, font_tech_supported};
+use dui_layout::font_matching::FaceRanges;
 use serde_json::Value;
 
 /// A `src` entry a browser would try.

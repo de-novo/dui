@@ -272,6 +272,40 @@ fn native_control_height_is_intrinsic_while_width_stays_unproven() {
     }
 }
 
+/// CSS Sizing 3 §5.2.1: a share of a width that follows the contents is automatic, so the
+/// parent is as wide as the control itself, and the control then fills it.
+#[test]
+fn a_control_as_wide_as_its_shrunk_parent_keeps_its_own_width() {
+    let width = |share: bool| {
+        let mut select = select_fixture("choice");
+        if share {
+            let mut full = px(100.0);
+            if let sm::StyleValue::Length { unit, .. } = &mut full {
+                *unit = sm::LengthUnit::Percent;
+            }
+            select
+                .style
+                .push(declaration(sm::StyleProperty::Width, full));
+        }
+        let parent = element("parent", "div", vec![sm::Node::Element(select)]);
+        let mut root = element("root", "div", vec![sm::Node::Element(parent)]);
+        for (property, value) in [
+            (sm::StyleProperty::Display, "flex"),
+            (sm::StyleProperty::Direction, "row"),
+        ] {
+            root.style.push(declaration(property, keyword(value)));
+        }
+        let tree = layout_test_tree(root);
+        (
+            box_by_id(&tree, "parent").width,
+            box_by_id(&tree, "choice").width,
+        )
+    };
+    let own = width(false);
+    assert!(own.1 > 60.0, "{own:?}");
+    assert_eq!(width(true), own);
+}
+
 #[test]
 fn native_control_height_adds_extras_for_border_box_too() {
     let mut area = native_text_control("area", "textarea", "block");
