@@ -18326,7 +18326,7 @@
                     "name": "tool",
                     "repeat": "slot:trailing",
                     "style": {
-                      "width": 53.33,
+                      "minWidth": 53.33,
                       "height": "fill",
                       "shrink": 0,
                       "alignItems": "center",
@@ -18678,48 +18678,19 @@
               },
               {
                 "name": "leading",
-                "source": "measured",
+                "only": [
+                  "slot:leading"
+                ],
                 "style": {
                   "position": "absolute",
                   "left": 16,
                   "top": 0,
                   "height": 44,
-                  "minWidth": 44,
-                  "borderTopLeftRadius": 22,
-                  "borderTopRightRadius": 22,
-                  "borderBottomLeftRadius": 22,
-                  "borderBottomRightRadius": 22,
-                  "cornerTopLeftShape": "continuous",
-                  "cornerTopRightShape": "continuous",
-                  "cornerBottomRightShape": "continuous",
-                  "cornerBottomLeftShape": "continuous",
-                  "background": "$filesTools",
-                  "boxShadow": "0px 8px 32px 0px #00000014",
-                  "color": "$filesMark",
-                  "alignItems": "center"
+                  "gap": 12,
+                  "alignItems": "center",
+                  "color": "$filesMark"
                 },
-                "parts": [
-                  {
-                    "name": "tool",
-                    "repeat": "slot:leading",
-                    "style": {
-                      "letterSpacing": 0,
-                      "lineHeight": 22,
-                      "fontSize": 17,
-                      "whiteSpace": "nowrap",
-                      "fontWeight": 500,
-                      "height": "fill",
-                      "shrink": 0,
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "paddingX": 15.67
-                    },
-                    "slot": "item"
-                  }
-                ],
-                "only": [
-                  "slot:leading"
-                ]
+                "slot": "leading"
               },
               {
                 "name": "tools",
@@ -18749,7 +18720,7 @@
                     "name": "tool",
                     "repeat": "slot:trailing",
                     "style": {
-                      "width": 53.33,
+                      "minWidth": 53.33,
                       "height": "fill",
                       "shrink": 0,
                       "alignItems": "center",
@@ -19074,6 +19045,12 @@
           "what": "The height of the sheet of files on a screen of another size"
         },
         {
+          "if": [
+            "slot:background-accessory|foreground-accessory"
+          ],
+          "what": "What iOS cuts of the views behind and in front of the page, which the simulated iPhone has not been measured with"
+        },
+        {
           "what": "The glass material: the light on its edges, and how it goes beyond the strongest colors"
         }
       ],
@@ -19085,7 +19062,10 @@
           "width": "fill",
           "height": 812,
           "overflow": "hidden",
-          "background": "$launchScreen"
+          "background": {
+            "author": "background",
+            "else": "$launchScreen"
+          }
         },
         "parts": [
           {
@@ -19105,7 +19085,8 @@
           {
             "name": "behind",
             "only": [
-              "!slot:background"
+              "!slot:background",
+              "!styled:background"
             ],
             "source": "measured",
             "style": {
