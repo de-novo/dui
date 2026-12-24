@@ -1956,6 +1956,15 @@
      ]
     },
     {
+     "type": "UIKit.UIColor.Prominence",
+     "names": [
+      "primary",
+      "secondary",
+      "tertiary",
+      "quaternary"
+     ]
+    },
+    {
      "type": "UIKit.NSLineBreakMode",
      "names": [
       "byWordWrapping",
@@ -2661,6 +2670,24 @@
      "make": "withAlpha",
      "inputs": [
       "UIKit.UIColor.withAlphaComponent(_:)"
+     ]
+    },
+    {
+     "make": "prominence",
+     "shares": {
+      "primary": 1,
+      "secondary": 0.5,
+      "tertiary": 0.25,
+      "quaternary": 0.18
+     },
+     "labels": [
+      "UIKit.UIColor.label",
+      "UIKit.UIColor.secondaryLabel",
+      "UIKit.UIColor.tertiaryLabel",
+      "UIKit.UIColor.quaternaryLabel"
+     ],
+     "inputs": [
+      "UIKit.UIColor.withProminence(_:)"
      ]
     },
     {

@@ -41,6 +41,8 @@ private final class Asking: UIViewController, UIPopoverPresentationControllerDel
   PanelCase(id: "popover", source: "UIPopoverPresentationController.sourceView", isFull: true) { popover() },
   PanelCase(id: "popover-up", source: "UIPopoverPresentationController.arrowDirection", isFull: true) { popover { place, _ in place.permittedArrowDirections = .up } },
   PanelCase(id: "popover-down", source: "UIPopoverPresentationController.arrowDirection", isFull: true) { popover { place, _ in place.permittedArrowDirections = .down } },
+  PanelCase(id: "popover-right", source: "UIPopoverPresentationController.arrowDirection", isFull: true) { popover { place, _ in place.permittedArrowDirections = .left; place.sourceRect = CGRect(x: -100, y: 0, width: 40, height: 40) } },
+  PanelCase(id: "popover-left", source: "UIPopoverPresentationController.arrowDirection", isFull: true) { popover { place, _ in place.permittedArrowDirections = .right; place.sourceRect = CGRect(x: 160, y: 0, width: 40, height: 40) } },
   PanelCase(id: "popover-bare", source: "UIPopoverPresentationController.permittedArrowDirections", isFull: true) { popover { place, _ in place.permittedArrowDirections = [] } },
   PanelCase(id: "popover-rect", source: "UIPopoverPresentationController.sourceRect", isFull: true) {
     popover { place, source in

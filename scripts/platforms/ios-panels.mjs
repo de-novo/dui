@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const HOST = path("scripts/platforms/ios-panels-host/");
 /// Every Swift file of the application; `caseIds` reads the cases from the same list.
-const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Columns.swift", "Popovers.swift", "Knobs.swift", "main.swift"].map((file) => `${HOST}${file}`);
+const SOURCES = ["Cases.swift", "Sheets.swift", "Bars.swift", "Columns.swift", "Popovers.swift", "Knobs.swift", "StatusBar.swift", "main.swift"].map((file) => `${HOST}${file}`);
 const TARGET = path("target/ios-panels/");
 const APP = "dui.reference.ios-panels";
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...options });
@@ -112,6 +112,8 @@ function main() {
   const missed = `${TARGET}missed.txt`;
   rmSync(missed, { force: true });
   const isWanted = (id, scheme) => (!only || only.includes(id)) && !(process.argv.includes("--missing") && existsSync(pictureOf(id, scheme)));
+  // The same clock and a full battery in every picture.
+  run("xcrun", ["simctl", "status_bar", device, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100"]);
   for (const scheme of ["light", "dark"]) {
     const wanted = caseIds().filter((id) => isWanted(id, scheme));
     if (!wanted.length) continue;
