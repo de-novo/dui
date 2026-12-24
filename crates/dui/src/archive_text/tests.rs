@@ -672,7 +672,9 @@ fn rechecks_each_screen_and_verified_bytes_before_reusing_advances() {
     }
     let mut heavier = style.clone();
     heavier.font.weight = 700.;
-    assert!(run(raw.clone(), &heavier).0.is_err());
+    // The faces of the family are lent to a bolder text, and made bold when they are drawn,
+    // which changes no advance.
+    assert_eq!(run(raw.clone(), &heavier).0, cold);
     let path = dir.path().join(
         raw["documentStyle"]["fontFaces"][1]["sources"][0]["asset"]
             .as_str()
