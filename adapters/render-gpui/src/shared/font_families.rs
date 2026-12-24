@@ -41,7 +41,7 @@ fn is_system_font(name: &str) -> bool {
 
 /// Whether a family list names the font of the system.
 pub(super) fn names_system_font(stack: &str) -> bool {
-    stack
+    super::generic_family::chrome_family_stack(stack)
         .split(',')
         .any(|name| is_system_font(&name.trim().to_ascii_lowercase()))
 }

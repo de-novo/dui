@@ -62,7 +62,7 @@ mod tests {
             }],
             ..Default::default()
         };
-        let system = undrawn(&font("\"SF Pro Text\", -apple-system"), false);
+        let system = undrawn(&font("\"SF Pro Text\", -apple-system, system-ui"), false);
         let expected =
             (!cfg!(target_os = "macos")).then(|| ("opsz 17".to_owned(), "fontOpticalSize"));
         assert_eq!(system, expected);
