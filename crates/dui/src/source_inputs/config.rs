@@ -1,34 +1,34 @@
 //! Owns checking the `sourceInputs` a project declares.
 
-use super::{assets::valid_sha256, problem::invalid};
+use super::{assets::valid_sha256, problem::invalid, written_answers::check_resource};
 use serde_json::{Map, Value, json};
 
-type Checked<T> = Result<T, (u8, Value)>;
+pub(super) type Checked<T> = Result<T, (u8, Value)>;
 
 const EXECUTION_STORES: [&str; 3] = ["storage", "sessionStorage", "cookies"];
 
 /// An object of the declaration and the path that names it in an error.
-struct Section<'a> {
-    path: String,
-    fields: &'a Map<String, Value>,
+pub(super) struct Section<'a> {
+    pub(super) path: String,
+    pub(super) fields: &'a Map<String, Value>,
 }
 
 impl<'a> Section<'a> {
-    fn new(value: &'a Value, path: String) -> Checked<Self> {
+    pub(super) fn new(value: &'a Value, path: String) -> Checked<Self> {
         match value.as_object() {
             Some(fields) => Ok(Self { path, fields }),
             None => Err(invalid(format!("{path} must be an object"))),
         }
     }
 
-    fn child(&self, key: &str) -> Checked<Option<Self>> {
+    pub(super) fn child(&self, key: &str) -> Checked<Option<Self>> {
         self.fields
             .get(key)
             .map(|value| Self::new(value, format!("{}.{key}", self.path)))
             .transpose()
     }
 
-    fn allow_only(&self, allowed: &[&str]) -> Checked<()> {
+    pub(super) fn allow_only(&self, allowed: &[&str]) -> Checked<()> {
         for key in self.fields.keys() {
             if !allowed.contains(&key.as_str()) {
                 return Err(invalid(format!("unknown field {}.{key}", self.path)));
@@ -37,7 +37,7 @@ impl<'a> Section<'a> {
         Ok(())
     }
 
-    fn text(&self, key: &str) -> Option<&'a str> {
+    pub(super) fn text(&self, key: &str) -> Option<&'a str> {
         self.fields.get(key).and_then(Value::as_str)
     }
 }
@@ -228,7 +228,20 @@ fn check_scrollbar(scrollbar: &Section<'_>) -> Checked<()> {
 }
 
 fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
-    execution.allow_only(&["storage", "sessionStorage", "cookies", "resources"])?;
+    execution.allow_only(&[
+        "storage",
+        "sessionStorage",
+        "cookies",
+        "resources",
+        "requests",
+    ])?;
+    if execution.fields.contains_key("requests")
+        && !matches!(execution.text("requests"), Some("waiting" | "failed"))
+    {
+        return Err(invalid(format!(
+            "state {state} execution requests must be waiting or failed"
+        )));
+    }
     for field in EXECUTION_STORES {
         for (key, value) in execution.child(field)?.iter().flat_map(|s| s.fields) {
             if key.is_empty() || !value.is_string() {
@@ -247,15 +260,7 @@ fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
                 "state {state} execution resources has an empty key"
             )));
         }
-        if matches!(response.as_str(), Some("failed" | "unknown")) {
-            continue;
-        }
-        let response = Section::new(response, format!("{}.{resource}", resources.path))?;
-        if !response.fields.contains_key("body") {
-            return Err(invalid(format!(
-                "state {state} execution resource {resource} must declare a body"
-            )));
-        }
+        check_resource(&format!("{}.{resource}", resources.path), response)?;
     }
     Ok(())
 }

@@ -382,6 +382,7 @@ fn expansion_request(
     if hash != work.inputs_hash {
         return Err("execution-input-missing: archive changed while queued");
     }
+    let inputs = source_inputs::with_request_state(inputs, work.state.as_deref());
     let mut values = source_inputs::selected_values(inputs.as_ref(), work.state.as_deref())
         .map_err(|_| "execution-input-missing: invalid or missing selected state")?;
     let environment = &mut values.environment;

@@ -21,6 +21,7 @@
 
 mod artifacts;
 mod asset_prefix;
+mod backend_requests;
 pub(crate) mod build_evidence;
 mod canvas_compositing;
 mod canvas_drawing;
@@ -82,4 +83,5 @@ pub(crate) use evidence_props::{EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_
 pub use prepare::{follow_model, prepare_model};
 pub use request::{ExecuteOptions, ExecuteTimeSelection, PrepareModelRequest, PreparedExpansion};
 pub(crate) use routes::normalize_route_path;
+pub(crate) use selected_state::layered_values;
 pub use verification::{executed_verification, label_fallback, label_success};

@@ -253,8 +253,12 @@ pub(super) fn execute_context_with_runtime_resources(
         // Server data is always a mocked state: every pending request this output leaves
         // behind is evaluated, answered with the proven mock in a following round when its
         // shape is proven, and otherwise labelled response-shape-unproven with its detail.
-        let (mock_resources, unproven) =
-            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        // A state that decides about every request itself leaves nothing to answer.
+        let (mock_resources, unproven) = if active.state["environment"]["requests"].is_null() {
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output)
+        } else {
+            Default::default()
+        };
         annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {

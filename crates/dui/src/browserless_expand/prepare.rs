@@ -1,7 +1,9 @@
 //! Owns preparing the executed model of one selected component, from request to proven result.
 
 use super::{
+    backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, mocked_answers, offered_states},
     build_evidence::Hashes,
+    evidence_values::record_evidence,
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
     observed_redirect::{
@@ -140,6 +142,13 @@ fn prepare_executed<'a>(
         None => None,
     };
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
+    if let Some(states) = offered_states(request.state, &plan.context.state, &run.output) {
+        record_evidence(&mut run.output, REQUEST_STATES, states);
+    }
+    let answers = mocked_answers(&active.state, &run.output);
+    if !answers.is_empty() {
+        record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
+    }
     if let Some(report) = observed_redirect {
         attach_observed_redirect_report(&mut run.output, report);
     }
@@ -284,7 +293,7 @@ fn prepare_redirect_target<'a>(
 
 fn failed_probe(
     request: &PrepareModelRequest<'_>,
-    failure: ProbeFailure,
+    mut failure: ProbeFailure,
     observed_redirect: Option<&Value>,
 ) -> Stop {
     if let Some(output) = failure.output.as_ref()
@@ -295,6 +304,14 @@ fn failed_probe(
         )
     {
         return Stop::Failure(error);
+    }
+    // A screen can draw nothing at all until its first request is answered.
+    if let Some(states) = failure
+        .output
+        .as_ref()
+        .and_then(|output| offered_states(request.state, &Value::Null, output))
+    {
+        failure.evidence.get_or_insert_with(|| json!({}))[REQUEST_STATES] = states;
     }
     Stop::Fallback {
         reason: failure.reason,

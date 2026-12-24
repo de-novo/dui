@@ -47,6 +47,7 @@ fn expand_command_with_os_language(
         model_path.parent().unwrap_or_else(|| Path::new(".")),
         inputs.as_ref(),
     );
+    let inputs = source_inputs::with_request_state(inputs, arguments.state.as_deref());
     let mut values = source_inputs::selected_values(inputs.as_ref(), arguments.state.as_deref())
         .map_err(|reason| failure(2, &reason))?;
     select_environment(&mut values, &mut arguments, os_language);
