@@ -61,7 +61,7 @@ private const val STEPS = 40
 private const val FLING_STEPS = 120
 
 /** `sampled` for the calls of other files. */
-fun sampledCall(content: @Composable (Reader) -> Unit) = sampled(content = content)
+fun sampledCall(steps: Int = STEPS, content: @Composable (Reader) -> Unit) = sampled(steps, content)
 
 /** The values that `read` gives at each frame of a scene with `content`, which `start` may change
  * after the first frame. */

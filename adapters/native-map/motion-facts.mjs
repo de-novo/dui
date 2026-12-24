@@ -45,7 +45,7 @@ import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { extendTracks } from "./motion-extend.mjs";
-import { bent, boxChange, changedBox, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { bounceMotion } from "./motion-bounce.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
@@ -215,6 +215,7 @@ const isRtl = ({ direction }) => direction === "rtl";
 /** An element shared by two screens, with the transitions of its own content. */
 function shared(fact, options) {
   const { platform } = fact;
+  if (!isShared(platform, fact)) return [];
   const { rule, values, change: moved, above } = sharedElement(fact, isRtl(options), filled, options);
   return [...above, holding(platform, moved), ...phases(fact, rule, values, options)];
 }

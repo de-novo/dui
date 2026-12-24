@@ -48,6 +48,10 @@
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
     "noUnit": "The length is given without a unit",
     "curvedPath": "A value of the node itself moves along an arc; the model has the arc for the place of a box",
+    "sharedEnabled": "A config of the application says whether the element is shared now; the adapter gives it as `enabled`",
+    "snapLayout": "Where the items sit and how big they are is the layout's; the adapter gives the average `itemSize` of the items in view and the `snapPoints` where an item sits at the snap position",
+    "snapFrames": "Compose cuts the fling and starts the spring at frames of the screen; the adapter gives the frame interval as `frameMs` and the `density`",
+    "snapProvider": "A provider of the application says where the fling goes and where it snaps",
     "pagerLayout": "How wide a page is and how many pages show are the layout's; the adapter gives them as `pageSize` and `visiblePages`",
     "lazyFar": "Compose scrolls toward an item out of view in steps that the items coming in decide; only a target in view, which the adapter says by `inView`, moves by one spring",
     "transformApplied": "The application decides what the change of zoom, pan or rotation moves; the adapter gives it as `input`",
@@ -791,6 +795,7 @@
       },
       "shared": {
         "sharedElement": {
+          "enabledBy": {"state": "sharedContentState", "config": "config", "fixed": ["SharedContentConfig", "SharedTransitionDefaults.SharedContentConfig"]},
           "timing": "boundsTransform",
           "changes": "both",
           "place": "placeholderSize",
@@ -802,6 +807,7 @@
           "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
+          "enabledBy": {"state": "sharedContentState", "config": "config", "fixed": ["SharedContentConfig", "SharedTransitionDefaults.SharedContentConfig"]},
           "timing": "boundsTransform",
           "changes": "both",
           "place": "placeholderSize",
@@ -875,6 +881,10 @@
         "TransformableStateKt.animateRotateBy": {"same": "TransformableStateKt.animateZoomBy"},
         "TransformableStateKt.animatePanBy": {"same": "TransformableStateKt.animateZoomBy"},
         "TransformableStateKt.animateBy": {"moves": "goes", "default": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessLow"}}, "threshold": 0.01, "applied": "transformApplied", "together": "togetherDistances", "specs": ["zoomAnimationSpec", "panAnimationSpec", "rotationAnimationSpec"]},
+        "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true},
+        "LazyGridSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": {"same": "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior"},
+        "SnapFlingBehaviorKt.rememberSnapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"]},
+        "SnapFlingBehaviorKt.snapFlingBehavior": {"moves": "snapFling", "decay": {"type": "splineBasedDecay", "arguments": {}}, "snap": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "threshold": 0.01, "minFlingDp": 400, "whole": true, "provider": "snapLayoutInfoProvider", "providers": ["LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", "LazyGridSnapLayoutInfoProviderKt.SnapLayoutInfoProvider"], "decaySpec": "decayAnimationSpec", "snapSpec": "snapAnimationSpec"},
         "Animatable.animateDecay": {"moves": "flings", "spec": "animationSpec"},
         "AnimationStateKt.animateDecay": {"moves": "flings", "spec": "animationSpec"}
       }

@@ -28,6 +28,19 @@ const WHOLE = 0.501;
 const SUMS = 0.002;
 const low = (to) => ({ from: 0, to });
 
+/** A lazy list of items 50 tall in a view 400 tall, whose items sit in the middle of the view at
+ * these places, on a screen of 16 ms frames at a density of 1. */
+const snapping = (from, velocity) => ({
+  call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior",
+  values: { from },
+  velocity,
+  itemSize: 50,
+  snapPoints: Array.from({ length: 100 }, (_, item) => item * 50 - 175).filter((point) => point >= 0),
+  frameMs: 16,
+  density: 1,
+  framesLate: 1,
+});
+
 /** The facts of each sampled call. A stop is given at the last frame that shows the running value:
  * `stop()` after a delay of 160 ms runs before the frame of 160 ms moves the value, and
  * `cancelAnimation()` runs in that frame, after it has moved the value. */
@@ -132,6 +145,9 @@ export const CASES = {
   "ScrollState.animateScrollTo": { call: "ScrollState.animateScrollTo", values: low(300), tolerance: WHOLE },
   "ScrollExtensionsKt.animateScrollBy": { call: "ScrollExtensionsKt.animateScrollBy", values: low(300), tolerance: SUMS },
   "LazyListState.animateScrollToItem": { call: "LazyListState.animateScrollToItem", values: low(200), inView: true, framesLate: 1, tolerance: WHOLE },
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior": snapping(0, 2000),
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.slow": snapping(0, 300),
+  "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior.back": snapping(2000, -3000),
   "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },

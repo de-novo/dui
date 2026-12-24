@@ -208,6 +208,20 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
   close(timing("spring", { spring: "bouncy" }), timing("bouncy"));
 });
 
+test("a shared element is shared unless a config of the application turns it off", () => {
+  const fact = (state, more) => ({ platform: "Compose", motion: "shared", type: "sharedBounds", matched: "other", arguments: { sharedContentState: state }, ...more });
+  const remembered = (config) => call("rememberSharedContentState", { key: "a", ...(config ? { config } : {}) });
+  const moves = (state, more) => animations(fact(state, more)).some(({ geometry }) => geometry);
+  assert.ok(moves(remembered()));
+  assert.ok(moves(remembered(call("SharedContentConfig", { deferredTransitionBehavior: "DeferredTransitionBehavior.Static" }))));
+  assert.ok(moves(remembered("SharedTransitionDefaults.SharedContentConfig")));
+  assert.deepEqual(animations(fact(remembered(), { enabled: false })), []);
+  const own = remembered(call("MySharedContentConfig"));
+  assert.ok(moves(own, { enabled: true }));
+  const { unresolved } = convertMotion([{ from, ...fact(own) }], { target: "card" });
+  assert.match(unresolved[0].reason, /the adapter gives it as `enabled`/);
+});
+
 test("shared elements and moved items change their box", () => {
   const all = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more });
   const shared = (...given) => all(...given).find(({ geometry }) => geometry);

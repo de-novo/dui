@@ -56,3 +56,24 @@ test("zoom, pan and rotation together need all their distances and the default s
   const [longer] = convert({ ...fact, together: [0, 3000, 0, 0] }).animations;
   assert.ok(longer.timing.durationMs > alone.timing.durationMs);
 });
+
+test("a snapping fling needs the layout, the screen and a provider whose rules are known", () => {
+  const fact = { values: { from: 0 }, velocity: 2000, itemSize: 50, snapPoints: [25, 75, 575, 625], frameMs: 16, density: 1 };
+  const reason = (more) => convert({ call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior", ...fact, ...more }).unresolved[0]?.reason;
+  assert.equal(reason({}), undefined);
+  assert.match(reason({ snapPoints: undefined }), /`itemSize`.*`snapPoints`/);
+  assert.match(reason({ frameMs: undefined }), /`frameMs` and the `density`/);
+  const provided = (provider) =>
+    convert({ call: "SnapFlingBehaviorKt.rememberSnapFlingBehavior", ...fact, arguments: { snapLayoutInfoProvider: provider } });
+  assert.equal(provided({ type: "LazyListSnapLayoutInfoProviderKt.SnapLayoutInfoProvider", arguments: {} }).unresolved.length, 0);
+  assert.match(provided({ type: "MyProvider", arguments: {} }).unresolved[0].reason, /A provider of the application/);
+});
+
+test("a fling too slow to pass the snap point goes to the nearest one, and one that ends on it stays", () => {
+  const fling = (from, velocity, snapPoints) =>
+    convert({ call: "LazyListSnapLayoutInfoProviderKt.rememberSnapFlingBehavior", values: { from }, velocity, itemSize: 50, snapPoints, frameMs: 16, density: 1 }).animations[0];
+  assert.equal(valueAt(fling(0, 0, [-20, 30]), 5000), -20);
+  assert.equal(valueAt(fling(0, 0, [0, 50]), 5000), 0);
+  const fast = fling(0, 3000, Array.from({ length: 40 }, (_, item) => item * 50));
+  assert.equal(valueAt(fast, 10000) % 50, 0);
+});
