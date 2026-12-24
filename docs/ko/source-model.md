@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-25: 영어판에 적어 둔 응답의 필드(`status`, `headers` 등), 응답 없는 요청의 규칙, 화면의 불러오는 중·오류·빈 상태(`execution.requests`, `<state>@loading` 등)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-25: 영어판에서 내용을 알 수 없는 저장소 키에 임의 문자열을 넣지 않고 `needsSession`으로 알리도록 바뀌었다. 이 번역본은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `fontMetricsRounding`에, 글꼴이 아니라 줄 간격을 더한 줄을 반올림하는 값 `line`(Flutter)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.

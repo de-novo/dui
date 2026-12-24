@@ -9,6 +9,7 @@ use super::{
     probe::execute_probe,
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
+    session_material::with_needed_session,
     session_retry::session_retry,
 };
 use dui_core::source_model::SourceModel;
@@ -379,19 +380,20 @@ fn execute_context_with_session_recovery(
                     observed_routing_mode,
                     module_error,
                 } = probe_failure;
+                let output = output.expect("proof failure output");
                 return session_retry(
                     context,
                     model,
                     component,
                     inputs,
-                    output.as_ref().expect("proof failure output"),
+                    &output,
                     &reason,
                     input_provenance,
                 )
                 .map_err(|error| ProbeFailure {
                     reason: error,
-                    output,
-                    evidence,
+                    evidence: with_needed_session(evidence, model, &output),
+                    output: Some(output),
                     observed_routing_mode,
                     module_error,
                 });

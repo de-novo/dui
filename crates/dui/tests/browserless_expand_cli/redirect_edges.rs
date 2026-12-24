@@ -458,9 +458,13 @@ document.body.appendChild(main);
     let (response, expanded, report, stderr) =
         run_observed_redirect_expand(&model_path, "route:/gate", directory.path(), "gate");
     assert_eq!(response["status"], "ok", "{stderr} {response}");
-    // The gate is proven as a screen under the seeded session state: execution succeeds,
-    // and the all-states report explains why no edge exists.
-    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    // Without a session the gate leaves its route. Nothing states the value of the key but a
+    // state of the project, so the failure names that state.
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("the app read storage.session, which these states supply: mock:session"),
+        "{response}"
+    );
 
     let observed = &report["observedRedirect"];
     assert_eq!(observed["status"], "rejected", "{observed}");
@@ -472,19 +476,13 @@ document.body.appendChild(main);
     let states = observed_redirect_states(&report)
         .as_array()
         .expect("per-state runs");
-    assert_eq!(states.len(), 3, "{states:?}");
+    assert_eq!(states.len(), 2, "{states:?}");
     assert_eq!(states[0]["state"], "default", "{states:?}");
     assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
     assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
-    assert_eq!(
-        states[1]["state"], "mock:authenticated-session",
-        "{states:?}"
-    );
+    assert_eq!(states[1]["state"], "mock:session", "{states:?}");
     assert_eq!(states[1]["outcome"], "stayed", "{states:?}");
     assert_eq!(states[1]["settledRoute"], "/gate", "{states:?}");
-    assert_eq!(states[2]["state"], "mock:session", "{states:?}");
-    assert_eq!(states[2]["outcome"], "stayed", "{states:?}");
-    assert_eq!(states[2]["settledRoute"], "/gate", "{states:?}");
 
     let screens = expanded["screens"].as_array().expect("screens");
     assert!(
@@ -629,13 +627,11 @@ document.body.appendChild(main);
     );
 }
 
-/// #1015: an auth gate that accepts only a specific JSON object shape, paired with a
-/// recovery seed whose shape is unproven (`runtime-observed`). Every state settling at
-/// `/login` proves only that the opaque seed failed the gate — never that the redirect
-/// is unconditional — so no redirect edge is recorded and the report fails closed with
-/// the unproven-input reason while keeping every per-state outcome.
+/// #1015: an auth gate that accepts only a specific JSON object, and a session of which nothing
+/// states the content. The run without a session settles at `/login`. That says nothing about
+/// a signed-in user, so no redirect edge is recorded and the report names the key it needs.
 #[test]
-fn observed_redirect_unproven_recovery_seed_blocks_edge() {
+fn observed_redirect_with_a_needed_session_blocks_edge() {
     let module_js = r#"
 let session = null;
 try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
@@ -673,8 +669,7 @@ document.body.appendChild(main);
     let observed = &report["observedRedirect"];
     assert_eq!(observed["status"], "rejected", "{observed}");
     assert_eq!(
-        observed["reason"],
-        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        observed["reason"], "needs-session: nothing states what storage.session holds",
         "{observed}"
     );
     assert!(
@@ -684,23 +679,10 @@ document.body.appendChild(main);
     let states = observed_redirect_states(&report)
         .as_array()
         .expect("per-state runs");
-    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states.len(), 1, "{states:?}");
     assert_eq!(states[0]["state"], "default", "{states:?}");
     assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
     assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
-    assert_eq!(
-        states[1]["state"], "mock:authenticated-session",
-        "{states:?}"
-    );
-    // Both states settle at the same target, yet the agreement proves nothing because
-    // the seeded session value is an opaque string no shape proof backs.
-    assert_eq!(states[1]["outcome"], "navigated", "{states:?}");
-    assert_eq!(states[1]["settledRoute"], "/login", "{states:?}");
-    assert_eq!(
-        states[1]["unprovenInputs"],
-        serde_json::json!(["storage.session"]),
-        "{states:?}"
-    );
 
     let screens = expanded["screens"].as_array().expect("screens");
     assert!(

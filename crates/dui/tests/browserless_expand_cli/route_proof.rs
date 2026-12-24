@@ -7,8 +7,8 @@ use crate::remote_fixture::{
     seed_remote_cache,
 };
 use crate::route_fixture::{
-    patch_session_model, run_expand_component, run_session_expand,
-    write_route_inventory_shell_fixture,
+    compiler_session_write, patch_session_model, patch_session_writes, run_expand_component,
+    run_session_expand, write_route_inventory_shell_fixture,
 };
 use serde_json::Value;
 use std::{fs, path::Path};
@@ -491,6 +491,13 @@ fn proven_hash_routing_canonicalizes_path_route_before_session_retry() {
         directory.path(),
         serde_json::json!([]),
         serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
     );
     let out = directory.path().join("hash.json");
     let report_path = directory.path().join("hash-report.json");
