@@ -1,0 +1,82 @@
+//! A card on a map paints in many frames and shows what it kept. Once the map rests, the
+//! picture is the one that painting the boxes at once gives.
+
+use super::*;
+
+/// Effect groups, clips, round corners, blend modes and images.
+const SETS: [&str; 6] = [
+    "style.blend",
+    "style.clip",
+    "style.corner",
+    "style.filter",
+    "style.image",
+    "style.overflow",
+];
+
+fn models(set: &str) -> BTreeMap<String, Value> {
+    let text = fs::read_to_string(folder().join(format!("{set}.json"))).expect("picture set");
+    let mut set: Value = serde_json::from_str(&text).expect("JSON");
+    serde_json::from_value(set["models"].take()).expect("models")
+}
+
+fn folder() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../render-web/fixtures/pictures")
+}
+
+struct Screen {
+    cx: HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+}
+
+impl Screen {
+    fn new() -> Self {
+        let mut cx = headless(gpui_platform::current_platform(true).text_system());
+        let window = cx
+            .open_window(size(px(400.0), px(300.0)), |_, cx| {
+                cx.new(|_| Sheet::default())
+            })
+            .expect("window");
+        Self { cx, window }
+    }
+
+    fn picture(&mut self, model: &Value, files: Option<PathBuf>, on_map: bool) -> Vec<u8> {
+        let extent = (400.0, 300.0, 1.0);
+        show(&mut self.cx, self.window, (model, files), extent, on_map).expect("a drawn model");
+        self.cx
+            .capture_screenshot(self.window.into())
+            .expect("picture")
+            .into_raw()
+    }
+}
+
+#[test]
+fn a_card_at_rest_on_a_map_shows_what_its_boxes_show() {
+    let mut screen = Screen::new();
+    let mut drawn = std::collections::BTreeSet::new();
+    for (name, model) in SETS.into_iter().flat_map(models) {
+        let at_once = screen.picture(&model, Some(folder()), false);
+        assert!(
+            screen.picture(&model, Some(folder()), true) == at_once,
+            "{name}"
+        );
+        drawn.insert(at_once);
+    }
+    // The pictures say something: most of them differ from each other.
+    assert!(drawn.len() > 50, "{}", drawn.len());
+}
+
+#[test]
+fn an_image_that_comes_later_replaces_the_kept_picture() {
+    let mut screen = Screen::new();
+    let mut changed = 0;
+    for (name, model) in models("style.image") {
+        let without = screen.picture(&model, None, true);
+        let with = screen.picture(&model, Some(folder()), true);
+        assert!(
+            with == screen.picture(&model, Some(folder()), false),
+            "{name}"
+        );
+        changed += usize::from(with != without);
+    }
+    assert!(changed > 0);
+}
