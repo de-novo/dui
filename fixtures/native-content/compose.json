@@ -274,7 +274,7 @@
     {
       "widget": {"type":"SwipeToDismissBox","arguments":{"backgroundContent":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Delete"}},"content":{"type":"Text","arguments":{"text":"Mail"}}}},
       "proves": {"arguments/content":["androidx.compose.material3.SwipeToDismissBoxKt.SwipeToDismissBox"]},
-      "gives": {"tag":"SwipeToDismissBox","content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}
+      "gives": {"tag":"SwipeToDismissBox","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch"},"content":[{"tag":"Icon","symbol":"filled/delete of Material Icons","style":{"fontSize":24}}]},{"tag":"content","style":{"position":"relative"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}]}
     },
     {
       "widget": {"type":"PullToRefreshDefaults.Indicator","arguments":{"isRefreshing":true}},
@@ -875,6 +875,17 @@
       "proves": {"arguments/textObfuscationMode":["androidx.compose.foundation.text.input.TextObfuscationMode.Companion.System"]},
       "instead": {"arguments/textObfuscationMode":"TextObfuscationMode.Hidden"},
       "gives": {"tag":"SecureTextField","control":{"kind":"password-field","look":"compose"},"slots":{"text":["•••••t"]},"style":{"textMask":"none"}}
+    },
+    {
+      "widget": {"type":"SwipeToDismissBox","arguments":{"state":{"type":"rememberSwipeToDismissBoxState","arguments":{"initialValue":"SwipeToDismissBoxValue.StartToEnd"}},"backgroundContent":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Delete"}},"content":{"type":"Text","arguments":{"text":"Mail"}}}},
+      "proves": {"arguments/state/arguments/initialValue":["androidx.compose.material3.SwipeToDismissBoxKt.rememberSwipeToDismissBoxState"]},
+      "gives": {"tag":"SwipeToDismissBox","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch"},"content":[{"tag":"Icon","symbol":"filled/delete of Material Icons","style":{"fontSize":24}}]},{"tag":"content","style":{"position":"relative","left":100},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"SwipeToDismissBox","arguments":{"state":{"type":"SwipeToDismissBoxState","arguments":{"targetValue":"SwipeToDismissBoxValue.EndToStart","progress":0.25}},"backgroundContent":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Delete"}},"content":{"type":"Text","arguments":{"text":"Mail"}}}},
+      "proves": {"arguments/state/arguments/progress":["androidx.compose.material3.SwipeToDismissBoxState.progress"]},
+      "instead": {"arguments/state/arguments/progress":0.5},
+      "gives": {"tag":"SwipeToDismissBox","style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch"},"content":[{"tag":"Icon","symbol":"filled/delete of Material Icons","style":{"fontSize":24}}]},{"tag":"content","style":{"position":"relative","left":-25},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}]}
     }
   ]
 }
