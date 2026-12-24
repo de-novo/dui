@@ -11,6 +11,7 @@ use super::{
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
     session_material::with_needed_session,
     session_retry::{lacks_a_session, session_retry},
+    unanswered_start::context_with_ended_requests,
 };
 use dui_core::source_model::SourceModel;
 use dui_ports::BrowserlessExecutionJob;
@@ -200,7 +201,49 @@ fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
     );
 }
 
+/// How often a page that draws nothing gets answers, or an end, for what it waits for.
+const UNANSWERED_START_ROUNDS: usize = 2;
+
+/// Executes `context` until everything that the page asks for is answered as far as it can be.
 pub(super) fn execute_context_with_runtime_resources(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    input_provenance: &str,
+    detect_hash_routing: bool,
+    mut recover: impl FnMut(&mut ProbeFailure) -> Option<(Value, SourceModel)>,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let mut run = |context: &ProbeContext| {
+        execute_resource_rounds(
+            context,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+            &mut recover,
+        )
+    };
+    let first = match run(context) {
+        Ok(proven) => return Ok(proven),
+        Err(failure) => failure,
+    };
+    let mut next = context_with_ended_requests(context, model, &first);
+    for _ in 0..UNANSWERED_START_ROUNDS {
+        let Some(active) = next else {
+            break;
+        };
+        match run(&active) {
+            Ok(proven) => return Ok(proven),
+            Err(failure) => next = context_with_ended_requests(&active, model, &failure),
+        }
+    }
+    // Why the page as it was asked for shows nothing.
+    Err(first)
+}
+
+fn execute_resource_rounds(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,

@@ -94,3 +94,48 @@ fn a_written_error_shows_the_error_design() {
     );
     assert_eq!(show(root, "default").0, "Error: 500 broken");
 }
+
+/// An application that asks its backend first and draws only then.
+const LATE_START: &str = r#"
+const start = (text) => {
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  const result = main.appendChild(document.createElement('p'));
+  result.id = 'result';
+  result.textContent = text;
+  document.body.appendChild(main);
+};
+fetch('/api/me').then(() => start('Welcome'), () => start('Offline'));
+"#;
+
+#[test]
+fn a_page_that_draws_only_after_its_request_ends_is_shown_without_its_backend() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(root, LATE_START);
+    let (text, execution, model) = show(root, "default");
+    assert_eq!(text, "Offline");
+    assert_eq!(
+        execution["evidence"]["requestStates"],
+        json!(["default@loading", "default@error"])
+    );
+    let labels = model["mockValues"].as_array().expect("mocked values");
+    assert_eq!(labels.len(), 1, "{labels:?}");
+    assert_eq!(labels[0]["expression"], "execution.requests");
+    assert_eq!(labels[0]["value"], "failed");
+    let provenance = labels[0]["provenance"].as_str().expect("provenance");
+    assert!(provenance.starts_with("mock: the backend did not answer"));
+
+    // A state that says what the requests do is taken at its word.
+    let out = root.join("loading.json");
+    let (response, _) = run_expand(root, &out, &["--execute", "--state", "default@loading"]);
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    let (_, _, model) = show(root, "default@error");
+    assert_eq!(model["mockValues"], Value::Null);
+    // A written answer lets the page start by itself.
+    answer_items(root, json!({"body": []}));
+    let path = root.join("inputs.json");
+    let inputs = fs::read_to_string(&path).expect("inputs");
+    fs::write(&path, inputs.replace("/api/items", "/api/me")).expect("inputs");
+    assert_eq!(show(root, "default").0, "Welcome");
+}

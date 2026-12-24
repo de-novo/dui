@@ -14,6 +14,7 @@ use super::{
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion, reown_preparation},
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
+    unanswered_start::ended_requests_value,
 };
 use dui_core::source_model::SourceModel;
 use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
@@ -175,7 +176,8 @@ fn prepare_executed<'a>(
         record_evidence(&mut run.output, REQUEST_STATES, states);
     }
     record_session_states(&mut run.output, chosen.offered.as_deref());
-    let answers = mocked_answers(&active.state, &run.output);
+    let mut answers = mocked_answers(&active.state, &run.output);
+    answers.extend(ended_requests_value(active));
     if !answers.is_empty() {
         record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
     }
