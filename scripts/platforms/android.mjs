@@ -244,8 +244,10 @@ export function androidLayout(file, input, { direction, values, theme, resources
     }));
     const drawn = controlOf(library[index]);
     const convert = (given) => convertElement(given, span, { unordered: true, values });
-    const converted = convert(drawn.control ? splitFacts({ platform: "android", kind: drawn.control.kind }, known).rest : known);
-    if (drawn.control) styleParts(drawn.control, known, converted, convert);
+    const { rest, facts, numbers = {} } = drawn.control ? splitFacts({ platform: "android", kind: drawn.control.kind }, known) : { rest: known };
+    if (Object.keys(numbers).length) drawn.control.numbers = { ...drawn.control.numbers, ...numbers };
+    const converted = convert(rest);
+    if (drawn.control) styleParts(drawn.control, facts, converted, convert);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });

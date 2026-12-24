@@ -292,7 +292,7 @@
       "handle": ["grip"]
     },
     "scrollbar": {
-      "thumb": ["thumb", "knob"],
+      "thumb": ["thumb", "knob", {"name": "lying", "looks": ["android-views"]}],
       "track": ["trough", "slot"]
     },
     "divider": {
@@ -348,7 +348,8 @@
       "text": ["text"],
       "placeholder": ["placeholder"],
       "leading-icon": ["leading-icon", "lens", "search", "magnifier", "i"],
-      "trailing-icon": ["trailing-icon", {"name": "clear", "looks": ["cupertino", "adwaita", "gtk"]}]
+      "trailing-icon": ["trailing-icon", {"name": "clear", "looks": ["cupertino", "adwaita", "gtk"]}],
+      "surface": [{"name": "plate", "looks": ["android-views"]}]
     },
     "search-view": {
       "placeholder": ["placeholder", "hint"],

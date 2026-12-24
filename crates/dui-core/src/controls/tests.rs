@@ -16,6 +16,7 @@ mod moves;
 mod parts;
 mod selected_text;
 mod theme_colors;
+mod toolbar_insets;
 
 const LOOKS: [&str; 13] = [
     "material3",

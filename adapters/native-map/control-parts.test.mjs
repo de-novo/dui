@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlParts, dressItems, waitsFor } from "./control-parts.mjs";
+import { controlParts, dressItems, splitFacts, waitsFor } from "./control-parts.mjs";
 import { bindingFor, controlTree } from "./controls.mjs";
 import { nativeAliases, nativeBundles } from "./native-inputs.mjs";
 
@@ -764,6 +764,16 @@ test("the pickers of Android take the attributes that their views read", () => {
     parts: ["hour-hand color #ff0000ff"],
     open: ["minuteHand"],
   });
+});
+
+test("the insets of a toolbar are numbers of the bar, and none of its style", () => {
+  const facts = [
+    ["contentInsetStart", { value: 40, unit: "dp" }],
+    ["titleTextColor", RED],
+  ].map(([name, value]) => ({ platform: "Android", path: `R.attr.${name}`, value, from }));
+  const split = splitFacts({ platform: "android", kind: "navigation-bar" }, facts);
+  assert.deepEqual(split.numbers, { "inset-start": 40 });
+  assert.deepEqual(split.facts, facts.slice(1));
 });
 
 test("an attribute that a view of Android no longer reads changes nothing and is not open", () => {

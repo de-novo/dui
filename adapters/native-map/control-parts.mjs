@@ -153,14 +153,15 @@ function sizedBy(sizes, states, facts) {
   return { numbers, read };
 }
 
-/** The facts of a control in groups: those that the table gives to certain parts (`told`), the others,
- * which may speak of parts too, by the names of the toolkit, and the `numbers` that some give. */
+/** The facts of a control in groups: those that the table gives to certain parts (`told`), the others
+ * (`rest`), which may speak of parts too, by the names of the toolkit, both together (`facts`), and
+ * the `numbers` that some give. */
 export function splitFacts({ platform, kind, state = [] }, facts) {
   const { inputs = {}, sizes = {} } = rulesOf(platform, kind) ?? {};
   const { numbers, read } = sizedBy(sizes, state, facts);
   const others = facts.filter((fact) => !read.has(fact));
   const told = others.filter(({ path }) => own(inputs, shortOf(path)));
-  return { told, rest: others.filter((fact) => !told.includes(fact)), numbers };
+  return { facts: others, told, rest: others.filter((fact) => !told.includes(fact)), numbers };
 }
 
 /** What the facts of a control say of its parts: `parts` for the model, and `open`, what the model

@@ -2162,6 +2162,7 @@
       }
     },
     "navigation-bar": {
+      "defaults": {"inset-navigation": 72},
       "source": "themes",
       "root": {
         "name": "bar",
@@ -2221,8 +2222,38 @@
             ],
             "when": [
               {
+                "if": ["has:inset-start"],
+                "style": {
+                  "marginStart": {
+                    "times": "inset-start",
+                    "plus": 0,
+                    "least": 4
+                  }
+                }
+              },
+              {
                 "if": ["slot:leading"],
-                "style": {"marginStart": 16}
+                "style": {
+                  "marginStart": {
+                    "times": "inset-navigation",
+                    "plus": -56,
+                    "least": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "slot:leading",
+                  "has:inset-start",
+                  "less:inset-navigation=inset-start"
+                ],
+                "style": {
+                  "marginStart": {
+                    "times": "inset-start",
+                    "plus": -56,
+                    "least": 4
+                  }
+                }
               },
               {
                 "if": ["slot:content"],
@@ -2244,7 +2275,35 @@
           {
             "name": "actions",
             "style": {"alignItems": "center"},
-            "slot": "actions"
+            "slot": "actions",
+            "when": [
+              {
+                "if": ["has:inset-end"],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-end",
+                    "plus": 0,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "slot:actions",
+                  "has:inset-actions",
+                  "!has:inset-end or less:inset-end=inset-actions"
+                ],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-actions",
+                    "plus": 0,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
+              }
+            ]
           },
           {
             "name": "trailing",
@@ -3165,6 +3224,7 @@
                   },
                   {
                     "name": "line",
+                    "only": ["!part:surface"],
                     "style": {
                       "position": "absolute",
                       "left": 0,

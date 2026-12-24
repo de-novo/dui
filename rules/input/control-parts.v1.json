@@ -1029,7 +1029,13 @@
       "kinds": {
         "navigation-bar": {
           "names": {"title": ["title"], "subtitle": ["subtitle"]},
-          "open": ["actionBar", "collapseIcon", "content", "homeIndicator", "navigationButton", "splitBar", "stackedBar", "titleBar"]
+          "sizes": {
+            "attr.contentInsetStart": {"number": "inset-start"},
+            "attr.contentInsetStartWithNavigation": {"number": "inset-navigation"},
+            "attr.contentInsetEnd": {"number": "inset-end"},
+            "attr.contentInsetEndWithActions": {"number": "inset-actions"}
+          },
+          "open": ["actionBar", "collapseIcon", "homeIndicator", "navigationButton", "splitBar", "stackedBar", "titleBar"]
         },
         "text-field": {
           "names": {"placeholder": ["placeholder"]},
@@ -1091,19 +1097,32 @@
           "open": ["childIndicator", "fastScroll", "groupIndicator", "selector"]
         },
         "menu": {
+          "items": {"kind": "menu-item", "parts": ["icon"]},
+          "inputs": {
+            "attr.iconTint": [{"to": ["icon"], "property": "color"}]
+          },
           "open": ["icon", "item/icon", "moreIcon", "subMenuArrow"]
         },
         "picker-wheel": {
           "open": ["selectionDivider"]
         },
         "progress-ring": {
+          "inputs": {
+            "attr.secondaryProgressTint": [{"to": []}],
+            "attr.secondaryProgressTintMode": [{"to": []}]
+          },
           "open": ["indeterminateProgress", "progress", "secondaryProgress"]
         },
         "scrollbar": {
+          "inputs": {
+            "attr.scrollbarThumbVertical": [{"to": ["thumb"], "while": "!variant:horizontal"}],
+            "attr.scrollbarThumbHorizontal": [{"to": ["thumb"], "while": "variant:horizontal"}]
+          },
           "open": ["scrollbar/horizontal/thumb", "scrollbar/horizontal/track", "scrollbar/vertical/thumb", "scrollbar/vertical/track"]
         },
         "search-field": {
-          "open": ["closeIcon", "commitIcon", "goIcon", "query", "searchHintIcon", "searchIcon", "submit", "voiceIcon"]
+          "names": {"query": ["surface"]},
+          "open": ["closeIcon", "commitIcon", "goIcon", "searchHintIcon", "searchIcon", "submit", "voiceIcon"]
         },
         "tab-strip": {
           "open": ["tabStrip", "tabStrip/left", "tabStrip/right"]
@@ -1121,6 +1140,18 @@
             "attr.numbersSelectorColor": [{"to": ["hand"]}]
           },
           "open": ["headerTime", "numbers", "numbers/inner", "numbers/selector"]
+        },
+        "menu-item": {
+          "inputs": {
+            "attr.iconTint": [{"to": ["icon"], "property": "color"}]
+          },
+          "open": ["icon"]
+        },
+        "toolbar-button": {
+          "inputs": {
+            "attr.iconTint": [{"to": ["icon"], "property": "color"}]
+          },
+          "open": ["icon"]
         }
       }
     },

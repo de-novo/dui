@@ -4847,8 +4847,38 @@
             },
             "when": [
               {
+                "if": ["has:inset-start"],
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-start",
+                    "plus": -4,
+                    "least": 0
+                  }
+                }
+              },
+              {
                 "if": ["slot:leading"],
-                "style": {"paddingStart": 8}
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-navigation",
+                    "plus": -52,
+                    "least": 8
+                  }
+                }
+              },
+              {
+                "if": [
+                  "slot:leading",
+                  "has:inset-start",
+                  "less:inset-navigation=inset-start"
+                ],
+                "style": {
+                  "paddingStart": {
+                    "times": "inset-start",
+                    "plus": -52,
+                    "least": 8
+                  }
+                }
               },
               {
                 "if": ["variant:centered"],
@@ -4896,11 +4926,40 @@
               "alignItems": "center",
               "color": "$onSurfaceVariant"
             },
-            "slot": "actions"
+            "slot": "actions",
+            "when": [
+              {
+                "if": ["has:inset-end"],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-end",
+                    "plus": -4,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "slot:actions",
+                  "has:inset-actions",
+                  "!has:inset-end or less:inset-end=inset-actions"
+                ],
+                "style": {
+                  "minWidth": {
+                    "times": "inset-actions",
+                    "plus": 0,
+                    "least": 0
+                  },
+                  "justifyContent": "end"
+                }
+              }
+            ]
           },
           {"name": "bottom", "slot": "bottom"}
         ]
-      }
+      },
+      "defaults": {"inset-navigation": 0}
     },
     "navigation-drawer": {
       "source": "measured",
