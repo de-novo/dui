@@ -122,6 +122,10 @@ impl Material {
         })
     }
 
+    pub(super) fn level(self) -> Level {
+        self.level
+    }
+
     /// What it does to the pixels behind the box.
     pub(super) fn steps(self, dark: bool) -> Vec<Step> {
         if self.phone {

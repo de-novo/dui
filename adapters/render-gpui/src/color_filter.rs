@@ -96,6 +96,9 @@ pub(crate) enum Step {
     Opacity(f32),
     /// Standard deviation in CSS pixels.
     Blur(f32),
+    /// A blur of what is in the box alone: beside an edge the pixels inside count for more, and
+    /// the edge stays as opaque as it was. Standard deviation in CSS pixels.
+    BlurInside(f32),
     DropShadow {
         x: f32,
         y: f32,
@@ -322,6 +325,7 @@ pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
         Step::Color(_)
         | Step::Opacity(_)
         | Step::Blur(_)
+        | Step::BlurInside(_)
         | Step::DropShadow { .. }
         | Step::AlphaThreshold { .. }
         | Step::EdgeStretch(_)

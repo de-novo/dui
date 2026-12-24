@@ -871,7 +871,7 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "match-window", "active", "inactive"]);
     MaterialEmphasis, "materialEmphasis", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "emphasized"]);
-    SurfaceMaterialSystem, "surfaceMaterialSystem", false, false, SimpleInitial::Keyword("auto"),
+    SurfaceMaterialSystem, "surfaceMaterialSystem", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "ios"]);
     ImageMinification, "imageMinification", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "smooth", "pixelated", "mipmap"]);

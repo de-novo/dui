@@ -2,14 +2,15 @@
 //! drawn as nothing at its initial value and reported by name otherwise, so a card never
 //! shows a guessed material, light or shader.
 //!
-//! - `surfaceMaterial` with `surfaceMaterialSystem` and `materialActivity`, and the outlines that `materialUnion` and
-//!   `materialUnionDistance` join: measured and drawn (`group::material`, `group::glass`).
+//! - `surfaceMaterial` with `surfaceMaterialSystem` and `materialActivity`, and the outlines
+//!   that `materialUnion` and `materialUnionDistance` join: measured and drawn
+//!   (`group::material`, `group::glass`).
 //! - `surfaceMaterialTint`: measured and drawn for glass. The other materials of the platforms
 //!   take no tint.
 //! - `materialEmphasis`: only the material of a selected row looks different when it is
 //!   emphasized (measured on macOS 26.5), and `surfaceMaterial` has no such value, so nothing
 //!   is left to draw.
-//! - `contentVibrancy`: how content takes color from a material is not published.
+//! - `contentVibrancy`: measured and drawn in the materials of an iPhone (`group::vibrancy`).
 //! - `shaderEffect`: the shader is a program of the app, which the model does not carry. It is
 //!   drawn where a host ran it and wrote the picture (`replaced_element`).
 
@@ -18,8 +19,6 @@ use crate::RValue;
 
 pub(super) const MATERIAL: &str =
     "only glass takes a tint, and no other tinted material was measured";
-pub(super) const VIBRANCY: &str =
-    "how content takes color from a system material is not published as a formula";
 pub(super) const SHADER: &str =
     "a custom shader is a program of the app, and nobody ran it to give its picture";
 
@@ -28,6 +27,7 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     let reason = match property {
         "surfaceMaterial" if group::draws_material(values) => return Some(Ok(())),
         "surfaceMaterialTint" if group::draws_glass(values) => return Some(Ok(())),
+        "contentVibrancy" => return Some(group::vibrancy_support(values)),
         "materialActivity"
         | "materialEmphasis"
         | "materialUnion"
@@ -36,7 +36,6 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             return Some(Ok(()));
         }
         "surfaceMaterial" | "surfaceMaterialTint" => MATERIAL,
-        "contentVibrancy" => VIBRANCY,
         "shaderEffect" => SHADER,
         _ => return None,
     };
@@ -61,7 +60,6 @@ mod tests {
         let keyword = |value: &str| RValue::Keyword(value.to_owned());
         for (property, set, reason) in [
             ("surfaceMaterialTint", RValue::Color(0xff0000ff), MATERIAL),
-            ("contentVibrancy", keyword("label"), VIBRANCY),
             ("shaderEffect", keyword("color"), SHADER),
         ] {
             assert_eq!(support(&with(property, set), property), Some(Err(reason)));

@@ -3,7 +3,8 @@
 //!
 //! UIKit gives the backdrop a brightness by a curve of its own, keeps a part of how far each
 //! channel is from it, and blurs the result. SwiftUI's materials are those of UIKit: its
-//! ultra-thick one is the thick one, and its bar is the chrome one.
+//! ultra-thick one is the thick one, and its bar is the chrome one. Beside an edge of the box
+//! the blur divides by the part of it inside, which the pixels over blocks of color show.
 
 use super::material::Level;
 use crate::color_filter::{Step, Toned};
@@ -48,7 +49,7 @@ pub(super) fn steps(level: Level, dark: bool) -> Vec<Step> {
             color,
             ground,
         }),
-        Step::Blur(deviation(level)),
+        Step::BlurInside(deviation(level)),
     ]
 }
 

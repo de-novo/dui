@@ -1216,8 +1216,8 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `contentTintMode` | keyword: `source-in`, `source-atop`, `source-over`, `multiply`, `screen`, `plus` | How `contentTintColor` combines with the image (Android `tintMode`). |
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). See [System materials](#system-materials). |
 | `surfaceMaterialTint` | color, or keyword `none` | The tint of `surfaceMaterial`. |
-| `surfaceMaterialSystem` | keyword: `auto`, `ios` | Whose materials `surfaceMaterial` means. `ios` is the look of an iPhone, which has its own colors and a narrower blur; `auto` is the look of a Mac. Glass is the same on both. |
-| `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). |
+| `surfaceMaterialSystem` | keyword: `auto`, `ios` | Inherited. Whose materials `surfaceMaterial` and `contentVibrancy` mean. `ios` is the look of an iPhone, which has its own colors and a narrower blur; `auto` is the look of a Mac. Glass is the same on both. |
+| `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). See [Vibrancy](#vibrancy). |
 | `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
 | `grainTexture` | number from 0 to 1 | The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec` `grainIntensity`). |
 | `materialUnion` | quoted text, or keyword `none` | The group of glass elements drawn as one joined shape; elements with the same text join (SwiftUI `glassEffectUnion`). The joined shape is that of the elements, drawn once in the box around them. |
@@ -1272,7 +1272,6 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `toneMapping` | keyword: `auto`, `none`, `when-supported` | Whether content brighter than the display is mapped into its range (Core Animation `CALayer.toneMapMode`). |
 | `listMarkerFormat` | quoted text, with the number of the first item after it when that is not 1 (`"{decimal}." 5`), or keyword `auto` | Inherited. The text of a list marker, quoted, with `{decimal}`, `{lower-alpha}` and the other counter styles in place of the number and `{enclosing}` in place of the marker of the outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`). The items of one list follow each other with the same format; another format starts a list inside it, and the same format with another first number a new list in its place. TextKit counts a list from its `startingItemNumber`, and a list inside another from that of the list around it, not from its own (measured on macOS 26); the converter writes the number that shows. The marker of level *n* starts at 11 + 36(*n* − 1) and the text at 36*n*, or at the next multiple of 28 when the marker does not fit, in place of the indents and tab stops of the paragraph (measured with TextKit 2 on macOS 26). A letter starts again at `a` after `z`. |
 | `fontLeading` | keyword: `auto`, `none`, `tight`, `standard`, `loose` | Inherited. How much of the line gap of its font a line keeps: `none` leaves it out, of a fallback font too (`usesFontLeading`), and the others are the variants of a system font (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`). Of an Apple font only the text styles have `tight` and `loose`: 2 pt less and more between two lines. |
-| `listMarkerFormat` | quoted text, or keyword `auto` | Inherited. The text of a list marker, quoted, with `{decimal}`, `{lower-alpha}` and the other counter styles in place of the number and `{enclosing}` in place of the marker of the outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`). The items of one list follow each other with the same format; another format starts a list inside it. The marker of level *n* starts at 11 + 36(*n* − 1) and the text at 36*n*, or at the next multiple of 28 when the marker does not fit, in place of the indents and tab stops of the paragraph (measured with TextKit 2 on macOS 26). A letter starts again at `a` after `z`. |
 | `fontLeading` | signed length without `%`, or keyword: `auto`, `none`, `below`, `tight`, `standard`, `loose` | Inherited. How much of the line gap of its font a line keeps: a length is the gap that a text style puts between two lines in its place (`UIFont.leading`), `none` leaves it out, of a fallback font too, as a `UILabel` does, `below` keeps all of it under each line without rounding it (`usesFontLeading`), and the others are the variants of a system font (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`). Of an Apple font only the text styles have `tight` and `loose`: 2 pt less and more between two lines. |
 | `symbolScale` | keyword: `auto`, `small`, `medium`, `large` | Inherited. The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`, `UIImage.SymbolScale`). Of its own symbols the system chooses the size. Other pictures are drawn at 0.8 of their size when `small` and 1.28 when `large`, the mean of what AppKit gives. |
 | `symbolColorRenderingMode` | keyword: `auto`, `flat`, `gradient` | Inherited. Whether each layer of a symbol is filled with a flat color or with a gradient made from it (SwiftUI `symbolColorRenderingMode(_:)`). The gradient is the one the system makes of the color, over the height that the symbol inks. |
@@ -1487,7 +1486,7 @@ With `materialActivity: inactive` the material is one opaque grey: 0.9412 in a l
 
 These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out.
 
-With `surfaceMaterialSystem: ios` a material is the one of an iPhone. It gives what is behind the box another brightness and then blurs it. The brightness `L` is `0.2126 r + 0.7152 g + 0.0722 b` in sRGB. The table gives its new value `T(L)` for `L` of 0, 1/4, 1/2, 3/4 and 1, with straight lines between them. A channel `c` becomes `T(L) + k (c - L)`, cut to the range from 0 to 1.
+With `surfaceMaterialSystem: ios` a material is the one of an iPhone. It gives what is behind the box another brightness and then blurs it. The brightness `L` is `0.2126 r + 0.7152 g + 0.0722 b` in sRGB. The table gives its new value `T(L)` for `L` of 0, 1/4, 1/2, 3/4 and 1, with straight lines between them. A channel `c` becomes `T(L) + k (c - L)`, cut to the range from 0 to 1. Only what is behind the box is blurred: beside an edge the pixels inside the box share the whole weight.
 
 | Value | Blur (standard deviation) | Light: `T`, `k` | Dark: `T`, `k` |
 |---|---|---|---|
@@ -1497,7 +1496,24 @@ With `surfaceMaterialSystem: ios` a material is the one of an iPhone. It gives w
 | `thick`, `ultra-thick` | 46px | 0.913, 0.924, 0.945, 0.961, 0.961; 0.175 | 0.121, 0.153, 0.165, 0.161, 0.145; 0.18 |
 | `chrome`, `bar` | 22.5px | 0.702, 0.829, 0.942, 1, 0.971; 0.27 | 0.074, 0.235, 0.292, 0.312, 0.343; 0.505 |
 
-These were measured on a simulated iPhone 17 with iOS 26.5 ([`iphone.json`](../../fixtures/native-materials/iphone.json)): 12 even grounds and an edge between black and white under UIKit's and SwiftUI's materials, which are the same. Every one of the 792 channels is within 4.5 of 255, and 1 on average. `materialActivity` changes nothing there. Mac Catalyst draws UIKit's materials in yet another way, so its pictures say nothing about an iPhone.
+These were measured on a simulated iPhone 17 with iOS 26.5 ([`iphone.json`](../../fixtures/native-materials/iphone.json)): 12 even grounds and an edge between black and white under UIKit's and SwiftUI's materials, which are the same. Every one of the 792 channels is within 4.5 of 255, and 1 on average. `materialActivity` changes nothing there. Mac Catalyst draws UIKit's materials in yet another way, so its pictures say nothing about an iPhone. Ten pictures of the materials over blocks of color confirm the blur up to its edges, within 3 of 255 where they were read pixel by pixel.
+
+<a id="vibrancy"></a>
+
+**Vibrancy.** Content with `contentVibrancy` in a material of an iPhone is a mask: only where it is and how opaque it is count, and not its color. It shows as a shade of the material behind it. `L` is `0.299 r + 0.587 g + 0.114 b` of that color, and a channel `c` becomes `a + b L + k (c - L)`, cut to the range from 0 to 1. `label` is no mask and keeps the color of the content. The content of the box that sets the value is one mask. The material is the one of the nearest box around it, and `regular` without one.
+
+| Value | Light: `a`, `b`, `k` | Dark: `a`, `b`, `k` |
+|---|---|---|
+| `secondary-label` | 0.04, 0.507, 2 | 0.555, 0.408, 1.5 |
+| the same on `ultra-thin` and `thin` | 0.048, 0.554, 1.1 | 0.538, 0.424, 1 |
+| `tertiary-label`, `separator` | 0.012, 0.732, 1.7 | 0.299, 0.682, 1.7 |
+| `tertiary-label` on `ultra-thin` and `thin` | 0.02, 0.741, 1 | 0.319, 0.662, 1.2 |
+| `quaternary-label`, `secondary-fill` | 0, 0.852, 1.4 | 0.181, 0.819, 1.4 |
+| `fill` | 0.066, 0.37, 2 | 0.5, 0.5, 1.75 |
+| `fill` on `chrome` | 0.097, 0.502, 1.5 | 0.461, 0.446, 0.75 |
+| `tertiary-fill` | -0.084, 1.01, 1.25 | 0.123, 0.96, 1.1 |
+
+The numbers come from the same 12 grounds under white content, and 840 shades are within 4.5 of 255. That the color of the content does not count shows in 16 pictures with white, black, red and half see-through content. How a Mac does this was not measured, so a renderer reports vibrancy without `surfaceMaterialSystem: ios`.
 
 <a id="glass"></a>
 

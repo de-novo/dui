@@ -31456,7 +31456,25 @@
             "separator": "separator"
           },
           "field": "vibrancyEffect.style"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "label": "ios",
+            "secondaryLabel": "ios",
+            "tertiaryLabel": "ios",
+            "quaternaryLabel": "ios",
+            "fill": "ios",
+            "secondaryFill": "ios",
+            "tertiaryFill": "ios",
+            "separator": "ios"
+          },
+          "field": "vibrancyEffect.style"
         }
+      ],
+      "ignore": [
+        "vibrancyEffect.effect.style"
       ]
     },
     {
