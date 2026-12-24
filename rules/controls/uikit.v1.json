@@ -21,6 +21,7 @@
     "colors": "https://developer.apple.com/design/human-interface-guidelines/color",
     "elementColors": "https://developer.apple.com/documentation/uikit/ui-element-colors",
     "button": "https://developer.apple.com/documentation/uikit/uibutton/configuration",
+    "plainButton": "https://developer.apple.com/documentation/uikit/uibutton/buttontype",
     "toggleButton": "https://developer.apple.com/documentation/swiftui/togglestyle/button",
     "switch": "https://developer.apple.com/documentation/uikit/uiswitch",
     "slider": "https://developer.apple.com/documentation/uikit/uislider",
@@ -199,6 +200,16 @@
       "light": "#cbcbcb",
       "dark": "#474747",
       "source": "catalyst"
+    },
+    "bareTitle": {
+      "dark": "#ffffff",
+      "light": "#ffffff",
+      "source": "button"
+    },
+    "bareTitleDisabled": {
+      "dark": "#8c8c8c59",
+      "light": "#86868673",
+      "source": "button"
     },
     "barFill": {
       "light": "#fdfdfd",
@@ -1395,6 +1406,31 @@
       "source": "measured",
       "author": "accentColor"
     },
+    "searchBarBlack": {
+      "light": "#353530",
+      "dark": "#2d2d28",
+      "source": "measured"
+    },
+    "searchBarBlackInactive": {
+      "light": "#363631",
+      "dark": "#2d2d28",
+      "source": "catalyst"
+    },
+    "searchBarLine": {
+      "light": "#00000014",
+      "dark": "#ffffff18",
+      "source": "measured"
+    },
+    "searchBarLineBlack": {
+      "light": "#00000052",
+      "dark": "#00000066",
+      "source": "measured"
+    },
+    "searchBarLineTint": {
+      "light": "#00000064",
+      "dark": "#00000065",
+      "source": "measured"
+    },
     "searchFill": {
       "light": "#fdfdfd",
       "dark": "#1a1a1a",
@@ -1425,6 +1461,11 @@
       "dark": "#1c1c1e",
       "source": "measured"
     },
+    "searchPlaceholderBlack": {
+      "light": "#00000040",
+      "dark": "#ffffff40",
+      "source": "search"
+    },
     "searchScope": {
       "light": "#eaeaea",
       "dark": "#3b3b3b",
@@ -1438,6 +1479,11 @@
     "searchScopeInk": {
       "light": "#000000",
       "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "searchScopeOver": {
+      "light": "#00000012",
+      "dark": "#ffffff25",
       "source": "measured"
     },
     "searchScopes": {
@@ -1554,6 +1600,11 @@
     "sheetInk": {
       "light": "#000000",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "sliderEndTrack": {
+      "light": "#e4e4e6",
+      "dark": "#2b2b2e",
       "source": "measured"
     },
     "sliderFill": {
@@ -2055,27 +2106,27 @@
       "stroke": 1.59
     },
     "chooseCircle": {
-      "viewBox": "0 0 21.5 21.5",
-      "d": "M0.78 10.75A9.97 9.97 0 1 1 20.72 10.75A9.97 9.97 0 1 1 0.78 10.75Z",
+      "viewBox": "0 0 21.33 21.67",
+      "d": "M0.78 10.67A9.89 9.89 0 1 1 20.56 10.67A9.89 9.89 0 1 1 0.78 10.67Z",
       "source": "drawn",
-      "stroke": 1.55
+      "stroke": 1.56
     },
     "chooseDisc": {
-      "viewBox": "0 0 21.5 21.5",
-      "d": "M0 10.75A10.75 10.75 0 1 1 21.5 10.75A10.75 10.75 0 1 1 0 10.75Z",
+      "viewBox": "0 0 21.33 21.33",
+      "d": "M0 10.67A10.67 10.67 0 1 1 21.33 10.67A10.67 10.67 0 1 1 0 10.67Z",
       "source": "drawn"
     },
     "chooseCheck": {
-      "viewBox": "0 0 10 10",
-      "d": "M0.73 5.56L3.62 9.27L9.27 0.75",
+      "viewBox": "0 0 10 9.67",
+      "d": "M0.74 5.33L3.78 8.93L9.26 0.64",
       "source": "drawn",
-      "stroke": 1.46
+      "stroke": 1.49
     },
     "moveHandle": {
-      "viewBox": "0 0 21.5 11",
-      "d": "M0.7 0.7L20.8 0.7M0.7 5.5L20.8 5.5M0.7 10.3L20.8 10.3",
+      "viewBox": "0 0 21.33 10.67",
+      "d": "M0.68 0.68L20.65 0.68M0.68 5.34L20.65 5.34M0.68 9.99L20.65 9.99",
       "source": "drawn",
-      "stroke": 1.4
+      "stroke": 1.35
     },
     "outlineClosed": {
       "viewBox": "0 0 7 12",
@@ -2094,6 +2145,11 @@
       "d": "M0.86 0.86L4.16 4.14L7.64 0.86",
       "source": "drawn",
       "stroke": 1.71
+    },
+    "page-dot": {
+      "viewBox": "0 0 7.67 7.67",
+      "d": "M0 3.84A3.84 3.84 0 1 1 7.67 3.84A3.84 3.84 0 1 1 0 3.84Z",
+      "source": "drawn"
     },
     "magnifier": {
       "viewBox": "0 0 16 16.5",
@@ -2793,7 +2849,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "minHeight": 28,
               "paddingTop": 5,
@@ -2812,7 +2868,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "minHeight": 28,
               "paddingTop": 5,
@@ -3324,7 +3380,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "minHeight": 18,
               "fontSize": 15
@@ -3839,6 +3895,30 @@
             ],
             "style": {
               "height": 498
+            }
+          },
+          {
+            "if": [
+              "has:rounded-font"
+            ],
+            "style": {
+              "fontFamily": "ui-rounded"
+            }
+          },
+          {
+            "if": [
+              "has:serif-font"
+            ],
+            "style": {
+              "fontFamily": "ui-serif"
+            }
+          },
+          {
+            "if": [
+              "has:monospaced-font"
+            ],
+            "style": {
+              "fontFamily": "ui-monospace"
             }
           }
         ],
@@ -7955,6 +8035,15 @@
                 "style": {
                   "color": "$tintInactive"
                 }
+              },
+              {
+                "if": [
+                  "has:inRow",
+                  "has:monochrome"
+                ],
+                "style": {
+                  "color": "$secondaryLabel"
+                }
               }
             ],
             "slot": "icon"
@@ -8140,7 +8229,8 @@
     "list-row": {
       "source": "listCell",
       "hands": [
-        "number:inRow=1"
+        "number:inRow=1",
+        "number:monochrome"
       ],
       "open": [
         {
@@ -8949,11 +9039,11 @@
                 "glyph": "chooseCircle",
                 "style": {
                   "position": "absolute",
-                  "left": 1,
+                  "left": 1.33,
                   "top": "50%",
-                  "marginTop": -10.25,
-                  "width": 21.5,
-                  "height": 21.5,
+                  "marginTop": -11.17,
+                  "width": 21.33,
+                  "height": 21.67,
                   "color": "$tertiaryLabel"
                 }
               },
@@ -8964,11 +9054,11 @@
                 ],
                 "style": {
                   "position": "absolute",
-                  "left": 1,
+                  "left": 1.33,
                   "top": "50%",
-                  "marginTop": -10.25,
-                  "width": 21.5,
-                  "height": 21.5
+                  "marginTop": -11.17,
+                  "width": 21.33,
+                  "height": 21.67
                 },
                 "parts": [
                   {
@@ -8998,10 +9088,10 @@
                     "glyph": "chooseCheck",
                     "style": {
                       "position": "absolute",
-                      "left": 6,
-                      "top": 6,
+                      "left": 5.67,
+                      "top": 6.34,
                       "width": 10,
-                      "height": 10,
+                      "height": 9.67,
                       "color": "#ffffff"
                     }
                   }
@@ -9700,10 +9790,10 @@
                 "glyph": "moveHandle",
                 "style": {
                   "shrink": 0,
-                  "width": 21.5,
-                  "height": 11,
+                  "width": 21.33,
+                  "height": 10.67,
                   "marginStart": 16,
-                  "marginEnd": 1.5,
+                  "marginEnd": 1.34,
                   "color": "$tertiaryLabel"
                 }
               },
@@ -11094,6 +11184,44 @@
         ]
       }
     },
+    "page-dot": {
+      "source": "pageControl",
+      "root": {
+        "name": "dot",
+        "source": "measured",
+        "style": {
+          "width": 9.67,
+          "height": 9.67,
+          "alignItems": "center",
+          "justifyContent": "center"
+        },
+        "parts": [
+          {
+            "name": "disc",
+            "only": [
+              "!slot:content"
+            ],
+            "glyph": "page-dot",
+            "style": {
+              "width": 7.67,
+              "height": 7.67
+            }
+          },
+          {
+            "name": "content",
+            "only": [
+              "slot:content"
+            ],
+            "slot": "content",
+            "style": {
+              "width": "fill",
+              "height": "fill",
+              "alignItems": "stretch"
+            }
+          }
+        ]
+      }
+    },
     "page-indicator": {
       "source": "pageControl",
       "defaults": {
@@ -11685,6 +11813,521 @@
         ]
       }
     },
+    "plain-button": {
+      "source": "plainButton",
+      "plain": [
+        "custom"
+      ],
+      "defaults": {
+        "title-top": 0,
+        "title-left": 0,
+        "title-bottom": 0,
+        "title-right": 0,
+        "icon-top": 0,
+        "icon-left": 0,
+        "icon-bottom": 0,
+        "icon-right": 0,
+        "shadow-x": 0,
+        "shadow-y": 0
+      },
+      "open": [
+        {
+          "if": [
+            "selected or focused"
+          ],
+          "what": "A button without a configuration that is selected or has the focus, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:icon-left|icon-right",
+            "slot:label"
+          ],
+          "what": "The place of the picture where the button has no room for its insets: UIKit then moves it by the whole inset at its start; half of the difference is drawn"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "source": "button",
+        "style": {
+          "letterSpacing": 0,
+          "lineHeight": 22,
+          "position": "relative",
+          "direction": "overlay",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "fontSize": 18,
+          "color": "$bareTitle"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:system"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 18,
+              "fontSize": 15,
+              "color": "$tint"
+            }
+          },
+          {
+            "if": [
+              "variant:system",
+              "inactive"
+            ],
+            "style": {
+              "color": "$tintInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:system",
+              "disabled"
+            ],
+            "style": {
+              "color": "$bareTitleDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:system",
+              "pressed"
+            ],
+            "style": {
+              "opacity": 0.2
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "background",
+            "only": [
+              "slot:background"
+            ],
+            "source": "measured",
+            "slot": "background",
+            "style": {
+              "width": "100%",
+              "height": "100%",
+              "alignItems": "stretch"
+            },
+            "when": [
+              {
+                "if": [
+                  "!variant:system",
+                  "disabled",
+                  "!has:steady-disabled"
+                ],
+                "style": {
+                  "opacity": 0.5
+                }
+              },
+              {
+                "if": [
+                  "!variant:system",
+                  "pressed",
+                  "!has:steady-pressed"
+                ],
+                "style": {
+                  "filter": {
+                    "kind": "filters",
+                    "operations": [
+                      {
+                        "kind": "brightness",
+                        "amount": 0.5333
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "position": "relative",
+              "width": "100%",
+              "height": "100%",
+              "alignItems": "center",
+              "justifyContent": "center",
+              "paddingTop": 6,
+              "paddingBottom": 6
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:system"
+                ],
+                "style": {
+                  "paddingTop": 6,
+                  "paddingBottom": 6
+                }
+              },
+              {
+                "if": [
+                  "slot:icon|background"
+                ],
+                "style": {
+                  "paddingTop": 0,
+                  "paddingBottom": 0
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "glow",
+                "only": [
+                  "has:glow",
+                  "pressed"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "percent": 50
+                  },
+                  "top": {
+                    "percent": 50
+                  },
+                  "width": 100,
+                  "height": 100,
+                  "marginStart": -50,
+                  "marginTop": -50,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 50,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 50,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#fffffffb",
+                              "start": {
+                                "value": 0,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#fffffff0",
+                              "start": {
+                                "value": 5,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffffd3",
+                              "start": {
+                                "value": 10,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffffa8",
+                              "start": {
+                                "value": 15,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff7c",
+                              "start": {
+                                "value": 20,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff51",
+                              "start": {
+                                "value": 25,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff32",
+                              "start": {
+                                "value": 30,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff1a",
+                              "start": {
+                                "value": 35,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff0c",
+                              "start": {
+                                "value": 40,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff07",
+                              "start": {
+                                "value": 45,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#ffffff00",
+                              "start": {
+                                "value": 50,
+                                "unit": "dp"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "icon",
+                "only": [
+                  "slot:icon"
+                ],
+                "source": "measured",
+                "slot": "icon",
+                "style": {
+                  "position": "relative",
+                  "shrink": 0,
+                  "maxWidth": {
+                    "percent": 100,
+                    "plus": {
+                      "times": "icon-left",
+                      "by": -1,
+                      "plus": {
+                        "times": "icon-right",
+                        "by": -1
+                      }
+                    }
+                  },
+                  "maxHeight": {
+                    "percent": 100,
+                    "plus": {
+                      "times": "icon-top",
+                      "by": -1,
+                      "plus": {
+                        "times": "icon-bottom",
+                        "by": -1
+                      }
+                    }
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:icon-top|icon-left|icon-bottom|icon-right|title-top|title-left|title-bottom|title-right"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": "icon-left",
+                        "by": 0.5,
+                        "plus": {
+                          "times": "icon-right",
+                          "by": -0.5,
+                          "plus": {
+                            "times": "title-left",
+                            "by": 0.5,
+                            "plus": {
+                              "times": "title-right",
+                              "by": 0.5
+                            },
+                            "least": 0
+                          }
+                        }
+                      },
+                      "top": {
+                        "times": "icon-top",
+                        "by": 0.5,
+                        "plus": {
+                          "times": "icon-bottom",
+                          "by": -0.5
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:system",
+                      "disabled",
+                      "!has:steady-disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:system",
+                      "pressed",
+                      "!has:steady-pressed"
+                    ],
+                    "style": {
+                      "filter": {
+                        "kind": "filters",
+                        "operations": [
+                          {
+                            "kind": "brightness",
+                            "amount": 0.5333
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "title",
+                "only": [
+                  "slot:label"
+                ],
+                "style": {
+                  "position": "relative",
+                  "shrink": 1,
+                  "minWidth": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:icon-top|icon-left|icon-bottom|icon-right|title-top|title-left|title-bottom|title-right"
+                    ],
+                    "style": {
+                      "left": {
+                        "times": "title-left",
+                        "by": 0.5,
+                        "plus": {
+                          "times": "title-right",
+                          "by": -0.5,
+                          "plus": {
+                            "times": "title-left",
+                            "by": 0.5,
+                            "plus": {
+                              "times": "title-right",
+                              "by": 0.5
+                            },
+                            "least": 0
+                          }
+                        }
+                      },
+                      "top": {
+                        "times": "title-top",
+                        "by": 0.5,
+                        "plus": {
+                          "times": "title-bottom",
+                          "by": -0.5
+                        }
+                      }
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "shadow",
+                    "slot": "shadow",
+                    "style": {
+                      "display": "block",
+                      "minWidth": 0,
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden",
+                      "inlineTruncation": "ellipsis",
+                      "truncationPosition": "middle",
+                      "position": "absolute",
+                      "left": {
+                        "times": "shadow-x",
+                        "by": 1
+                      },
+                      "top": {
+                        "times": "shadow-y",
+                        "by": 1
+                      }
+                    },
+                    "only": [
+                      "slot:shadow"
+                    ],
+                    "when": [
+                      {
+                        "if": [
+                          "pressed",
+                          "has:shadow-reverses"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": {
+                            "times": "shadow-x",
+                            "by": -1
+                          },
+                          "top": {
+                            "times": "shadow-y",
+                            "by": -1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "label",
+                    "slot": "label",
+                    "style": {
+                      "display": "block",
+                      "minWidth": 0,
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden",
+                      "inlineTruncation": "ellipsis",
+                      "truncationPosition": "middle",
+                      "position": "relative"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "taken",
+                "only": [
+                  "has:title-left|title-right"
+                ],
+                "style": {
+                  "shrink": 0,
+                  "width": {
+                    "percent": 0,
+                    "plus": {
+                      "times": "title-left",
+                      "by": 1,
+                      "plus": {
+                        "times": "title-right",
+                        "by": 1
+                      },
+                      "least": 0
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
     "progress-bar": {
       "source": "progress",
       "open": [
@@ -11720,6 +12363,7 @@
           {
             "name": "track",
             "style": {
+              "position": "relative",
               "width": "fill",
               "height": 4,
               "borderRadius": 2,
@@ -11730,13 +12374,79 @@
                 "else": "$systemFill"
               }
             },
+            "when": [
+              {
+                "if": [
+                  "slot:track|progress"
+                ],
+                "style": {
+                  "overflow": "visible",
+                  "borderRadius": 0
+                }
+              },
+              {
+                "if": [
+                  "slot:track"
+                ],
+                "style": {
+                  "background": "#00000000"
+                }
+              },
+              {
+                "if": [
+                  "variant:bar"
+                ],
+                "style": {
+                  "overflow": "visible",
+                  "borderRadius": 0,
+                  "height": 2.67,
+                  "background": "#00000000"
+                }
+              }
+            ],
             "parts": [
+              {
+                "name": "track-picture",
+                "only": [
+                  "slot:track"
+                ],
+                "slot": "track",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "stretch",
+                  "right": 0
+                }
+              },
+              {
+                "name": "progress-picture",
+                "only": [
+                  "slot:progress",
+                  "has:value"
+                ],
+                "slot": "progress",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "stretch",
+                  "width": {
+                    "times": "value",
+                    "percent": 100
+                  }
+                }
+              },
               {
                 "name": "fill",
                 "only": [
-                  "has:value"
+                  "has:value",
+                  "!slot:progress"
                 ],
                 "style": {
+                  "position": "relative",
                   "height": 4,
                   "borderRadius": 2,
                   "width": {
@@ -11744,7 +12454,18 @@
                     "percent": 100
                   },
                   "background": "$progressFill"
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:bar"
+                    ],
+                    "style": {
+                      "height": 2.67,
+                      "borderRadius": 0
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -12242,6 +12963,26 @@
         },
         {
           "if": [
+            "variant:bar",
+            "has:dark",
+            "slot:text"
+          ],
+          "what": "The color of the words in a dark search bar, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "slot:scopes-background"
+          ],
+          "what": "The chosen scope over a picture: UIKit's capsule makes the strong colors behind it stronger; one see-through color is drawn"
+        },
+        {
+          "if": [
+            "variant:bar"
+          ],
+          "what": "An iPhone gives the bar 64 points and the field 44; the sizes of Mac Catalyst are drawn, whose pictures show the glass"
+        },
+        {
+          "if": [
             "slot:suggestions"
           ],
           "what": "The lines of SwiftUI's own list of suggestions, which all start 16 points from the edge; UIKit's are drawn"
@@ -12298,9 +13039,470 @@
             "style": {
               "marginBottom": 55
             }
+          },
+          {
+            "if": [
+              "variant:bar",
+              "slot:bar-background|bar-tint"
+            ],
+            "style": {
+              "background": "#00000000",
+              "surfaceLighting": "none",
+              "surfaceRelief": "none",
+              "surfaceReflection": "none",
+              "boxShadow": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:bar",
+              "has:dark",
+              "!has:minimal",
+              "!slot:bar-background|bar-tint"
+            ],
+            "style": {
+              "background": "#00000000",
+              "surfaceLighting": "none",
+              "surfaceRelief": "none",
+              "surfaceReflection": "none",
+              "boxShadow": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:bar",
+              "slot:field-background"
+            ],
+            "style": {
+              "background": "#00000000",
+              "surfaceLighting": "none",
+              "surfaceRelief": "none",
+              "surfaceReflection": "none",
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
+          {
+            "name": "bar",
+            "only": [
+              "variant:bar"
+            ],
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": -8,
+              "right": -8,
+              "top": 0,
+              "height": 44
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:bar",
+                  "has:dark",
+                  "!has:minimal",
+                  "!slot:bar-background|bar-tint"
+                ],
+                "style": {
+                  "background": "$searchBarBlack"
+                }
+              },
+              {
+                "if": [
+                  "variant:bar",
+                  "has:dark",
+                  "!has:minimal",
+                  "!slot:bar-background|bar-tint",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$searchBarBlackInactive"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "bar-tint",
+                "only": [
+                  "slot:bar-tint",
+                  "!slot:bar-background"
+                ],
+                "slot": "bar-tint",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "opacity": 0.96
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:opaque"
+                    ],
+                    "style": {
+                      "opacity": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar-background",
+                "only": [
+                  "slot:bar-background"
+                ],
+                "slot": "bar-background",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "alignItems": "stretch"
+                }
+              },
+              {
+                "name": "bar-top",
+                "only": [
+                  "variant:bar",
+                  "!has:minimal",
+                  "!slot:bar-background"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "height": 0.5,
+                  "background": "$searchBarLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:bar",
+                      "has:dark",
+                      "!has:minimal",
+                      "!slot:bar-background|bar-tint"
+                    ],
+                    "style": {
+                      "background": "$searchBarLineBlack"
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:bar-tint"
+                    ],
+                    "style": {
+                      "background": "$searchBarLineTint"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bar-bottom",
+                "only": [
+                  "variant:bar",
+                  "!has:minimal",
+                  "!slot:bar-background",
+                  "!slot:scopes"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "height": 0.5,
+                  "background": "$searchBarLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:bar",
+                      "has:dark",
+                      "!has:minimal",
+                      "!slot:bar-background|bar-tint"
+                    ],
+                    "style": {
+                      "background": "$searchBarLineBlack"
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:bar-tint"
+                    ],
+                    "style": {
+                      "background": "$searchBarLineTint"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "scopes-background",
+            "only": [
+              "slot:scopes",
+              "slot:scopes-background"
+            ],
+            "slot": "scopes-background",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": -8,
+              "right": -8,
+              "top": 44,
+              "height": 47,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "glass-1",
+            "only": [
+              "variant:bar",
+              "slot:bar-background|bar-tint",
+              "!slot:field-background"
+            ],
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "borderRadius": 18,
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $searchLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
+              "background": "#00000000",
+              "backdropBlur": {
+                "kind": "filters",
+                "operations": [
+                  {
+                    "kind": "blur",
+                    "radius": {
+                      "value": 4,
+                      "unit": "dp"
+                    }
+                  },
+                  {
+                    "kind": "colorMatrix",
+                    "values": [
+                      0.6253,
+                      -0.4511,
+                      -0.0455,
+                      0,
+                      0.8634,
+                      -0.1341,
+                      0.3083,
+                      -0.0455,
+                      0,
+                      0.8634,
+                      -0.1341,
+                      -0.4511,
+                      0.7139,
+                      0,
+                      0.8634,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "style": {
+                  "backdropBlur": {
+                    "kind": "filters",
+                    "operations": [
+                      {
+                        "kind": "blur",
+                        "radius": {
+                          "value": 4,
+                          "unit": "dp"
+                        }
+                      },
+                      {
+                        "kind": "colorMatrix",
+                        "values": [
+                          0.6348,
+                          -0.3343,
+                          -0.0338,
+                          0,
+                          0.0706,
+                          -0.0994,
+                          0.3998,
+                          -0.0338,
+                          0,
+                          0.0706,
+                          -0.0994,
+                          -0.3343,
+                          0.7004,
+                          0,
+                          0.0706,
+                          0,
+                          0,
+                          0,
+                          1,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "glass-2",
+            "only": [
+              "variant:bar",
+              "has:dark",
+              "!has:minimal",
+              "!slot:bar-background|bar-tint",
+              "!slot:field-background"
+            ],
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "borderRadius": 18,
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $searchLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
+              "background": "#00000000",
+              "backdropBlur": {
+                "kind": "filters",
+                "operations": [
+                  {
+                    "kind": "blur",
+                    "radius": {
+                      "value": 4,
+                      "unit": "dp"
+                    }
+                  },
+                  {
+                    "kind": "colorMatrix",
+                    "values": [
+                      0.6253,
+                      -0.4511,
+                      -0.0455,
+                      0,
+                      0.8634,
+                      -0.1341,
+                      0.3083,
+                      -0.0455,
+                      0,
+                      0.8634,
+                      -0.1341,
+                      -0.4511,
+                      0.7139,
+                      0,
+                      0.8634,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "style": {
+                  "backdropBlur": {
+                    "kind": "filters",
+                    "operations": [
+                      {
+                        "kind": "blur",
+                        "radius": {
+                          "value": 4,
+                          "unit": "dp"
+                        }
+                      },
+                      {
+                        "kind": "colorMatrix",
+                        "values": [
+                          0.6348,
+                          -0.3343,
+                          -0.0338,
+                          0,
+                          0.0706,
+                          -0.0994,
+                          0.3998,
+                          -0.0338,
+                          0,
+                          0.0706,
+                          -0.0994,
+                          -0.3343,
+                          0.7004,
+                          0,
+                          0.0706,
+                          0,
+                          0,
+                          0,
+                          1,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "field-background",
+            "only": [
+              "slot:field-background"
+            ],
+            "slot": "field-background",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "alignItems": "center"
+            }
+          },
           {
             "name": "magnifier",
             "only": [
@@ -12397,6 +13599,15 @@
                   "fontSize": 17,
                   "fontWeight": 500
                 }
+              },
+              {
+                "if": [
+                  "variant:bar",
+                  "has:dark"
+                ],
+                "style": {
+                  "color": "$searchPlaceholderBlack"
+                }
               }
             ]
           },
@@ -12448,6 +13659,118 @@
                   "boxShadow": "0px 8px 32px 0px $glassShadow",
                   "background": "$searchScopes"
                 },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "surfaceLighting": "none",
+                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
+                      "background": "$searchScopesInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:scope-divider"
+                    ],
+                    "style": {
+                      "gap": {
+                        "times": "scope-divider"
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:scopes-background"
+                    ],
+                    "style": {
+                      "background": "#00000000",
+                      "backdropBlur": {
+                        "kind": "filters",
+                        "operations": [
+                          {
+                            "kind": "blur",
+                            "radius": {
+                              "value": 4,
+                              "unit": "dp"
+                            }
+                          },
+                          {
+                            "kind": "colorMatrix",
+                            "values": [
+                              0.6253,
+                              -0.4511,
+                              -0.0455,
+                              0,
+                              0.8634,
+                              -0.1341,
+                              0.3083,
+                              -0.0455,
+                              0,
+                              0.8634,
+                              -0.1341,
+                              -0.4511,
+                              0.7139,
+                              0,
+                              0.8634,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:scopes-background",
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "backdropBlur": {
+                        "kind": "filters",
+                        "operations": [
+                          {
+                            "kind": "blur",
+                            "radius": {
+                              "value": 4,
+                              "unit": "dp"
+                            }
+                          },
+                          {
+                            "kind": "colorMatrix",
+                            "values": [
+                              0.6348,
+                              -0.3343,
+                              -0.0338,
+                              0,
+                              0.0706,
+                              -0.0994,
+                              0.3998,
+                              -0.0338,
+                              0,
+                              0.0706,
+                              -0.0994,
+                              -0.3343,
+                              0.7004,
+                              0,
+                              0.0706,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "scope",
@@ -12456,7 +13779,7 @@
                       "letterSpacing": 0,
                       "lineHeight": {
                         "kind": "number",
-                        "value": 1.266667
+                        "value": 1.2
                       },
                       "position": "relative",
                       "width": 126,
@@ -12483,7 +13806,26 @@
                       {
                         "name": "scope-chosen",
                         "only": [
-                          "current:scope"
+                          "current:scope",
+                          "!has:bare-scopes"
+                        ],
+                        "when": [
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$searchScopeInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "slot:scopes-background"
+                            ],
+                            "style": {
+                              "background": "$searchScopeOver"
+                            }
+                          }
                         ],
                         "style": {
                           "position": "absolute",
@@ -12493,17 +13835,7 @@
                           "right": 4,
                           "borderRadius": 12,
                           "background": "$searchScope"
-                        },
-                        "when": [
-                          {
-                            "if": [
-                              "inactive"
-                            ],
-                            "style": {
-                              "background": "$searchScopeInactive"
-                            }
-                          }
-                        ]
+                        }
                       },
                       {
                         "name": "scope-label",
@@ -12516,18 +13848,6 @@
                         "slot": "item"
                       }
                     ]
-                  }
-                ],
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "surfaceLighting": "none",
-                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive",
-                      "background": "$searchScopesInactive"
-                    }
                   }
                 ]
               }
@@ -12676,6 +13996,12 @@
       "open": [
         {
           "what": "The selected capsule's shadow"
+        },
+        {
+          "if": [
+            "has:divider"
+          ],
+          "what": "The track between two segments, which UIKit leaves out around a divider: the pieces of the track are drawn as one"
         }
       ],
       "root": {
@@ -12695,11 +14021,34 @@
             "style": {
               "opacity": 0.53
             }
+          },
+          {
+            "if": [
+              "has:divider"
+            ],
+            "style": {
+              "gap": {
+                "times": "divider"
+              }
+            }
+          },
+          {
+            "if": [
+              "slot:segment-background|segment-background-selected"
+            ],
+            "style": {
+              "height": "auto",
+              "borderRadius": 0,
+              "background": "#00000000"
+            }
           }
         ],
         "parts": [
           {
             "name": "segment",
+            "only": [
+              "!slot:segment-background|segment-background-selected"
+            ],
             "style": {
               "grow": 1,
               "shrink": 1,
@@ -12710,6 +14059,68 @@
             },
             "repeat": "slot:content",
             "slot": "item"
+          },
+          {
+            "name": "pictured",
+            "only": [
+              "slot:segment-background|segment-background-selected"
+            ],
+            "style": {
+              "grow": 1,
+              "shrink": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "direction": "overlay",
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "item:selected"
+                ],
+                "style": {
+                  "color": "$systemBackground"
+                }
+              }
+            ],
+            "repeat": "slot:content",
+            "parts": [
+              {
+                "name": "picture",
+                "only": [
+                  "slot:segment-background",
+                  "!item:selected or !slot:segment-background-selected"
+                ],
+                "slot": "segment-background",
+                "style": {
+                  "width": "100%",
+                  "height": "100%",
+                  "alignItems": "stretch"
+                }
+              },
+              {
+                "name": "picture-chosen",
+                "only": [
+                  "slot:segment-background-selected",
+                  "item:selected"
+                ],
+                "slot": "segment-background-selected",
+                "style": {
+                  "width": "100%",
+                  "height": "100%",
+                  "alignItems": "stretch"
+                }
+              },
+              {
+                "name": "segment",
+                "slot": "item",
+                "style": {
+                  "position": "relative",
+                  "padding": 2
+                }
+              }
+            ]
           }
         ]
       }
@@ -12720,6 +14131,20 @@
         "value": 0
       },
       "open": [
+        {
+          "if": [
+            "slot:start-track",
+            "slot:end-track"
+          ],
+          "what": "The height of a slider whose track is all pictures: UIKit makes it as high as the thumb"
+        },
+        {
+          "if": [
+            "has:thumbless",
+            "slot:start-track|end-track"
+          ],
+          "what": "Pictures of the track of a slider without a thumb, which the UIKit host has not measured"
+        },
         {
           "if": [
             "slot:minimum-label|maximum-label",
@@ -12785,6 +14210,10 @@
           },
           {
             "name": "rail",
+            "only": [
+              "!slot:start-track|end-track|thumb",
+              "!has:thumbless"
+            ],
             "style": {
               "position": "relative",
               "height": 34,
@@ -13013,6 +14442,306 @@
                     }
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "name": "own-rail",
+            "only": [
+              "slot:start-track|end-track|thumb or has:thumbless"
+            ],
+            "style": {
+              "position": "relative",
+              "height": 34,
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "own-empty",
+                "only": [
+                  "!slot:end-track"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "value",
+                    "percent": 100
+                  },
+                  "right": 0,
+                  "top": "50%",
+                  "marginTop": -3,
+                  "height": 6,
+                  "background": {
+                    "author": "controlTrackColor",
+                    "else": "$sliderTrack"
+                  },
+                  "borderRadius": [
+                    0,
+                    3,
+                    3,
+                    0
+                  ]
+                },
+                "when": [
+                  {
+                    "if": [
+                      "slot:start-track|end-track"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "value",
+                        "percent": 100
+                      },
+                      "right": 3,
+                      "top": "50%",
+                      "marginTop": -2,
+                      "height": 4,
+                      "borderRadius": [
+                        0,
+                        2,
+                        2,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:thumbless"
+                    ],
+                    "style": {
+                      "top": "50%",
+                      "marginTop": -3.5,
+                      "height": 7,
+                      "borderRadius": [
+                        0,
+                        3.5,
+                        3.5,
+                        0
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "own-fill",
+                "only": [
+                  "!slot:start-track"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": 0
+                  },
+                  "top": "50%",
+                  "marginTop": -3,
+                  "height": 6,
+                  "background": "$sliderFill",
+                  "borderRadius": [
+                    3,
+                    0,
+                    0,
+                    3
+                  ]
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$sliderFillInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "slot:start-track|end-track"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 3,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -3
+                      },
+                      "top": "50%",
+                      "marginTop": -2,
+                      "height": 4,
+                      "borderRadius": [
+                        2,
+                        0,
+                        0,
+                        2
+                      ]
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:thumbless"
+                    ],
+                    "style": {
+                      "top": "50%",
+                      "marginTop": -3.5,
+                      "height": 7,
+                      "borderRadius": [
+                        3.5,
+                        0,
+                        0,
+                        3.5
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "own-fill-end",
+                "only": [
+                  "has:thumbless",
+                  "!slot:start-track"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": 0
+                  },
+                  "top": "50%",
+                  "marginTop": -3.5,
+                  "height": 7,
+                  "borderRadius": 3.5,
+                  "background": "$sliderFill"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$sliderFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "end-track",
+                "only": [
+                  "slot:end-track"
+                ],
+                "slot": "end-track",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "value",
+                    "percent": 100
+                  },
+                  "right": 3,
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "center"
+                }
+              },
+              {
+                "name": "start-track",
+                "only": [
+                  "slot:start-track"
+                ],
+                "slot": "start-track",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": -3
+                  },
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "center"
+                }
+              },
+              {
+                "name": "round-thumb",
+                "only": [
+                  "slot:start-track|end-track",
+                  "!slot:thumb"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": {
+                      "times": "value",
+                      "by": -31
+                    }
+                  },
+                  "width": 31,
+                  "top": "50%",
+                  "marginTop": -15.5,
+                  "height": 31
+                },
+                "parts": [
+                  {
+                    "name": "circle",
+                    "style": {
+                      "position": "absolute",
+                      "left": 2,
+                      "top": 1.5,
+                      "width": 27,
+                      "height": 27,
+                      "borderRadius": 13.5,
+                      "background": {
+                        "author": "controlThumbColor",
+                        "else": "$sliderThumb"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "own-thumb",
+                "only": [
+                  "slot:thumb"
+                ],
+                "slot": "thumb",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "value",
+                    "percent": 100
+                  },
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "center",
+                  "transform": {
+                    "kind": "transforms",
+                    "operations": [
+                      {
+                        "translate": {
+                          "x": {
+                            "value": {
+                              "times": "value",
+                              "by": -100
+                            },
+                            "unit": "percent"
+                          },
+                          "y": {
+                            "value": 0,
+                            "unit": "dp"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             ]
           },
@@ -13906,7 +15635,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "fontSize": 15,
               "fontWeight": 600,
@@ -14099,7 +15828,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "height": 41,
               "gap": 2,
@@ -14433,6 +16162,7 @@
             "kind": "number",
             "value": 1.196076
           },
+          "position": "relative",
           "alignItems": "center",
           "width": "fill",
           "height": 34,
@@ -14468,6 +16198,39 @@
           },
           {
             "if": [
+              "slot:background",
+              "!variant:borderless"
+            ],
+            "style": {
+              "borderRadius": 0,
+              "boxShadow": "inset 0px 0px 0px 0.3333px $fieldBorder"
+            }
+          },
+          {
+            "if": [
+              "has:grows"
+            ],
+            "style": {
+              "height": "auto",
+              "paddingTop": 4.5,
+              "paddingBottom": 4.5,
+              "lineHeight": 22
+            }
+          },
+          {
+            "if": [
+              "has:grows",
+              "variant:borderless"
+            ],
+            "style": {
+              "height": "auto",
+              "paddingTop": 0.5,
+              "paddingBottom": 0.5,
+              "lineHeight": 22
+            }
+          },
+          {
+            "if": [
               "slot:leading-icon"
             ],
             "style": {
@@ -14485,6 +16248,41 @@
         ],
         "parts": [
           {
+            "name": "background",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "!disabled or !slot:background-disabled"
+            ],
+            "slot": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
+            "name": "background-disabled",
+            "only": [
+              "variant:borderless",
+              "slot:background",
+              "slot:background-disabled",
+              "disabled"
+            ],
+            "slot": "background-disabled",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "alignItems": "stretch"
+            }
+          },
+          {
             "name": "leading-icon",
             "style": {
               "marginEnd": 7,
@@ -14495,6 +16293,7 @@
           {
             "name": "words",
             "style": {
+              "position": "relative",
               "alignItems": "center",
               "grow": 1,
               "shrink": 1,
@@ -14514,6 +16313,14 @@
                     ],
                     "selection": {
                       "background": "$selectedText"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:grows"
+                    ],
+                    "style": {
+                      "whiteSpace": "pre-wrap"
                     }
                   }
                 ]
@@ -14611,7 +16418,7 @@
               "letterSpacing": 0,
               "lineHeight": {
                 "kind": "number",
-                "value": 1.266667
+                "value": 1.2
               },
               "minHeight": 28,
               "paddingTop": 5,
@@ -18237,6 +20044,12 @@
         },
         {
           "what": "Every mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "slot:leading"
+          ],
+          "what": "Several buttons at the start of the screen of files, which would share their glass; one is measured"
         },
         {
           "what": "The glass material: its blur and its shadow; one measured fill is drawn"

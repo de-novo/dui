@@ -53,7 +53,7 @@ export function listRow(facts) {
   return {
     source: "listCell",
     // The controls of a form fill their row: the label at its start, the control at its end.
-    hands: ["number:inRow=1"],
+    hands: ["number:inRow=1", "number:monochrome"],
     open: [
       { if: ["has:chevron"], what: "The arrow is our own drawing from plain geometry at the measured box and stroke" },
       unmeasured("The space before accessories other than the arrow", "slot:trailing"),
