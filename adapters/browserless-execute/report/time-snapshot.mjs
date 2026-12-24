@@ -5,6 +5,7 @@ import { countDocumentElements, serializeDocumentTree } from '../document/docume
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
 import { mountEvidence } from '../document/mount.mjs';
 import { documentRouting } from '../document/routing.mjs';
+import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -46,12 +47,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     quietMs: Math.max(0, timeMs - lastMutationTime),
     provenance: executionTimeProvenance(kind, timeMs),
     settledUrl: window.location?.href ?? baseUrl,
-    location: {
-      href: window.location.href,
-      pathname: window.location.pathname,
-      search: window.location.search,
-      hash: window.location?.hash ?? '',
-    },
+    location: pageAddress(),
     html: window.document.documentElement.outerHTML,
     elementCount: countDocumentElements(),
     scriptAnimationCount,
@@ -60,7 +56,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
     documentMutations: documentMutationEvidence(),
-    routing: documentRouting(window.location),
+    routing: documentRouting(pageAddress()),
     mount: mountEvidence(),
     // The network ledgers are append-only. Storage entries aggregate
     // repeated reads in place, so copy their counters at this instant.
