@@ -595,6 +595,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `shrinkOrder` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontMetricsRounding` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `letterSpacingEdges` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
+| `activityOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

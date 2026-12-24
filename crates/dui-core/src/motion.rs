@@ -20,6 +20,7 @@ mod path;
 mod placement;
 mod running;
 mod sample;
+pub mod speed;
 pub mod spring;
 pub mod timing;
 
