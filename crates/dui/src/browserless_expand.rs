@@ -48,6 +48,7 @@ mod model_queries;
 mod navigation;
 mod node_conversion;
 mod observed_redirect;
+mod page_layout;
 mod pending_requests;
 mod prepare;
 mod probe;
