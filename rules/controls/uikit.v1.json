@@ -12050,8 +12050,8 @@
             "style": {
               "height": "auto",
               "alignItems": "start",
-              "paddingTop": 4.5,
-              "paddingBottom": 4.5,
+              "paddingTop": 4.33,
+              "paddingBottom": 4.33,
               "lineHeight": 22,
               "paddingStart": 6,
               "paddingEnd": 6
@@ -12065,8 +12065,8 @@
             "style": {
               "height": "auto",
               "alignItems": "start",
-              "paddingTop": 0.5,
-              "paddingBottom": 0.5,
+              "paddingTop": 0.33,
+              "paddingBottom": 0.33,
               "lineHeight": 22,
               "paddingStart": 0,
               "paddingEnd": 0
@@ -17851,8 +17851,8 @@
             "style": {
               "height": "auto",
               "alignItems": "start",
-              "paddingTop": 4.5,
-              "paddingBottom": 4.5,
+              "paddingTop": 4.33,
+              "paddingBottom": 4.33,
               "lineHeight": 22,
               "paddingStart": 6,
               "paddingEnd": 6
@@ -17866,8 +17866,8 @@
             "style": {
               "height": "auto",
               "alignItems": "start",
-              "paddingTop": 0.5,
-              "paddingBottom": 0.5,
+              "paddingTop": 0.33,
+              "paddingBottom": 0.33,
               "lineHeight": 22,
               "paddingStart": 0,
               "paddingEnd": 0
