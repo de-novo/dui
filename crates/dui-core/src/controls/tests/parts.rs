@@ -408,6 +408,22 @@ fn length(element: &Element, property: P) -> f64 {
     }
 }
 
+/// Flutter's line height is a multiple of the size of the text, and that of Compose a size of its own.
+#[test]
+fn a_larger_text_has_higher_lines_where_they_follow_its_size() {
+    let line = |look: &str, style: Value| {
+        let control = json!({ "kind": "chip", "look": look, "slots": { "label": ["label"] },
+            "parts": [said("label", &[], style)] });
+        let model = drawn(control, &["label"]);
+        length(part(root(&model), "label"), P::LineHeight)
+    };
+    let large = || json!([dp("fontSize", 21.0)]);
+    assert_eq!(line("flutter", large()), 30.0);
+    assert_eq!(line("compose", large()), 20.0);
+    let both = json!([dp("fontSize", 21.0), dp("lineHeight", 22.0)]);
+    assert_eq!(line("flutter", both), 22.0);
+}
+
 /// The edge of a switch or a checkbox that is on shows nothing of its own.
 #[test]
 fn a_filled_control_of_flutter_has_no_edge_in_another_color() {

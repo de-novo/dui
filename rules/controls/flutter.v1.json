@@ -4,6 +4,7 @@
   "system": "Flutter 3.50.4",
   "extends": "material3",
   "textUnit": "sp",
+  "lineHeightScales": true,
   "base": {
     "fontFamily": "Roboto",
     "elevationLight": "overhead",

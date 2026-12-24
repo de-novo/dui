@@ -8,7 +8,7 @@
 use super::{
     draw::{Scene, Slots},
     table::{Part, Values},
-    value::{Style, property},
+    value::{Style, property, rounded},
 };
 use crate::source_model::{
     Control, ControlPart, Node, StyleDeclaration, StyleProperty as P, StyleValue as V,
@@ -277,7 +277,36 @@ impl Scene<'_> {
                 }
             }
         }
-        Ok(on_the_edge(found, style))
+        Ok(self.with_its_lines(on_the_edge(found, style), style))
+    }
+
+    /// In a look whose line height is a multiple of the size of the text, a text with another size
+    /// has lines that are as much higher or lower.
+    pub(super) fn with_its_lines(
+        &self,
+        mut said: Vec<StyleDeclaration>,
+        look: &Style,
+    ) -> Vec<StyleDeclaration> {
+        let last = |property: P| said.iter().rfind(|one| one.property == property);
+        if self.lines_scale()
+            && last(P::LineHeight).is_none()
+            && let Some(size) = last(P::FontSize)
+            && let V::Length { value, unit } = size.value
+            && let Some(V::Length { value: usual, .. }) = look.get(&P::FontSize)
+            && let Some(V::Length { value: line, .. }) = look.get(&P::LineHeight)
+            && *usual > 0.0
+        {
+            let line = StyleDeclaration {
+                property: P::LineHeight,
+                value: V::Length {
+                    value: rounded(line * value / usual),
+                    unit,
+                },
+                ..size.clone()
+            };
+            said.push(line);
+        }
+        said
     }
 
     /// What the app says of the parts of the control that this part of the look is. The states of

@@ -66,13 +66,14 @@ pub(super) fn control(
             match scene.root(&element.id, &mut slots) {
                 Ok((style, mut selected, mut children)) => {
                     let mut own = scene.app_style(&look.root, &style, &slots)?;
+                    let mut author = scene.with_its_lines(element.style.clone(), &style);
                     children.extend(scene.put_away(&element.id, &mut slots));
                     // The app's own declarations follow and win, and a side the app fixes
                     // drops the look's minimum of it.
                     let mut style = scene.declarations(style, &look.root);
                     style.append(&mut selected);
-                    app_size::yield_minimums(&mut style, &element.style);
-                    style.append(&mut element.style);
+                    app_size::yield_minimums(&mut style, &author);
+                    style.append(&mut author);
                     style.append(&mut own);
                     element.style = style;
                     element.children = children;
@@ -274,6 +275,13 @@ impl Context for Scene<'_> {
 }
 
 impl Scene<'_> {
+    /// Whether the line height of a text is a multiple of its size in the look of the control, also
+    /// where another look draws it.
+    pub(super) fn lines_scale(&self) -> bool {
+        let look = self.chain.tables.first();
+        look.is_some_and(|look| look.line_height_scales)
+    }
+
     /// The control's own box and what is inside it.
     fn root(&mut self, id: &str, slots: &mut Slots) -> Result<Drawn, String> {
         for open in &self.look.open {
