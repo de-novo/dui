@@ -19,6 +19,12 @@ test("a text field is one line tall, unless the app says more or lets it grow", 
   assert.match(open(tree("material.TextField", { maxLines: "many" }))[0], /maxLines/);
 });
 
+test("a field with an empty text shows its placeholder, and its label rests in it", () => {
+  const slots = (text) => Object.keys(tree("material.TextField", { controller: { type: "widgets.TextEditingController", arguments: { text } }, decoration: { type: "material.InputDecoration", arguments: { hintText: "Hint" } } }).control.slots);
+  assert.deepEqual(slots(""), ["placeholder"]);
+  assert.deepEqual(slots(" "), ["placeholder", "text"]);
+});
+
 const step = (title, more = {}) => ({ type: "material.Step", arguments: { title, content: `${title} content`, ...more } });
 const stepper = (args) => tree("material.Stepper", { steps: [step("A", { isActive: true }), step("B"), step("C")], ...args });
 const stepsOf = (node) => node.children.filter(({ control }) => control?.kind === "step").map(({ control }) => control.numbers);
