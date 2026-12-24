@@ -23,6 +23,9 @@ const MAX_DEPTH: usize = 6;
 /// Repeated parts of one control. A month has 42 days.
 const MAX_REPEAT: usize = 200;
 
+/// What a control has in its own box: its style, that of the text selected in it, and its parts.
+type Drawn = (Style, Vec<StyleDeclaration>, Vec<Node>);
+
 /// Draws one control. Returns why it stays a placeholder when it does.
 pub(super) fn control(
     element: &mut Element,
@@ -59,11 +62,12 @@ pub(super) fn control(
                 each: None,
             };
             match scene.root(&element.id, &mut slots) {
-                Ok((style, mut children)) => {
+                Ok((style, mut selected, mut children)) => {
                     children.extend(scene.put_away(&element.id, &mut slots));
                     // The app's own declarations follow and win, and a side the app fixes
                     // drops the look's minimum of it.
                     let mut style = scene.declarations(style, &look.root);
+                    style.append(&mut selected);
                     app_size::yield_minimums(&mut style, &element.style);
                     style.append(&mut element.style);
                     element.style = style;
@@ -265,7 +269,7 @@ impl Context for Scene<'_> {
 
 impl Scene<'_> {
     /// The control's own box and what is inside it.
-    fn root(&mut self, id: &str, slots: &mut Slots) -> Result<(Style, Vec<Node>), String> {
+    fn root(&mut self, id: &str, slots: &mut Slots) -> Result<Drawn, String> {
         for open in &self.look.open {
             if self.holds(&open.conditions, slots)? {
                 self.open.push(open.what.clone());
@@ -291,7 +295,9 @@ impl Scene<'_> {
         style.insert(P::Width, keyword("fit"));
         self.style(&look.root, &mut style, slots)?;
         let children = self.content(&look.root, id, slots)?;
-        Ok((style, children))
+        let selected =
+            self.selected_text(&look.root, |conditions| self.holds(conditions, slots))?;
+        Ok((style, selected, children))
     }
 
     fn style(&self, part: &Part, style: &mut Style, slots: &Slots) -> Result<(), String> {
@@ -454,11 +460,11 @@ impl Scene<'_> {
         if !self.holds(&part.only, slots)? {
             return Ok(None);
         }
-        let mut style = Style::new();
+        let (mut style, mut selected) = (Style::new(), Vec::new());
         let children = match &part.control {
             Some(inner) => {
-                let (inner_style, children) = self.inner(inner, id, slots)?;
-                style = inner_style;
+                let (inner_style, inner_selected, children) = self.inner(inner, id, slots)?;
+                (style, selected) = (inner_style, inner_selected);
                 children
             }
             None => self.content(part, id, slots)?,
@@ -468,7 +474,9 @@ impl Scene<'_> {
             return Ok(None);
         }
         self.style(part, &mut style, slots)?;
-        let style = self.declarations(style, part);
+        let mut style = self.declarations(style, part);
+        style.append(&mut selected);
+        style.extend(self.selected_text(part, |conditions| self.holds(conditions, slots))?);
         for (at, moves) in part.moves.iter().enumerate() {
             if self.holds(&moves.only, slots)? {
                 let id = (format!("{id}/moves-{at}"), id);
@@ -497,12 +505,7 @@ impl Scene<'_> {
     }
 
     /// Another control of the look, drawn as a part of this one.
-    fn inner(
-        &mut self,
-        inner: &Use,
-        id: &str,
-        slots: &mut Slots,
-    ) -> Result<(Style, Vec<Node>), String> {
+    fn inner(&mut self, inner: &Use, id: &str, slots: &mut Slots) -> Result<Drawn, String> {
         if self.depth >= MAX_DEPTH {
             return Err(format!("{} contains itself", inner.kind));
         }
@@ -697,7 +700,7 @@ impl Scene<'_> {
     }
 
     /// Style with the page each value comes from.
-    fn declarations(&self, style: Style, part: &Part) -> Vec<StyleDeclaration> {
+    pub(super) fn declarations(&self, style: Style, part: &Part) -> Vec<StyleDeclaration> {
         let source = part.source.as_ref().unwrap_or(&self.look.source);
         let page = self.chain.source(source).map_or("", String::as_str);
         let name = part.name.as_deref().unwrap_or("part");

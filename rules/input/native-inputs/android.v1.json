@@ -3379,14 +3379,6 @@
     },
     {
      "reason": "context",
-     "needs": "the position of the rulers",
-     "inputs": [
-      "androidx.compose.foundation.layout.RulerAlignmentKt.fitInside",
-      "androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the alignment of the menu around the item",
      "inputs": [
       "androidx.compose.material3.FloatingActionButtonMenuScope.horizontalAlignment"
@@ -3412,14 +3404,6 @@
      "needs": "the height of the list item, which decides between the middle and the top",
      "inputs": [
       "androidx.compose.material3.ListItemDefaults.verticalAlignment"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the elevation of the surfaces around the element, for surfaceColorAtElevation",
-     "inputs": [
-      "androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled",
-      "androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation"
      ]
     },
     {
@@ -3454,93 +3438,10 @@
     },
     {
      "reason": "context",
-     "needs": "the ascent of the font, which the shift multiplies",
-     "inputs": [
-      "androidx.compose.ui.text.style.BaselineShift.Companion.Subscript",
-      "androidx.compose.ui.text.style.BaselineShift.Companion.Superscript",
-      "androidx.compose.ui.text.style.BaselineShift.multiplier"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the window that holds the content and its position",
      "inputs": [
       "androidx.compose.ui.window.AndroidDialog_androidKt.Dialog",
-      "androidx.compose.ui.window.AndroidPopup_androidKt.Popup",
-      "androidx.compose.ui.window.PopupProperties.clippingEnabled"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "the insets of the window",
-     "inputs": [
-      "androidx.compose.material3.BottomAppBarDefaults.windowInsets",
-      "androidx.compose.material3.BottomSheetDefaults.modalWindowInsets",
-      "androidx.compose.material3.BottomSheetDefaults.standardWindowInsets",
-      "androidx.compose.material3.BottomSheetDefaults.windowInsets",
-      "androidx.compose.material3.DrawerDefaults.windowInsets",
-      "androidx.compose.material3.NavigationBarDefaults.windowInsets",
-      "androidx.compose.material3.NavigationRailDefaults.windowInsets",
-      "androidx.compose.material3.ScaffoldDefaults.contentWindowInsets",
-      "androidx.compose.material3.SearchBarDefaults.fullScreenWindowInsets",
-      "androidx.compose.material3.SearchBarDefaults.windowInsets",
-      "androidx.compose.material3.ShortNavigationBarDefaults.windowInsets",
-      "androidx.compose.material3.TopAppBarDefaults.windowInsets",
-      "androidx.compose.material3.WideNavigationRailDefaults.windowInsets",
-      "androidx.compose.ui.layout.RectRulers.bottom",
-      "androidx.compose.ui.layout.RectRulers.left",
-      "androidx.compose.ui.layout.RectRulers.right",
-      "androidx.compose.ui.layout.RectRulers.top",
-      "androidx.compose.ui.layout.WindowInsetsAnimation.alpha",
-      "androidx.compose.ui.layout.WindowInsetsAnimation.fraction",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.CaptionBar",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.DisplayCutout",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Ime",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.MandatorySystemGestures",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.NavigationBars",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeContent",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeDrawing",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeGestures",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.StatusBars",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemBars",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemGestures",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.TappableElement",
-      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Waterfall",
-      "androidx.compose.ui.layout.WindowInsetsRulers.maximum"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "the palette of the wallpaper",
-     "inputs": [
-      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme",
-      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicLightColorScheme"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "the pixel density, because a hairline is one pixel",
-     "inputs": [
-      "androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity",
-      "androidx.compose.ui.unit.Dp.Companion.Hairline"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "the blur of the system compositor, whose kernel the reference does not state",
-     "inputs": [
-      "androidx.compose.ui.window.DialogProperties.backgroundBlurRadius",
-      "androidx.compose.ui.window.DialogProperties.blurBehindRadius",
-      "androidx.compose.ui.window.PopupProperties.blurBehindRadius"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "the size and insets of the window",
-     "inputs": [
-      "androidx.compose.ui.window.DialogProperties.decorFitsSystemWindows",
-      "androidx.compose.ui.window.DialogProperties.usePlatformDefaultWidth",
-      "androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth"
+      "androidx.compose.ui.window.AndroidPopup_androidKt.Popup"
      ]
     },
     {
@@ -3611,15 +3512,6 @@
     {
      "reason": "measure-code",
      "inputs": [
-      "androidx.compose.foundation.lazy.grid.GridCells.Adaptive.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.lazy.grid.GridCells.FixedSize.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.lazy.grid.GridCells.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes",
-      "androidx.compose.foundation.pager.PageSize.Fill.calculateMainAxisPageSize",
-      "androidx.compose.foundation.pager.PageSize.Fixed.calculateMainAxisPageSize",
-      "androidx.compose.foundation.pager.PageSize.calculateMainAxisPageSize",
       "androidx.compose.foundation.particles.Particle.alpha",
       "androidx.compose.foundation.particles.Particle.color",
       "androidx.compose.foundation.particles.Particle.height",
@@ -3627,26 +3519,10 @@
       "androidx.compose.foundation.particles.ParticleEmitter.particlesPerSecond",
       "androidx.compose.foundation.particles.ParticlesKt.particles",
       "androidx.compose.foundation.particles.ParticlesState.maxParticles",
-      "androidx.compose.foundation.shape.GenericShape.createOutline",
-      "androidx.compose.foundation.shape.PolygonShape.createOutline",
       "androidx.compose.foundation.style.CommonStyleKt.CommonStyle",
-      "androidx.compose.foundation.style.StyleLayerScope.styleLayer",
-      "androidx.compose.foundation.style.StyleResolver.style",
-      "androidx.compose.material3.TabIndicatorScope.tabIndicatorLayout",
-      "androidx.compose.material3.TabIndicatorScope.tabIndicatorOffset",
-      "androidx.compose.material3.TabRowDefaults.tabIndicatorOffset",
       "androidx.compose.material3.carousel.CarouselItemScope.maskBorder",
       "androidx.compose.material3.carousel.CarouselItemScope.maskClip",
       "androidx.compose.material3.carousel.CarouselItemScope.rememberMaskShape",
-      "androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect",
-      "androidx.compose.ui.Alignment.Horizontal.align",
-      "androidx.compose.ui.Alignment.Vertical.align",
-      "androidx.compose.ui.Alignment.align",
-      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.align",
-      "androidx.compose.ui.BiasAbsoluteAlignment.align",
-      "androidx.compose.ui.BiasAlignment.Horizontal.align",
-      "androidx.compose.ui.BiasAlignment.Vertical.align",
-      "androidx.compose.ui.BiasAlignment.align",
       "androidx.compose.ui.graphics.AndroidCanvas.scale",
       "androidx.compose.ui.graphics.Canvas.scale",
       "androidx.compose.ui.graphics.CanvasKt.scale",
@@ -3656,7 +3532,6 @@
       "androidx.compose.ui.graphics.Path.Companion.combine",
       "androidx.compose.ui.graphics.PathOperation.Companion.Difference",
       "androidx.compose.ui.graphics.PathOperation.Companion.Xor",
-      "androidx.compose.ui.graphics.Shape.createOutline",
       "androidx.compose.ui.graphics.drawscope.DrawContext.graphicsLayer",
       "androidx.compose.ui.graphics.drawscope.DrawScopeKt.scale",
       "androidx.compose.ui.graphics.drawscope.DrawTransform.scale",
@@ -3665,7 +3540,6 @@
       "androidx.compose.ui.layout.BeyondBoundsLayout.layout",
       "androidx.compose.ui.layout.LayoutKt.Layout",
       "androidx.compose.ui.layout.LayoutKt.MultiMeasureLayout",
-      "androidx.compose.ui.layout.LayoutModifierKt.layout",
       "androidx.compose.ui.layout.MeasureScope.layout",
       "androidx.compose.ui.layout.Placeable.PlacementScope.place",
       "androidx.compose.ui.layout.Placeable.PlacementScope.placeRelative",
@@ -3836,16 +3710,9 @@
      "inputs": [
       "androidx.compose.ui.res.FontResources_androidKt.fontResource",
       "androidx.compose.ui.text.font.AndroidFontKt.Font",
-      "androidx.compose.ui.text.font.AndroidTypeface_androidKt.FontFamily",
       "androidx.compose.ui.text.font.AndroidTypeface_androidKt.Typeface",
-      "androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font",
       "androidx.compose.ui.text.font.FontFamilyKt.FontFamily",
-      "androidx.compose.ui.text.font.FontKt.Font",
-      "androidx.compose.ui.text.font.FontKt.toFontFamily",
-      "androidx.compose.ui.text.font.FontListFontFamily.fonts",
-      "androidx.compose.ui.text.font.LoadedFontFamily.typeface",
-      "androidx.compose.ui.text.font.ResourceFont.resId",
-      "androidx.compose.ui.text.font.Typeface.fontFamily"
+      "androidx.compose.ui.text.font.FontKt.Font"
      ]
     },
     {
@@ -3870,25 +3737,10 @@
      ]
     },
     {
-     "reason": "measure-code",
-     "needs": "candidate positions computed by code",
-     "inputs": [
-      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
-      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
-     ]
-    },
-    {
      "reason": "not-visual",
      "needs": "the origin of the menu's opening animation",
      "inputs": [
       "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin"
-     ]
-    },
-    {
-     "reason": "no-recipe",
-     "needs": "the outline between two polygons: which corner of one goes to which of the other is a calculation of the library that no reference describes",
-     "inputs": [
-      "androidx.compose.foundation.shape.MorphPolygonShapeKt.MorphPolygonShape"
      ]
     },
     {
@@ -4025,6 +3877,100 @@
      "inputs": [
       "androidx.compose.ui.graphics.MeshGradientScope.columns",
       "androidx.compose.ui.graphics.MeshGradientScope.rows"
+     ]
+    },
+    {
+     "reason": "surroundings",
+     "needs": "the facts around the element that its rule names",
+     "inputs": [
+      "androidx.compose.foundation.layout.RulerAlignmentKt.fitInside",
+      "androidx.compose.foundation.layout.RulerAlignmentKt.fitOutside",
+      "androidx.compose.foundation.lazy.grid.GridCells.Adaptive.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.grid.GridCells.FixedSize.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.grid.GridCells.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes",
+      "androidx.compose.foundation.pager.PageSize.Fill.calculateMainAxisPageSize",
+      "androidx.compose.foundation.pager.PageSize.Fixed.calculateMainAxisPageSize",
+      "androidx.compose.foundation.pager.PageSize.calculateMainAxisPageSize",
+      "androidx.compose.foundation.shape.GenericShape.createOutline",
+      "androidx.compose.foundation.shape.MorphPolygonShapeKt.MorphPolygonShape",
+      "androidx.compose.foundation.shape.PolygonShape.createOutline",
+      "androidx.compose.foundation.style.StyleLayerScope.styleLayer",
+      "androidx.compose.foundation.style.StyleResolver.style",
+      "androidx.compose.material3.BottomAppBarDefaults.windowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.modalWindowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.standardWindowInsets",
+      "androidx.compose.material3.BottomSheetDefaults.windowInsets",
+      "androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled",
+      "androidx.compose.material3.DrawerDefaults.windowInsets",
+      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme",
+      "androidx.compose.material3.DynamicTonalPaletteKt.dynamicLightColorScheme",
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
+      "androidx.compose.material3.NavigationBarDefaults.windowInsets",
+      "androidx.compose.material3.NavigationRailDefaults.windowInsets",
+      "androidx.compose.material3.ScaffoldDefaults.contentWindowInsets",
+      "androidx.compose.material3.SearchBarDefaults.fullScreenWindowInsets",
+      "androidx.compose.material3.SearchBarDefaults.windowInsets",
+      "androidx.compose.material3.ShortNavigationBarDefaults.windowInsets",
+      "androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation",
+      "androidx.compose.material3.TabIndicatorScope.tabIndicatorLayout",
+      "androidx.compose.material3.TabIndicatorScope.tabIndicatorOffset",
+      "androidx.compose.material3.TabRowDefaults.tabIndicatorOffset",
+      "androidx.compose.material3.TopAppBarDefaults.windowInsets",
+      "androidx.compose.material3.WideNavigationRailDefaults.windowInsets",
+      "androidx.compose.material3.carousel.CarouselParallaxScrollEffectKt.carouselParallaxScrollEffect",
+      "androidx.compose.ui.Alignment.Horizontal.align",
+      "androidx.compose.ui.Alignment.Vertical.align",
+      "androidx.compose.ui.Alignment.align",
+      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.align",
+      "androidx.compose.ui.BiasAbsoluteAlignment.align",
+      "androidx.compose.ui.BiasAlignment.Horizontal.align",
+      "androidx.compose.ui.BiasAlignment.Vertical.align",
+      "androidx.compose.ui.BiasAlignment.align",
+      "androidx.compose.ui.graphics.Shape.createOutline",
+      "androidx.compose.ui.layout.LayoutModifierKt.layout",
+      "androidx.compose.ui.layout.RectRulers.bottom",
+      "androidx.compose.ui.layout.RectRulers.left",
+      "androidx.compose.ui.layout.RectRulers.right",
+      "androidx.compose.ui.layout.RectRulers.top",
+      "androidx.compose.ui.layout.WindowInsetsAnimation.alpha",
+      "androidx.compose.ui.layout.WindowInsetsAnimation.fraction",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.CaptionBar",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.DisplayCutout",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Ime",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.MandatorySystemGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.NavigationBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeContent",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeDrawing",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SafeGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.StatusBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemBars",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.SystemGestures",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.TappableElement",
+      "androidx.compose.ui.layout.WindowInsetsRulers.Companion.Waterfall",
+      "androidx.compose.ui.layout.WindowInsetsRulers.maximum",
+      "androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity",
+      "androidx.compose.ui.text.font.AndroidTypeface_androidKt.FontFamily",
+      "androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font",
+      "androidx.compose.ui.text.font.FontKt.toFontFamily",
+      "androidx.compose.ui.text.font.FontListFontFamily.fonts",
+      "androidx.compose.ui.text.font.LoadedFontFamily.typeface",
+      "androidx.compose.ui.text.font.ResourceFont.resId",
+      "androidx.compose.ui.text.font.Typeface.fontFamily",
+      "androidx.compose.ui.text.style.BaselineShift.Companion.Subscript",
+      "androidx.compose.ui.text.style.BaselineShift.Companion.Superscript",
+      "androidx.compose.ui.text.style.BaselineShift.multiplier",
+      "androidx.compose.ui.unit.Dp.Companion.Hairline",
+      "androidx.compose.ui.window.DialogProperties.backgroundBlurRadius",
+      "androidx.compose.ui.window.DialogProperties.blurBehindRadius",
+      "androidx.compose.ui.window.DialogProperties.decorFitsSystemWindows",
+      "androidx.compose.ui.window.DialogProperties.usePlatformDefaultWidth",
+      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition",
+      "androidx.compose.ui.window.PopupProperties.blurBehindRadius",
+      "androidx.compose.ui.window.PopupProperties.clippingEnabled",
+      "androidx.compose.ui.window.PopupProperties.usePlatformDefaultWidth"
      ]
     }
    ]
@@ -5972,100 +5918,10 @@
     },
     {
      "reason": "context",
-     "needs": "the values of the theme, which the theme option of the converter takes",
-     "inputs": [
-      "R.attr.actionBarPopupTheme",
-      "R.attr.actionBarTheme",
-      "R.attr.actionBarWidgetTheme",
-      "R.attr.alertDialogTheme",
-      "R.attr.datePickerDialogTheme",
-      "R.attr.dialogTheme",
-      "R.attr.popupTheme",
-      "R.attr.presentationTheme",
-      "R.attr.splashScreenTheme",
-      "R.attr.theme",
-      "R.attr.timePickerDialogTheme"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the margins and positions of all children of the grid",
-     "inputs": [
-      "R.attr.alignmentMode",
-      "R.attr.columnOrderPreserved",
-      "R.attr.rowOrderPreserved",
-      "R.attr.useDefaultMargins"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the links that Linkify finds in the text",
-     "inputs": [
-      "R.attr.autoLink"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the children of the view",
-     "inputs": [
-      "R.attr.clipChildren",
-      "R.attr.measureAllChildren",
-      "R.attr.measureWithLargestChild",
-      "R.attr.weightSum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the level of the drawable, which the app sets",
-     "inputs": [
-      "R.attr.clipOrientation",
-      "R.attr.scaleGravity",
-      "R.attr.scaleHeight",
-      "R.attr.scaleWidth",
-      "R.attr.useIntrinsicSizeAsMinimum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the columns or rows of the whole table",
-     "inputs": [
-      "R.attr.collapseColumns",
-      "R.attr.layout_columnWeight",
-      "R.attr.layout_rowWeight",
-      "R.attr.shrinkColumns",
-      "R.attr.stretchColumns"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the layout of the component that this constant selects",
      "inputs": [
       "R.attr.datePickerMode",
       "R.attr.timePickerMode"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the content of the component",
-     "inputs": [
-      "R.attr.displayOptions",
-      "R.attr.iconSpaceReserved"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "which rows are headers and footers",
-     "inputs": [
-      "R.attr.footerDividersEnabled",
-      "R.attr.headerDividersEnabled"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the sibling view that the attribute names",
-     "inputs": [
-      "R.attr.ignoreGravity",
-      "R.attr.layout_alignWithParentIfMissing"
      ]
     },
     {
@@ -6076,64 +5932,17 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "the outline that a class computes",
-     "inputs": [
-      "R.attr.outlineProvider"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the metrics of the font that the language prefers",
-     "inputs": [
-      "R.attr.useLocalePreferredLineHeightForMinimum"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the padding of each state of the drawable",
-     "inputs": [
-      "R.attr.variablePadding"
-     ]
-    },
-    {
      "reason": "device",
      "needs": "the window or the display",
      "inputs": [
-      "R.attr.colorMode",
-      "R.attr.defaultHeight",
-      "R.attr.defaultWidth",
-      "R.attr.maxAspectRatio",
-      "R.attr.minAspectRatio",
-      "R.attr.screenOrientation",
-      "R.attr.supportsRtl",
-      "R.attr.targetCellHeight",
-      "R.attr.targetCellWidth"
+      "R.attr.colorMode"
      ]
     },
     {
      "reason": "device",
      "needs": "what the system draws around the window",
      "inputs": [
-      "R.attr.enforceNavigationBarContrast",
-      "R.attr.enforceStatusBarContrast",
-      "R.attr.navigationBarDividerColor",
-      "R.attr.windowBackgroundBlurRadius",
-      "R.attr.windowBlurBehindEnabled",
-      "R.attr.windowBlurBehindRadius",
-      "R.attr.windowDrawsSystemBarBackgrounds",
-      "R.attr.windowIsFloating",
-      "R.attr.windowIsTranslucent",
-      "R.attr.windowLayoutInDisplayCutoutMode",
-      "R.attr.windowLightNavigationBar",
-      "R.attr.windowLightStatusBar",
-      "R.attr.windowMinWidthMajor",
-      "R.attr.windowMinWidthMinor",
-      "R.attr.windowOptOutEdgeToEdgeEnforcement",
-      "R.attr.windowOverscan",
-      "R.attr.windowShowWallpaper",
-      "R.attr.windowTranslucentNavigation",
-      "R.attr.windowTranslucentStatus"
+      "R.attr.windowOverscan"
      ]
     },
     {
@@ -6167,76 +5976,13 @@
     },
     {
      "reason": "resource",
-     "needs": "the font family file that lists its font files",
-     "inputs": [
-      "R.attr.font",
-      "R.attr.fontStyle",
-      "R.attr.fontWeight",
-      "R.attr.ttcIndex"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the picture or its size, which the content reader supplies",
-     "inputs": [
-      "R.attr.adjustViewBounds",
-      "R.attr.src"
-     ]
-    },
-    {
-     "reason": "resource",
      "needs": "the gradient of a vector file, which is read as a picture",
      "inputs": [
       "R.attr.endX",
       "R.attr.endY",
-      "R.attr.lStar",
       "R.attr.offset",
       "R.attr.startX",
       "R.attr.startY"
-     ]
-    },
-    {
-     "reason": "runtime-state",
-     "inputs": [
-      "R.attr.drawSelectorOnTop",
-      "R.attr.fadeScrollbars",
-      "R.attr.fastScrollEnabled",
-      "R.attr.stateListAnimator"
-     ]
-    },
-    {
-     "reason": "device",
-     "needs": "a bottom bar that the system adds when the screen is narrow",
-     "inputs": [
-      "R.attr.uiOptions"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "another view, named by its id, that the dropdown hangs from",
-     "inputs": [
-      "R.attr.dropDownAnchor"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the text cursor as a drawable",
-     "inputs": [
-      "R.attr.textCursorDrawable"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "where the row under the fast-scroll thumb lies",
-     "inputs": [
-      "R.attr.fastScrollOverlayPosition"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "whether the parent lays its children out by their optical insets",
-     "inputs": [
-      "R.attr.layoutMode"
      ]
     },
     {
@@ -6244,6 +5990,99 @@
      "needs": "rows of the icon menu of Android before 3.0 (`IconMenuView`), which no window shows",
      "inputs": [
       "R.attr.maxRows"
+     ]
+    },
+    {
+     "reason": "surroundings",
+     "needs": "the facts around the element that its rule names",
+     "inputs": [
+      "R.attr.actionBarPopupTheme",
+      "R.attr.actionBarTheme",
+      "R.attr.actionBarWidgetTheme",
+      "R.attr.adjustViewBounds",
+      "R.attr.alertDialogTheme",
+      "R.attr.alignmentMode",
+      "R.attr.autoLink",
+      "R.attr.clipChildren",
+      "R.attr.clipOrientation",
+      "R.attr.collapseColumns",
+      "R.attr.columnOrderPreserved",
+      "R.attr.datePickerDialogTheme",
+      "R.attr.defaultHeight",
+      "R.attr.defaultWidth",
+      "R.attr.dialogTheme",
+      "R.attr.displayOptions",
+      "R.attr.drawSelectorOnTop",
+      "R.attr.dropDownAnchor",
+      "R.attr.enforceNavigationBarContrast",
+      "R.attr.enforceStatusBarContrast",
+      "R.attr.fadeScrollbars",
+      "R.attr.fastScrollEnabled",
+      "R.attr.fastScrollOverlayPosition",
+      "R.attr.font",
+      "R.attr.fontStyle",
+      "R.attr.fontWeight",
+      "R.attr.footerDividersEnabled",
+      "R.attr.headerDividersEnabled",
+      "R.attr.iconSpaceReserved",
+      "R.attr.ignoreGravity",
+      "R.attr.lStar",
+      "R.attr.layoutMode",
+      "R.attr.layout_alignWithParentIfMissing",
+      "R.attr.layout_columnWeight",
+      "R.attr.layout_rowWeight",
+      "R.attr.maxAspectRatio",
+      "R.attr.measureAllChildren",
+      "R.attr.measureWithLargestChild",
+      "R.attr.minAspectRatio",
+      "R.attr.navigationBarDividerColor",
+      "R.attr.outlineProvider",
+      "R.attr.popupTheme",
+      "R.attr.presentationTheme",
+      "R.attr.rowOrderPreserved",
+      "R.attr.scaleGravity",
+      "R.attr.scaleHeight",
+      "R.attr.scaleWidth",
+      "R.attr.screenOrientation",
+      "R.attr.shrinkColumns",
+      "R.attr.splashScreenTheme",
+      "R.attr.stateListAnimator",
+      "R.attr.stretchColumns",
+      "R.attr.supportsRtl",
+      "R.attr.targetCellHeight",
+      "R.attr.targetCellWidth",
+      "R.attr.textCursorDrawable",
+      "R.attr.theme",
+      "R.attr.timePickerDialogTheme",
+      "R.attr.ttcIndex",
+      "R.attr.uiOptions",
+      "R.attr.useDefaultMargins",
+      "R.attr.useIntrinsicSizeAsMinimum",
+      "R.attr.useLocalePreferredLineHeightForMinimum",
+      "R.attr.variablePadding",
+      "R.attr.weightSum",
+      "R.attr.windowBackgroundBlurRadius",
+      "R.attr.windowBlurBehindEnabled",
+      "R.attr.windowBlurBehindRadius",
+      "R.attr.windowDrawsSystemBarBackgrounds",
+      "R.attr.windowIsFloating",
+      "R.attr.windowIsTranslucent",
+      "R.attr.windowLayoutInDisplayCutoutMode",
+      "R.attr.windowLightNavigationBar",
+      "R.attr.windowLightStatusBar",
+      "R.attr.windowMinWidthMajor",
+      "R.attr.windowMinWidthMinor",
+      "R.attr.windowOptOutEdgeToEdgeEnforcement",
+      "R.attr.windowShowWallpaper",
+      "R.attr.windowTranslucentNavigation",
+      "R.attr.windowTranslucentStatus"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the picture that the content rule of the image view reads",
+     "inputs": [
+      "R.attr.src"
      ]
     }
    ]

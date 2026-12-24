@@ -1,6 +1,6 @@
 # dui 소스 모델
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 표에, 앱 테마의 색을 룩의 토큰 이름으로 적는 `colors`와 그 색을 채우는 변환기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.

@@ -51,7 +51,7 @@ export function* differences(before, after, holder = []) {
     return;
   }
   if (before.control) for (const place of ofControl(before.control, after.control)) yield [...own, place];
-  for (const field of ["symbol", "image", "style"]) if (!isDeepStrictEqual(before[field], after[field])) yield [];
+  for (const field of ["symbol", "image", "style", "textSelection"]) if (!isDeepStrictEqual(before[field], after[field])) yield [];
   const slots = (short) => ({ ...short.slots, content: short.content });
   const [left, right] = [slots(before), slots(after)];
   for (const slot of new Set([...Object.keys(left), ...Object.keys(right)])) {

@@ -16,6 +16,7 @@ import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
+import { selectIn } from "./text-selection.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -252,7 +253,12 @@ function filledControl(node, read, own, rest) {
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
  * widget into its declarations. A child is a text or another widget of the same platform. */
-export function controlTree(root, convert) {
+export const controlTree = (root, convert) => controlScreen(root, convert).node;
+
+/** The same with what the state of the screen says beside its tree: the selected text
+ * (`textSelection`), when there is any. */
+export function controlScreen(root, convert) {
+  const screen = {};
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
@@ -313,8 +319,11 @@ export function controlTree(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
-    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
     if (children.length) element.children = children;
+    const selected = own.selected ?? rest.selected;
+    const reason = selected && selectIn(screen, element, selected);
+    if (reason) unresolvedStyle.push({ ...from, reason });
+    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
@@ -325,5 +334,5 @@ export function controlTree(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return build(ready, root.id ?? "root", root);
+  return { node: build(ready, root.id ?? "root", root), ...screen };
 }

@@ -1,0 +1,17 @@
+{
+  "platform": "Qt",
+  "cases": [
+    {"facts":[["Item.anchors.left","title.left"]],"proves":{"facts/0":"Item.anchors.left"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"left = #title.left\""}]]}]},
+    {"facts":[["Item.anchors.right","title.right"]],"proves":{"facts/0":"Item.anchors.right"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"right = #title.right\""}]]}]},
+    {"facts":[["Item.anchors.top","title.top"]],"proves":{"facts/0":"Item.anchors.top"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"top = #title.top\""}]]}]},
+    {"facts":[["Item.anchors.bottom","title.bottom"]],"proves":{"facts/0":"Item.anchors.bottom"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"bottom = #title.bottom\""}]]}]},
+    {"facts":[["Item.anchors.baseline","title.baseline"]],"proves":{"facts/0":"Item.anchors.baseline"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"baseline = #title.baseline\""}]]}]},
+    {"facts":[["Item.anchors.baseline","title.baseline"],["Item.anchors.baselineOffset",6]],"proves":{"facts/1":"Item.anchors.baselineOffset"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"baseline = #title.baseline + 6\""}]]}]},
+    {"facts":[["Item.anchors.horizontalCenter","title.horizontalCenter"]],"proves":{"facts/0":"Item.anchors.horizontalCenter"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"center-x = #title.center-x\""}]]}]},
+    {"facts":[["Item.anchors.horizontalCenter","title.horizontalCenter"],["Item.anchors.horizontalCenterOffset",6]],"proves":{"facts/1":"Item.anchors.horizontalCenterOffset"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"center-x = #title.center-x + 6\""}]]}]},
+    {"facts":[["Item.anchors.verticalCenter","title.verticalCenter"]],"proves":{"facts/0":"Item.anchors.verticalCenter"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"center-y = #title.center-y\""}]]}]},
+    {"facts":[["Item.anchors.verticalCenter","title.verticalCenter"],["Item.anchors.verticalCenterOffset",6]],"proves":{"facts/1":"Item.anchors.verticalCenterOffset"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"center-y = #title.center-y + 6\""}]]}]},
+    {"facts":[["Item.anchors.centerIn","parent"]],"proves":{"facts/0":"Item.anchors.centerIn"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"center-x = parent.center-x, center-y = parent.center-y\""}]]}]},
+    {"facts":[["Item.anchors",{"left":"icon.right","top":"parent.top","margins":8}]],"proves":{"facts/0":"Item.anchors"},"gives":[{"style":[["edgeConstraint",{"kind":"keyword","value":"\"left = #icon.right + 8, top = parent.top + 8\""}]]}]}
+  ]
+}
