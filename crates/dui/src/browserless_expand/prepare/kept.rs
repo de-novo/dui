@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn a_packed_report_is_the_same_again() {
-        let output = json!({"html": "<p>", "n": 0.1234567890123456789, "list": [null, true]});
+        let output = json!({"html": "<p>", "n": 0.123_456_789_012_345_68, "list": [null, true]});
         let packed = pack(&output).expect("packed");
         assert_eq!(unpack(&packed), Some(output));
     }
