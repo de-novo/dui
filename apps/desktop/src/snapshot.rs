@@ -141,23 +141,23 @@ const PATIENCE: Duration = Duration::from_secs(120);
 /// How often the window is asked for a new picture.
 const LOOK: Duration = Duration::from_millis(20);
 
-/// Runs the window until its screen is a picture of the server that is newer than `shown`. The
-/// headless clock stands still by itself, so it goes on with the real one.
+/// Runs the window until the server said something newer than `shown` about its screen: a
+/// picture, or why the last one does not show. The headless clock stands still by itself, so it goes on with the real one.
 fn next_picture(
     cx: &mut HeadlessAppContext,
     handle: AnyWindowHandle,
     view: &Entity<DuiDesktopView>,
-    shown: Option<u64>,
-) -> Result<Option<u64>, String> {
+    shown: Option<(u64, bool)>,
+) -> Result<Option<(u64, bool)>, String> {
     let deadline = Instant::now() + PATIENCE;
     while Instant::now() < deadline {
         // A frame loads the models that say which screen to ask for.
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .map_err(|e| format!("render offscreen frame: {e}"))?;
         cx.run_until_parked();
-        let current = cx.read_entity(view, |view, _| view.current_picture());
-        if current.is_some() && current != shown {
-            return Ok(current);
+        let settled = cx.read_entity(view, |view, _| view.settled_picture());
+        if settled.is_some() && settled != shown {
+            return Ok(settled);
         }
         thread::sleep(LOOK);
         cx.advance_clock(LOOK);

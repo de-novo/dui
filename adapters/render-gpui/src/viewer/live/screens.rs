@@ -81,11 +81,16 @@ impl LiveScreens {
         self.0.get(screen)?.notice()
     }
 
-    /// Whether the picture of `screen` is what the server has, and its number.
-    pub fn current(&self, screen: &str) -> Option<u64> {
+    /// The number of the picture of `screen` and whether it is what the server has, unless a
+    /// change is on its way.
+    pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
-        live.number
-            .filter(|_| live.condition == LiveCondition::Current)
+        let current = match live.condition {
+            LiveCondition::Loading => return None,
+            LiveCondition::Current => true,
+            LiveCondition::Failed(_) => false,
+        };
+        live.number.map(|number| (number, current))
     }
 
     pub fn report(&self) -> Value {
@@ -174,7 +179,7 @@ mod tests {
             (&json!(1), &json!("no root"))
         );
         assert_eq!(hear(None, Ok(()))["condition"], "current");
-        assert_eq!(screens.current("home"), Some(1));
+        assert_eq!(screens.settled("home"), Some((1, true)));
         assert!(screens.notice("home").is_none() && screens.notice("other").is_none());
     }
 }

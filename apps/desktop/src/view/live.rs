@@ -143,11 +143,12 @@ impl DuiDesktopView {
         live.map_or(Value::Null, |live| live.screens.report())
     }
 
-    /// The number of the shown screen's picture, once it is what the server has.
-    pub fn current_picture(&self) -> Option<u64> {
+    /// The number of the shown screen's picture and whether it is what the server has, unless a
+    /// change is on its way.
+    pub fn settled_picture(&self) -> Option<(u64, bool)> {
         let (run, screen) = (self.active_run()?, self.active_screen()?);
         let (live, name) = self.live_screen(run, screen, self.card_viewport_width(screen))?;
-        live.screens.current(&name)
+        live.screens.settled(&name)
     }
 }
 
