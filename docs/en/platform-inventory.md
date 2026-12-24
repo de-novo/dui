@@ -1181,8 +1181,15 @@ The bars of Compose take the place of their `scrollBehavior` ([`moved-bars.mjs`]
 A row of Compose that has more items than fit shows an indicator for the others ([`overflow-items.mjs`](../../adapters/native-map/overflow-items.mjs), rules `compose-overflow.v1.json`).
 
 - With more items than its `maxItemCount`, an `AppBarRow` or `AppBarColumn` shows one item less than that and the indicator. Whether the items fit its width is a fact of the laid-out screen, given as `visibleItemCount`, also for a `ButtonGroup`. Without it all items show.
-- When the `menuState` says `isShowing`, the other items are the entries of a menu. It stands under the start of the indicator, under its end when it has no room there, and over it when there is none below. dui-layout chooses the place.
+- When the `menuState` says `isShowing`, the other items are the entries of a menu at the indicator.
 - `FlowRow`, `FlowColumn` and their contextual forms need `shownItemCount` for an `expandIndicator` or `expandOrCollapseIndicator`. Without it the row stays open.
+
+Some views of Compose stand in the tree of the page and show in a window of their own ([`own-windows.mjs`](../../adapters/native-map/own-windows.mjs), rules `compose-windows.v1.json`). A component that is such a view itself is drawn alone.
+
+- A dialog stands in the middle of the screen, over a page dimmed by 60%. The confirming button of an `AlertDialog` stands last.
+- A `ModalBottomSheet` comes up to half of the screen, or as high as it is when it is lower, expanded, or without a half state. The sheet of a `BottomSheetScaffold` looks out by its peek height until it is expanded. A modal sheet, drawer or rail has the scrim of the app, else the `scrim` color of its theme at 32%.
+- A menu shows only while `expanded` is true. Without that argument it does not show, and the reason is written. It stands under the start of the layout around it, under its end when it has no room there, and over it when there is none below. dui-layout chooses the place. In a part of a control it needs the only other view there. The menu of an `ExposedDropdownMenuBox` is as wide as the box.
+- `expand`, `partialExpand`, `hide`, `open`, `close`, `collapse` and `toggle` on a state object say where it stands.
 
 A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`share-previews.mjs`](../../adapters/native-map/share-previews.mjs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
 

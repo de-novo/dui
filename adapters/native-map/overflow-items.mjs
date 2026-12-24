@@ -3,7 +3,6 @@
 // laid-out screen, which the app's most items can decide alone. `overflow` of rules/input/content
 // says what each row calls its parts, and what an item becomes in the menu of the indicator.
 import { returned } from "./callback-results.mjs";
-import { withMenu } from "./overlays.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => name?.split(".").at(-1);
@@ -56,8 +55,8 @@ function row(node, rule, { menu }) {
   if (shown === items.length) return opened ? { ...rest, unknown: `The menu of ${node.type} is open, and the facts do not include how many items fit` } : rest;
   if (!opened) return withItems(rest, rule.items, [...items.slice(0, shown), ...indicator]);
   const entries = items.slice(shown).flatMap((item) => entryOf(item, { ...menu, entries: rule.entries }));
-  const list = { type: menu.type, location: node.location, arguments: { content: entries } };
-  return withItems(rest, rule.items, [...items.slice(0, shown), withMenu(indicator, list, menu)]);
+  const list = { type: menu.type, location: node.location, arguments: { expanded: true, content: entries } };
+  return withItems(rest, rule.items, [...items.slice(0, shown), { type: "Box", location: node.location, children: [...indicator, list] }]);
 }
 
 /** The argument of a flow layout, among those of the call or in its facts, which hold each as a `value`. */

@@ -552,7 +552,10 @@
           "kind": "toolbar",
           "arguments": {"floatingActionButton": {"slot": "action"}, "actions": {"slot": "content"}}
         },
-        "BottomSheet": {"kind": "bottom-sheet"},
+        "BottomSheet": {
+          "kind": "bottom-sheet",
+          "arguments": {"dragHandle": {"by": "type", "null": {"variant": {"null": "plain"}}, "default": null}}
+        },
         "BottomSheetScaffold": {
           "kind": "page",
           "arguments": {"topBar": {"slot": "top-bar"}, "snackbarHost": {"slot": "floating-action"}}

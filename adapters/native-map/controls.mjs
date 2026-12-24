@@ -25,6 +25,7 @@ import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
 import { withOverflow } from "./overflow-items.mjs";
+import { asWindow, withAnchor, withButtonOrder, withPeekingSheet, withScrim } from "./own-windows.mjs";
 import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
@@ -302,6 +303,7 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
+  const rootId = root?.id ?? "root";
   const build = (written, id, parent) => {
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
     const child = standIn(changeRules(parent.platform).replacedBy, written, nameOf);
@@ -309,13 +311,17 @@ export function controlScreen(root, convert) {
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
+    const opened = asWindow(changeRules(parent.platform).windows, item, parent, { isRoot: id === rootId });
+    if (opened) return build(opened, id, parent);
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
     const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, withOverflow(rules.overflow, withModelRows(rules.modelLists, complete)))), nameOf), { around: parent.texts, nameOf });
+    const whole = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
+    const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withModelRows(rules.modelLists, whole)))), theme);
+    const complete = withAnchor(rules.windows, rested, { isControl: kindIn(parent.platform, rested) !== undefined });
+    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, complete)), nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -402,5 +408,5 @@ export function controlScreen(root, convert) {
     colors: colorReaders(root.platform),
   });
   const icons = usualIcons(changeRules(root.platform).icons);
-  return { node: build(withOwnConstraints(ready), root.id ?? "root", { ...root, icons }), ...screen };
+  return { node: build(withOwnConstraints(ready), rootId, { ...root, icons }), ...screen };
 }
