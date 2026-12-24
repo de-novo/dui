@@ -200,6 +200,27 @@ def app_button(content_type="text/plain", **given):
     return made
 
 
+def app(name, *states):
+    return piece("app-row", {"block": 32, "slot": "icon"}, text(name, "label"), states=list(states))
+
+
+def heading(name):
+    return piece("app-row", text(name, "label"), variant="heading")
+
+
+def asking(*rows, title=None):
+    """What stands in the dialog. Nothing can be selected in an empty list, and the list has the focus."""
+    buttons = [piece("button", text("Cancel"), slot="actions"), piece("button", text("Select"), slot="actions", variant="suggested", states=[] if rows else ["disabled"])]
+    return [*([text(title, "heading")] if title else []), *rows, *([] if rows else [text("No applications found for “HTML document” files", "empty")]),
+            piece("button", text("View All Apps"), slot="view-all"), *buttons]
+
+
+RECOMMENDED = [heading("Recommended Apps"), app("Alpha", "selected"), app("Beta")]
+FOCUSED = [heading("Recommended Apps"), app("Alpha", "selected", "focused"), app("Beta")]
+# Each group has its own rows, so an application comes back in the next one.
+GROUPS = [heading("Default App"), app("Alpha", "selected"), heading("Recommended Apps"), app("Alpha"), app("Beta"), heading("Other Apps"), app("Alpha"), app("Beta"), app("Gamma")]
+
+
 def fonts(states):
     widget = Gtk.FontChooserWidget(font="Adwaita Sans 11", preview_text="Text")
     return dress(widget, states)
@@ -252,16 +273,16 @@ DIALOGS = [
     *[Spec("tree", "Gtk.CellRendererSpin:digits", cell(Gtk.CellRendererSpin, "text", str, "1.5", before=edited, editable=True, digits=digits,
                                                          adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", width=WIDTH, height=60) for digits in (0, 2)],
     # The applications that can open a file.
-    Spec("app-picker", "Gtk.AppChooserDialog", chooser(), variant="dialog", stage="window"),
-    Spec("app-picker", "Gtk.AppChooserDialog:heading", chooser("Heading"), variant="dialog", name="heading", stage="window"),
-    Spec("app-picker", "Gtk.AppChooserDialog, no application", chooser(content_type=UNOPENED), variant="dialog", name="none", stage="window"),
-    Spec("app-picker", "Gtk.AppChooserWidget", choices(), width=WIDTH, height=300),
-    Spec("app-picker", "Gtk.AppChooserWidget, no application", choices(UNOPENED), name="none", width=WIDTH, height=300),
-    Spec("app-picker", "Gtk.AppChooserWidget:show-default, show-recommended, show-fallback, show-other", choices(**ALL), name="all", width=WIDTH, height=300),
-    Spec("app-picker", "Gtk.AppChooserWidget:show-all", choices(show_all=True), name="flat", width=WIDTH, height=300),
-    Spec("drop-down-list", "Gtk.AppChooserButton", app_button(), name="apps", states=[(), ("disabled",)], width=WIDTH),
-    Spec("drop-down-list", "Gtk.AppChooserButton, no application", app_button(UNOPENED), name="apps-none", width=WIDTH),
-    Spec("drop-down-list", "Gtk.AppChooserButton:show-default-item, show-dialog-item", app_button(show_default_item=True, show_dialog_item=True), name="apps-more", width=WIDTH),
+    Spec("app-picker", "Gtk.AppChooserDialog", chooser(), variant="dialog", stage="window", content=asking(*FOCUSED)),
+    Spec("app-picker", "Gtk.AppChooserDialog:heading", chooser("Heading"), variant="dialog", name="heading", stage="window", content=asking(*FOCUSED, title="Heading")),
+    Spec("app-picker", "Gtk.AppChooserDialog, no application", chooser(content_type=UNOPENED), variant="dialog", name="none", stage="window", content=asking()),
+    Spec("app-picker", "Gtk.AppChooserWidget", choices(), width=WIDTH, height=300, content=RECOMMENDED),
+    Spec("app-picker", "Gtk.AppChooserWidget, no application", choices(UNOPENED), name="none", width=WIDTH, height=300, content=[text("No apps found for “HTML document”.", "empty")]),
+    Spec("app-picker", "Gtk.AppChooserWidget:show-default, show-recommended, show-fallback, show-other", choices(**ALL), name="all", width=WIDTH, height=460, content=GROUPS),
+    Spec("app-picker", "Gtk.AppChooserWidget:show-all", choices(show_all=True), name="flat", width=WIDTH, height=300,
+         content=[app("Alpha", "selected"), app("Alpha"), app("Beta"), app("Beta"), app("Gamma")]),
+    Spec("drop-down-list", "Gtk.AppChooserButton", app_button(), name="apps", states=[(), ("disabled",)], width=WIDTH,
+         content=[{"block": 16, "slot": "icon"}, text("Alpha", "text")]),
     # The families of a font map.
     Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400),
 ]

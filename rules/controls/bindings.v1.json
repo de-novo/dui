@@ -1560,7 +1560,7 @@
         "GtkActionBar": {"kind": "toolbar"},
         "GtkAlertDialog": {"kind": "alert-dialog"},
         "GtkAppChooserButton": {"kind": "drop-down-list"},
-        "GtkAppChooserDialog": {"kind": "app-picker"},
+        "GtkAppChooserDialog": {"kind": "app-picker", "variant": "dialog"},
         "GtkAppChooserWidget": {"kind": "app-picker"},
         "GtkApplicationWindow": {"kind": "window"},
         "GtkAssistant": {"kind": "wizard-dialog"},

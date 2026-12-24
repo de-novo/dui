@@ -12,9 +12,19 @@
       "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"],"website":["https://example.org"]}}
     },
     {
-      "widget": {"type":"GtkAppChooserDialog","arguments":{"heading":"Open the file with"}},
+      "widget": {"type":"GtkAppChooserDialog","arguments":{"heading":"Open the file with","apps":[{"name":"Alpha","isRecommended":true},{"name":"Beta","isRecommended":true}]}},
       "proves": {"arguments/heading":["AppChooserDialog.heading"]},
-      "gives": {"tag":"GtkAppChooserDialog","control":{"kind":"app-picker","look":"adwaita"},"content":["Open the file with"]}
+      "gives": {"tag":"GtkAppChooserDialog","control":{"kind":"app-picker","look":"adwaita","variant":"dialog"},"slots":{"actions":[{"tag":"button","control":{"look":"adwaita","kind":"button"},"content":["Cancel"]},{"tag":"button","control":{"look":"adwaita","kind":"button","variant":"suggested"},"content":["Select"]}],"heading":["Open the file with"],"view-all":[{"tag":"button","control":{"look":"adwaita","kind":"button"},"content":["View All Apps"]}]},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Recommended Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected","focused"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}}]}
+    },
+    {
+      "widget": {"type":"GtkAppChooserWidget","arguments":{"show-default":true,"show-other":true,"apps":[{"name":"Alpha","isDefault":true,"isRecommended":true},{"name":"Beta","isRecommended":true},{"name":"Gamma"}]}},
+      "proves": {"":["AppChooserWidget"]},
+      "gives": {"tag":"GtkAppChooserWidget","control":{"kind":"app-picker","look":"adwaita"},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Default App"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Recommended Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Other Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Gamma"]}}],"open":["The argument show-default of GtkAppChooserWidget is not a known part of the control","The argument show-other of GtkAppChooserWidget is not a known part of the control"]}
+    },
+    {
+      "widget": {"type":"GtkAppChooserWidget","arguments":{"show-all":true,"apps":[{"name":"Alpha","isDefault":true,"isRecommended":true},{"name":"Beta","isRecommended":true},{"name":"Gamma"}]}},
+      "proves": {"":["AppChooserWidget"]},
+      "gives": {"tag":"GtkAppChooserWidget","control":{"kind":"app-picker","look":"adwaita"},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Gamma"]}}]}
     },
     {
       "widget": {"type":"GtkAssistant","arguments":{"pages":[{"type":"GtkAssistantPage","arguments":{"title":"Welcome","child":{"type":"GtkLabel","arguments":{"label":"Hello"}}}},{"type":"GtkAssistantPage","arguments":{"title":"Account","child":{"type":"GtkLabel","arguments":{"label":"Name"}}}}],"current-page":1}},

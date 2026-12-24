@@ -660,172 +660,149 @@
       "plain": ["info", "warning", "question", "error", "other"]
     },
     "app-picker": {
-      "source": "apps",
+      "source": "measured",
       "open": [
-        {"what": "The exact shadow of a window"},
-        {"what": "The apps that are installed"},
         {
-          "what": "The reference host does not draw this kind; its colors are those of the kinds it draws"
-        }
+          "if": ["!slot:content", "!slot:empty"],
+          "what": "The apps that are installed"
+        },
+        {"if": ["slot:empty"], "what": "The icon over the words of an empty list"}
       ],
       "root": {
-        "name": "window",
-        "style": {
-          "direction": "column",
-          "borderTopLeftRadius": 15,
-          "borderTopRightRadius": 15,
-          "background": "$window",
-          "color": "$text",
-          "overflow": "hidden",
-          "boxShadow": "0px 3px 9px 1px #00000080",
-          "width": 290,
-          "height": 300
-        },
+        "name": "picker",
+        "type": "body",
+        "style": {"direction": "column", "color": "$text"},
+        "when": [
+          {
+            "if": ["variant:dialog"],
+            "style": {
+              "width": 434,
+              "height": 500,
+              "background": "$window",
+              "paddingX": 6,
+              "paddingTop": 8,
+              "paddingBottom": 6
+            }
+          }
+        ],
         "parts": [
           {
-            "name": "header",
+            "name": "heading",
+            "only": ["variant:dialog", "slot:heading"],
             "style": {
-              "alignItems": "center",
-              "height": 47,
-              "width": "fill",
-              "paddingX": 6,
-              "gap": 6,
-              "background": "$header",
-              "borderBottom": 1,
-              "borderBottomColor": "$headerLine"
+              "alignSelf": "center",
+              "marginTop": 20,
+              "marginBottom": 26
             },
-            "parts": [
-              {
-                "name": "start",
-                "style": {
-                  "alignItems": "center",
-                  "grow": 1,
-                  "flexBasis": 0,
-                  "gap": 6
-                },
-                "parts": [
-                  {
-                    "name": "cancel",
-                    "use": {
-                      "kind": "button",
-                      "texts": {
-                        "label": "Cancel"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "name": "title",
-                "type": "bold",
-                "style": {"whiteSpace": "nowrap"},
-                "slot": "title",
-                "text": "Select Application"
-              },
-              {
-                "name": "end",
-                "style": {
-                  "alignItems": "center",
-                  "grow": 1,
-                  "flexBasis": 0,
-                  "gap": 6,
-                  "justifyContent": "end"
-                },
-                "parts": [
-                  {
-                    "name": "find",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "height": 34,
-                      "paddingX": 0,
-                      "gap": 6,
-                      "borderRadius": 9,
-                      "background": "$text/0.1",
-                      "color": "$text",
-                      "width": 36
-                    },
-                    "parts": [
-                      {
-                        "name": "search",
-                        "style": {
-                          "square": 16
-                        },
-                        "glyph": "search"
-                      }
-                    ]
-                  },
-                  {
-                    "name": "select",
-                    "use": {
-                      "kind": "button",
-                      "texts": {
-                        "label": "Select"
-                      },
-                      "variant": "suggested"
-                    }
-                  }
-                ]
-              }
-            ]
+            "slot": "heading"
           },
           {
             "name": "list",
             "style": {
+              "position": "relative",
               "direction": "column",
               "grow": 1,
-              "marginTop": 2,
-              "borderTop": 1,
-              "borderTopColor": "$border",
-              "borderBottom": 1,
-              "borderBottomColor": "$border",
+              "shrink": 1,
+              "border": 1,
+              "borderColor": "$border over $window",
               "background": "$view",
-              "color": "$text"
+              "color": "$text",
+              "overflow": "hidden"
             },
             "parts": [
               {
-                "name": "title",
-                "type": "bold",
-                "style": {
-                  "alignItems": "center",
-                  "height": 31,
-                  "paddingX": 16
-                },
-                "text": "Recommended Apps"
-              },
-              {
-                "name": "content",
-                "type": "body",
+                "name": "rows",
                 "style": {"direction": "column"},
                 "slot": "content"
+              },
+              {
+                "name": "empty",
+                "only": ["slot:empty"],
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "direction": "column",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "color": "$text",
+                  "opacity": 0.55
+                },
+                "parts": [
+                  {
+                    "name": "icon",
+                    "style": {
+                      "square": 48,
+                      "shrink": 0,
+                      "marginTop": 12
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "style": {
+                      "marginTop": 12,
+                      "fontSize": 17.6004
+                    },
+                    "slot": "empty"
+                  }
+                ]
               }
             ]
           },
           {
-            "name": "all",
-            "style": {"direction": "column", "paddingTop": 6, "gap": 6},
-            "parts": [
-              {
-                "name": "view",
-                "style": {"direction": "column"},
-                "use": {
-                  "kind": "wide-button",
-                  "texts": {
-                    "label": "View All Apps"
-                  }
-                }
-              },
-              {
-                "name": "more",
-                "style": {"direction": "column"},
-                "use": {
-                  "kind": "wide-button",
-                  "texts": {
-                    "label": "Find New Apps"
-                  }
-                }
-              }
-            ]
+            "name": "view-all",
+            "only": ["variant:dialog", "slot:view-all"],
+            "style": {"direction": "column", "marginTop": 6},
+            "slot": "view-all",
+            "stretch": true
+          },
+          {
+            "name": "actions",
+            "only": ["variant:dialog", "slot:actions"],
+            "style": {"alignSelf": "end", "marginTop": 6, "gap": 6},
+            "slot": "actions"
+          }
+        ]
+      }
+    },
+    "app-row": {
+      "source": "measured",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "width": "fill",
+          "height": 36,
+          "paddingX": 2,
+          "gap": 12,
+          "color": "$text"
+        },
+        "when": [
+          {"if": ["selected"], "style": {"background": "$accent/0.25"}},
+          {
+            "if": ["variant:heading"],
+            "type": "bold",
+            "style": {
+              "fontSize": 14.667,
+              "fontWeight": 700,
+              "alignItems": "start",
+              "height": 62,
+              "paddingStart": 22,
+              "paddingTop": 28
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "only": ["!variant:heading"],
+            "style": {"square": 32},
+            "slot": "icon"
+          },
+          {
+            "name": "name",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
           }
         ]
       }
@@ -3119,6 +3096,10 @@
             "if": ["has:entry"],
             "type": "body",
             "style": {"paddingStart": 9}
+          },
+          {
+            "if": ["slot:icon"],
+            "style": {"paddingStart": 10, "gap": 0}
           }
         ],
         "parts": [
@@ -3135,9 +3116,21 @@
             }
           },
           {
+            "name": "icon",
+            "only": ["slot:icon"],
+            "style": {"square": 16},
+            "slot": "icon"
+          },
+          {
             "name": "text",
             "style": {"whiteSpace": "nowrap"},
-            "slot": "text"
+            "slot": "text",
+            "when": [
+              {
+                "if": ["slot:icon"],
+                "style": {"marginStart": 2, "grow": 1}
+              }
+            ]
           },
           {
             "name": "content",

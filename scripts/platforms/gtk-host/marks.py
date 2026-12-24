@@ -3,7 +3,8 @@
     marks.py OUT --scale 1|2 [--theme libadwaita|gtk]
 
 Writes OUT/marks-N.json in the form of boxes.py: for each case what the public API tells about the
-runs, in points, the glyphs of each run where the binding gives them, and the pixels of the text.
+runs, in points, and the pixels of the text. The numbers of the glyphs are not there: PyGObject reads
+other memory in their place.
 """
 import argparse
 import json
@@ -31,21 +32,13 @@ FAMILIES = ("Sans", "Monospace")
 FAMILY_SIZE = 18
 
 
-def glyphs(run):
-    """The number and the width of each glyph, or None where the binding does not give them."""
-    try:
-        return [{"glyph": one.glyph, "width": one.geometry.width / Pango.SCALE} for one in run.glyphs.glyphs]
-    except (AttributeError, TypeError):
-        return None
-
-
 def runs(layout):
     found, here = [], layout.get_iter()
     while True:
         run = here.get_run_readonly()
         if run is not None:
             ink, logical = here.get_run_extents()
-            found.append({"at": here.get_index(), "ink": points(ink), "logical": points(logical), "glyphs": glyphs(run),
+            found.append({"at": here.get_index(), "ink": points(ink), "logical": points(logical),
                           "font": run.item.analysis.font.describe().to_string()})
         if not here.next_run():
             return found

@@ -230,8 +230,20 @@ const aboutApp = (shot, one) => {
 
 const divided = (shot, one) => ({ lines: shot.runs(one.variant === "vertical" ? "x" : "y", 40, 0, one.numbers?.wide ? 5 : 1) });
 
+/// The list of applications in a line, and the row that is selected.
+const appList = (shot, one) => {
+  const [frame, row] = [nodeOf(one, "scrolledwindow"), nodesOf(one, "row")[0]];
+  const right = frame.x + frame.width - 10;
+  return {
+    edge: shot.paint({ x: right, y: frame.y + 0.5 }),
+    view: shot.paint({ x: right, y: frame.y + 3 }),
+    ...(row ? { chosen: shot.paint({ x: right, y: row.y + row.height / 2 }) } : {}),
+  };
+};
+
 export const PROBES = {
   "about-dialog": aboutApp,
+  "app-picker": appList,
   "alert-dialog": dialog,
   button: box,
   calendar,

@@ -5,6 +5,7 @@ import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { GLYPHS as PLAIN } from "../gtk-look/glyphs.mjs";
 import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
+import { appPicker, appRow } from "../gtk-look/app-picker.mjs";
 import { withLock } from "../gtk-look/lock.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
@@ -52,6 +53,15 @@ const LINK = "$link";
 export const CONTROLS = {
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
+  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-all", "edge", "$line"), ink: "$viewText" }),
+  "app-row": (facts) => appRow(facts, {
+    ink: facts.ink("app-picker-all", "label", "$viewText", 3),
+    chosen: [
+      { if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$tableSelected"), color: facts.ink("app-picker-all", "label", "$onAccent", 1) } },
+      // The list that has the focus shows its row in the color of the app.
+      { if: ["selected", "focused"], style: { background: facts.paint("app-picker-dialog", "chosen", "$accent", { inactive: true }) } },
+    ],
+  }),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar,

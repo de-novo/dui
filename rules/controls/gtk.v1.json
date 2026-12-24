@@ -739,6 +739,161 @@
       },
       "plain": ["info", "warning", "question", "error", "other"]
     },
+    "app-picker": {
+      "source": "measured",
+      "open": [
+        {
+          "if": ["!slot:content", "!slot:empty"],
+          "what": "The apps that are installed"
+        },
+        {"if": ["slot:empty"], "what": "The icon over the words of an empty list"}
+      ],
+      "root": {
+        "name": "picker",
+        "type": "body",
+        "style": {"direction": "column", "color": "$text"},
+        "when": [
+          {
+            "if": ["variant:dialog"],
+            "style": {
+              "width": 434,
+              "height": 500,
+              "background": "$window",
+              "paddingX": 0,
+              "paddingTop": 2,
+              "paddingBottom": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "heading",
+            "only": ["variant:dialog", "slot:heading"],
+            "style": {
+              "alignSelf": "center",
+              "marginTop": 20,
+              "marginBottom": 26
+            },
+            "slot": "heading"
+          },
+          {
+            "name": "list",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "grow": 1,
+              "shrink": 1,
+              "border": 1,
+              "borderColor": "$line",
+              "background": "$view",
+              "color": "$viewText",
+              "overflow": "hidden"
+            },
+            "parts": [
+              {
+                "name": "rows",
+                "style": {"direction": "column"},
+                "slot": "content"
+              },
+              {
+                "name": "empty",
+                "only": ["slot:empty"],
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "direction": "column",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "color": "$text",
+                  "opacity": 0.55
+                },
+                "parts": [
+                  {
+                    "name": "icon",
+                    "style": {
+                      "square": 48,
+                      "shrink": 0,
+                      "marginTop": 12
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "style": {
+                      "marginTop": 12,
+                      "fontSize": 17.6004
+                    },
+                    "slot": "empty"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "view-all",
+            "only": ["variant:dialog", "slot:view-all"],
+            "style": {"direction": "column", "marginTop": 6},
+            "slot": "view-all",
+            "stretch": true
+          },
+          {
+            "name": "actions",
+            "only": ["variant:dialog", "slot:actions"],
+            "style": {"alignSelf": "end", "marginTop": 0, "gap": 0},
+            "slot": "actions"
+          }
+        ]
+      }
+    },
+    "app-row": {
+      "source": "measured",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "width": "fill",
+          "height": 36,
+          "paddingX": 2,
+          "gap": 12,
+          "color": "$viewText"
+        },
+        "when": [
+          {
+            "if": ["selected"],
+            "style": {"background": "$tableSelected", "color": "$onAccent"}
+          },
+          {
+            "if": ["selected", "focused"],
+            "style": {"background": "$accent"}
+          },
+          {
+            "if": ["variant:heading"],
+            "type": "bold",
+            "style": {
+              "fontSize": 16.1338,
+              "fontWeight": 700,
+              "alignItems": "start",
+              "height": 40,
+              "paddingStart": 20,
+              "paddingTop": 10
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "only": ["!variant:heading"],
+            "style": {"square": 32},
+            "slot": "icon"
+          },
+          {
+            "name": "name",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          }
+        ]
+      }
+    },
     "button": {
       "source": "measured",
       "root": {
@@ -4718,6 +4873,10 @@
             "if": ["has:entry"],
             "type": "body",
             "style": {"paddingStart": 8}
+          },
+          {
+            "if": ["slot:icon"],
+            "style": {"paddingStart": 9, "gap": 0}
           }
         ],
         "parts": [
@@ -4744,10 +4903,20 @@
             ]
           },
           {
+            "name": "icon",
+            "only": ["slot:icon"],
+            "style": {"square": 16},
+            "slot": "icon"
+          },
+          {
             "name": "text",
             "style": {"whiteSpace": "nowrap"},
             "slot": "text",
             "when": [
+              {
+                "if": ["slot:icon"],
+                "style": {"marginStart": 2, "grow": 1}
+              },
               {
                 "if": ["has:entry"],
                 "style": {
