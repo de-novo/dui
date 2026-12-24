@@ -5,12 +5,13 @@
 //! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
 //! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`: what is not
 //! drawn, and every line of text with the place where it is painted (`texts`).
+//! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{
-    Card, RenderEnv, begin_frame, card_env, know_font_files, painted_texts, register_text_system,
-    weight_faces,
+    Card, RenderEnv, begin_frame, card_env, flatten_layout_evidence, know_font_files,
+    painted_texts, register_text_system, weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{ContentMask, HeadlessAppContext, Window, WindowHandle, canvas, div, px, size};
@@ -75,10 +76,12 @@ fn draw(
         ..card_env(&model, width, height, asset_dir)
     };
     let refused = Refused::default();
-    let (report, texts) = cx
+    let (report, texts, boxes) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
-            let report = (card.report.clone(), painted_texts(&card.layout.tree));
+            let boxes = std::env::var_os("DUI_DRAW_BOXES")
+                .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
+            let report = (card.report.clone(), painted_texts(&card.layout.tree), boxes);
             let view = view
                 .downcast::<Sheet>()
                 .map_err(|_| "the window has another view".to_owned())?;
@@ -104,6 +107,9 @@ fn draw(
     picture.save(out).map_err(|error| error.to_string())?;
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
+    if let Some(boxes) = boxes {
+        report["boxes"] = json!(boxes);
+    }
     let refused = refused.take();
     if let Some(list) = report["unrenderable"].as_array_mut() {
         list.extend(refused.into_iter().map(|(property, reason)| {

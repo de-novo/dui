@@ -1,0 +1,25 @@
+# Measures how dui draws the screens of real web apps beside the pictures Chrome takes of
+# them. A development tool: it starts Chrome, which `dui` itself never does on its own.
+[package]
+name = "real-apps"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+base64 = "0.22"
+png = "0.18.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints.clippy]
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"
+
+[profile.dev]
+debug = 0
+incremental = false
+opt-level = 1
