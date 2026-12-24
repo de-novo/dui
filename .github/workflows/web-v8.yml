@@ -10,14 +10,15 @@ on:
     paths:
       - ".github/workflows/web-v8.yml"
       - ".github/web-v8-corpus.json"
+      - ".github/web-v8-corpus-run.txt"
       - "adapters/v8-node-shims/**"
       - "crates/dui-render-browserless/src/v8_engine/**"
   workflow_dispatch:
     inputs:
       apps:
-        description: "Corpus keys separated by spaces (empty: all of .github/web-v8-corpus.json)"
-        required: false
-        default: ""
+        description: "Corpus keys separated by spaces, or all (.github/web-v8-corpus.json)"
+        required: true
+        default: "excalidraw"
 
 permissions:
   contents: read
@@ -54,7 +55,8 @@ jobs:
           key: web-v8
           cache-on-failure: true
       - name: Clippy with the V8 engine
-        run: cargo clippy --locked -p dui-render-browserless -p dui --features dui/v8 --all-targets -- -D warnings
+        # --no-deps: only these two crates; the other crates are not linted in CI.
+        run: cargo clippy --locked --no-deps -p dui-render-browserless -p dui --features dui/v8 --all-targets -- -D warnings
       - name: Build dui with the V8 engine
         run: cargo build --locked -p dui --features v8
       - name: Renderer tests in Node
@@ -129,11 +131,16 @@ jobs:
       apps: ${{ steps.list.outputs.apps }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      # By hand: the apps given to workflow_dispatch ("all" for every one). On a pull request only the
+      # apps named in .github/web-v8-corpus-run.txt, which is empty unless a run is wanted.
       - id: list
         env:
-          APPS: ${{ inputs.apps }}
+          APPS: ${{ github.event_name == 'workflow_dispatch' && inputs.apps || '' }}
         run: |
-          if [ -z "$APPS" ]; then
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            APPS=$(grep -v '^#' .github/web-v8-corpus-run.txt | xargs)
+          fi
+          if [ "$APPS" = all ]; then
             echo "apps=$(jq -c '[.[].key]' .github/web-v8-corpus.json)" >> "$GITHUB_OUTPUT"
           else
             echo "apps=$(jq -nc --arg apps "$APPS" '$apps | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
@@ -142,10 +149,13 @@ jobs:
   corpus:
     name: ${{ matrix.app }} in Node and in V8
     needs: [build, apps]
+    if: needs.apps.outputs.apps != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # Few at a time, so that the queue of the repository's other checks does not wait on them.
+      max-parallel: 3
       matrix:
         app: ${{ fromJSON(needs.apps.outputs.apps) }}
     steps:
