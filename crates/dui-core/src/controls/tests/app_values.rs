@@ -383,3 +383,28 @@ fn a_size_class_is_the_size_of_a_control_that_states_none() {
     assert_eq!(taken("uikit", "switch", None, "large"), None);
     assert_eq!(taken("appkit", "switch", None, "auto"), None);
 }
+
+/// `NSSlider.numberOfTickMarks` is a style, and the looks count the marks of the control.
+#[test]
+fn the_tick_marks_of_a_style_are_those_of_a_control_that_states_none() {
+    let marks = |value: f64| {
+        json!([{ "property": "tickMarks", "value": { "kind": "number", "value": value },
+                 "from": { "syntax": "inline", "text": "own", "location": location() } }])
+    };
+    let taken = |look: &str, numbers: Value, style: Value| {
+        let control = json!({ "kind": "slider", "look": look, "numbers": numbers });
+        let mut model = model(control, &[], style);
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        let control = root(&model).control.clone().expect("a control");
+        (
+            control.numbers.get("tickMarks").copied(),
+            control.variant.clone(),
+        )
+    };
+    let ticks = Some("ticks".to_owned());
+    assert_eq!(taken("appkit", json!({}), marks(5.0)), (Some(5.0), ticks));
+    assert_eq!(taken("uikit", json!({}), marks(3.0)), (Some(3.0), None));
+    assert_eq!(taken("appkit", json!({}), marks(0.0)), (None, None));
+    let own = json!({ "tickMarks": 2 });
+    assert_eq!(taken("uikit", own, marks(3.0)), (Some(2.0), None));
+}

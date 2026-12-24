@@ -16,6 +16,7 @@ mod numbers;
 mod repetition;
 mod shapes;
 mod size_class;
+mod style_marks;
 mod table;
 mod value;
 
@@ -253,6 +254,7 @@ struct Drawing<'a> {
 impl Drawing<'_> {
     fn expand(&mut self, node: &mut Node) -> Result<(), String> {
         if let Node::Element(element) = node {
+            style_marks::take(element, self.looks);
             hands::hand_down(element, self.looks)?;
         }
         // The app's content first: a control may hold other controls.
