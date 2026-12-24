@@ -76,7 +76,7 @@ private func segmentSpec(_ example: String, _ source: String, titles: [String] =
 
 private func fieldSpec(_ example: String, _ source: String, states: [[String]] = [[], ["disabled"]], bordered: Bool = false, slots: [String: [Any]] = [:], _ change: @escaping (UITextField) -> Void) -> Spec {
   Spec(kind: "text-field", variant: bordered ? nil : "borderless", example: example, source: "UITextField.\(source)", states: states, frame: CGSize(width: 160, height: 0),
-       ownProbes: across(["row": 0.5, "top": 0.05]), slots: ["text": ["Text"]].merging(slots) { $1 },
+       ownProbes: across(["row": 0.5, "top": 0.05]), slots: slots,
        make: {
          let field = UITextField()
          field.text = "Text"
@@ -87,7 +87,7 @@ private func fieldSpec(_ example: String, _ source: String, states: [[String]] =
 
 private func growing(_ example: String, _ words: String, style: some TextFieldStyle, lines: ClosedRange<Int>? = nil) -> Spec {
   Spec(kind: "text-field", variant: example.hasPrefix("rounded") ? nil : "borderless", example: example, source: "SwiftUI.TextField.init(_:text:axis:)",
-       ownProbes: rowProbes, slots: ["text": [words]], numbers: ["grows": 1],
+       ownProbes: { view in rowProbes(view).merging(fieldProbes(view)) { $1 } }, slots: ["text": [words]], numbers: ["grows": 1],
        make: { hosted(TextField("Label", text: .constant(words), axis: .vertical).textFieldStyle(style).lineLimit(lines ?? 1...20).frame(width: 160)) })
 }
 

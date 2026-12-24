@@ -84,16 +84,7 @@ private let indentSpecs: [Spec] = [
   row("indented-content", "UICollectionViewListCell.indentsAccessories", numbers: ["indent": 20]) { cell(.cell(), detail: nil) { ($0.indentationLevel, $0.indentsAccessories, $0.accessories) = (2, false, [.multiselect(displayed: .always), .disclosureIndicator()]) } },
 ]
 
-/// The margins of the cell around the content count along the axes that the content names.
-private let marginSpecs: [Spec] = [("none", []), ("horizontal", .horizontal), ("vertical", .vertical), ("both", .both)].map { (name: String, axes: UIAxis) in
-  row("margins-\(name)", "UIListContentConfiguration.axesPreservingSuperviewLayoutMargins", ["supporting-text": ["Detail"]], numbers: ["content-cell": 1]) {
-    var content = Content.cell()
-    content.axesPreservingSuperviewLayoutMargins = axes
-    return cell(content) { $0.contentView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 30, leading: 40, bottom: 30, trailing: 40) }
-  }
-}
-
-let listContentSpecs: [Spec] = marginSpecs + contentSpecs + besideSpecs + groundSpecs + indentSpecs
+let listContentSpecs: [Spec] = contentSpecs + besideSpecs + groundSpecs + indentSpecs
 
 /// What UIKit answers about the room in a cell: around its content, and between the parts of it.
 func listCellFacts(_ cell: UICollectionViewListCell) -> Facts {

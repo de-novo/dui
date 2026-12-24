@@ -56,8 +56,8 @@ function placeOf(pieces, width, id, parent, onSurface) {
   return { kind: "element", id, tag: "div", location, style: [declare("width", px(width))], children };
 }
 
-/** The color that the application gives a control. */
-const ownColor = ({ accentColor: value }) => (value ? [declare("accentColor", { kind: "color", value })] : []);
+/** The colors that the application gives a control. */
+const ownColor = (given) => ["accentColor", "background"].filter((name) => given[name]).map((name) => declare(name, { kind: "color", value: given[name] }));
 
 /// Another control with content of its own, in the look, scheme and window of its parent.
 function controlOf({ kind, variant, size, states = [], state = states, numbers, width, given = width && { width }, label, ...owner }, id, parent, onSurface) {
