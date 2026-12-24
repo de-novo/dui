@@ -567,7 +567,7 @@ The text area is `UITextView` and `TextEditor`. A text view whose app gives no f
 - A corner that follows its container (`UICornerRadius.containerConcentric`) takes the radius of the container's corner less the larger distance to its two edges.
 - `controlSize(_:)` on a stack is the size of the buttons in it, unless one states its own.
 
-The comparison of these cases gives 104 equal pictures, 5 near and none different of 109. Four of the near ones show a known difference and nothing else. Such a case has a `gap` with its side and its reason. It counts as what it is, the comparison names it, and the run fails once the picture is equal, so that this list stays true:
+The comparison of these cases gives 106 equal pictures, 5 near and none different of 111. Four of the near ones show a known difference and nothing else. Such a case has a `gap` with its side and its reason. It counts as what it is, the comparison names it, and the run fails once the picture is equal, so that this list stays true:
 
 | Case | Side | Pixels | Known difference |
 | --- | --- | ---: | --- |
@@ -579,7 +579,7 @@ The comparison of these cases gives 104 equal pictures, 5 near and none differen
 
 The other cases stay clear of these, because a case is there to show one rule. The near picture left over is `text-struck-words` (164).
 
-**The same cases on an iPhone.** `node scripts/platforms/value-cases.mjs --iphone` draws them with the same host on a simulated iPhone SE with iOS 26.5, which has two pixels for a point, and adds the materials and the vibrancy, which are an iPhone's own. The script makes the simulator and deletes it at the end. `--record` writes the measured file again without drawing. `--host iphone-values` compares the pictures: 107 of 135 are equal, among them all 10 of the materials and all 16 of vibrancy, 22 are near and 6 are different. Every one that is not equal shows one of these known differences:
+**The same cases on an iPhone.** `node scripts/platforms/value-cases.mjs --iphone` draws them with the same host on a simulated iPhone SE with iOS 26.5, which has two pixels for a point, and adds the materials and the vibrancy, which are an iPhone's own. The script makes the simulator and deletes it at the end. `--record` writes the measured file again without drawing. `--host iphone-values` compares the pictures: 118 of 146 are equal, among them all 10 of the materials, all 16 of vibrancy and all 9 popovers, 22 are near and 6 are different. Every one that is not equal shows one of these known differences:
 
 | Cases | Side | Pixels | Known difference |
 | --- | --- | ---: | --- |
@@ -590,6 +590,10 @@ The other cases stay clear of these, because a case is there to show one rule. T
 | `redacted-lines` | dui | 761 | The first of two lines of bars reaches the end of the room. dui makes both as wide as their glyphs and centers them. |
 
 A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
+
+The marks of a `UISlider` stand where the style puts them: `tickMarkPositions` gives the look a number for each mark, and `tickMarks` how many there are at equal steps. In a slider that is 160 points wide the middle of a mark is at 18 + 123 *p* points for a share *p*. UIKit lays marks out when the size of the slider changes, so a slider that gets its marks after its size shows none until then; dui always draws them.
+
+A popover with a background view of the application (`UIPopoverBackgroundView`) has the arrow that this view states. The tip touches the source, so `arrowHeight()` is also the margin toward the source on the side that `permittedArrowDirections` names, and a popover with one permitted direction stays on that side (`placementFallbacks: none`). `popoverLayoutMargins` count from the edges of the window, and the arrow stays at the middle of the source when the popover moves. Nine pictures of an iPhone show it (`popover-*` of `iphone-values`), and every box and arrow is at the same half point. UIKit computes `arrowOffset` itself; it is the distance from the middle of the popover to the middle of the source, which dui reads from the source. The shadow and the round corners that UIKit adds are no input and are not converted. `UIViewController.preferredContentSize` is the size of the content of a popover, inside `contentViewInsets()`; for any other controller it depends on the parent.
 
 The color that an app gives a track or a thumb (`controlTrackColor`, `controlThumbColor`, from `trackTintColor`, `maximumTrackTintColor` and `thumbTintColor`) replaces the one of the look in sliders and progress views. The thumb of a switch stays white whatever `thumbTintColor` says, under Mac Catalyst and on a simulated iPhone with iOS 26.5 ([`iphone.json`](../../fixtures/native-materials/iphone.json)).
 

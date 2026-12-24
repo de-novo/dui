@@ -18,6 +18,8 @@ struct Node: Decodable {
   let symbol: Symbol?
   let control: Control?
   let children: [Node]?
+  /// The popover that the first view in this one opens.
+  var popover: [Node]?
   /// Members of the view that are no style, such as the value of a slider.
   let values: [String: Value]?
   /// The size that the view has while its children are added, before it gets its own.

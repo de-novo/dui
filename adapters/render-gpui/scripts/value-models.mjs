@@ -52,10 +52,19 @@ function controlOf({ control, text }, look, { id, style, ...rest }) {
   return { kind: "element", id, tag: "Control", location, style, ...rest, control: { ...control, look, slots: { label: [label] } }, children: [textNode(text, label)] };
 }
 
+/// A view and the popover that it opens: the view that opens a popover is its anchor.
+function popoverOf(source, popover, platform, id) {
+  const [name, box] = ["--source", nodeOf(popover, platform, id)];
+  source.style.push(declare("anchorName", keyword(name)));
+  box.style.push(declare("position", keyword("absolute")), declare("placementAnchor", keyword(name)));
+  return [source, box];
+}
+
 function nodeOf(one, platform, id) {
   const { style, ...rest } = styleOf(one, platform, id);
   if (one.control) return controlOf(one, LOOK[platform], { id, style, ...rest });
   const children = (one.children ?? []).map((child, at) => nodeOf(child, platform, child.id ?? `${id}.${at}`));
+  if (one.popover) children.splice(0, 1, ...popoverOf(children[0], one.popover[0], platform, `${id}.popover`));
   // The text systems of Apple keep every space and end a line where the text does.
   if (one.text !== undefined) {
     style.push(declare("whiteSpace", keyword("pre-wrap")));
@@ -84,12 +93,13 @@ function nodeOf(one, platform, id) {
 /// A case as the reader of a whole tree hands it on: a view whose parent got its size later
 /// knows the earlier one, and constraints stand on the views that they move.
 function readTree(root, platform) {
-  const named = ({ facts, children, designed, ...rest }, container) => {
+  const named = ({ facts, children, popover, designed, ...rest }, container) => {
     const [width, height] = (designed ?? []).map((value) => ({ value, unit: "dp" }));
     return {
       ...rest,
       facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, unit, container, ...more })),
       children: children?.map((child) => named(child, designed && { width, height })),
+      ...(popover ? { popover: popover.map((one) => named(one)) } : {}),
     };
   };
   return withOwnConstraints(named(root));

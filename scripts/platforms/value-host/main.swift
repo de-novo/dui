@@ -13,18 +13,27 @@ let only: [String] = {
   return arguments[index + 1].split(separator: ",").map(String.init)
 }()
 
+private func write(_ name: String, _ scene: Scene, into folder: URL, picture: (CGFloat) -> UIImage) throws {
+  for scale in [1, 2] {
+    try picture(CGFloat(scale)).pngData()!.write(to: folder.appendingPathComponent("\(name)-\(scene.name)@\(scale)x.png"))
+  }
+}
+
 func draw(_ name: String, _ one: Case, into folder: URL) throws {
   let size = CGSize(width: one.size[0], height: one.size[1])
   for scene in Scene.all where (one.scenes ?? ["light"]).contains(scene.name) {
     drawnScene = scene
     kept = []
+    if let popover = one.root.popover?.first {
+      let window = try popoverWindow(one, popover, in: scene)
+      try write(name, scene, into: folder) { pictureWithMargin(of: window, scale: $0) }
+      window.isHidden = true
+      continue
+    }
     let holder = UIView()
     holder.addSubview(try viewOf(one.root))
     let window = host(holder, in: scene) { _ in size }
-    for scale in [1, 2] {
-      let data = picture(of: window, scale: CGFloat(scale)).pngData()!
-      try data.write(to: folder.appendingPathComponent("\(name)-\(scene.name)@\(scale)x.png"))
-    }
+    try write(name, scene, into: folder) { picture(of: window, scale: $0) }
     window.isHidden = true
   }
 }
@@ -34,8 +43,9 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
-    // An iPhone draws materials once the application has started.
-    DispatchQueue.main.async {
+    // An iPhone draws materials once the application has started. A popover opens by work on
+    // the main queue, which a block on that queue would hold up.
+    RunLoop.main.perform {
       do {
         try self.run()
         exit(0)

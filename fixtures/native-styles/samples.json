@@ -54469,11 +54469,199 @@
  },
  {
   "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "up"
+   ]
+  ],
   "value": 2,
   "unit": "dp",
   "style": [
    [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
     "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "down"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "left"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "with": [
+   [
+    "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+    "right"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
     {
      "kind": "length",
      "value": 2,
@@ -54793,6 +54981,13 @@
     {
      "kind": "keyword",
      "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -56938,6 +57133,223 @@
     {
      "kind": "keyword",
      "value": "container top bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.preferredContentSize",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "content-box"
+    }
+   ],
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": 0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "width"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.preferredContentSize",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": 0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "width"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -13,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],

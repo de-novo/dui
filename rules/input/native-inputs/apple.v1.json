@@ -3790,7 +3790,6 @@
       "UIKit.UITableViewContentHuggingElements.sectionHeaders",
       "UIKit.UIView.sizeToFit()",
       "UIKit.UIViewController.modalPresentationStyle",
-      "UIKit.UIViewController.preferredContentSize",
       "UIKit.UIWindowScene.GeometryPreferences.Mac.init(systemFrame:)",
       "UIKit.UIWindowScene.GeometryPreferences.Mac.systemFrame",
       "UIKit.UIWindowScene.WindowingControlStyle.minimal",

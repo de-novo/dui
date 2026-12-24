@@ -859,16 +859,29 @@ test("a permitted popover arrow direction names the arrow edge and the side of t
   assert.deepEqual(drawn([[permitted, "up"]]), {
     anchorPlacement: "bottom",
     popoverArrowEdge: "top",
+    placementFallbacks: "none",
   });
   assert.deepEqual(drawn([[permitted, "left"]]), {
     anchorPlacement: "right",
     popoverArrowEdge: "left",
+    placementFallbacks: "none",
   });
   assert.deepEqual(drawn([[permitted, "any"]]), {
     anchorPlacement: "auto",
     popoverArrowEdge: "auto",
+    placementFallbacks: "none",
   });
   assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
+});
+
+test("a popover keeps the height of its arrow to its source, and takes the size its content asks for", () => {
+  const permitted = U + "UIPopoverPresentationController.permittedArrowDirections";
+  const height = U + "UIPopoverBackgroundViewMethods.arrowHeight()";
+  const margins = (direction) => Object.entries(drawn([[height, 18, "dp", { direction: "ltr" }], [permitted, direction]])).filter(([name]) => name.startsWith("margin"));
+  assert.deepEqual(["up", "down", "left", "right", "any"].map((one) => margins(one).map(([name]) => name)), [["marginTop"], ["marginBottom"], ["marginStart"], ["marginEnd"], []]);
+  const size = [U + "UIViewController.preferredContentSize", { width: { value: 120, unit: "dp" }, height: { value: 60, unit: "dp" } }];
+  assert.equal(drawn([size, [permitted, "up"]]).boxSizing, "content-box");
+  assert.match(reasons(size)[0], /Only a popover/);
 });
 
 test("an image paint repeats a part of its image from where SwiftUI begins", () => {

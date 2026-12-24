@@ -107,6 +107,8 @@
     "constraint-shrinks-height-second": {"size":[60,72]},
     "control-slider-track": {"size":[176,50]},
     "control-slider-thumb": {"size":[176,50]},
+    "control-slider-ticks": {"size":[176,50]},
+    "control-slider-tick-places": {"size":[176,50]},
     "control-switch-thumb": {"size":[79,44],"gap":{"of":"dui","what":"The look has the accent color of a Mac for a switch that is on. An iPhone has its green."}},
     "control-progress-track": {"size":[176,20]},
     "control-size-mini": {"size":[120,60],"gap":{"of":"dui","what":"The look has the capsule and the spacing of letters of Mac Catalyst. An iPhone sets a button narrower, and its capsule turns into the straight edge without a corner."}},
@@ -131,6 +133,15 @@
     "vibrant-fill": {"size":[160,120]},
     "vibrant-secondary-fill": {"size":[160,120]},
     "vibrant-tertiary-fill": {"size":[160,120]},
-    "vibrant-separator": {"size":[160,120]}
+    "vibrant-separator": {"size":[160,120]},
+    "popover-up": {"size":[300,240]},
+    "popover-down": {"size":[300,240]},
+    "popover-left": {"size":[300,240]},
+    "popover-right": {"size":[300,240]},
+    "popover-arrow-small": {"size":[300,240]},
+    "popover-margin-left": {"size":[300,240]},
+    "popover-margin-right": {"size":[300,240]},
+    "popover-margin-top": {"size":[300,240]},
+    "popover-margin-bottom": {"size":[300,240]}
   }
 }

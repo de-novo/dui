@@ -30081,8 +30081,35 @@
     },
     {
       "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
-      "property": "popoverArrowHeight",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "popoverArrowHeight",
+          "kind": "dp"
+        },
+        {
+          "property": "marginTop",
+          "kind": "dp",
+          "by": {
+            "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+            "cases": {
+              "up": {},
+              "down": {
+                "property": "marginBottom"
+              },
+              "left": {
+                "property": "marginStart",
+                "mirrored": true
+              },
+              "right": {
+                "property": "marginEnd",
+                "mirrored": true
+              },
+              "any": null
+            },
+            "missing": "any"
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
@@ -30199,6 +30226,11 @@
             "right": "right",
             "any": "auto"
           }
+        },
+        {
+          "property": "placementFallbacks",
+          "kind": "constant",
+          "constant": "none"
         }
       ]
     },
@@ -31358,6 +31390,39 @@
       "input": "iOS/UIKit.UIViewController.edgesForExtendedLayout",
       "property": "safeAreaInsets",
       "kind": "extendedEdges"
+    },
+    {
+      "input": "iOS/UIKit.UIViewController.preferredContentSize",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "content-box",
+          "default": true,
+          "field": "width"
+        }
+      ],
+      "context": [
+        {
+          "input": [
+            "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+            "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+            "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
+          ],
+          "when": "missing",
+          "reason": "Only a popover takes the size that its content asks for"
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIVisualEffectView.effect",
