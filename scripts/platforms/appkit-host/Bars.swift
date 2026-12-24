@@ -36,6 +36,10 @@ struct BarCase {
   /// Where a view stands in the title bar, or a SwiftUI page that makes the bar itself.
   var accessory: NSLayoutConstraint.Attribute? = nil
   var page: AnyView? = nil
+  var mask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+  /// What else the window says of its bar.
+  var says: (NSWindow) -> Void = { _ in }
+  var counts: Facts = [:]
   var given: Facts = [:]
   var probes: [String: Probe] = [:]
 }
@@ -44,7 +48,7 @@ struct BarCase {
 func barWindow(_ one: BarCase, _ scene: Scene) -> BarWindow {
   let window = BarWindow(
     contentRect: NSRect(x: 0, y: 0, width: one.width, height: 120),
-    styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: true)
+    styleMask: one.mask, backing: .buffered, defer: true)
   window.isReleasedWhenClosed = false
   window.isActive = scene.active
   window.appearance = scene.appearance
@@ -71,6 +75,7 @@ func barWindow(_ one: BarCase, _ scene: Scene) -> BarWindow {
     window.contentViewController = NSHostingController(rootView: page.frame(width: one.width, height: 120))
     window.setContentSize(NSSize(width: one.width, height: 120))
   }
+  one.says(window)
   if scene.active {
     window.becomeKey()
     window.becomeMain()
@@ -110,10 +115,24 @@ func settle(_ window: NSWindow, _ view: NSView) {
 /// The bar of a window and the views that stand on it: the buttons, and what holds the title.
 func stagedBar(_ window: NSWindow) -> Staged {
   let buttons: [NSView] = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
-  let bar = buttons[0].superview!
+  let bar = buttons.first?.superview ?? titleBar(of: window)
   let holders = bar.subviews.filter { !$0.isHidden && !buttons.contains($0) && holdsText($0) }
   let accessories = window.titlebarAccessoryViewControllers.filter { !$0.isHidden }.map(\.view)
-  return Staged(window: window, frame: bar, layers: holders + accessories + buttons)
+  return Staged(window: window, frame: bar, layers: holders + accessories + buttons + separators(in: bar))
+}
+
+/// The bar of a window without buttons: what holds its title.
+private func titleBar(of window: NSWindow) -> NSView {
+  let frame = window.contentView!.superview!
+  let above = frame.subviews.first { $0 !== window.contentView && holdsText($0) }!
+  return above.subviews.first(where: holdsText) ?? above
+}
+
+/// The line along the lower edge of a bar that has one.
+private func separators(in view: NSView) -> [NSView] {
+  if view.isHidden { return [] }
+  if view.frame.height == 1 && view.subviews.isEmpty { return [view] }
+  return view.subviews.flatMap(separators)
 }
 
 private func holdsText(_ view: NSView) -> Bool {

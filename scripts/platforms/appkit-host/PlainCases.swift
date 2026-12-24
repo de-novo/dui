@@ -9,6 +9,14 @@ private let wifi = Toggle("Wifi", isOn: .constant(true))
 private let sound = Toggle("Sound", isOn: .constant(false))
 private func box(_ label: String, isOn: Bool) -> Facts { ["kind": "checkbox", "state": isOn ? ["checked"] : [], "slots": ["label": [label]]] }
 private let boxes: Facts = ["content": [box("Wifi", isOn: true), box("Sound", isOn: false)]]
+/// A section of a grouped form, whose rows write a box as a small switch.
+private func section(_ rows: [Any], _ others: Facts = [:]) -> Facts {
+  let content = rows.map { ["kind": "list-row", "slots": ["content": [$0]]] as Facts }
+  return ["kind": "list-section", "variant": "grouped", "slots": others.merging(["content": content]) { $1 }]
+}
+private func flip(_ label: String, isOn: Bool) -> Facts { ["kind": "switch", "size": "mini", "state": isOn ? ["checked"] : [], "slots": ["label": [label]]] }
+private let entry: Facts = ["kind": "text-field", "slots": ["text": ["Ada"]]]
+private let titledEntry: Facts = ["kind": "text-field", "slots": ["placeholder": ["Name"], "text": ["Ada"]]]
 
 /// The arrow at the end of a menu's label, and the words before it.
 private func menuParts(_ view: NSView) -> [String: Probe] {
@@ -31,7 +39,7 @@ private func columnParts(_ view: NSView) -> [String: Probe] {
 /// next row.
 private func cardParts(_ view: NSView) -> [String: Probe] {
   [
-    "card": .fill(view.bounds, background: (2, 2)), "line": .extent(150, 57.25), "lineColor": .color(150, 57.25),
+    "card": .fill(view.bounds, background: (2, 2)), "cardCorner": .fill(NSRect(x: 16, y: 16, width: 14, height: 16), background: (2, 2)), "line": .extent(150, 57.25), "lineColor": .color(150, 57.25),
     "first": .text(NSRect(x: 26, y: 24, width: 60, height: 28), "Wifi"), "second": .text(NSRect(x: 26, y: 62, width: 60, height: 28), "Sound"),
     "on": .fill(NSRect(x: 225, y: 24, width: 48, height: 28), background: (226, 25)), "off": .fill(NSRect(x: 225, y: 62, width: 48, height: 28), background: (226, 63)),
   ]
@@ -45,9 +53,21 @@ private func label(_ part: String?, _ given: Facts, _ view: some View) -> Hosted
   HostedCase(kind: "icon-label", source: "SwiftUI.Label", sizes: part == nil ? sizesShown : [], given: given, said: [.nothing], part: part, words: "Tea", place: part == "text" ? .start : .end, probes: labelParts, view: AnyView(view))
 }
 
+/// The title of a field beside it.
+private func fieldParts(_ view: NSView) -> [String: Probe] {
+  ["title": .text(NSRect(x: 0, y: 20, width: 38, height: 18), "Name"), "field": .segments(48)]
+}
+/// The cards of two sections, one under the other, the title of the first and the footer of the last.
+private func sectionParts(_ view: NSView) -> [String: Probe] {
+  [
+    "cards": .runs(x: 150, top: 2, bottom: 160), "title": .text(NSRect(x: 26, y: 18, width: 60, height: 22), "Net"),
+    "footer": .text(NSRect(x: 26, y: 134, width: 60, height: 22), "Loud"),
+  ]
+}
+
 /// A form with other rows than boxes, in a room of its own size.
-private func form(_ part: String, _ variant: String?, _ width: CGFloat, _ height: CGFloat, _ view: some View) -> HostedCase {
-  HostedCase(kind: "form", variant: variant, source: "SwiftUI.FormStyle.\(variant ?? "columns")", states: [[]], said: [.nothing], part: part, view: AnyView(view.frame(width: width, height: height)))
+private func form(_ part: String, _ variant: String?, _ width: CGFloat, _ height: CGFloat, _ content: [Any], _ probes: @escaping (NSView) -> [String: Probe], _ view: some View) -> HostedCase {
+  HostedCase(kind: "form", variant: variant, source: "SwiftUI.FormStyle.\(variant ?? "columns")", states: [[]], given: ["content": content], counts: variant == nil ? ["titled": 1] : ["sections": 1], said: [.nothing], part: part, probes: probes, view: AnyView(view.frame(width: width, height: height)))
 }
 
 private func field(_ variant: String?, _ source: String, _ view: some View) -> HostedCase {
@@ -63,7 +83,7 @@ let plainCases: [HostedCase] = [
   label(nil, ["label": ["Tea"], "icon": [icon]], tea), label("picture", ["icon": [icon]], tea.labelStyle(.iconOnly)), label("text", ["label": ["Tea"]], tea.labelStyle(.titleOnly)),
   field("borderless", "plain", name.textFieldStyle(.plain)), field(nil, "roundedBorder", name.textFieldStyle(.roundedBorder)),
   HostedCase(kind: "form", source: "SwiftUI.FormStyle.columns", states: [[]], given: boxes, said: [.nothing], probes: columnParts, view: AnyView(Form { wifi; sound }.formStyle(.columns))),
-  HostedCase(kind: "form", variant: "grouped", source: "SwiftUI.FormStyle.grouped", states: [[]], given: boxes, said: [.nothing], probes: cardParts, view: AnyView(Form { wifi; sound }.formStyle(.grouped).frame(width: 300, height: 160))),
-  form("fields", nil, 300, 80, Form { name; wifi }.formStyle(.columns)), form("fields", "grouped", 300, 200, Form { name; Text("Note"); wifi }.formStyle(.grouped)),
-  form("sections", "grouped", 300, 240, Form { Section("Net") { wifi }; Section { sound } footer: { Text("Loud") } }.formStyle(.grouped)),
+  HostedCase(kind: "form", variant: "grouped", source: "SwiftUI.FormStyle.grouped", states: [[]], given: ["content": [section([flip("Wifi", isOn: true), flip("Sound", isOn: false)])]], counts: ["sections": 1], said: [.nothing], probes: cardParts, view: AnyView(Form { wifi; sound }.formStyle(.grouped).frame(width: 300, height: 160))),
+  form("fields", nil, 300, 80, ["Name", entry, "", box("Wifi", isOn: true)], fieldParts, Form { name; wifi }.formStyle(.columns)), form("fields", "grouped", 300, 200, [section([titledEntry, "Note", flip("Wifi", isOn: true)])], { _ in [:] }, Form { name; Text("Note"); wifi }.formStyle(.grouped)),
+  form("sections", "grouped", 300, 240, [section([flip("Wifi", isOn: true)], ["title": ["Net"]]), section([flip("Sound", isOn: false)], ["footer": ["Loud"]])], sectionParts, Form { Section("Net") { wifi }; Section { sound } footer: { Text("Loud") } }.formStyle(.grouped)),
 ]
