@@ -360,6 +360,7 @@ pub(crate) fn cached_image(
     window: &mut Window,
     build: impl FnOnce(&mut Window) -> Option<Raster>,
 ) -> Option<Option<(Arc<RenderImage>, Bounds<Pixels>)>> {
+        let _span = crate::pen::span::span("cached_image");
     let cached = CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         cache.tick += 1;

@@ -82,6 +82,7 @@ pub(super) fn may_change_form(
 
 impl GlyphInk<'_> {
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
+        let _span = crate::pen::span::span("glyph_ink");
         let outlines = Outlines::new(
             (self.line, self.runs),
             self.style,

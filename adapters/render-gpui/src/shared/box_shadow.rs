@@ -59,7 +59,13 @@ pub(super) fn casts(values: &Values) -> bool {
 pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     let mut layers = super::elevation::layers(values, scale, opacity);
     layers.extend(own_layers(values, scale, opacity));
+    layers.retain(shows);
     layers
+}
+
+/// Whether a shadow has a color. Utility classes give every box shadows without one.
+fn shows(shadow: &gpui::BoxShadow) -> bool {
+    shadow.color.a > 0.0
 }
 
 /// The box's own shadow layers, back to front. Without a shadow list, the separate shadow
@@ -620,6 +626,7 @@ impl Caster {
 
 /// Paint the outer shadows of a border box, below its background.
 pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui::BoxShadow]) {
+        let _span = crate::pen::span::span("outer_shadow");
     let &Caster {
         rect: border_box,
         radii,
@@ -732,6 +739,7 @@ pub(super) fn paint_inset(
     (padding_box, radii): (Rect, EllipticalRadii),
     shadows: &[gpui::BoxShadow],
 ) {
+        let _span = crate::pen::span::span("inset_shadow");
     if padding_box.is_empty() {
         return;
     }

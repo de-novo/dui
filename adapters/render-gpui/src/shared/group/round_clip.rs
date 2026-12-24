@@ -76,6 +76,7 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &App,
     ) -> Option<Vec<Corner>> {
+        let _span = crate::pen::span::span("round_corners");
         if chain.is_none() || crate::transform::active() {
             return None;
         }
