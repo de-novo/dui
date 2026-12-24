@@ -30,7 +30,7 @@ test("a top bar gets the scrolled color when the page lies under it", () => {
 
 test("a top bar that moves with the page gets lower", () => {
   const moved = bar("CenterAlignedTopAppBar", topState({ initialHeightOffset: -28, contentOffset: -28 }));
-  assert.deepEqual(moved, { variant: "centered", numbers: under, style: { height: "50px", minHeight: "0px", overflow: "hidden" }, open: [] });
+  assert.deepEqual(moved, { variant: "centered", numbers: under, style: { height: "50px", minHeight: "0px", overflowX: "hidden", overflowY: "hidden" }, open: [] });
   assert.equal(bar("TopAppBar", topState({ heightOffset: -20 }), { given: { expandedHeight: { value: 40, unit: "dp" } } }).style.height, "30px");
   assert.equal(bar("TopAppBar", topState({ heightOffset: -400 })).style.height, "0px");
 });
@@ -80,4 +80,10 @@ test("a bar takes the height and the place of the title that the app gives", () 
   assert.deepEqual(bar("LargeTopAppBar", topState({ collapsedFraction: 1 }), { given: { collapsedHeight: dp(56) } }), { variant: undefined, numbers: under, style: { height: "56px", minHeight: "0px" }, open: [] });
   assert.deepEqual(bar("LargeTopAppBar", undefined, { given: { collapsedHeight: dp(56) } }).open, ["The argument collapsedHeight of LargeTopAppBar is not a known part of the control"]);
   assert.deepEqual(bar("TopAppBar", undefined, { given: { titleHorizontalAlignment: "Alignment.End" } }).open, ["The argument titleHorizontalAlignment of TopAppBar is not a known part of the control"]);
+});
+
+test("a bottom bar moves by the share of its way and no further than its limit", () => {
+  const moved = (state, surroundings) => bar("BottomAppBar", { type: "BottomAppBarState", arguments: state }, { surroundings }).style.marginBottom;
+  assert.equal(moved({ collapsedFraction: 0.5 }, {}), "-40px");
+  assert.equal(moved({ heightOffset: -120, heightOffsetLimit: -100 }), "-50px");
 });

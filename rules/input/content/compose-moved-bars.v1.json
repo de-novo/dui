@@ -30,7 +30,8 @@
   },
   "inputs": {
     "Compose": [
-      {"verdict": "converted", "where": "number `scrolled` of the bar, `height`, `marginBottom` or `transform`", "note": "offsets are in pixels of the screen and need its density; a bar with two rows that is between its two heights stays open", "inputs": ["*AppBarKt.*AppBarState", "*.TopAppBarState.*", "*.BottomAppBarState.*", "*AppBarScrollBehavior.state", "*FloatingToolbarState", "*FloatingToolbarState.contentOffset", "*FloatingToolbarScrollBehavior.state"]}
+      {"verdict": "not-visual", "note": "counts how far the page has scrolled; the bar is placed by its own offset alone", "inputs": ["*.BottomAppBarState.contentOffset", "*FloatingToolbarState.contentOffset"]},
+      {"verdict": "converted", "where": "number `scrolled` of the bar, `height`, `marginBottom` or `transform`", "note": "offsets are in pixels of the screen and need its density; a bar with two rows that is between its two heights stays open", "inputs": ["*AppBarKt.*AppBarState", "*.TopAppBarState.*", "*.BottomAppBarState.*", "*AppBarScrollBehavior.state", "*FloatingToolbarState", "*FloatingToolbarScrollBehavior.state"]}
     ]
   }
 }

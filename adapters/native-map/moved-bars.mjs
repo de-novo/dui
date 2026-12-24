@@ -67,7 +67,7 @@ const does = {
     if (!moved) return colored;
     const { expandedHeight: _, ...others } = node.arguments;
     const lower = asHigh({ ...colored, arguments: others }, height + moved / density);
-    return { ...lower, declares: [...lower.declares, ["overflow", { kind: "keyword", value: "hidden" }]] };
+    return { ...lower, declares: [...lower.declares, ...["overflowX", "overflowY"].map((name) => [name, { kind: "keyword", value: "hidden" }])] };
   },
 
   /** A bar with two rows leaves the second one, and is then the bar with one row. */
@@ -85,12 +85,13 @@ const does = {
   },
 
   /** A bar at the bottom keeps its size and takes less room, so it lies partly below it. */
-  below(node, { moved }, { height: usual }, density) {
-    if (!moved) return node;
+  below(node, { moved, limit = -Infinity, share }, { height: usual }, density) {
+    if (!moved && !share) return node;
     const height = heightOf(node, "expandedHeight", usual);
     if (height === undefined) return noHeight(node);
-    if (!density) return noDensity(node);
-    return { ...node, declares: [...(node.declares ?? []), ["marginBottom", px(clamp(moved / density, -height, 0))]] };
+    if (!density && !share) return noDensity(node);
+    const way = share === undefined ? Math.max(moved, limit) / density : -share * height;
+    return { ...node, declares: [...(node.declares ?? []), ["marginBottom", px(clamp(way, -height, 0))]] };
   },
 
   /** A floating bar slides to one side of the screen, over its room. */
