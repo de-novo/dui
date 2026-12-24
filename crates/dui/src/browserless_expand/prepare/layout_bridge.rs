@@ -23,7 +23,7 @@ use super::{
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::SourceModel;
 use dui_expand::{ExpandOptions, ExpandedModel};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
