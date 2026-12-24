@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "52e069409181a035188411e125427573ba494599",
+  "sourceModelCommit": "cb85465f44c8442c78f7a0a7e79abb7f5e85792c",
   "cells": [
     {
       "cell": "style.display=none",
@@ -39348,6 +39348,12 @@
       "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-middle (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
+      "cell": "style.truncationPosition=end-filled",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.truncationPosition=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
@@ -41075,6 +41081,36 @@
     },
     {
       "cell": "style.contentRedaction=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.contentPrivacy=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.contentPrivacy=sensitive",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.contentPrivacy=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.contentPrivacy=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.contentPrivacy=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -53750,6 +53786,204 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.fontLeading=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.fontLeading=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -53769,6 +54003,12 @@
     },
     {
       "cell": "style.fontLeading=loose",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontLeading=below",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
       "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"

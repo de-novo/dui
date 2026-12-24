@@ -20,27 +20,27 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 541
+- Model properties: 542
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 167
+- Model properties with zero supported renderer cells anywhere: 168
 - Native input converter registry entries: 10
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 5809/8791 |
+| `gpui` | 5809/8831 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5790/8791 |
+| `web` | 5790/8831 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 299
+- Consumed by dui-layout: 301
 - Paint only: 144
-- Unsupported gpui style cells and no geometry consumption: 98
+- Unsupported gpui style cells and no geometry consumption: 97
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -398,7 +398,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `lineStrutMode` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
-| `truncationPosition` | — | — | yes | no | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
+| `truncationPosition` | — | — | yes | no | 0/0 | 4/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 4/7 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
@@ -416,7 +416,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `firstBaselineOffset` | — | — | yes | no | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `lastBaselineOffset` | — | — | yes | no | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `concentricCornerMinimum` | — | — | no | no | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/37 |
-| `contentRedaction` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `contentRedaction` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `contentPrivacy` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `backgroundExtension` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `contentMirroring` | — | — | no | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `spacePriority` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
@@ -531,7 +532,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `dynamicRangeHeadroom` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `toneMapping` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `listMarkerFormat` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `fontLeading` | — | — | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
+| `fontLeading` | — | — | yes | yes | 0/0 | 0/42 | 0/0 | 0/0 | 0/0 | 0/0 | 0/42 | layout 0/42 |
 | `symbolScale` | — | — | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
 | `symbolColorRenderingMode` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `symbolVariableValueMode` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |

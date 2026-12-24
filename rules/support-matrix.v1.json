@@ -31675,7 +31675,7 @@
         },
         "gpui": {
           "supported": 4,
-          "total": 6
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -31695,7 +31695,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 6
+          "total": 7
         }
       },
       "viewerCssProperty": null
@@ -32415,7 +32415,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": false,
+      "affectsGeometry": true,
       "canonicalCssProperty": null,
       "cssInputNames": [],
       "directChromeCssInputNames": [],
@@ -32452,6 +32452,48 @@
         "web": {
           "supported": 0,
           "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "contentPrivacy",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -38519,7 +38561,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 8
+          "total": 42
         },
         "gtk": {
           "supported": 0,
@@ -38539,7 +38581,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 8
+          "total": 42
         }
       },
       "viewerCssProperty": null
@@ -42742,8 +42784,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 10,
-    "modelProperties": 541,
-    "modelPropertiesWithoutRendererSupport": 167,
+    "modelProperties": 542,
+    "modelPropertiesWithoutRendererSupport": 168,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42751,7 +42793,7 @@
       },
       "gpui": {
         "supported": 5809,
-        "total": 8791
+        "total": 8831
       },
       "gtk": {
         "supported": 448,
@@ -42771,7 +42813,7 @@
       },
       "web": {
         "supported": 5790,
-        "total": 8791
+        "total": 8831
       }
     },
     "unmappedChromeProperties": 134
