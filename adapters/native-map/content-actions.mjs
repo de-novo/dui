@@ -12,6 +12,7 @@ import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
+import { card, sharePreview } from "./share-previews.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
@@ -109,6 +110,8 @@ export const ACTIONS = {
   formatFacts,
   formatWord,
   sharedItems,
+  sharePreview,
+  card,
   evenTicks,
   stepTicks,
   output,
