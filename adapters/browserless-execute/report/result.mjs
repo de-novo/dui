@@ -16,7 +16,7 @@ import { errors, moduleError, uncaughtErrors } from '../host/errors.mjs';
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
-  shellClassicScriptsMode, started, width,
+  servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mjs';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mjs';
@@ -26,6 +26,8 @@ import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
 import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
 import { network } from '../network/ledger.mjs';
+import { servedInputs } from '../network/served-inputs.mts';
+import { serverMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
 import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
@@ -186,6 +188,7 @@ export function executionResult(dialog, progress) {
 export async function writeResult(result, last = true, file = out) {
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
+  if (servedMode) result.served = { message: serverMessage(), inputs: servedInputs() };
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(result)}\n`);
