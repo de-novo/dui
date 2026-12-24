@@ -98,6 +98,7 @@ test("a section begins with the view of the factory for headers", () => {
   const { rows, open } = list("GtkListView", { model, factory: views, "header-factory": factory(label("First"), label("Second")) });
   assert.deepEqual(rows.map(([kind, words]) => [kind, words]), [[undefined, "First"], ["list-row", "A"], ["list-row", "B"], [undefined, "Second"], ["list-row", "C"]]);
   assert.deepEqual(open, []);
+  assert.deepEqual(list("GtkGridView", { factory: views, "header-factory": factory(label("First")) }).open, ["The titles of the sections of a grid are not converted"]);
 });
 
 test("the arrow of a row in a tree follows whether the row is open", () => {

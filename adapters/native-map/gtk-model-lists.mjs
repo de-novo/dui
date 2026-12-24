@@ -44,6 +44,8 @@ const does = {
     const { model, factory, "header-factory": headers } = node.arguments;
     const { rows, unknown } = shownRows(rules, { model }, [factory]);
     if (unknown) return filled(node, ["model", "factory", "header-factory"], { unknown });
+    // Where the titles of the sections of a grid stand between its cells is not measured.
+    if (headers && row === "grid-cell") return filled(node, ["model", "factory", "header-factory"], { unknown: "The titles of the sections of a grid are not converted" });
     const titles = returned(headers);
     const starts = rows.map(({ starts }, at) => starts || at === 0);
     const wrong = headers && (!Array.isArray(titles) || titles.length !== starts.filter(Boolean).length);
@@ -52,9 +54,8 @@ const does = {
       const held = heldBy(view, "GtkListItem");
       const one = { type: "GtkListItem", control: { kind: row }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) };
       if (!headers || wrong || !starts[at]) return [one];
-      const { child, start, end } = heldBy(titles[section++], "GtkListHeader");
-      const range = start === undefined || end === undefined ? {} : { arguments: { start, end } };
-      return [{ type: "GtkListHeader", ...range, children: [child].filter((inside) => inside !== undefined) }, one];
+      const { child } = heldBy(titles[section++], "GtkListHeader");
+      return [{ type: "GtkListHeader", children: [child].filter((inside) => inside !== undefined) }, one];
     });
     return filled(node, ["model", "factory", "header-factory"], { rows: items, unknown: wrong ? "What the code in header-factory of the list returns is not known" : undefined });
   },
