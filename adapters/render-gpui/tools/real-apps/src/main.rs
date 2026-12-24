@@ -9,6 +9,7 @@
 
 mod capture;
 mod chrome;
+mod colors;
 mod compare;
 mod model;
 mod picture;

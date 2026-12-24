@@ -28,6 +28,24 @@
     return c.right - c.left > 1.5 && c.bottom - c.top > 1.5 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   };
   const css = ["display", "position", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "float", "overflowX", "transform", "gridTemplateColumns", "flex", "whiteSpace", "backgroundImage", "backgroundColor", "color", "boxShadow", "filter", "backdropFilter", "maskImage", "clipPath", "animationName", "opacity"];
+  const dot = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const bytes = (color) => {
+    dot.clearRect(0, 0, 1, 1);
+    dot.fillStyle = color;
+    dot.fillRect(0, 0, 1, 1);
+    return [...dot.getImageData(0, 0, 1, 1).data];
+  };
+  // Only what shows: the text of an element's own, its background and the borders with a width.
+  const colors = (el, style) => {
+    const found = {};
+    const words = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    if (words && !(el instanceof SVGElement)) found.text = bytes(style.color);
+    if (!(el instanceof SVGElement)) found.background = bytes(style.backgroundColor);
+    for (const side of ["Top", "Right", "Bottom", "Left"]) {
+      if (parseFloat(style[`border${side}Width`]) > 0) found[side.toLowerCase()] = bytes(style[`border${side}Color`]);
+    }
+    return found;
+  };
   const elements = [];
   for (const el of document.body.querySelectorAll("*")) {
     if (el.checkVisibility && !el.checkVisibility()) continue;
@@ -35,7 +53,7 @@
     const box = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     if (style.display === "contents") continue;
-    elements.push({ xpath: xpath(el), tag: el.localName, class: String(el.getAttribute("class") ?? "").slice(0, 160), rect: rect(box), seen: seen(el, box), css: Object.fromEntries(css.map((p) => [p, String(style[p]).slice(0, 120)]).filter(([, v]) => !["", "none", "auto", "normal", "visible", "static", "0 1 auto"].includes(v))) });
+    elements.push({ xpath: xpath(el), tag: el.localName, class: String(el.getAttribute("class") ?? "").slice(0, 160), rect: rect(box), seen: seen(el, box), colors: colors(el, style), css: Object.fromEntries(css.map((p) => [p, String(style[p]).slice(0, 120)]).filter(([, v]) => !["", "none", "auto", "normal", "visible", "static", "0 1 auto"].includes(v))) });
   }
   const texts = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

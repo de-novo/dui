@@ -1,6 +1,6 @@
 //! One screen as dui draws it against the same screen in Chrome.
 
-use crate::{model::Paths, picture::Picture};
+use crate::{colors, model::Paths, picture::Picture};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
@@ -248,6 +248,10 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
     }
     let paths = Paths::read(&json_file(model)?);
     let mut facts = json_file(&format!("{chrome}.json"))?;
+    let painted = colors::compare(
+        facts["elements"].as_array().map_or(&[], Vec::as_slice),
+        &paths,
+    );
     let elements: Vec<Element> =
         serde_json::from_value(facts["elements"].take()).map_err(|error| error.to_string())?;
     let words: Vec<Text> =
@@ -278,6 +282,7 @@ pub fn compare(model: &str, dui: &str, chrome: &str) -> Result<Value, String> {
         "pixels": places.len(), "share": (share * 1e4).round() / 1e2,
         "boxes": boxes(&elements, &known, &paths, size),
         "texts": texts(words, &report, &paths, size),
+        "colors": painted,
         "blame": blame(&elements, &places, &paths),
         "unrenderable": refused, "chrome": facts,
     }))
