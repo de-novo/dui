@@ -337,6 +337,7 @@ fn main() {
         color_scheme_unproven,
         unresolved_labels: true,
         asset_dir: args.asset_dir,
+        page_references: Default::default(),
     };
     let evidence = Rc::new(Evidence {
         report: RefCell::new(analyze_model(&model, &env)),

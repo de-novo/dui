@@ -1,6 +1,7 @@
 //! Document-level facts: the render environment, root font size, colour scheme and canvas
 //! background.
 
+use crate::inline_svg::page_references::PageReferences;
 use crate::{RValue, condition_applies, dark_page, resolve_style_value};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -18,6 +19,8 @@ pub struct RenderEnv {
     pub color_scheme_unproven: bool,
     pub unresolved_labels: bool,
     pub asset_dir: Option<PathBuf>,
+    /// What the inline drawings of the page use from each other.
+    pub page_references: PageReferences,
 }
 
 impl Default for RenderEnv {
@@ -32,6 +35,7 @@ impl Default for RenderEnv {
             color_scheme_unproven: false,
             unresolved_labels: true,
             asset_dir: None,
+            page_references: PageReferences::default(),
         }
     }
 }
@@ -68,6 +72,7 @@ pub fn resolve_document_color_scheme(model: &Value, explicit: Option<&str>) -> (
 pub fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
     let mut effective = env.clone();
     effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
+    effective.page_references = PageReferences::of(model_root(model));
     effective
 }
 
