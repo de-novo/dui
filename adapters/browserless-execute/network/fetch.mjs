@@ -88,7 +88,8 @@ async function controlledFetch(input, init = {}) {
     network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
     return declared.response;
   }
-  const update = updateAnswer(absolute, fact, init?.headers ?? input?.headers);
+  const known = declared.failed || declared.unknown;
+  const update = known ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
   if (update) {
     const response = await update;
     network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });

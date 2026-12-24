@@ -12,6 +12,8 @@ import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
 import { fetchLocal } from '../network/served-resources.mjs';
 import { runAsCurrentScript } from './current-script.mts';
+import { isImportMap, takeImportMap } from './document-import-map.mts';
+import { isModuleScript, runInsertedModule } from './document-modules.mts';
 import { runInsertedScript } from './inserted-scripts.mts';
 import { loadDynamicHtmlModule } from './module-graph.mjs';
 
@@ -21,12 +23,12 @@ export const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
 function runWithCurrentScript(script, source, filename, recorded = false) {
   return runAsCurrentScript(script, () => vm.runInContext(source, context, {
     filename,
-    importModuleDynamically: async (spec) => {
+    importModuleDynamically: async (spec, _, attributes) => {
       if (recorded) {
         documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
         throw new TypeError('Recorded classic scripts cannot import modules');
       }
-      return loadDynamicHtmlModule(spec, filename);
+      return loadDynamicHtmlModule(spec, filename, attributes);
     },
   }));
 }
@@ -107,6 +109,11 @@ function insertExternalClassicScript(script) {
     return servedMode && unavailable.reason === 'no-local-artifact-file' ? 'failed' : 'unknown';
   });
 }
+function insertModuleScript(script) {
+  if (executedScripts.has(script)) return;
+  executedScripts.add(script);
+  runInsertedScript(script, () => runInsertedModule(script));
+}
 export function installScriptObserver() {
   const scriptObserver = new window.MutationObserver((records) => {
     const added = [];
@@ -118,7 +125,9 @@ export function installScriptObserver() {
       }
     }
     for (const script of added) {
-      if (script.src) {
+      if (isImportMap(script)) takeImportMap(script);
+      else if (isModuleScript(script)) insertModuleScript(script);
+      else if (script.src) {
         if (shellClassicScriptsMode) insertExternalClassicScript(script);
         else network.pending.push({ url: script.src, type: 'script' });
       } else executeInlineScript(script);

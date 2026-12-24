@@ -111,7 +111,7 @@ export function resolveLocal(urlText, exactRoot = false, destination = undefined
   if (url.origin !== new URL(baseUrl).origin) return null;
   if (servedOrigin) {
     url.hash = '';
-    return served(url.href, destination)?.file ?? null;
+    return served(url.href, destination ?? 'empty')?.file ?? null;
   }
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return null; }

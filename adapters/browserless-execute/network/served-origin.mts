@@ -58,6 +58,8 @@ const asked = new Map<string, number>();
 const replies = new Map<number, Reply>();
 const answers = new Map<string, Answer>();
 const urls = new Map<string, ServedFile>();
+/** Where the scripts of the document came from. */
+export const scriptAddresses = new Set<string>();
 export const servedStatistics = { requests: 0, bytes: 0, waitedMs: 0 };
 
 if (servedMode) {
@@ -112,6 +114,7 @@ function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);
   const known = answers.get(key);
   if (known) return known;
+  if (destination === 'script') scriptAddresses.add(url);
   requestServed(url, destination);
   const reply = waitFor(asked.get(key)!);
   asked.delete(key);
