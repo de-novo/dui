@@ -9,7 +9,10 @@ import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withCurrentTab } from "./current-tab.mjs";
+import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
+import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
 import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
@@ -20,16 +23,22 @@ import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
-import { standIn } from "./called-widgets.mjs";
+import { standIn, withoutResult } from "./called-widgets.mjs";
+import { withLayout } from "./included-layouts.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
+import { withMovedDrawer } from "./moved-drawers.mjs";
 import { withOverflow } from "./overflow-items.mjs";
 import { asWindow, withAnchor, withButtonOrder, withPeekingSheet, withScrim } from "./own-windows.mjs";
+import { withRestingCarousel } from "./resting-carousels.mjs";
+import { withImpliedParts, withRoute } from "./route-bars.mjs";
 import { withoutLimit } from "./scroll-room.mjs";
 import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
-import { namedArguments } from "./named-arguments.mjs";
+import { shownParts, withChildParts } from "./declared-parts.mjs";
+import { factsInside, namedArguments } from "./named-arguments.mjs";
+import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
 import { besideTarget } from "./tooltips.mjs";
@@ -219,9 +228,10 @@ const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed"
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 
 /** The control of an entry that is an object, not a widget. `inside` names another kind for one
- * that stands in a certain control. */
-function entryControl({ inside = {}, ...control }, parent) {
-  return { ...control, kind: own(inside, parent.shownAs) ?? control.kind };
+ * that stands in a certain control, and `follows` the variants of that control that it has too. */
+function entryControl({ inside = {}, follows = [], ...control }, parent) {
+  const { kind, variant } = parent.shown ?? {};
+  return { ...control, kind: own(inside, kind) ?? control.kind, ...(follows.includes(variant) && { variant }) };
 }
 
 // A control with the states and numbers that its content decided.
@@ -237,6 +247,12 @@ function withFacts(control, ...found) {
   };
 }
 
+/** The arguments that hold one value of a calendar. */
+const argumentsFor = (platform, type, kind, value) => {
+  const { exact, any } = contentRules(platform, type, kind);
+  return Object.entries({ ...any, ...exact }).filter(([, rule]) => rule?.calendar === value).map(([name]) => name);
+};
+
 // What the date arguments of a control show. A text the application gives for a slot stays.
 // `$calendar` of a class says what it shows without the application's word.
 function withCalendar(control, { platform, type, speaker, environment: { today } = {} }, filled, ...found) {
@@ -245,6 +261,8 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   const usual = contentRules(platform, type).exact?.$calendar;
   const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
+  // Code of the app that was not run for every day on show.
+  for (const name of (shown.open ?? []).flatMap((value) => argumentsFor(platform, type, control.kind, value))) for (const list of [found[0].unresolved, found[0].uncalled]) list.push(name);
   // The dialogs of Flutter that open with a field select the date in it.
   if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
@@ -310,7 +328,7 @@ export function controlScreen(root, convert) {
   const rootId = root?.id ?? "root";
   const build = (written, id, parent) => {
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
-    const child = standIn(changeRules(parent.platform).replacedBy, written, nameOf);
+    const child = withLayout(changeRules(parent.platform).layouts, standIn(changeRules(parent.platform).replacedBy, written, nameOf), nameOf);
     const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
@@ -319,11 +337,13 @@ export function controlScreen(root, convert) {
     if (opened) return build(opened, id, parent);
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
-    const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, rules.words);
+    const still = withCounter(rules.fieldCounter, withCurrentTab(rules.tabPages, withStoppedValues(rules.animations, item), nameOf), nameOf);
+    const routed = withRoute(rules.routeBars, still, nameOf);
+    const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...routed, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
-    const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withModelRows(rules.modelLists, whole)))), theme);
+    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)), (one) => styledKind(parent.platform, one));
+    const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withMovedDrawer(rules.drawers, withRestingCarousel(rules.carousels, withModelRows(rules.modelLists, whole)), placed.environment?.density)))), theme);
     const complete = withAnchor(rules.windows, rested, { isControl: kindIn(parent.platform, rested) !== undefined });
     const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, complete)), nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
@@ -342,7 +362,8 @@ export function controlScreen(root, convert) {
     const others = read ? Object.fromEntries(read.unresolved.map((name) => [name, own.rest[name]])) : own.rest;
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
-    const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
+    const facts = [...(node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
+    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = facts.length ? convert(facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
     const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
@@ -357,7 +378,7 @@ export function controlScreen(root, convert) {
     }
     node.texts = colored.texts;
     node.look = read?.control.look ?? parent.look;
-    node.shownAs = read?.control.kind;
+    node.shown = read?.control;
     const children = [];
     const iconsIn = (control, slot) => iconsInside(rules.icons, node, parent.icons, { control, slot, nameOf, location });
     // The names that the source gives the views beside each other.
@@ -386,13 +407,17 @@ export function controlScreen(root, convert) {
     const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
-    if (node.unknown) unresolvedStyle.push({ ...from, reason: node.unknown });
+    const unknown = node.unknown ?? withoutResult(node, (type) => kind !== undefined || contentRules(node.platform, type).exact !== undefined);
+    if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
     const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
     style.push(...startPadding(node, rules.lazyItems, style), ...declarations(slidDeclarations(node, style), from));
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     node.icons = iconsIn(read?.control, "content");
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
+    const shown = shownParts(read ? dressed : withChildParts(dressed, children), element.tag, element.control);
+    style.push(...shown.style);
+    unresolvedStyle.push(...shown.unresolvedStyle);
     if (style.length) element.style = style;
     withModelNames(children, names);
     withoutLimit(children, style, from);

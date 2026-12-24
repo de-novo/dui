@@ -12,7 +12,9 @@ import 'entered.dart';
 import 'entries.dart';
 import 'options.dart';
 import 'paged.dart';
+import 'panels.dart';
 import 'ranges.dart';
+import 'routes.dart';
 import 'search.dart';
 import 'steps.dart';
 import 'surfaces.dart';
@@ -142,12 +144,14 @@ final List<Spec> specs = [
   ...enteredSpecs,
   ...decoratedSpecs,
   ...pagedSpecs,
+  ...panelSpecs,
   ...searchSpecs,
   ...wheelSpecs,
   ...wordSpecs,
   ...tooltipSpecs,
   ...optionSpecs,
   ...rangeSpecs,
+  ...routeSpecs,
   ...surfaceSpecs,
   ...classicSpecs,
   ...areaSpecs,

@@ -131,7 +131,11 @@ function rootOf({ root, tree }, platform) {
 
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {
-  const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, limit: cases[host][id].limit, gap, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
+  const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => {
+    const { exact, limit, root, shows } = cases[host][id];
+    const labels = textPlaces(root).map((place) => ({ ...place, text: shows ?? place.text }));
+    return [id, { kind: id, states: [], source: "case", scenes: {}, exact, limit, gap, geometry: { frame: { width, height } }, parts: { labels } }];
+  });
   return { ...measured, colors: { window: measured.window }, cases: Object.fromEntries(found) };
 }
 

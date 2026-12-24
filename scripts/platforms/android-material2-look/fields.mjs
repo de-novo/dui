@@ -48,11 +48,13 @@ function dense(root, facts) {
   const top = facts.label("text-field-dense-label-text").frame.y;
   const last = facts.label("text-field-dense-label-text", 1).frame;
   const above = root.when.find((one) => isOutlined(one)).style.paddingTop;
-  part(root, "container").when.push(
+  const container = part(root, "container");
+  container.when.push(
     rule(["size:dense", "!variant:outlined"], { minHeight: filled }),
     rule(["size:dense", "variant:outlined"], { minHeight: outlined - above }),
   );
-  const paddingTop = top - (filled - last.y - last.height);
+  // The line under the field takes its room, as in the other fields.
+  const paddingTop = top - (filled - last.y - last.height) + container.style.borderBottomWidth;
   // The label stands above the line of the text as soon as there is a text or the focus.
   part(root, "texts").when.push(
     ...["slot:text", "focused"].map((raised) =>

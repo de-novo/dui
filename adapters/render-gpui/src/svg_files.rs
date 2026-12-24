@@ -166,19 +166,17 @@ pub(crate) fn serialize_svg_node(
     let mut attrs = literal_attributes(node)?;
     style_references(node, &mut attrs)?;
     let dom_id = svg_dom_id(node);
-    inline_svg::apply_transform(
-        inline_svg::SvgElement {
-            tag,
-            depth,
-            declarations: &declarations,
-            font_size,
-            env,
-            scope,
-            dom_id: dom_id.as_deref(),
-        },
-        walk,
-        &mut attrs,
-    );
+    let element = inline_svg::SvgElement {
+        tag,
+        depth,
+        declarations: &declarations,
+        font_size,
+        env,
+        scope,
+        dom_id: dom_id.as_deref(),
+    };
+    inline_svg::apply_transform(element, walk, &mut attrs);
+    inline_svg::offset::apply(element, walk, &mut attrs);
     declared_attributes(
         node,
         (tag, depth),

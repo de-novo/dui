@@ -6,6 +6,8 @@ import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { GLYPHS as PLAIN } from "../gtk-look/glyphs.mjs";
 import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
 import { appPicker, appRow } from "../gtk-look/app-picker.mjs";
+import { fontPicker } from "../gtk-look/font-picker.mjs";
+import { grid, gridCell, sectionTitle, treeExpander } from "../gtk-look/model-lists.mjs";
 import { withLock } from "../gtk-look/lock.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
@@ -27,6 +29,9 @@ function keyCap(facts) {
   return { border: EDGE, borderColor: "$keyLine", borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$view"), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.2.1")}px 0px 0px $keyFoot` };
 }
 
+/// How a button looks in a window without the focus.
+const away = (when) => when.filter(({ if: when }) => when.length === 1 && when[0] === "inactive");
+
 /// The parts that the windows with a title bar of their own share.
 function windowParts(facts) {
   // The buttons of the window reach over the padding of the bar.
@@ -42,14 +47,14 @@ function windowParts(facts) {
 function keysWindow(facts) {
   const width = facts.node(PAGES, "button", 3).width;
   const { root: plain } = button(facts, "icon-button");
-  const away = [
+  const dimmed = [
     { if: ["inactive"], style: { ...flat(facts.paint(PAGES, "pageOff", "$window", { inactive: true })), borderColor: "$dimLine", boxShadow: "none", color: "$dimText" } },
     { if: ["inactive", "first"], style: { background: facts.paint(PAGES, "pageOn", "$onInactive", { inactive: true }) } },
   ];
   return shortcutsWindow(facts, {
     ...windowParts(facts),
-    find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, parts: [mark("search", "search")] },
-    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away },
+    find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, when: away(plain.when), parts: [mark("search", "search")] },
+    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away: dimmed },
   });
 }
 
@@ -76,7 +81,21 @@ export const CONTROLS = {
   divider,
   "drop-down-list": dropDown,
   expander,
+  "font-picker": (facts) => {
+    const { style, when } = button(facts, "icon-button").root;
+    return fontPicker(facts, {
+      edge: facts.paint("font-picker", "edge", "$line"),
+      ink: facts.ink("font-picker", "label", "$viewText", 2),
+      chosen: { background: facts.paint("font-picker", "chosen", "$tableSelected"), color: facts.ink("font-picker", "label", "$onAccent", 1) },
+      // The button beside the search draws the line between them.
+      field: { borderRightWidth: 0 },
+      filter: { style, when: away(when) },
+      bar: windowParts(facts).bar,
+    });
+  },
   gauge,
+  "grid-cell": (facts) => gridCell(facts, { background: facts.paint("grid-list-view", "chosen", "$accent"), color: facts.ink("grid-list-view", "label", "$onAccent", 1) }),
+  "grid-list": (facts) => grid(facts, { background: facts.paint("grid-list-view", "view", "$view"), color: facts.ink("grid-list-view", "label", "$viewText") }),
   "group-box": groupBox,
   icon: image,
   "icon-button": (facts) => button(facts),
@@ -89,6 +108,7 @@ export const CONTROLS = {
   link,
   list,
   "list-row": listRow,
+  "list-section-header": (facts) => sectionTitle(facts, { type: "body", ink: "$viewText" }),
   menu,
   "menu-bar": menuBar,
   "menu-bar-item": menuBarItem,
@@ -124,6 +144,7 @@ export const CONTROLS = {
   "toggle-button": (facts) => button(facts),
   toolbar,
   tree,
+  "tree-expander": (facts) => treeExpander(facts, "$viewText"),
   "tree-item": treeItem,
   "volume-button": volumeButton,
   "window-controls": windowControls,

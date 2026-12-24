@@ -123,6 +123,8 @@ pub(super) struct Part {
     /// The width of inline content, without padding and borders.
     content: Option<(f64, f64)>,
     column_span: usize,
+    /// Whether the cell takes the whole row of a table with growing columns.
+    spans_all: bool,
     /// Zero reaches to the end of the row group.
     row_span: usize,
     align: Align,
@@ -252,6 +254,7 @@ impl Part {
             part.content = cell_content(element, style, env, measurer);
             // HTML §attributes-common-to-td-and-th-elements.
             part.column_span = span(element, "colspan").unwrap_or(1).clamp(1, 1000);
+            part.spans_all = keyword(&style.values, P::ColumnSpan) == Some("all");
             part.row_span = span(element, "rowspan").unwrap_or(1).min(65534);
             part.align = match keyword(&style.values, P::VerticalAlign) {
                 Some("top") => Align::Top,
@@ -471,7 +474,7 @@ fn grid(builder: &Builder<'_>, table: NodeId) -> Result<Table, LayoutError> {
             if role(builder, cell) != Some(TableRole::Cell) {
                 continue;
             }
-            let part = builder.table_parts.get(&u64::from(cell));
+            let part = part_of(builder, cell);
             let columns = part.map_or(1, |part| part.column_span.max(1));
             let rows = match part.map_or(1, |part| part.row_span) {
                 0 => group_rows,
@@ -497,7 +500,28 @@ fn grid(builder: &Builder<'_>, table: NodeId) -> Result<Table, LayoutError> {
         }
         taken = next;
     }
+    if part_of(builder, table).is_some_and(|part| part.growing) {
+        span_whole_rows(builder, &mut out.cells);
+    }
     Ok(out)
+}
+
+fn part_of<'a>(builder: &'a Builder<'_>, node: NodeId) -> Option<&'a Part> {
+    builder.table_parts.get(&u64::from(node))
+}
+
+/// Gives the cells with `columnSpan: all` every column of the other rows.
+fn span_whole_rows(builder: &Builder<'_>, cells: &mut [Placed]) {
+    let spans_all = |cell: &Placed| part_of(builder, cell.node).is_some_and(|part| part.spans_all);
+    let count = cells
+        .iter()
+        .filter(|cell| !spans_all(cell))
+        .map(|cell| cell.column + cell.columns)
+        .max()
+        .unwrap_or(1);
+    for cell in cells.iter_mut().filter(|cell| spans_all(cell)) {
+        cell.columns = count.saturating_sub(cell.column).max(1);
+    }
 }
 
 fn all_auto() -> Size<LengthPercentageAuto> {
@@ -921,6 +945,15 @@ pub(super) fn apply_widths(
     Ok(())
 }
 
+/// Whether the platform of this table gives its columns whole points.
+fn whole_points(builder: &Builder<'_>, table: NodeId) -> bool {
+    let mut records = builder.records.iter();
+    records
+        .find(|record| record.taffy == table)
+        .and_then(|record| builder.pixel_snapping.get(&record.model_id))
+        .is_some_and(|snapping| snapping.whole_points())
+}
+
 fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutError> {
     let layout = *builder.tree.layout(table.node)?;
     let gap = table.spacing.0;
@@ -933,7 +966,9 @@ fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutEr
     let available = (content - gaps).max(0.0);
     let widths = match &table.fixed {
         Some((boxes, first)) => columns::fixed(table.columns.len(), boxes, first, available, gap),
-        None if table.growing => columns::growing(&table.columns, available),
+        None if table.growing => {
+            columns::growing(&table.columns, available, whole_points(builder, table.node))
+        }
         None => columns::widths(&table.columns, available),
     };
     let used = widths.iter().sum::<f64>() + gaps;

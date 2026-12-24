@@ -1,4 +1,5 @@
 // Rows in lists, tables and trees.
+import { sortMarks } from "./model-lists.mjs";
 import { DISABLED, look, mark, text } from "./shared.mjs";
 
 const rowColors = (facts) => [
@@ -54,10 +55,10 @@ export const table = (facts, id = "table") => {
   }), "row-lines", "column-lines");
 };
 
-/// The mark of the column a table is sorted by, at the right end of its header.
-const sorted = (name, glyph) => ({ ...mark(name, glyph, { color: "$text/0.15" }), only: [`current:${name}`] });
-
 const TREE = "variant:tree-header";
+/// The mark of the column a tree is sorted by, at the right end of its header.
+const sorted = (name, glyph) => ({ ...mark(name, glyph, { color: "$text/0.15" }), only: [TREE, `current:${name}`] });
+
 /// The lines between the cells of a column view: above every row below the header, and before
 /// every column but the first.
 const ROW_LINED = ["has:row-lines", "!variant:header|tree-header"];
@@ -71,7 +72,7 @@ export function tableRow(facts) {
   const [head, row] = [facts.node("table", "header"), facts.node("table", "row")];
   const tree = treeHeader(facts);
   const [first, second, edge] = [facts.label("table").frame, facts.label("table", 1).frame, facts.node("table", "button", 1)];
-  const item = [{ name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down"), sorted("descending", "up")];
+  const item = [{ name: "item", style: { grow: 1 }, when: [{ if: ["variant:header"], style: { grow: 0 } }], slot: "item" }, sorted("ascending", "down"), sorted("descending", "up"), ...sortMarks(facts, { color: facts.paint("table-sorted-ascending", "sorted.color", "$text/0.15", { ground: "$view" }) })];
   return look({
     name: "row",
     type: "body",

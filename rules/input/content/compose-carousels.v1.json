@@ -1,0 +1,38 @@
+{
+  "description": "The carousels of Compose at rest (resting-carousels.mjs, keylines.mjs). `views`: each carousel with the `form` of its row of items and the argument with the length that the application wishes for the large ones. `state`: the argument with the state object, `count` and `current` its arguments with the number of items and the one it rests at. `small`: the arguments with the least and the most length of a small item, and what they are without them. `silent`: arguments that change nothing at rest.",
+  "sources": [
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Keylines.kt", "facts": "a small item wishes for a third of a large one, between 40 and 56 dp, a medium one for the middle of both; an uncontained carousel cuts off its last item; a centered one has one small item on each side"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Arrangement.kt", "facts": "small items give way first, then medium ones by at most a tenth, then large ones; the row whose large items change least is taken, and an earlier choice counts for more"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Strategy.kt", "facts": "near an end the smaller items move to the other side of the large ones; the padding at an end is taken in equal parts from the items on show"},
+    {"platform": "compose", "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt", "facts": "each item is laid out as long as a large one and cut at both sides to the length of its place"}
+  ],
+  "platforms": {
+    "compose": {
+      "carousels": {
+        "state": "state",
+        "items": "content",
+        "gap": "itemSpacing",
+        "padding": "contentPadding",
+        "sides": {"start": ["start", "horizontal", "all"], "end": ["end", "horizontal", "all"]},
+        "count": "itemCount",
+        "current": ["currentItem", "initialItem"],
+        "small": [{"argument": "minSmallItemWidth", "usual": 40}, {"argument": "maxSmallItemWidth", "usual": 56}],
+        "silent": ["flingBehavior", "userScrollEnabled"],
+        "views": {
+          "HorizontalMultiBrowseCarousel": {"form": "browsed", "wish": "preferredItemWidth", "needsWish": true},
+          "HorizontalUncontainedCarousel": {"form": "uncontained", "wish": "itemWidth", "needsWish": true},
+          "HorizontalCenteredHeroCarousel": {"form": "centered", "wish": "preferredItemWidth"}
+        }
+      },
+      "kinds": {"carousel": {"resting": {"marks": {"true": "number resting=1", "false": null}}}},
+      "callsOf": [
+        {"classes": ["CarouselState", "rememberCarouselState"], "calls": {"scrollToItem": {"gives": {"item": "currentItem"}}}}
+      ]
+    }
+  },
+  "inputs": {
+    "Compose": [
+      {"verdict": "converted", "where": "the items on show in control carousel, and their lengths", "note": "needs the width of the carousel from its layout; without it that is reported", "inputs": ["*CarouselState.scrollToItem", "*CarouselState.currentItem", "*CarouselStateKt.rememberCarouselState"]}
+    ]
+  }
+}

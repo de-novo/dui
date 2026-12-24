@@ -15,3 +15,11 @@ export function standIn(rules, widget, nameOf) {
   const view = name && returned(widget.arguments[name]);
   return isView(view) ? standIn(rules, view, nameOf) : widget;
 }
+
+/** The reason why a widget of the app shows nothing: neither its class is known nor what its code
+ * returned. Classes of Flutter come with their library, such as `widgets.Text`. */
+export function withoutResult({ platform, type, ...given }, isKnown) {
+  const isTold = ["children", "facts", "declares", "control"].some((name) => given[name] !== undefined) || Object.keys(given.arguments ?? {}).length > 0;
+  if (platform !== "flutter" || isTold || !/^[A-Z]\w*$/.test(type ?? "") || isKnown(type)) return;
+  return `What ${type} of the app builds is not known`;
+}

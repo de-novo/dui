@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "description": "What a widget of Flutter hands down to the ones in it, and what a tab or a field shows by its own state. `environment.passes`: the arguments that hold for every widget below, `null` for one that draws nothing; `argument` names the widgets that take the value when they have none of their own. `tabPages`: pages with a bar of tabs (current-tab.mjs). `fieldCounter`: fields with a counter (field-counter.mjs).",
+  "sources": [
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html",
+      "facts": "times are written in 24 hours, whatever the language"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/DefaultTabController-class.html",
+      "facts": "the tab controller of the widgets below that have none; it starts at `initialIndex`, 0 by default"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/TabBarView-class.html",
+      "facts": "shows the widget of the selected tab"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/cupertino/CupertinoTabScaffold/controller.html",
+      "facts": "the position of the controller, or the `currentIndex` of the bar without one; the page of that tab shows"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/TextField/maxLength.html",
+      "facts": "a counter below the field with the length and the most; only the length with `TextField.noMaxLength` (-1)"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/material/TextField/buildCounter.html",
+      "facts": "the counter that the app makes; none when it returns null, and not called when the decoration has one"
+    }
+  ],
+  "platforms": {
+    "flutter": {
+      "environment": {
+        "passes": {
+          "widgets.MediaQuery": {
+            "data.alwaysUse24HourFormat": true
+          },
+          "material.DefaultTabController": {
+            "initialIndex": true,
+            "length": null
+          }
+        },
+        "values": {
+          "alwaysUse24HourFormat": {
+            "argument": [
+              "material.TimePickerDialog"
+            ]
+          },
+          "initialIndex": {
+            "argument": [
+              "material.TabBar",
+              "material.TabBarView"
+            ],
+            "unless": "controller"
+          }
+        }
+      },
+      "types": {
+        "material.TabBarView": {
+          "$given": {
+            "initialIndex": 0
+          },
+          "children": {
+            "children": true
+          },
+          "controller": {
+            "spread": true
+          },
+          "initialIndex": {
+            "pick": true
+          },
+          "index": {
+            "pick": true
+          },
+          "length": null
+        }
+      },
+      "tabPages": {
+        "cupertino.CupertinoTabScaffold": {
+          "controller": "controller",
+          "position": [
+            "index",
+            "initialIndex"
+          ],
+          "bar": "tabBar",
+          "current": "currentIndex",
+          "pages": "tabBuilder"
+        }
+      },
+      "fieldCounter": {
+        "fields": [
+          "material.TextField",
+          "material.TextFormField"
+        ],
+        "none": {
+          "name": "TextField.noMaxLength",
+          "value": -1
+        }
+      }
+    }
+  },
+  "inputs": {
+    "Flutter": [
+      {
+        "verdict": "converted",
+        "where": "control time-picker",
+        "note": "24 hours in the dial and no halves of the day; without it the language decides",
+        "inputs": [
+          "*.alwaysUse24HourFormat"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "control tab: state selected, and the page of the tab",
+        "inputs": [
+          "material.DefaultTabController.initialIndex",
+          "cupertino.CupertinoTabController.index"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "control text-field: slot counter",
+        "note": "with the view that the code of the app returned",
+        "inputs": [
+          "material.TextField.buildCounter",
+          "material.TextField.maxLength"
+        ]
+      }
+    ]
+  }
+}

@@ -87,3 +87,35 @@ test("a bottom bar moves by the share of its way and no further than its limit",
   assert.equal(moved({ collapsedFraction: 0.5 }, {}), "-40px");
   assert.equal(moved({ heightOffset: -120, heightOffsetLimit: -100 }), "-50px");
 });
+
+test("a bar with a search bar goes up out of its room", () => {
+  const field = { type: "SearchBarDefaults.InputField", arguments: { query: "tea" } };
+  const bar = (type, given, { surroundings = environment, own } = {}) => {
+    const state = { type: "rememberSearchBarScrollState", arguments: given };
+    const scrollBehavior = { type: "SearchBarDefaults.enterAlwaysSearchBarScrollBehavior", arguments: own ?? { scrollState: state, canScroll: true } };
+    return controlTree({ platform: "compose", type, arguments: { inputField: field, scrollBehavior }, environment: surroundings, location }, convertElement);
+  };
+  const styleOf = (node) => Object.fromEntries((node.style ?? []).map(({ property, value }) => [property, value]));
+  const shown = (node) => [node, node.children[0]].map(({ control }) => [control.kind, control.numbers?.scrolled]);
+  const under = bar("AppBarWithSearch", { initialContentOffset: -100 });
+  assert.deepEqual(shown(under), [["navigation-bar", 1], ["search-field", 1]]);
+  assert.equal(under.style, undefined);
+  assert.equal(under.unresolvedStyle, undefined);
+  // The old bar has no scrolled colors.
+  assert.deepEqual(shown(bar("TopSearchBar", { contentOffset: -100 })), [["navigation-bar", undefined], ["search-field", undefined]]);
+  const { marginTop, clipShape } = styleOf(bar("AppBarWithSearch", { scrollOffset: -31.4, contentOffset: -31.4 }));
+  assert.equal(marginTop.value, -15.5);
+  assert.equal(clipShape.clips[0].shape.inset.top.value, 15.5);
+  assert.equal(styleOf(bar("TopSearchBar", { scrollOffset: -400, scrollOffsetLimit: -128 })).marginTop.value, -64);
+  const itself = bar("TopSearchBar", {}, { own: { initialOffset: -20, initialContentOffset: -20, canScroll: true } });
+  assert.deepEqual([styleOf(itself).marginTop.value, itself.unresolvedStyle], [-10, undefined]);
+  assert.match(bar("AppBarWithSearch", { contentOffset: -9 }, { surroundings: {} }).unresolvedStyle[0].reason, /do not include its density/);
+});
+
+test("the search bar in a bar is as wide as the app makes its field", () => {
+  const facts = [{ platform: "Compose", path: "androidx.compose.foundation.layout.SizeKt.width", value: 500, unit: "dp", from }];
+  const node = (type) => controlTree({ platform: "compose", type, arguments: { inputField: { type: "SearchBarDefaults.InputField", facts, arguments: {} } }, location }, convertElement);
+  const widthOf = ({ style }) => style.findLast(({ property }) => property === "width").value;
+  assert.equal(widthOf(node("SearchBar")).value, 500);
+  assert.equal(widthOf(node("AppBarWithSearch").children[0]).value, 500);
+});

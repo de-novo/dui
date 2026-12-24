@@ -165,8 +165,8 @@ TURNED = {**HALF, "inverted": 1}
 ANSWERS = [piece("dialog-action", text(name, "label"), slot="actions") for name in ("Cancel", "OK")]
 # Each gesture with the text that GTK wrote below the title.
 GESTURES = {"pinch": (Gtk.ShortcutType.GESTURE_PINCH, "Two finger pinch"), "stretch": (Gtk.ShortcutType.GESTURE_STRETCH, "Two finger stretch"),
-            "rotate": (Gtk.ShortcutType.GESTURE_ROTATE_CLOCKWISE, "Rotate clockwise"),
-            "swipe": (Gtk.ShortcutType.GESTURE_TWO_FINGER_SWIPE_LEFT, "Two finger swipe left")}
+            "rotate-clockwise": (Gtk.ShortcutType.GESTURE_ROTATE_CLOCKWISE, "Rotate clockwise"),
+            "two-finger-swipe-left": (Gtk.ShortcutType.GESTURE_TWO_FINGER_SWIPE_LEFT, "Two finger swipe left")}
 
 OPTIONS = [
     # Ranges that grow from their other end.
@@ -224,7 +224,7 @@ OPTIONS = [
     *[Spec("pane-divider", "Gtk.Paned:wide-handle", panes(wide, orientation), name=("wide" if wide else "thin") + ("" if orientation == HORIZONTAL else "-vertical"),
            width=WIDTH, height=160, subject=find("separator"), numbers={"wide": 1} if wide else None, **({} if orientation == VERTICAL else {"variant": "vertical"})) for wide in (False, True) for orientation in (HORIZONTAL, VERTICAL)],
     # The picture of a gesture, and groups over the columns of a page of keys.
-    *[Spec("keyboard-shortcuts-row", "Gtk.ShortcutsShortcut:shortcut-type", shortcut(kind), name=name, numbers={"gesture": 1}, texts={"title": "Title", "subtitle": says}, width=WIDTH) for name, (kind, says) in GESTURES.items()],
+    *[Spec("keyboard-shortcuts-row", "Gtk.ShortcutsShortcut:shortcut-type", shortcut(kind), variant=name, numbers={"gesture": 1}, texts={"title": "Title", "subtitle": says}, width=WIDTH) for name, (kind, says) in GESTURES.items()],
     *[Spec("keyboard-shortcuts-window", "Gtk.ShortcutsSection:max-height", shortcuts_window(height), name=f"height-{height}", stage="window",
            numbers={"solid": 1}, content=content, width=900, height=600)
       for height, content in ((6, [*key_columns([4], [6]), *(text(str(at), "pages") for at in (1, 2, 3))]), (12, key_columns([1, 2, 3], [4, 5, 6])))],

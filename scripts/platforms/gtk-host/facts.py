@@ -77,10 +77,19 @@ def cells(view, inside):
                "font": font(view), "baseline": number(top + y + layout.get_baseline() / Pango.SCALE)}
 
 
+def is_scrolled_away(one):
+    """Whether a scrolled window around the widget shows no part of it."""
+    view = one.get_ancestor(Gtk.ScrolledWindow)
+    if view is None:
+        return False
+    ok, frame = one.compute_bounds(view)
+    return ok and (frame.origin.y + frame.size.height <= 0 or frame.origin.y >= view.get_height())
+
+
 def labels(widget):
     found, views = [], []
     for one in descendants(widget):
-        if not one.get_mapped() or one.get_width() == 0:
+        if not one.get_mapped() or one.get_width() == 0 or is_scrolled_away(one):
             continue
         if isinstance(one, Gtk.Label) and one.get_text():
             found.append(label(one, widget))

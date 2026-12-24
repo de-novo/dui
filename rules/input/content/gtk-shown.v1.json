@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "description": "What GTK shows by a property of the widget itself. A revealer that does not reveal its child, an action bar and an info bar that are not revealed take no room. A stream and an SVG that plays or has a state show one moment: the app gives its picture as `frame`.",
+  "sources": [
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.Revealer.reveal-child.html",
+      "facts": "false by default; the child does not show"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.Revealer.child-revealed.html",
+      "facts": "read only: the child is revealed and the transition is over"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.ActionBar.revealed.html",
+      "facts": "whether the bar shows its contents; true by default"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/property.InfoBar.revealed.html",
+      "facts": "whether the bar shows its contents; true by default"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/class.Svg.html",
+      "facts": "a paintable that shows a static SVG as any other; states (0 by default) choose which paths show, and an animation plays when it is asked to"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/class.SvgWidget.html",
+      "facts": "a widget that shows an SVG through a GtkSvg"
+    },
+    {
+      "platform": "gtk",
+      "url": "https://docs.gtk.org/gtk4/class.MediaStream.html",
+      "facts": "a paintable that shows the current picture of the stream"
+    }
+  ],
+  "platforms": {
+    "gtk": {
+      "types": {
+        "GtkRevealer": {
+          "$given": {
+            "reveal-child": false
+          },
+          "reveal-child": {
+            "keyword": "display",
+            "values": {
+              "true": null,
+              "false": "none"
+            }
+          },
+          "child-revealed": null
+        },
+        "GtkActionBar": {
+          "revealed": {
+            "keyword": "display",
+            "values": {
+              "true": null,
+              "false": "none"
+            }
+          }
+        },
+        "GtkInfoBar": {
+          "revealed": {
+            "keyword": "display",
+            "values": {
+              "true": null,
+              "false": "none"
+            }
+          }
+        },
+        "GtkMediaFile": {
+          "frame": {
+            "image": true
+          },
+          "file": {
+            "through": "frame"
+          },
+          "playing": {
+            "through": "frame"
+          }
+        },
+        "GtkSvg": {
+          "frame": {
+            "image": true
+          },
+          "resource": {
+            "image": true,
+            "unless": [
+              "frame"
+            ]
+          },
+          "state": {
+            "through": "frame",
+            "hidden": {
+              "state": 0
+            }
+          },
+          "playing": {
+            "through": "frame",
+            "hidden": {
+              "playing": false
+            }
+          }
+        },
+        "GtkSvgWidget": {
+          "frame": {
+            "image": true
+          },
+          "svg": {
+            "image": true,
+            "unless": [
+              "frame"
+            ]
+          },
+          "resource": {
+            "image": true,
+            "unless": [
+              "frame",
+              "svg"
+            ]
+          },
+          "state": {
+            "through": "frame",
+            "hidden": {
+              "state": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "GTK": [
+      {
+        "verdict": "not-visual",
+        "note": "read only: says that the transition of the revealer is over",
+        "inputs": [
+          "Revealer.child-revealed"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "visibility",
+        "inputs": [
+          "Revealer.reveal-child",
+          "ActionBar.revealed",
+          "InfoBar.revealed"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "the picture",
+        "note": "a state above 0, an animation and a stream need the picture of the moment (`frame`)",
+        "inputs": [
+          "Svg.*",
+          "SvgWidget.*",
+          "MediaFile.file",
+          "MediaStream.playing"
+        ]
+      }
+    ]
+  }
+}

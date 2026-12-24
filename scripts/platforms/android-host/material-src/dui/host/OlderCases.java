@@ -58,7 +58,7 @@ final class OlderCases {
         MaterialPanes.card(null, null), Markup.spec("divider", PLACE + "divider.MaterialDivider", "").given(240, 1),
         MaterialPanes.tabs(null, null, false), MaterialPanes.tabs(null, null, true), MaterialPanes.tabs("primary", "Colored", false),
         MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", WIDTH, null), MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", null, 280),
-        MaterialPanes.toolbar(null, false), MaterialPanes.toolbar("Subtitle", false), MaterialPanes.toolbar(null, true),
+        MaterialPanes.toolbar(null, false), MaterialPanes.toolbar("Subtitle", false), MaterialPanes.toolbar(null, true), MaterialPanes.actions(null, ""),
         MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", "primary", style("BottomNavigationView.Colored"), WIDTH, null),
         MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", "primary", style("NavigationRailView.Colored"), null, 280),
         MaterialPanes.toolbar("primary", style("Toolbar.Primary"), "Subtitle", false),

@@ -130,6 +130,71 @@
       "widget": {"type":"android.widget.LinearLayout","children":[{"type":"android.widget.ImageView","arguments":{"src":"@drawable/map"}}]},
       "proves": {"children/0/arguments/src":["R.attr.src"]},
       "gives": {"tag":"android.widget.LinearLayout","content":[{"tag":"android.widget.ImageView","image":"@drawable/map"}]}
+    },
+    {
+      "widget": {"type":"include","arguments":{"layout":{"type":"TextView","arguments":{"text":"Hi"}}}},
+      "proves": {"arguments/layout":["R.attr.layout"]},
+      "gives": {"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Hi"]}}
+    },
+    {
+      "widget": {"type":"android.preference.Preference","arguments":{"title":"Sync","layout":{"type":"TextView","arguments":{"text":"Own row"}}}},
+      "proves": {"arguments/layout":["R.attr.layout"]},
+      "gives": {"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Own row"]}}
+    },
+    {
+      "widget": {"type":"ViewStub","arguments":{"isInflated":true,"layout":{"type":"TextView","arguments":{"text":"Hi"}}}},
+      "proves": {"arguments/layout":["R.attr.layout"]},
+      "gives": {"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Hi"]}}
+    },
+    {
+      "widget": {"type":"android.preference.Preference","arguments":{"title":"Sync","widgetLayout":{"type":"TextView","arguments":{"text":"Now"}}}},
+      "proves": {"arguments/widgetLayout":["R.attr.widgetLayout"]},
+      "gives": {"tag":"android.preference.Preference","control":{"kind":"list-row","look":"android-views"},"slots":{"title":["Sync"],"trailing":[{"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Now"]}}]}}
+    },
+    {
+      "widget": {"type":"android.preference.EditTextPreference","arguments":{"isDialogShowing":true,"title":"Name","defaultValue":"Kim","dialogLayout":{"type":"TextView","arguments":{"text":"Own view"}}}},
+      "proves": {"arguments/dialogLayout":["R.attr.dialogLayout"]},
+      "gives": {"tag":"android.preference.EditTextPreference","control":{"kind":"list-row","look":"android-views"},"slots":{"title":["Name"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"DialogPreference.field-dialog","control":{"look":"android-views","kind":"alert-dialog","variant":"field"},"slots":{"actions":[{"tag":"button","control":{"look":"android-views","kind":"button","variant":"button-bar"},"content":["Cancel"]},{"tag":"button","control":{"look":"android-views","kind":"button","variant":"button-bar"},"content":["OK"]}],"title":["Name"]},"content":[{"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Own view"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"android.app.ActionBar","arguments":{"title":"Mail","customNavigationLayout":{"type":"TextView","arguments":{"text":"All"}}}},
+      "proves": {"arguments/customNavigationLayout":["R.attr.customNavigationLayout"]},
+      "gives": {"tag":"android.app.ActionBar","control":{"kind":"navigation-bar","look":"android-views"},"slots":{"title":["Mail"]},"content":[{"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["All"]}}]}
+    },
+    {
+      "widget": {"type":"android.widget.Toolbar","arguments":{"title":"Mail","menu":[{"type":"MenuItem","arguments":{"title":"Search mail","titleCondensed":"Search","showAsAction":"always"}},{"type":"MenuItem","arguments":{"title":"Settings"}}]}},
+      "proves": {"arguments/menu/0/arguments/titleCondensed":["R.attr.titleCondensed"],"arguments/menu/0/arguments/showAsAction":["R.attr.showAsAction"]},
+      "gives": {"tag":"android.widget.Toolbar","control":{"kind":"navigation-bar","look":"android-views","variant":"toolbar"},"slots":{"actions":[{"tag":"MenuItem.action","control":{"look":"android-views","kind":"toolbar-button"},"slots":{"label":["Search"]}},{"tag":"MenuItem.overflow","control":{"look":"android-views","kind":"menu-button"}}],"title":["Mail"]}}
+    },
+    {
+      "widget": {"type":"android.widget.Toolbar","arguments":{"title":"Mail","menu":[{"type":"MenuItem","arguments":{"title":"Search","showAsAction":"always","actionLayout":{"type":"TextView","arguments":{"text":"Find"}}}}]}},
+      "proves": {"arguments/menu/0/arguments/actionLayout":["R.attr.actionLayout"]},
+      "gives": {"tag":"android.widget.Toolbar","control":{"kind":"navigation-bar","look":"android-views","variant":"toolbar"},"slots":{"actions":[{"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Find"]}}],"title":["Mail"]}}
+    },
+    {
+      "widget": {"type":"SearchView","arguments":{"iconifiedByDefault":false,"isPopupShowing":true,"suggestionRowLayout":{"result":[{"type":"TextView","arguments":{"text":"Tea"}}]}}},
+      "proves": {"arguments/suggestionRowLayout":["R.attr.suggestionRowLayout"]},
+      "gives": {"tag":"SearchView","control":{"kind":"search-field","look":"android-views","state":["expanded"]},"style":{"position":"relative"},"content":[{"tag":"overlay","style":{"position":"absolute","top":100,"left":0,"right":0},"content":[{"tag":"SearchView.popup","control":{"look":"android-views","kind":"menu","variant":"completion"},"content":[{"tag":"TextView","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Tea"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"TextClock","arguments":{"time":"2026-12-24T09:05:07Z","is24HourFormat":false,"format12Hour":"EEE h:mm","timeZone":"Asia/Seoul"}},
+      "proves": {"arguments/format12Hour":["R.attr.format12Hour"],"arguments/timeZone":["R.attr.timeZone"]},
+      "gives": {"tag":"TextClock","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["Thu 6:05"]}}
+    },
+    {
+      "widget": {"type":"TextClock","arguments":{"time":"2026-12-24T09:05:07","is24HourFormat":true,"format24Hour":"H:mm:ss"}},
+      "proves": {"arguments/format24Hour":["R.attr.format24Hour"]},
+      "gives": {"tag":"TextClock","control":{"kind":"text-label","look":"android-views"},"slots":{"text":["9:05:07"]}}
+    },
+    {
+      "widget": {"type":"Chronometer","arguments":{"elapsed":65,"format":"Run %s"}},
+      "proves": {"arguments/format":["R.attr.format"]},
+      "gives": {"tag":"Chronometer","control":{"kind":"text-label","look":"android-views","variant":"primary"},"slots":{"text":["Run 01:05"]}}
+    },
+    {
+      "widget": {"type":"android.window.SplashScreenView","arguments":{"windowSplashScreenAnimatedIcon":"@drawable/logo","windowSplashScreenBrandingImage":"@drawable/brand"}},
+      "proves": {"arguments/windowSplashScreenAnimatedIcon":["R.attr.windowSplashScreenAnimatedIcon"],"arguments/windowSplashScreenBrandingImage":["R.attr.windowSplashScreenBrandingImage"]},
+      "gives": {"tag":"android.window.SplashScreenView","style":{"position":"relative","width":100,"height":100,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"icon","style":{"width":192,"height":192,"shrink":0,"display":"flex","alignItems":"center","justifyContent":"center","borderRadius":96,"overflowX":"hidden","overflowY":"hidden"},"content":[{"tag":"ImageView","image":"@drawable/logo","style":{"width":288,"height":288,"shrink":0}}]},{"tag":"branding","style":{"position":"absolute","left":0,"right":0,"bottom":60,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"ImageView","image":"@drawable/brand","style":{"width":200,"height":80}}]}]}
     }
   ]
 }

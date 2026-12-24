@@ -5,16 +5,43 @@ const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key]
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const without = (given, names) => Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
 
+/** The tooltip of an inner part of a control: a target without a size of its own, which the look puts
+ * in the middle of the part. */
+const inner = ({ holder, shown }, given) => ({ type: holder, arguments: { ...given, [shown]: true, child: { type: "middle" } } });
+
+/** A control with the tooltip that shows over one of its parts: `parts` names the argument that
+ * holds it, and the argument with words that the application may have for it. */
+function withPartTooltip(node, { part, parts, names, ...rules }) {
+  const { [part]: name, ...args } = node.arguments;
+  const rule = own(parts, name);
+  if (!rule) return node;
+  const word = own(args, rule.words);
+  const given = word == null ? { [names.of]: name } : { [names.message]: word };
+  return { ...node, arguments: { ...without(args, [rule.words]), ...(word !== "" && { [rule.argument]: inner(rules, given) }) } };
+}
+
+/** An entry of a control with its own tooltip as the argument `entryTooltip`. */
+function withEntryTooltip(node, { text, shown, names, entries, ...rules }) {
+  const { [text]: said, [shown]: isShown, ...args } = node.arguments;
+  const { label, ...place } = entries[node.type];
+  const word = said ?? own(args, label);
+  if (isShown !== true || word === undefined || word === "") return { ...node, arguments: args };
+  return { ...node, arguments: { ...args, entryTooltip: inner({ ...rules, shown }, { [names.message]: word, ...place }) } };
+}
+
 /** The widget as it stands on the page: one whose tooltip does not show is the widget alone, and a
  * tooltip that another class has as an argument becomes the class that shows tooltips. */
-export function withTooltip(node, { shown, text, holder, holders = {}, entries = [], worded = {}, names = {} } = {}) {
+export function withTooltip(node, rules = {}) {
+  const { shown, text, holder, holders = {}, entries = {}, worded = {}, names = {} } = rules;
   if (!shown) return node;
   const { [shown]: isShown, ...args } = node.arguments ?? {};
+  if (own(args, rules.part) !== undefined) return withPartTooltip(node, rules);
+  if (own(entries, node.type)) return isShown === undefined ? node : withEntryTooltip(node, rules);
   if (own(holders, node.type)) {
     const child = args.child;
     return child === undefined || isShown === true ? node : isNode(child) ? { ...child, environment: { ...node.environment, ...child.environment } } : child;
   }
-  if (isShown === undefined || entries.includes(node.type)) return node;
+  if (isShown === undefined) return node;
   const word = own(args, text) ?? undefined;
   const bare = { ...node, arguments: without(args, [text]) };
   if (isShown !== true || (word === undefined && !own(worded, node.type))) return bare;
@@ -31,6 +58,8 @@ const placeOf = (isBelow, gap) => [
   ["width", 0],
   ["display", "flex"],
   ["justifyContent", "center"],
+  // Over the whole page, whatever stands around the widget.
+  ["topLayer", "painted"],
 ];
 
 /** The widget of a tooltip that shows, with the tooltip over the page beside it. Answers the node

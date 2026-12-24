@@ -9,6 +9,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
@@ -30,6 +31,8 @@ private fun dateStyle(): Map<String, Any> = DatePickerDefaults.colors().run {
         "subhead" to subheadContentColor, "navigation" to navigationContentColor, "day" to dayContentColor,
         "selectedDayContainer" to selectedDayContainerColor, "selectedDay" to selectedDayContentColor,
         "rangeContainer" to dayInSelectionRangeContainerColor, "range" to dayInSelectionRangeContentColor, "divider" to dividerColor,
+        "disabledDay" to disabledDayContentColor, "disabledSelectedDayContainer" to disabledSelectedDayContainerColor, "disabledSelectedDay" to disabledSelectedDayContentColor,
+        "today" to todayContentColor, "todayBorder" to todayDateBorderColor,
     )
 }
 
@@ -52,11 +55,21 @@ private fun chosen(range: Boolean, input: Boolean): List<Piece> = listOfNotNull(
 private fun days(range: Boolean, empty: Boolean): Map<String, Number> =
     mapOf<String, Number>("days" to 31, "firstWeekday" to 3) + (if (empty) emptyMap() else mapOf("index" to 9)) + (if (range && !empty) mapOf("range-end" to 15) else emptyMap()) + if (range) mapOf("next-days" to 28, "next-firstWeekday" to 6) else emptyMap()
 
-/** @param empty whether no date is chosen yet; the month on show is the same */
-private fun date(range: Boolean, input: Boolean, empty: Boolean) = Spec(
+/** The days that an app allows: none in the first week, nor the one that is chosen, nor one in the range after it. */
+private val CLOSED = listOf(0, 1, 2, 3, 9, 12)
+private object Limited : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean = (utcTimeMillis - START) / DAY + 9 !in CLOSED.map { it.toLong() }
+}
+
+/** The numbers of the days that the app does not allow, as the calendar counts them. */
+private val closedDays: Map<String, Number> = CLOSED.withIndex().associate { (at, day) -> (if (at == 0) "closed" else "closed-${at + 1}") to day }
+
+/** @param empty whether no date is chosen yet; the month on show is the same
+ *  @param limited whether the app allows only some of the days */
+private fun date(range: Boolean, input: Boolean, empty: Boolean, limited: Boolean = false) = Spec(
     kind = "date-picker",
     variant = listOfNotNull("range".takeIf { range }, "input".takeIf { input }).joinToString("-").ifEmpty { null },
-    form = "empty".takeIf { empty },
+    form = if (limited) "limited" else "empty".takeIf { empty },
     source = if (range) "DateRangePicker" else "DatePicker",
     states = listOf(emptyList()),
     // Wide enough for both dates of a range in one line.
@@ -65,13 +78,14 @@ private fun date(range: Boolean, input: Boolean, empty: Boolean) = Spec(
     height = RANGE_HEIGHT.takeIf { range && !input },
     frames = if (input) CARET_FRAMES else FRAMES,
     described = true,
-    numbers = days(range, empty),
+    numbers = days(range, empty) + if (limited) closedDays else emptyMap(),
     content = { written(range, input, empty) },
     style = { dateStyle() },
     build = { _, _ ->
         val mode = if (input) DisplayMode.Input else DisplayMode.Picker
-        if (range) DateRangePicker(rememberDateRangePickerState(START.takeIf { !empty }, END.takeIf { !empty }, START, initialDisplayMode = mode), if (input) Modifier else Modifier.height(RANGE_HEIGHT.dp))
-        else DatePicker(rememberDatePickerState(START.takeIf { !empty }, START, initialDisplayMode = mode))
+        val allowed = if (limited) Limited else DatePickerDefaults.AllDates
+        if (range) DateRangePicker(rememberDateRangePickerState(START.takeIf { !empty }, END.takeIf { !empty }, START, initialDisplayMode = mode, selectableDates = allowed), if (input) Modifier else Modifier.height(RANGE_HEIGHT.dp))
+        else DatePicker(rememberDatePickerState(START.takeIf { !empty }, START, initialDisplayMode = mode, selectableDates = allowed))
     },
 )
 
@@ -95,4 +109,4 @@ private val dialog = Spec(
 
 private val both = listOf(false, true)
 
-val dateSpecs: List<Spec> = listOf(dialog) + both.flatMap { empty -> both.flatMap { range -> both.map { input -> date(range, input, empty) } } }
+val dateSpecs: List<Spec> = listOf(dialog) + both.map { range -> date(range, input = false, empty = false, limited = true) } + both.flatMap { empty -> both.flatMap { range -> both.map { input -> date(range, input, empty) } } }

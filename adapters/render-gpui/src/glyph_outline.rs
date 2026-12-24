@@ -50,7 +50,11 @@ fn extra(size: f32) -> f32 {
 }
 
 #[cfg(not(target_family = "wasm"))]
+mod same_face;
+
+#[cfg(not(target_family = "wasm"))]
 mod installed {
+    use super::same_face::same;
     use super::*;
     use crate::glyph_hinting::Fitted;
     use crate::shared::installed_fonts;
@@ -69,34 +73,6 @@ mod installed {
 
     thread_local! {
         static KNOWN: RefCell<HashMap<FontId, Option<Found>>> = RefCell::default();
-    }
-
-    /// Whether the face has the metrics and the glyph sizes of the font GPUI took.
-    fn same(face: &Face, font: FontId, glyphs: &[u32], system: &dyn PlatformTextSystem) -> bool {
-        let metrics = system.font_metrics(font);
-        if metrics.units_per_em != u32::from(face.units_per_em())
-            || (metrics.ascent - f32::from(face.ascender())).abs() > 1.0
-        {
-            return false;
-        }
-        glyphs.iter().all(|&glyph| {
-            let id = GlyphId(glyph as u16);
-            let Ok(advance) = system.advance(font, gpui::GlyphId(glyph)) else {
-                return false;
-            };
-            let own = face.glyph_hor_advance(id).map_or(0.0, f32::from);
-            if (advance.width - own).abs() > 1.0 {
-                return false;
-            }
-            let Ok(bounds) = system.typographic_bounds(font, gpui::GlyphId(glyph)) else {
-                return false;
-            };
-            face.glyph_bounding_box(id).is_none_or(|own| {
-                (bounds.origin.x - f32::from(own.x_min)).abs() <= 2.0
-                    && (bounds.size.width - f32::from(own.width())).abs() <= 2.0
-                    && (bounds.size.height - f32::from(own.height())).abs() <= 2.0
-            })
-        })
     }
 
     /// The installed face of a font, given glyphs of it that have ink.
@@ -304,6 +280,16 @@ fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<ins
         .find(|(id, _)| *id == run.font_id)
         .map(|(_, font)| font);
     installed::find(run.font_id, named, &glyphs, system.as_ref())
+}
+
+/// Whether the font files of all glyphs of a line are known. An emoji is a picture, which has
+/// no outline.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn knows_faces(line: &ShapedLine, fonts: &[(FontId, Font)], cx: &App) -> bool {
+    line.runs
+        .iter()
+        .filter(|run| run.glyphs.iter().any(|glyph| !glyph.is_emoji))
+        .all(|run| face(run, fonts, cx).is_some())
 }
 
 /// A line along the outline, half of it on either side.
@@ -559,6 +545,7 @@ fn draw_outline(
 
 /// Where a baseline at `exact` device pixels is drawn: on a whole row, or with `free` at the
 /// nearest quarter of one, as the glyphs stand across.
+#[cfg(not(target_family = "wasm"))]
 fn row(exact: f32, free: bool) -> f32 {
     let steps = if free { 4.0 } else { 1.0 };
     (exact * steps).round() / steps

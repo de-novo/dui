@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 /** Bars and what opens over a page. A toast is not here: since Android 11 the system draws it, not the app. */
 final class PaneCases {
   private static final int WIDTH = 360;
+  private static final int ICON = 24;
 
   private PaneCases() {}
 
@@ -27,6 +28,27 @@ final class PaneCases {
       return bar;
     }).variant("toolbar").slot("title", "Title").given(WIDTH, null);
     return subtitle == null ? spec : spec.form("subtitle").slot("subtitle", subtitle);
+  }
+
+  private static Spec actions() {
+    return new Spec("navigation-bar", "android.widget.Toolbar menu", (context, states) -> {
+      Toolbar bar = new Toolbar(context);
+      bar.setTitle("Title");
+      Piece.addActions(context, bar.getMenu(), ICON);
+      return bar;
+    }).variant("toolbar").form("actions").slot("title", "Title").slot("actions", Piece.actions(ICON)).given(WIDTH, null);
+  }
+
+  /** A view of the application stands after the title. */
+  private static Spec custom() {
+    return new Spec("navigation-bar", "android.widget.Toolbar with a child", (context, states) -> {
+      Toolbar bar = new Toolbar(context);
+      bar.setTitle("Title");
+      View own = new View(context);
+      own.setBackgroundColor(Piece.COLOR);
+      bar.addView(own, new Toolbar.LayoutParams(Case.pixels(context, 2 * ICON), Case.pixels(context, ICON)));
+      return bar;
+    }).variant("toolbar").form("content").slot("title", "Title").slot("content", Piece.icon(2 * ICON, ICON)).given(WIDTH, null);
   }
 
   private static Spec inflated(String kind, String name, int layout, String text) {
@@ -78,6 +100,8 @@ final class PaneCases {
         new Spec("zoom-controls", "android.widget.ZoomControls", (context, states) -> new ZoomControls(context)),
         toolbar(null),
         toolbar("Subtitle"),
+        actions(),
+        custom(),
         tooltip())
         .toList();
   }

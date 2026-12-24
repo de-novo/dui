@@ -15,6 +15,7 @@ import {
 import { button, floatingButton, segment, segmentedControl } from "./buttons.mjs";
 import { checkbox, chip, radioButton, toggleSwitch } from "./choices.mjs";
 import { dropDownList, textField } from "./fields.mjs";
+import { menuButton, toolbarButton } from "../android-material-look/menu-actions.mjs";
 import {
   alertDialog,
   badge,
@@ -42,6 +43,7 @@ export const CONTROLS = {
   "drop-down-list": dropDownList,
   "floating-action-button": floatingButton,
   menu: menu,
+  "menu-button": menuButton,
   "menu-item": menuItem,
   "navigation-bar": navigationBar,
   "navigation-drawer": navigationDrawer,
@@ -64,6 +66,7 @@ export const CONTROLS = {
   "text-field": textField,
   "time-input": timeInput,
   "time-picker": timePicker,
+  "toolbar-button": toolbarButton("$textPrimary"),
   toolbar: toolbar,
   tooltip: tooltip,
 };

@@ -8,6 +8,7 @@
 // scripts/platforms/compose-host/src/main/kotlin/Started.kt.
 import { ballistic } from "./motion-ballistic.mjs";
 import { anchoredFling, decaysTo } from "./motion-anchored-flings.mjs";
+import { momentum } from "./motion-momentum.mjs";
 import { snapFling } from "./motion-snap-flings.mjs";
 import { restSeconds, springAt } from "./motion-springs.mjs";
 import { thinned } from "./motion-thin.mjs";
@@ -199,6 +200,7 @@ const MOVES = {
   snapFling,
   anchoredFling,
   decaysTo,
+  momentum,
   ballistic: (fact, rule) => ballistic(fact, rule, (name) => ruleOf(fact.platform, "starts", name) ?? gap("The physics is not known", name)),
 };
 
