@@ -139,6 +139,11 @@
     }
   },
   "glyphs": {
+    "cancel": {
+      "viewBox": "0 0 24 24",
+      "d": "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2ZM15.6 7L12 10.6L8.4 7L7 8.4L10.6 12L7 15.6L8.4 17L12 13.4L15.6 17L17 15.6L13.4 12L17 8.4Z",
+      "source": "flutterIcons"
+    },
     "chipCheck": {"viewBox": "0 0 24 24", "d": "M5.7 11.1L10.2 15.6L18.3 7.5", "source": "flutterChip", "stroke": 2},
     "keyboard": {
       "viewBox": "0 0 24 24",
@@ -5403,8 +5408,8 @@
         "style": {
           "alignItems": "center",
           "justifyContent": "center",
-          "height": {"times": "density-vertical", "dp": 2, "plus": 38},
           "paddingX": 16,
+          "paddingY": {"times": "density-vertical", "plus": 8},
           "minInteractiveSize": {"times": "density-vertical", "dp": 4, "plus": 48},
           "gap": 8,
           "borderRadius": 8,
@@ -5465,7 +5470,8 @@
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
-              "square": 20,
+              "alignSelf": "stretch",
+              "aspectRatio": 1,
               "overflow": "hidden",
               "color": "$primary"
             },
@@ -5500,7 +5506,8 @@
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
-              "square": 20,
+              "alignSelf": "stretch",
+              "aspectRatio": 1,
               "overflow": "hidden",
               "color": "$primary"
             },
@@ -5532,7 +5539,11 @@
           {
             "name": "check",
             "only": ["selected", "!slot:avatar|icon"],
-            "style": {"square": 20, "color": "$onSecondaryContainer"},
+            "style": {
+              "alignSelf": "stretch",
+              "aspectRatio": 1,
+              "color": "$onSecondaryContainer"
+            },
             "when": [
               {"if": ["variant:raw"], "style": {"color": "#000000de"}},
               {"if": ["variant:raw", "scheme:dark"], "style": {"color": "#ffffffde"}},
@@ -5559,7 +5570,8 @@
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
-              "square": 20,
+              "alignSelf": "stretch",
+              "aspectRatio": 1,
               "overflow": "hidden"
             },
             "parts": [
@@ -5573,11 +5585,13 @@
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
-              "square": 20,
+              "alignSelf": "stretch",
+              "aspectRatio": 1,
               "overflow": "hidden"
             },
             "parts": [
-              {"name": "cross", "style": {"square": 18}, "glyph": "close"},
+              {"name": "cross", "only": ["!variant:raw"], "style": {"square": 18}, "glyph": "close"},
+              {"name": "cross", "only": ["variant:raw"], "style": {"square": 18}, "glyph": "cancel"},
               {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
             ]
           }

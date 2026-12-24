@@ -1304,7 +1304,7 @@
         "material.CheckboxListTile": {"kind": "list-row"},
         "material.CheckboxMenuButton": {"kind": "menu-item"},
         "material.CheckedPopupMenuItem": {"kind": "menu-item"},
-        "material.Chip": {"kind": "chip", "variant": "input"},
+        "material.Chip": {"kind": "chip", "variant": "raw"},
         "material.ChoiceChip": {"kind": "chip", "variant": "filter", "arguments": {"onSelected": {"present": "disabled", "when": null}}},
         "material.CircleAvatar": {"kind": "avatar"},
         "material.CircularProgressIndicator": {
