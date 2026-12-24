@@ -42,6 +42,7 @@ pub(super) fn bare_element(tag: &str) -> dui_core::source_model::Element {
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         drawing: None,
         children: vec![],
         shadow_root: None,

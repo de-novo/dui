@@ -251,6 +251,9 @@ impl Build<'_> {
                 Some(inline) => inline_style_declarations(inline, &node.location, self.diagnostics),
                 None => Default::default(),
             };
+        let embedded_document = (tag == "iframe")
+            .then(|| self.embedded_document(index, &props))
+            .flatten();
         let children = self.children(index);
         Some(m::Node::Element(m::Element {
             prop_sources: vec![],
@@ -273,6 +276,7 @@ impl Build<'_> {
             control: None,
             symbol: None,
             particles: None,
+            embedded_document,
             children,
             shadow_root: None,
             location: node.location.clone(),

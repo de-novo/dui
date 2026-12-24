@@ -2545,6 +2545,10 @@
             "particles": {
               "$ref": "#/$defs/particles"
             },
+            "embeddedDocument": {
+              "$ref": "#",
+              "description": "The document inside a frame, as a model of its own. It inherits nothing from the page, and its viewport is the content box of the element."
+            },
             "omittedComponentAncestors": {
               "type": "array",
               "items": {

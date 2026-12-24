@@ -111,6 +111,7 @@ impl<'a> Expander<'a> {
             control: None,
             symbol: None,
             particles: None,
+            embedded_document: None,
             children: expanded_children,
             shadow_root: expanded_shadow_root,
             location: location.clone(),

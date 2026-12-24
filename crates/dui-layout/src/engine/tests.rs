@@ -185,6 +185,7 @@ pub(super) fn element(id: &str, tag: &str, children: Vec<sm::Node>) -> sm::Eleme
         control: None,
         symbol: None,
         particles: None,
+        embedded_document: None,
         children,
         shadow_root: None,
         location: location(),
