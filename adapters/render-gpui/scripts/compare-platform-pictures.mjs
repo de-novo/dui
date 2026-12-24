@@ -528,9 +528,14 @@ const marksOf = (one) => (a, b) => (one.exact ? exactMarks : marks)(a, b, one.li
 /// host records decide, and the shapes of the glyphs where it records none.
 function otherWords(job, places, painted, [dui, platform]) {
   const inPixels = (line) => ({ ...line, x: line.x * scale, y: line.y * scale, width: line.width * scale, height: line.height * scale });
-  const { wrong, unread } = compareWords(places.filter(({ isSaid }) => isSaid), painted.map(inPixels), waysToWrite(rootOf(job)));
-  const others = host.sameFaces ? [...places.filter(({ isSaid }) => !isSaid), ...unread] : [];
-  const byShape = others.filter(({ frame }) => isAnotherText(dui, platform, frame, scale)).map(({ text, frame }) => ({ text, frame }));
+  const said = (some) => compareWords(some, painted.map(inPixels), waysToWrite(rootOf(job)));
+  const { wrong, unread } = said(places.filter(({ isSaid }) => isSaid));
+  // The other places have the texts of the app in their order, which the shapes confirm.
+  const guessed = places.filter(({ isSaid }) => !isSaid);
+  const strange = said(guessed);
+  const isGiven = ({ frame }) => ![...unread, ...strange.unread, ...strange.wrong].some((one) => one.frame === frame);
+  const others = host.sameFaces ? [...guessed, ...unread] : [];
+  const byShape = others.filter((place) => isAnotherText(dui, platform, place.frame, scale, isGiven(place))).map(({ text, frame }) => ({ text, frame }));
   return { wrong: [...wrong, ...byShape], unread };
 }
 

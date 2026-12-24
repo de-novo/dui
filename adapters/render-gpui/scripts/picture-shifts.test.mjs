@@ -46,6 +46,14 @@ test("another word in the place of a text is told by its glyphs", () => {
   for (const same of [host, picture(20, 14, { ink: GREY, ground: BLUE }), picture(21, 15)]) assert.equal(isAnotherText(same, host, frame), false);
 });
 
+test("shapes that are a little unlike do not speak against the text that the app gave", () => {
+  // The same word in a small size: three stems have another height, and one stands a pixel off.
+  const small = picture(20, 14, { stems: [[0, 6], [3, 9], [4, 6], [9, 9], [13, 9], [15, 9]] });
+  assert.deepEqual([false, true].map((isGiven) => isAnotherText(small, host, frame, 1, isGiven)), [true, false]);
+  const other = picture(20, 14, { stems: [[1, 9], [5, 5], [6, 9], [10, 6], [11, 9], [14, 4]] });
+  assert.equal(isAnotherText(other, host, frame, 1, true), true);
+});
+
 test("a mark that fills about half of its frame is itself on whichever side its color counts as ground", () => {
   const block = (columns) => picture(20, 14, { stems: Array.from({ length: columns }, (_, at) => [at, 9]) });
   const half = { x: 20, y: 5, width: 8, height: 9 + 9 };

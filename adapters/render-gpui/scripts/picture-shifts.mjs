@@ -22,6 +22,9 @@ const HEALS = 0.6;
 /** Where both sides draw the same faces, at most half of the host's ink is unlike ours for a right
  * word on its place, or on one of the next pixels, and about all of it for another word. */
 const SAME_WORD = 0.6;
+/** The same where dui writes the text that the app gave for this place: only shapes that are clearly
+ * others speak against it, since a short word in a small size has few pixels to compare. */
+const GIVEN_WORD = 0.7;
 const NEXT = 2;
 
 /** Every move within reach, the shortest first, so that of two equal ones the shorter wins. */
@@ -128,8 +131,10 @@ export function shiftOf(ours, theirs, frame, scale = 1) {
 }
 
 /** Whether our picture shows another word in a frame than the host's, by the shapes of the glyphs.
- * One letter in a long text changes too little of it: the words of the render report tell that. */
-export function isAnotherText(ours, theirs, frame, scale = 1) {
+ * One letter in a long text changes too little of it: the words of the render report tell that.
+ * `isGiven`: our picture has the text there that the app gave. */
+export function isAnotherText(ours, theirs, frame, scale = 1, isGiven = false) {
+  const most = isGiven ? GIVEN_WORD : SAME_WORD;
   const rect = shown(frame, ours, theirs);
   const host = inkOf(theirs, rect);
   const own = host && inkOf(ours, rect);
@@ -137,7 +142,7 @@ export function isAnotherText(ours, theirs, frame, scale = 1) {
   // Of a mark that fills half of its place either color can be the most common one.
   const readings = [own, (x, y) => 1 - own(x, y)].map((ink) => misfits(ink, host, rect));
   const near = [[0, 0], ...movesOf(scale).filter((move) => Math.max(...move.map(Math.abs)) <= NEXT * scale)];
-  return readings.every(({ misfit, total }) => near.every(([dx, dy]) => misfit(dx, dy, total * SAME_WORD) >= total * SAME_WORD));
+  return readings.every(({ misfit, total }) => near.every(([dx, dy]) => misfit(dx, dy, total * most) >= total * most));
 }
 
 /** The texts of `places` that our picture draws elsewhere: their names, and the shift in pixels
