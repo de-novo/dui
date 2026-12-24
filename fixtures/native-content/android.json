@@ -72,6 +72,16 @@
       "gives": {"tag":"android.widget.CalendarView","control":{"kind":"calendar","look":"android-views","numbers":{"days":31,"firstWeekday":2,"index":16,"first-enabled":2,"last-enabled":29}},"slots":{"month":["August 2023"]}}
     },
     {
+      "widget": {"type":"android.widget.DatePicker","arguments":{"date":"08/31/2023","datePickerMode":"spinner","maxDate":"08/31/2023"}},
+      "proves": {"arguments/datePickerMode":["R.attr.datePickerMode"]},
+      "gives": {"tag":"android.widget.DatePicker","control":{"kind":"date-picker","look":"android-views","variant":"spinner","numbers":{"month-row":1,"day-row":1,"year-row":1}},"slots":{"day":["30","31"],"month":["Jul","Aug"],"year":["2022","2023"]}}
+    },
+    {
+      "widget": {"type":"android.widget.TimePicker","arguments":{"hour":15,"minute":5,"timePickerMode":"spinner"}},
+      "proves": {"arguments/timePickerMode":["R.attr.timePickerMode"]},
+      "gives": {"tag":"android.widget.TimePicker","control":{"kind":"time-picker","look":"android-views","variant":"spinner","numbers":{"hour-row":1,"minute-row":1,"period-row":1}},"slots":{"hour":["2","3","4"],"minute":["04","05","06"],"period":["AM","PM"]}}
+    },
+    {
       "widget": {"type":"android.widget.AnalogClock","arguments":{}},
       "proves": {"":["android.widget.AnalogClock"]},
       "gives": {"tag":"android.widget.AnalogClock","control":{"kind":"clock","look":"android-views"}}

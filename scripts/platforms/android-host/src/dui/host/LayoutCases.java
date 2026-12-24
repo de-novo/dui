@@ -9,7 +9,10 @@ import android.widget.FrameLayout;
 import com.android.layoutlib.bridge.android.BridgeContext;
 import com.android.layoutlib.bridge.android.BridgeXmlBlockParser;
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.FileReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -39,15 +42,31 @@ final class LayoutCases {
 
   /** The layout in a room that is as large as the layout asks to be. */
   private static View inflate(Context context, File layout) {
-    FrameLayout room = new FrameLayout(context);
-    try (FileInputStream input = new FileInputStream(layout)) {
-      KXmlParser parser = new KXmlParser();
-      parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
-      parser.setInput(input, "UTF-8");
-      LayoutInflater.from(context).inflate(new BridgeXmlBlockParser(parser, (BridgeContext) context, RES_AUTO), room, true);
+    try (FileReader input = new FileReader(layout, StandardCharsets.UTF_8)) {
+      return inflate(context, input);
     } catch (Exception error) {
       throw new IllegalStateException(layout.getName(), error);
     }
+  }
+
+  /** The one view of a layout, for what only an attribute sets. */
+  static View view(Context context, String layout) {
+    try {
+      FrameLayout room = inflate(context, new StringReader(layout));
+      View view = room.getChildAt(0);
+      room.removeView(view);
+      return view;
+    } catch (Exception error) {
+      throw new IllegalStateException(layout, error);
+    }
+  }
+
+  private static FrameLayout inflate(Context context, Reader layout) throws Exception {
+    FrameLayout room = new FrameLayout(context);
+    KXmlParser parser = new KXmlParser();
+    parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+    parser.setInput(layout);
+    LayoutInflater.from(context).inflate(new BridgeXmlBlockParser(parser, (BridgeContext) context, RES_AUTO), room, true);
     return room;
   }
 }

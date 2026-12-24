@@ -352,6 +352,7 @@
         "navigation-bar": {"navigationIcon":{"slot":"leading"}},
         "menu": {"menu":{"slot":"content"}},
         "date-picker": {"date":{"calendar":"selected"},"firstDayOfWeek":{"calendar":"weekStart"},"minDate":{"calendar":"first"},"maxDate":{"calendar":"last"}},
+        "time-picker": {"hour":{"calendar":"hour"},"minute":{"calendar":"minute"},"is24HourView":{"calendar":"is24Hour"}},
         "calendar": {"date":{"calendar":"selected"},"firstDayOfWeek":{"calendar":"weekStart"},"minDate":{"calendar":"first"},"maxDate":{"calendar":"last"}},
         "keyboard-key": {"icon":{"slot":"icon"}},
         "zoom-button": {"src":{"slot":"content"}},

@@ -1008,9 +1008,88 @@
           "width": 348,
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:spinner"],
+            "style": {"width": 248, "height": 212}
+          }
+        ],
         "parts": [
           {
+            "name": "month-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 8,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "month-row"
+                    }
+                  },
+                  "slots": {"content": "month"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "day-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 88,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "day-row"
+                    }
+                  },
+                  "slots": {"content": "day"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "year-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 168,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "year-row"
+                    }
+                  },
+                  "slots": {"content": "year"}
+                }
+              }
+            ]
+          },
+          {
             "name": "header",
+            "only": ["!variant:spinner"],
             "style": {
               "direction": "column",
               "height": 94,
@@ -1037,6 +1116,7 @@
           },
           {
             "name": "month-view",
+            "only": ["!variant:spinner"],
             "use": {
               "kind": "calendar",
               "shared": [
@@ -3478,7 +3558,7 @@
       "source": "measured",
       "open": [
         {
-          "if": ["!has:hour"],
+          "if": ["!has:hour", "!variant:spinner"],
           "what": "The hand of the dial; the hour is not known"
         }
       ],
@@ -3491,9 +3571,104 @@
           "height": 388,
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:spinner"],
+            "style": {"width": 255.5, "height": 212}
+          },
+          {
+            "if": ["variant:spinner", "!slot:period"],
+            "style": {"width": 175.5, "height": 212}
+          }
+        ],
         "parts": [
           {
+            "name": "hour-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 16,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "hour-row"
+                    }
+                  },
+                  "slots": {"content": "hour"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "minute-wheel",
+            "only": ["variant:spinner"],
+            "style": {
+              "position": "absolute",
+              "left": 95.5,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "minute-row"
+                    }
+                  },
+                  "slots": {"content": "minute"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "period-wheel",
+            "only": ["variant:spinner", "slot:period"],
+            "style": {
+              "position": "absolute",
+              "left": 175.5,
+              "top": 16,
+              "width": 64
+            },
+            "parts": [
+              {
+                "name": "wheel",
+                "use": {
+                  "kind": "picker-wheel",
+                  "numbers": {
+                    "index": {
+                      "times": "period-row"
+                    }
+                  },
+                  "slots": {"content": "period"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "divider",
+            "only": ["variant:spinner"],
+            "type": "body1",
+            "style": {
+              "position": "absolute",
+              "left": 86,
+              "top": 96.5,
+              "color": "$textTertiary"
+            },
+            "text": ":"
+          },
+          {
             "name": "header",
+            "only": ["!variant:spinner"],
             "style": {
               "height": 100,
               "background": "$header",
@@ -4206,10 +4381,12 @@
                 ],
                 "text": "00"
               }
-            ]
+            ],
+            "only": ["!variant:spinner"]
           },
           {
             "name": "keyboard",
+            "only": ["!variant:spinner"],
             "style": {
               "alignItems": "center",
               "justifyContent": "center",

@@ -630,7 +630,7 @@ What desktop Compose cannot stand for:
 - **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
 - **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 710 equal, 10 near and 0 different of 720:
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 718 equal, 2 near and 0 different of 720:
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -639,7 +639,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `carousel` | 4 | 0 | 0 | |
 | `checkbox` | 14 | 0 | 0 | |
 | `chip` | 12 | 0 | 0 | |
-| `date-picker` | 8 | 8 | 0 | an edge of a digit between two pixels; the glyphs of the date pattern in an empty field, which the host does not name as a text |
+| `date-picker` | 16 | 0 | 0 | |
 | `dialog` | 10 | 0 | 0 | |
 | `floating-action-button` | 76 | 0 | 0 | |
 | `floating-action-button-menu` | 4 | 0 | 0 | |
@@ -797,7 +797,7 @@ What the host cannot show as a device does:
 
 Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 326 equal, 2 near and none different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 332 equal, 2 near and none different of 334. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -810,7 +810,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `carousel` | 2 | 0 | 0 |  |
 | `checkbox` | 20 | 0 | 0 |  |
 | `clock` | 2 | 0 | 0 |  |
-| `date-picker` | 2 | 0 | 0 |  |
+| `date-picker` | 4 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
 | `drop-down-list` | 8 | 0 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items); text pixels do not count |
 | `icon-button` | 20 | 0 | 0 |  |
@@ -837,7 +837,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tab-strip` | 2 | 0 | 0 |  |
 | `text-field` | 12 | 0 | 0 |  |
 | `text-label` | 6 | 0 | 0 |  |
-| `time-picker` | 4 | 0 | 0 |  |
+| `time-picker` | 8 | 0 | 0 |  |
 | `toast` | 4 | 0 | 0 |  |
 | `toggle-button` | 18 | 0 | 0 |  |
 | `toolbar` | 2 | 0 | 0 |  |
@@ -845,6 +845,8 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tooltip` | 2 | 0 | 0 |  |
 | `zoom-button` | 6 | 0 | 0 |  |
 | `zoom-controls` | 0 | 2 | 0 | the framework has bitmaps with embossed edges; the look describes them with gradients and inset shadows |
+
+**Pickers made of wheels.** `datePickerMode` and `timePickerMode` with `spinner` show three wheels in place of the calendar or the clock (`date-picker` and `time-picker` with the variant `spinner`). The conversion fills them around the chosen value: the days of the month and nothing past a limit that is chosen. The words of the wheels and their order are those of English (United States); a language that writes the day first has the wheels in another order, which is open.
 
 <a id="android-text-widths"></a>
 **Widths of texts.** A text view gives each glyph an advance of whole pixels of the screen; kerning keeps its fraction. Its own width is rounded up to a pixel. Letter spacing stands only between glyphs, so a line of `n` glyphs has it `n - 1` times. With these rules the recorded widths of the texts of all three looks follow from the font, where a text in the middle of its box is recorded on an even number of pixels. The looks therefore set `glyphAdvanceRounding` and `textWidthRounding` to `device-pixel` in their `base`, and the converter of XML writes all three for a view with a text that no look covers. For the letter spacing they set [`letterSpacingEdges`](source-model.md) to `trim`; the initial value `keep` has it after the last glyph too. Compose uses the same text engine on Android, but the `compose` look is recorded from pictures of the desktop, where advances keep their fractions, so it says nothing about this; on a device Compose rounds them too.
