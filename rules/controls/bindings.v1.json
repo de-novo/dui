@@ -1440,8 +1440,22 @@
             }
           }
         },
+        "widgets.BannerPainter": {
+          "kind": "corner-ribbon",
+          "arguments": {
+            "message": {"slot": "label"},
+            "location": {"variant": {"topStart": "top-start", "topEnd": "top-end", "bottomStart": "bottom-start", "bottomEnd": "bottom-end"}}
+          }
+        },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
+        "painting.FlutterLogoDecoration": {
+          "kind": "brand-logo",
+          "arguments": {
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"}
+          }
+        },
         "widgets.FlutterLogo": {
           "kind": "brand-logo",
           "arguments": {

@@ -672,11 +672,6 @@
       "gives": {"tag":"widgets.FadeInImage","image":"a.png"}
     },
     {
-      "widget": {"type":"material.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
-      "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
-      "gives": {"tag":"material.FlutterLogo","open":["The argument size of material.FlutterLogo is not converted","The argument style of material.FlutterLogo is not converted"]}
-    },
-    {
       "widget": {"type":"widgets.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
       "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
       "gives": {"tag":"widgets.FlutterLogo","control":{"kind":"brand-logo","look":"flutter","variant":"horizontal","numbers":{"size":48}}}
@@ -740,6 +735,31 @@
       "widget": {"type":"cupertino.CupertinoListSection","arguments":{"type":"CupertinoListSectionType.insetGrouped","children":[{"type":"cupertino.CupertinoListTile","arguments":{"title":"A"}}]}},
       "proves": {"arguments/type":["cupertino.CupertinoListSection.type"]},
       "gives": {"tag":"cupertino.CupertinoListSection","control":{"kind":"list-section","look":"cupertino","variant":"inset-grouped"},"content":[{"tag":"cupertino.CupertinoListTile","control":{"kind":"list-row","look":"cupertino"},"slots":{"title":["A"]}}]}
+    },
+    {
+      "widget": {"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}}}},
+      "proves": {"arguments/values/arguments/start":["material.RangeValues.start"],"arguments/values/arguments/end":["material.RangeValues.end"]},
+      "gives": {"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"value":0.6}}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"end":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":24}}}}}},
+      "proves": {"arguments/initialDateRange/arguments/end":["material.DateTimeRange.end"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":23}},"slots":{"headline":["Aug 17 – Aug 24, 2023"],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"widgets.BannerPainter","arguments":{"message":"NEW","location":"BannerLocation.topStart"}},
+      "proves": {"arguments/location":["widgets.BannerPainter.location"]},
+      "gives": {"tag":"widgets.BannerPainter","control":{"kind":"corner-ribbon","look":"flutter","variant":"top-start"},"slots":{"label":["NEW"]}}
+    },
+    {
+      "widget": {"type":"painting.FlutterLogoDecoration","arguments":{"style":"FlutterLogoStyle.stacked"}},
+      "proves": {"arguments/style":["painting.FlutterLogoDecoration.style"]},
+      "gives": {"tag":"painting.FlutterLogoDecoration","control":{"kind":"brand-logo","look":"flutter","variant":"stacked"}}
+    },
+    {
+      "widget": {"type":"rendering.RenderImage","arguments":{"image":"a.png"}},
+      "proves": {"arguments/image":["rendering.RenderImage.image"]},
+      "gives": {"tag":"rendering.RenderImage","image":"a.png"}
     }
   ]
 }

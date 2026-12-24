@@ -3,6 +3,7 @@
 // `{ api, args }`, as every named value of an SDK.
 import { androidChoices } from "./android-choices.mjs";
 import { composeChoices } from "./compose-choices.mjs";
+import { flutterChoices } from "./flutter-choices.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -14,6 +15,7 @@ const differs = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
 const CHOICES = {
   ...androidChoices,
   ...composeChoices,
+  ...flutterChoices,
 
   /** A color with members for dark, for more contrast and for a raised surface. A member that
    * the value leaves out is the one without its last condition. */

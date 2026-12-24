@@ -11,7 +11,7 @@ export const TURN = 2 * Math.PI;
 export const rad = (angle, rule) =>
   rule.angles === "degrees" ? (angle * Math.PI) / 180 : angle;
 
-const box = ({ left, top, right, bottom }) => [left, top, right, bottom];
+const box = ({ left, top, width, height, right = left + width, bottom = top + height }) => [left, top, right, bottom];
 
 export function ellipseArc(rect, start, sweep) {
   const [l, t, r, b] = box(rect);

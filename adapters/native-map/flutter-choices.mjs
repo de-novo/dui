@@ -1,0 +1,30 @@
+// Values of Flutter that an animation chooses: a `Tween` between two ends, by how far the
+// animation is.
+//
+// Facts: animation/tween.dart of the Flutter framework (BSD-3-Clause),
+// https://api.flutter.dev/flutter/animation/Tween/transform.html
+import { Missing } from "./missing-fact.mjs";
+import { sixDecimals } from "./rounding.mjs";
+
+const isNode = (value) => value !== null && typeof value === "object";
+
+/** What lies between two values of one form: numbers, and colors, offsets or insets of them. */
+function between(one, other, share) {
+  if (typeof one === "number" && typeof other === "number") return sixDecimals(one + (other - one) * share);
+  if (Array.isArray(one) && Array.isArray(other) && one.length === other.length) return one.map((item, at) => between(item, other[at], share));
+  if (isNode(one) && isNode(other) && !Array.isArray(one) && !Array.isArray(other)) {
+    if (Object.keys(one).sort().join() === Object.keys(other).sort().join()) return Object.fromEntries(Object.entries(one).map(([name, item]) => [name, between(item, other[name], share)]));
+  } else if (one === other) return one;
+  throw new Missing("The two ends of the animation have different forms");
+}
+
+export const flutterChoices = {
+  /** `begin` at the start, `end` at the end, and a share of both between them. */
+  byProgress({ rule, args, around }) {
+    const { begin, end } = args;
+    if (begin === undefined || end === undefined) throw new Missing("The animation needs both ends of its values");
+    const share = around(rule.progress, "how far the animation is");
+    if (!Number.isFinite(share)) throw new Missing(`${rule.progress} is not a number`);
+    return share === 0 ? begin : share === 1 ? end : between(begin, end, share);
+  },
+};
