@@ -142,12 +142,8 @@ fn a_session_of_the_project_comes_before_a_sample() {
 }
 
 /// An application that keeps its routes behind the hash. Signed in it changes no address, so at the
-/// plain address of a route it draws its start page and nothing in the run says that it is wrong.
-#[test]
-fn a_route_behind_the_hash_is_not_replaced_by_the_start_page() {
-    let directory = tempfile::tempdir().expect("fixture");
-    let root = directory.path();
-    let script = r##"
+/// plain address of a route it draws its start page.
+const BEHIND_THE_HASH: &str = r##"
 addEventListener('popstate', () => {});
 const account = localStorage.getItem('account');
 if (account === null) history.replaceState(null, '', '#/login');
@@ -155,16 +151,47 @@ const main = document.createElement('main');
 main.textContent = 'At ' + (location.hash.slice(1) || 'the start page');
 document.body.replaceChildren(main);
 "##;
-    write_observed_redirect_fixture(
-        root,
-        script,
-        &[("/admin", "Admin"), ("/login", "Login")],
-        json!({"default":{}}),
-    );
-    let read = compiler_session_read(json!("account"), json!({"kind":"string"}));
-    patch_session_model(root, json!([read]), json!([]));
+
+#[test]
+fn a_route_behind_the_hash_is_not_replaced_by_the_start_page() {
+    let signed_in = json!({"execution":{"storage":{"account":"ada"}}});
+    for (states, state, text) in [
+        (json!({"default":{}}), None, "At /admin"),
+        (json!({"default":{}}), Some("default"), "At /login"),
+        (
+            json!({"default":{}, "signed-in":signed_in}),
+            Some("signed-in"),
+            "At /admin",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let routes = [("/admin", "Admin"), ("/login", "Login")];
+        write_observed_redirect_fixture(root, BEHIND_THE_HASH, &routes, states);
+        let read = compiler_session_read(json!("account"), json!({"kind":"string"}));
+        patch_session_model(root, json!([read]), json!([]));
+        let (execution, expanded) = show_admin(root, state);
+        assert_shows(&execution, &expanded, text);
+    }
+}
+
+/// The fragment does not choose the screen here, so the page at the plain address stays.
+#[test]
+fn a_page_that_looks_the_same_behind_the_hash_keeps_its_address() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = r#"
+addEventListener('popstate', () => {});
+const main = document.createElement('main');
+main.textContent = 'The one page';
+main.dataset.part = String(location.hash === '#details');
+document.body.replaceChildren(main);
+"#;
+    let routes = [("/admin", "Admin"), ("/login", "Login")];
+    write_observed_redirect_fixture(root, script, &routes, json!({"default":{}}));
     let (execution, expanded) = show_admin(root, None);
-    assert_shows(&execution, &expanded, "At /admin");
-    let (execution, expanded) = show_admin(root, Some("default"));
-    assert_shows(&execution, &expanded, "At /login");
+    assert_shows(&execution, &expanded, "The one page");
+    let settled = &execution["evidence"]["routeProvenance"]["settledRoute"];
+    assert_eq!(settled, "/admin", "{execution}");
+    assert!(!execution.to_string().contains("#/admin"), "{execution}");
 }

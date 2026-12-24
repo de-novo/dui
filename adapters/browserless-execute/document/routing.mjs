@@ -1,6 +1,7 @@
 // Evidence for how the document addresses its routes.
 import { state } from '../host/artifacts.mjs';
 import { moduleError, uncaughtErrors } from '../host/errors.mjs';
+import { addressReads, noteAddressReads } from './address-reads.mts';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
@@ -19,6 +20,7 @@ const routingEvidence = {
   initialPathname: window.location?.pathname ?? '/',
 };
 export function installRoutingEvidence() {
+  noteAddressReads();
   if (state.archivedRoute || mappedPath) {
     window.addEventListener('hashchange', () => { observedFragmentChange = true; });
   }
@@ -111,6 +113,7 @@ export function documentRouting(outputLocation) {
     popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
     hashHistoryCalls: routingEvidence.hashHistoryCalls,
     pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    addressReads: addressReads(),
     hashRouteChanged,
   };
 }

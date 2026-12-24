@@ -2,6 +2,7 @@ type NetworkEntry = { url: string; type: string; reason?: string; source?: strin
 export type WorkerReport = {
   html: string;
   errors: unknown[];
+  routing: { addressReads: { hash: boolean; pathname: boolean } };
   network: Record<"answered" | "pending" | "failed", NetworkEntry[]>;
 };
 export type WorkerOptions = {
