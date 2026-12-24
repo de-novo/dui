@@ -48,12 +48,14 @@ const faded = (value, share) => {
   return { ...value, value: value.value.slice(0, 7) + Math.round(alpha * share).toString(16).padStart(2, "0") };
 };
 
-/** The declarations as the part takes them: a paint of the whole control is the fill of the part. */
+/** The declarations as the part takes them: a paint of the whole control is the fill of the part.
+ * An input that gives another `property` is a color, and how it is mixed with the ink of the part
+ * is no part of that. */
 function dressed(style, { property, share }) {
-  return style.map((one) => {
-    const isPaint = PAINTS.includes(one.property);
-    const named = isPaint || property ? { ...one, property: property ?? "background" } : one;
-    return share !== undefined && named.value.kind === "color" ? { ...named, value: faded(named.value, share) } : named;
+  const isColor = ({ value }) => value.kind === "color";
+  return (property ? style.filter(isColor) : style).map((one) => {
+    const named = property || PAINTS.includes(one.property) ? { ...one, property: property ?? "background" } : one;
+    return share !== undefined && isColor(named) ? { ...named, value: faded(named.value, share) } : named;
   });
 }
 

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
+import { controlParts, splitFacts } from "../../adapters/native-map/control-parts.mjs";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { onRowBaseline } from "./android-baselines.mjs";
@@ -154,6 +155,16 @@ function controlOf({ type, design, place = {}, upright, attributes, literals }) 
   return { control, ...(Object.keys(texts).length ? { controlTexts: texts } : {}) };
 }
 
+/// Gives a control what the layout says of its parts, and reports what has no place in the model.
+function styleParts(control, facts, converted, convert) {
+  const told = controlParts({ platform: "android", kind: control.kind, states: control.state, facts }, convert);
+  if (!told) return;
+  if (told.parts.length) control.parts = told.parts;
+  const open = [...(converted.parts ?? []).filter(({ on }) => !on), ...told.open];
+  if (open.length) converted.parts = open;
+  else delete converted.parts;
+}
+
 // The text direction of an element: its own `layoutDirection`, else the one it inherits.
 // Without either the locale decides, which `direction` supplies.
 function directions(elements, direction) {
@@ -231,7 +242,10 @@ export function androidLayout(file, input, { direction, values, theme, resources
       container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
-    const converted = convertElement(known, span, { unordered: true, values });
+    const drawn = controlOf(library[index]);
+    const convert = (given) => convertElement(given, span, { unordered: true, values });
+    const converted = convert(drawn.control ? splitFacts({ platform: "android", kind: drawn.control.kind }, known).rest : known);
+    if (drawn.control) styleParts(drawn.control, known, converted, convert);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });
@@ -241,7 +255,6 @@ export function androidLayout(file, input, { direction, values, theme, resources
         from: constraint.from,
         value: { kind: "keyword", value: `"${constraint.text}"` },
       });
-    const drawn = controlOf(library[index]);
     if (startsClosed(element.tag, literals, parent))
       converted.style.push({ property: "display", from: opening, value: { kind: "keyword", value: "none" } });
     if (onRowBaseline(source, parent))

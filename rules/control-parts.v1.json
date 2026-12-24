@@ -101,6 +101,7 @@
       "overline": ["overline"],
       "leading": ["leading"],
       "trailing": ["trailing"],
+      "mark": ["mark", "check"],
       "arrow": ["open", "closed"],
       "state-layer": ["hover", "press", "focus"]
     },
@@ -231,7 +232,8 @@
     },
     "progress-bar": {
       "track": ["rail", {"name": "track", "looks": ["android-views", "appkit", "uikit", "winui", "compose", "android-material", "gtk", "adwaita"]}],
-      "active-track": ["indicator", "stop", "fill", "filled", {"name": "line", "looks": ["compose", "android-material"]}]
+      "secondary-track": ["secondary"],
+      "active-track": ["indicator", "stop", "fill", "filled", {"name": "moving", "looks": ["android-views"]}, {"name": "line", "looks": ["compose", "android-material"]}]
     },
     "progress-ring": {
       "track": ["track"],

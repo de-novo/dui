@@ -3,7 +3,8 @@
   "description": "What the style inputs of a toolkit say of the parts of a control: the names on the right are those of rules/control-parts.v1.json. `names` maps a part as the toolkit's own inputs call it (`on` in native-inputs), and `inputs` those inputs that need more: `to` lists the parts that take the value, with `/0.12` for one that takes it so thin and `:icon` or `:text` for a place that takes it only for such content; `while` says when it counts; `state` replaces the state of the input; `property` is the property that the value sets instead; `level` is its strength. Later wins: a class in `weaker` has the level 0 and the others have 10. `items` names the kind of the controls inside whose own state counts for certain parts, and `open` lists the names for which the model has no part yet. `composed` names inputs that belong to a control that the widget builds into itself. See docs/en/source-model.md, \"Parts of a control\".",
   "sources": {
     "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
-    "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/"
+    "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/",
+    "android": "https://developer.android.com/reference/android/R.attr"
   },
   "states": {
     "enabled": "!disabled",
@@ -708,6 +709,89 @@
         },
         "toolbar": {
           "open": ["fab", "toolbar"]
+        }
+      }
+    },
+    "android": {
+      "weaker": [],
+      "composed": {},
+      "kinds": {
+        "navigation-bar": {
+          "names": {"title": ["title"], "subtitle": ["subtitle"]},
+          "open": ["actionBar", "collapseIcon", "content", "homeIndicator", "navigationButton", "splitBar", "stackedBar", "titleBar"]
+        },
+        "text-field": {
+          "names": {"placeholder": ["placeholder"]},
+          "open": ["link", "searchResult", "selectedText", "selectionHandle", "selectionHandle/left", "selectionHandle/right"]
+        },
+        "switch": {
+          "names": {"thumb": ["thumb"], "track": ["track"]},
+          "open": ["switch", "thumb/text"]
+        },
+        "slider": {
+          "names": {"tickMark": ["tick", "active-tick"]},
+          "inputs": {
+            "attr.progressTint": [{"to": ["active-track"], "property": "background"}],
+            "attr.progressBackgroundTint": [{"to": ["track"], "property": "background"}],
+            "attr.secondaryProgressTint": [{"to": ["secondary-track"], "property": "background"}]
+          },
+          "open": ["progress", "secondaryProgress", "thumb"]
+        },
+        "progress-bar": {
+          "inputs": {
+            "attr.progressTint": [{"to": ["active-track"], "property": "background"}],
+            "attr.progressBackgroundTint": [{"to": ["track"], "property": "background"}],
+            "attr.secondaryProgressTint": [{"to": ["secondary-track"], "property": "background"}]
+          },
+          "open": ["progress", "secondaryProgress"]
+        },
+        "list-row": {
+          "names": {"checkMark": ["mark"]}
+        },
+        "calendar": {
+          "open": ["date", "day", "selectedDateBar", "week", "weekDay", "weekNumber", "weeks"]
+        },
+        "checkbox": {
+          "open": ["button"]
+        },
+        "clock": {
+          "open": ["dial", "hourHand", "minuteHand", "secondHand"]
+        },
+        "date-picker": {
+          "open": ["calendar", "calendarView", "dayOfWeek", "header", "headerDayOfMonth", "headerMonth", "headerYear", "spinners", "yearList/selector", "yearListItem"]
+        },
+        "drop-down-list": {
+          "open": ["dropDown/hint", "popup", "popup/selector"]
+        },
+        "keyboard": {
+          "open": ["key", "key/label", "keyPreview"]
+        },
+        "list": {
+          "open": ["childIndicator", "fastScroll", "groupIndicator", "selector"]
+        },
+        "menu": {
+          "open": ["icon", "item/icon", "moreIcon", "subMenuArrow"]
+        },
+        "picker-wheel": {
+          "open": ["selectionDivider"]
+        },
+        "progress-ring": {
+          "open": ["indeterminateProgress", "progress", "secondaryProgress"]
+        },
+        "scrollbar": {
+          "open": ["scrollbar/horizontal/thumb", "scrollbar/horizontal/track", "scrollbar/vertical/thumb", "scrollbar/vertical/track"]
+        },
+        "search-field": {
+          "open": ["closeIcon", "commitIcon", "goIcon", "query", "searchHintIcon", "searchIcon", "submit", "voiceIcon"]
+        },
+        "tab-strip": {
+          "open": ["tabStrip", "tabStrip/left", "tabStrip/right"]
+        },
+        "text-label": {
+          "open": ["drawableBottom", "drawableEnd", "drawableLeft", "drawableRight", "drawableStart", "drawableTop", "drawables"]
+        },
+        "time-picker": {
+          "open": ["amPm", "headerAmPm", "headerTime", "numbers", "numbers/inner", "numbers/selector"]
         }
       }
     }
