@@ -41,7 +41,7 @@ function keysWindow(facts) {
   });
 }
 
-const LINK = "$accentText";
+const LINK = "$linkInText";
 export const CONTROLS = {
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$border over $window", ink: "$text", link: LINK }),

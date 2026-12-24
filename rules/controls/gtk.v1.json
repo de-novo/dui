@@ -89,7 +89,7 @@
     "swatchLine": {"light": "#0000004d", "dark": "#1b1b1b", "source": "measured"},
     "swatchLight": {"light": "#0000001a", "dark": "#00000000", "source": "measured"},
     "pressShade": {"light": "#00000033", "dark": "#000000", "source": "measured"},
-    "nameSelected": {"light": "#bcd3ef", "dark": "#1b4d89", "source": "measured"},
+    "nameSelected": {"light": "#3584e44d", "dark": "#15539ecc", "source": "measured"},
     "spoke": {"light": "#000000", "dark": "#000000", "source": "measured"},
     "accent": {"light": "#3584e4", "dark": "#15539e", "source": "measured", "author": "accentColor"},
     "onAccent": {"light": "#ffffff", "dark": "#ffffff", "source": "measured"},
@@ -511,16 +511,26 @@
               },
               {
                 "name": "name",
+                "type": "bold",
                 "style": {
+                  "position": "relative",
                   "whiteSpace": "nowrap",
                   "marginTop": 12
                 },
-                "slot": "title",
-                "type": "bold",
-                "when": [
+                "parts": [
                   {
-                    "if": ["!slot:pages"],
+                    "name": "words",
                     "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "selection",
+                    "only": ["!slot:pages"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
                       "background": "$nameSelected"
                     }
                   }
@@ -6396,6 +6406,32 @@
                         ]
                       },
                       "boxShadow": "none"
+                    }
+                  },
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$window",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+
+                        ]
+                      },
+                      "borderColor": "$dimLine",
+                      "boxShadow": "none",
+                      "color": "$dimText"
+                    }
+                  },
+                  {
+                    "if": [
+                      "inactive",
+                      "first"
+                    ],
+                    "style": {
+                      "background": "$onInactive"
                     }
                   }
                 ],

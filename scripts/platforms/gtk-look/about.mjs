@@ -106,6 +106,7 @@ export function aboutDialog(facts, { bar, controls, line, inside, edge, ink, lin
   const frame = framed(facts, FIRST, { above, line, inside });
   facts.paint(CREDITS, "edge", edge);
   facts.paint(CREDITS, "view", "$view");
+  facts.paint(PLAIN, "selected", "$nameSelected over $window");
   const parts = bar.parts.map((part) => {
     if (part.name === "end")
       return {
@@ -172,10 +173,17 @@ export function aboutDialog(facts, { bar, controls, line, inside, edge, ink, lin
             },
             // A dialog without buttons for pages gives the name the focus, which selects it.
             {
-              ...text("name", "title"),
+              name: "name",
               type: "bold",
-              style: { whiteSpace: "nowrap", marginTop: at.belowLogo },
-              when: [{ if: ["!slot:pages"], style: { background: "$nameSelected" } }],
+              style: { position: "relative", whiteSpace: "nowrap", marginTop: at.belowLogo },
+              parts: [
+                text("words", "title"),
+                {
+                  name: "selection",
+                  only: ["!slot:pages"],
+                  style: { position: "absolute", inset: 0, background: "$nameSelected" },
+                },
+              ],
             },
             {
               name: "page",

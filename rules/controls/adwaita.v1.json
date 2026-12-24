@@ -92,7 +92,8 @@
     "dialog": {"light": "#fafafb", "dark": "#36363a", "source": "measured"},
     "sidebar": {"light": "#ebebed", "dark": "#2e2e32", "source": "variables"},
     "knob": {"light": "#ffffff", "dark": "#d2d2d3", "source": "measured"},
-    "nameSelected": {"light": "#bed6f4", "dark": "#273f5f", "source": "measured"},
+    "nameSelected": {"light": "#3584e44d", "dark": "#3584e44d", "source": "measured"},
+    "linkInText": {"light": "#0461becc", "dark": "#81d0ff", "source": "measured"},
     "spoke": {"light": "#000000cc", "dark": "#000000", "source": "measured"}
   },
   "text": {
@@ -205,7 +206,7 @@
                           "current:link"
                         ],
                         "style": {
-                          "color": "$accentText",
+                          "color": "$linkInText",
                           "textDecorationLine": "underline"
                         }
                       }
@@ -431,16 +432,26 @@
               },
               {
                 "name": "name",
+                "type": "bold",
                 "style": {
+                  "position": "relative",
                   "whiteSpace": "nowrap",
                   "marginTop": 12
                 },
-                "slot": "title",
-                "type": "bold",
-                "when": [
+                "parts": [
                   {
-                    "if": ["!slot:pages"],
+                    "name": "words",
                     "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "selection",
+                    "only": ["!slot:pages"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
                       "background": "$nameSelected"
                     }
                   }
@@ -475,7 +486,7 @@
                   {
                     "name": "website",
                     "style": {
-                      "color": "$accentText",
+                      "color": "$linkInText",
                       "textDecorationLine": "underline"
                     },
                     "slot": "website"
@@ -515,7 +526,7 @@
                             "name": "name",
                             "style": {
                               "whiteSpace": "nowrap",
-                              "color": "$accentText",
+                              "color": "$linkInText",
                               "textDecorationLine": "underline"
                             },
                             "slot": "license"

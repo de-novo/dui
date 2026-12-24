@@ -4,6 +4,9 @@
 const measured = (light, dark) => ({ light, dark, source: "measured" });
 const documented = (light, dark = light) => ({ light, dark, source: "variables" });
 
+/// The color of a link inside a text, which is as transparent as the text around it.
+const faded = (link, text) => measured(...["light", "dark"].map((scheme) => link[scheme] + text[scheme].slice(7)));
+
 export function colorsOf(facts) {
   const seen = (id, name, ending = "") => measured(...["light", "dark"].map((scheme) => facts.case(id).scenes[`${scheme}${ending}`].measured[name]));
   const asked = (id, node) => measured(...["light", "dark"].map((scheme) => {
@@ -31,7 +34,9 @@ export function colorsOf(facts) {
     dialog: seen("alert-dialog-info", "fill"),
     sidebar: documented("#ebebed", "#2e2e32"),
     knob: seen("slider", "knob"),
-    nameSelected: seen("about-dialog-type-gpl-3-0", "selected"),
+    // GTK paints the selection of a label over its letters.
+    nameSelected: measured("#3584e44d", "#3584e44d"),
+    linkInText: faded(asked("link", 1), asked("button", 1)),
     // The wheel in a cell of a tree view is black in both schemes.
     spoke: measured("#000000cc", "#000000"),
   };

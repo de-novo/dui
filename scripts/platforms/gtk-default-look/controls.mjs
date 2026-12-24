@@ -42,10 +42,14 @@ function windowParts(facts) {
 function keysWindow(facts) {
   const width = facts.node(PAGES, "button", 3).width;
   const { root: plain } = button(facts, "icon-button");
+  const away = [
+    { if: ["inactive"], style: { ...flat(facts.paint(PAGES, "pageOff", "$window", { inactive: true })), borderColor: "$dimLine", boxShadow: "none", color: "$dimText" } },
+    { if: ["inactive", "first"], style: { background: facts.paint(PAGES, "pageOn", "$onInactive", { inactive: true }) } },
+  ];
   return shortcutsWindow(facts, {
     ...windowParts(facts),
     find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, parts: [mark("search", "search")] },
-    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" } },
+    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away },
   });
 }
 

@@ -122,7 +122,7 @@ export function shortcutsWindow(facts, { bar, controls, find, page, line, inside
           name: "pages",
           only: ["slot:pages"],
           style: { justifyContent: "center", gap: pages[1].x - right(pages[0]), paddingBottom: low(body) - low(pages[0]) },
-          parts: [{ name: "page", style: { alignItems: "center", justifyContent: "center", square: pages[0].width, borderRadius: pages[0].width / 2, ...page.style }, when: [{ if: ["first"], style: page.on }], repeat: "slot:pages", parts: [{ name: "number", type: page.type, slot: "item" }] }],
+          parts: [{ name: "page", style: { alignItems: "center", justifyContent: "center", square: pages[0].width, borderRadius: pages[0].width / 2, ...page.style }, when: [{ if: ["first"], style: page.on }, ...(page.away ?? [])], repeat: "slot:pages", parts: [{ name: "number", type: page.type, slot: "item" }] }],
         },
       ],
     },
