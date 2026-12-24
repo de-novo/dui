@@ -1,7 +1,7 @@
 {
  "note": "Views with the constraints and the later settings that a source writes, and the model that the reader makes of them. crates/dui-layout lays the model out.",
  "tree": {
-  "platform": "iOS",
+  "platform": "ios",
   "location": {
    "file": "Page.swift",
    "line": 1,

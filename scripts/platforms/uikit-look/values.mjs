@@ -2,7 +2,7 @@
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
 import { round } from "../look-facts.mjs";
-import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { chosen, opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
 const SWITCH_OVER_ROW = 2;
@@ -88,7 +88,7 @@ export function progress(facts) {
         word("label", label, { marginTop: round(top(label)), marginBottom: round(track.y - top(label) - label.lineHeight), color: "$label" }),
         {
           name: "track",
-          style: { width: "fill", ...bar, shrink: 0, overflow: "hidden", background: facts.color("progressTrack", "progress-bar", "track") },
+          style: { width: "fill", ...bar, shrink: 0, overflow: "hidden", background: chosen("controlTrackColor", facts.color("progressTrack", "progress-bar", "track")) },
           parts: [
             {
               name: "fill",

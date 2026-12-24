@@ -6,7 +6,7 @@
 > 2026-12-24: 영어판에 앱 색조를 준 UIKit 사례를 재고 비교하는 방법(`uikit-tints.mjs`)과 iOS 텍스트 영역의 측정 방법이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스타일 값 하나씩을 Android와 Flutter의 API로 설정해 그리는 사례(`android-layouts`, `flutter-styles`)와, 그 사례에서 찾았지만 모델이 아직 말하지 못하는 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK와 Android가 글자를 놓는 자리의 반올림 규칙(`text-point`, `text-pixel`), 창 끝에서 건너뛴 픽셀 수의 출력, 바뀐 GTK 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 뷰 사이의 Auto Layout 제약, 비주얼 포맷, `autoresizingMask`, `CALayer` 제약을 `edgeConstraint`로 바꾸는 규칙과 측정값(시스템 간격, 컨트롤의 허깅 우선순위), 나중에 바뀌는 제약을 가리키는 `id`와 `of`, 소스 판독기가 아직 주지 못하는 사실, 그림 비교에서 알려진 차이의 목록(`gap`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 뷰 사이의 Auto Layout 제약, 비주얼 포맷, `autoresizingMask`, `CALayer` 제약을 `edgeConstraint`로 바꾸는 규칙과 측정값(시스템 간격, 컨트롤의 허깅 우선순위), 나중에 바뀌는 제약을 가리키는 `id`와 `of`, 소스 판독기가 아직 주지 못하는 사실, 그림 비교에서 알려진 차이의 목록(`gap`), 정렬 사각형(`alignmentRectInsets`)과 앱이 준 트랙·손잡이 색의 처리, AppKit 값 호스트(`appkit-value-host`), iPhone 시뮬레이터로 그리는 같은 사례(`--iphone`, `iphone-values`)와 그 알려진 차이, 앱의 배경 뷰가 있는 팝오버(`popoverLayoutMargins`, `arrowHeight()`)의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SwiftUI 글자의 폭, 줄임표 앞을 채우는 마지막 줄, 가려진 글자의 폭 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose가 애니메이션으로 움직이는 스크롤(`animateScrollTo`, `animateScrollBy`, 보이는 항목의 `animateScrollToItem`, 페이지 `animateScrollToPage`)과 `TransformableState`의 확대·이동·회전(`animateZoomBy`, `animatePanBy`, `animateRotateBy`, `animateBy`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

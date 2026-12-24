@@ -5,17 +5,22 @@
 //! lies `1 / magnification` as far from the center, moved by the focus offset
 //! (`_MagnifierPainter`, `packages/flutter/lib/src/widgets/magnifier.dart`, BSD-3-Clause).
 
-use super::{Ramp, Raster, Rect, Values, clip_into, glass::Glass, material::Material, sub_raster};
+use super::{
+    Drawer, Ramp, Raster, Rect, Values, clip_into, filter_passes::backdrop, glass::Glass,
+    material::Material, ramp, sub_raster, vibrancy::Vibrancy,
+};
 use crate::{
     RenderEnv,
     color_filter::Step,
     effects,
     raster::Pixel,
     shared::{
+        painter::SharedPainter,
         radii::elliptical_radii,
-        style_values::{keyword, length_px_value, number},
+        style_values::{frame, keyword, length_px_value, number},
     },
 };
+use dui_layout::BoxNode;
 use gpui::{Bounds, point, px};
 
 /// A lens over what is behind the box.
@@ -37,6 +42,8 @@ pub(super) enum Behind {
     Glass(Glass),
     /// Blurred more in one place than in another.
     Ramp(Ramp),
+    /// As a shade that the content of the box takes.
+    Vibrancy(Vibrancy),
 }
 
 impl Lens {
@@ -83,10 +90,50 @@ impl Lens {
     }
 }
 
+impl Drawer<'_, '_> {
+    /// Draws what the box shows of `out` into its own `layer`, before its content.
+    pub(super) fn show_behind(
+        &self,
+        layer: &mut Raster,
+        out: &Raster,
+        node: &BoxNode,
+        behind: &Behind,
+    ) {
+        let painter = self.painter;
+        let values = painter.values(node);
+        let place = (self.at(frame(node)), painter.css_pixel(&node.id));
+        match behind {
+            Behind::Filtered(filter) => backdrop(layer, out, place, &values, filter),
+            Behind::Material(material) => {
+                let steps = material.steps(painter.dark(&node.id));
+                backdrop(layer, out, place, &values, &steps);
+            }
+            Behind::Glass(glass) => self.glass(layer, out, node, *glass),
+            Behind::Lens(lens) => magnify(layer, out, place, &values, *lens),
+            Behind::Ramp(blur) => {
+                let (frame, unit) = place;
+                ramp::backdrop(layer, out, ramp::Placed { frame, unit }, &values, blur);
+            }
+            // The content takes its shade once it is drawn.
+            Behind::Vibrancy(_) => {}
+        }
+    }
+}
+
 impl Behind {
+    /// What a box shows, by its own values and by the boxes around it.
+    pub(super) fn at(
+        painter: &SharedPainter<'_>,
+        node: &BoxNode,
+        values: &Values,
+    ) -> Result<Option<Self>, ()> {
+        let own = Self::of(values, painter.env)?;
+        Ok(own.or_else(|| Vibrancy::of(painter, node).map(Self::Vibrancy)))
+    }
+
     /// What the box's own values say, with lengths in pixels of the model. `Err` when a
     /// backdrop filter is set but cannot be read.
-    pub(super) fn of(values: &Values, env: &RenderEnv) -> Result<Option<Self>, ()> {
+    fn of(values: &Values, env: &RenderEnv) -> Result<Option<Self>, ()> {
         let steps = effects::backdrop_steps(values, env).ok_or(())?;
         if !steps.is_empty() {
             return Ok(Some(Self::Filtered(steps)));
@@ -110,6 +157,7 @@ impl Behind {
             Self::Lens(_) => "lensMagnification",
             Self::Material(_) | Self::Glass(_) => "surfaceMaterial",
             Self::Ramp(_) => "blurRamp",
+            Self::Vibrancy(_) => "contentVibrancy",
         }
     }
 
@@ -118,7 +166,7 @@ impl Behind {
         match self {
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
             // A filter sees the box alone, mirrored at its edges.
-            Self::Filtered(_) | Self::Material(_) => border_box,
+            Self::Filtered(_) | Self::Material(_) | Self::Vibrancy(_) => border_box,
             Self::Glass(glass) => {
                 let short = f32::from(border_box.size.width.min(border_box.size.height)) / scale;
                 border_box.dilate(px(glass.sees(short) * scale))
@@ -164,7 +212,7 @@ fn sampled(out: &Raster, (x, y): (f32, f32)) -> Pixel {
 }
 
 /// Fills `layer` inside the rounded border box with what the lens shows of `out`.
-pub(super) fn magnify(
+fn magnify(
     layer: &mut Raster,
     out: &Raster,
     (border_box, scale): (Rect, f32),

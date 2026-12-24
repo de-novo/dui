@@ -26050,6 +26050,20 @@
             "bar": "bar"
           },
           "field": "style.material"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "ultraThin": "ios",
+            "thin": "ios",
+            "regular": "ios",
+            "thick": "ios",
+            "ultraThick": "ios",
+            "bar": "ios"
+          },
+          "field": "style.material",
+          "partial": true
         }
       ],
       "ignore": [
@@ -26108,6 +26122,20 @@
             "bar": "bar"
           },
           "field": "style.material"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "ultraThin": "ios",
+            "thin": "ios",
+            "regular": "ios",
+            "thick": "ios",
+            "ultraThick": "ios",
+            "bar": "ios"
+          },
+          "field": "style.material",
+          "partial": true
         },
         {
           "property": "borderTopLeftRadius",
@@ -30502,8 +30530,35 @@
     },
     {
       "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
-      "property": "popoverArrowHeight",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "popoverArrowHeight",
+          "kind": "dp"
+        },
+        {
+          "property": "marginTop",
+          "kind": "dp",
+          "by": {
+            "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+            "cases": {
+              "up": {},
+              "down": {
+                "property": "marginBottom"
+              },
+              "left": {
+                "property": "marginStart",
+                "mirrored": true
+              },
+              "right": {
+                "property": "marginEnd",
+                "mirrored": true
+              },
+              "any": null
+            },
+            "missing": "any"
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
@@ -30620,6 +30675,11 @@
             "right": "right",
             "any": "auto"
           }
+        },
+        {
+          "property": "placementFallbacks",
+          "kind": "constant",
+          "constant": "none"
         }
       ]
     },
@@ -31781,6 +31841,39 @@
       "kind": "extendedEdges"
     },
     {
+      "input": "iOS/UIKit.UIViewController.preferredContentSize",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "content-box",
+          "default": true,
+          "field": "width"
+        }
+      ],
+      "context": [
+        {
+          "input": [
+            "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+            "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+            "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
+          ],
+          "when": "missing",
+          "reason": "Only a popover takes the size that its content asks for"
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIVisualEffectView.effect",
       "writes": [
         {
@@ -31804,6 +31897,29 @@
             "systemChromeMaterialDark": "chrome"
           },
           "field": "blurEffect.style"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "systemUltraThinMaterial": "ios",
+            "systemThinMaterial": "ios",
+            "systemMaterial": "ios",
+            "systemThickMaterial": "ios",
+            "systemChromeMaterial": "ios",
+            "systemUltraThinMaterialLight": "ios",
+            "systemUltraThinMaterialDark": "ios",
+            "systemThinMaterialLight": "ios",
+            "systemThinMaterialDark": "ios",
+            "systemMaterialLight": "ios",
+            "systemMaterialDark": "ios",
+            "systemThickMaterialLight": "ios",
+            "systemThickMaterialDark": "ios",
+            "systemChromeMaterialLight": "ios",
+            "systemChromeMaterialDark": "ios"
+          },
+          "field": "blurEffect.style",
+          "partial": true
         },
         {
           "property": "colorScheme",
@@ -31854,7 +31970,25 @@
             "separator": "separator"
           },
           "field": "vibrancyEffect.style"
+        },
+        {
+          "property": "surfaceMaterialSystem",
+          "kind": "keyword",
+          "values": {
+            "label": "ios",
+            "secondaryLabel": "ios",
+            "tertiaryLabel": "ios",
+            "quaternaryLabel": "ios",
+            "fill": "ios",
+            "secondaryFill": "ios",
+            "tertiaryFill": "ios",
+            "separator": "ios"
+          },
+          "field": "vibrancyEffect.style"
         }
+      ],
+      "ignore": [
+        "vibrancyEffect.effect.style"
       ]
     },
     {

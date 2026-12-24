@@ -3413,6 +3413,7 @@
         "symbolVariableValueMode",
         "materialActivity",
         "materialEmphasis",
+        "surfaceMaterialSystem",
         "imageMinification",
         "imageMinificationBias",
         "edgeAntialiasing",

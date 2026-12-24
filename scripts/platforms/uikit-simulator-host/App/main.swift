@@ -1,6 +1,6 @@
 // The app that runs on an iOS simulator for what Mac Catalyst does not show: items that snap, pages
 // that turn, bars that flash, scroll views under a finger, the keyboard, focus and the tilt of the
-// device. scripts/platforms/uikit-simulator.mjs builds it, Touch.swift moves the finger, and
+// device, and materials. scripts/platforms/uikit-simulator.mjs builds it, Touch.swift moves the finger, and
 // the app writes what it saw to `out.json` in its documents. It uses public API only.
 import UIKit
 
@@ -77,7 +77,7 @@ func animations(of layer: CALayer) -> [Facts] {
 @MainActor private let steps: [(String, @MainActor (UIViewController) async -> Void)] = [
   ("snaps", { _ in await snaps() }), ("pages", { await pages($0, "pages") }), ("pagesRightToLeft", { await pages($0, "pagesRightToLeft") }),
   ("flash", flash), ("zooms", zooms), ("sections", sections), ("keyboard", keyboard), ("alongside", alongside), ("tilts", { _ in tilts() }),
-  ("focus", focus), ("touches", { touched($0) }),
+  ("materials", materials), ("knobs", knobs), ("focus", focus), ("touches", { touched($0) }),
 ]
 
 final class Delegate: UIResponder, UIApplicationDelegate, UIWindowSceneDelegate {
