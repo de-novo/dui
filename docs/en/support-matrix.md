@@ -23,13 +23,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 542
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 134
+- Model properties with zero supported renderer cells anywhere: 130
 - Native input converter registry entries: 10
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6048/8831 |
+| `gpui` | 6060/8831 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
@@ -39,8 +39,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 301
-- Paint only: 165
-- Unsupported gpui style cells and no geometry consumption: 76
+- Paint only: 166
+- Unsupported gpui style cells and no geometry consumption: 75
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -335,7 +335,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 19/34 | 0/0 | 0/0 | 0/0 | 0/0 | 19/34 | 19/34 |
 | `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 5/8 | 0/0 | 0/0 | 0/0 | 0/0 | 5/8 | 5/8 |
 | `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 11/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 11/12 |
-| `imageResolution` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `imageResolution` | — | — | yes | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 3/4 |
 | `dynamicRangeLimit` | `all`, `dynamic-range-limit` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `systemColorOverride` | `all`, `forced-color-adjust` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `accentColor` | `accent-color`, `all` | conservative, paint | no | yes | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
@@ -380,7 +380,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationLight` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | 3/6 |
-| `contentTintColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `contentTintColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `contentTintMode` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 0/9 |
 | `surfaceMaterial` | — | — | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 | 0/13 |
 | `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
@@ -581,9 +581,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textExclusion` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `lineHeightMode` | — | — | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
 | `contentHuggingX` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
-| `contentHuggingY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentHuggingY` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `contentResistanceX` | — | — | yes | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
-| `contentResistanceY` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `contentResistanceY` | — | — | yes | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `topLayerScope` | — | — | no | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `elevationUnderBox` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `glyphAdvanceRounding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |

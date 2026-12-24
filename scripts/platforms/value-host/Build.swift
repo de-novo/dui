@@ -94,6 +94,7 @@ func viewOf(_ node: Node) throws -> UIView {
   if node.view == "SwiftUI" { return try swiftView(node) }
   if let symbol = node.symbol { return try symbolView(node, symbol) }
   if let text = node.text { return try textView(node.unconstrained, text) }
+  if node.view == "UIImageView", let picture = node.picture { return try imageView(node.unconstrained, picture) }
   guard let type = NSClassFromString(node.view) as? UIView.Type else { throw HostError("no view \(node.view)") }
   let view = type.init()
   try set(node.unconstrained.facts, on: view)

@@ -70,6 +70,12 @@ function nodeOf(one, platform, id) {
   // The view of a hosting controller centers what it holds.
   if (one.view === "SwiftUI") for (const property of ["alignItems", "justifyContent"]) style.push(declare(property, keyword("center")));
   if (one.view === "SwiftUI") style.push(declare("display", keyword("flex")));
+  // An image view asks for the size of its picture, which the header of the file holds.
+  if (one.view === "UIImageView") {
+    const image = pictureOf(one.picture, id);
+    const pixels = (at) => ({ kind: "literal", value: pictures[one.picture].readUInt32BE(at) });
+    return { ...image, props: { ...image.props, intrinsicWidth: pixels(16), intrinsicHeight: pixels(20) }, style: [image.style[0], ...style], ...rest };
+  }
   // The picture of a layer is the layer's own content: its values hold for the picture.
   if (one.picture) return { ...pictureOf(one.picture, id), style: [declare("display", keyword("block")), ...style], ...rest };
   return { kind: "element", id, tag: "div", location, style, ...rest, ...(children.length ? { children } : {}) };

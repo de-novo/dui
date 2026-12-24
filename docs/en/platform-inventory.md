@@ -531,7 +531,7 @@ How the light along the edge of a pane mixes with content under it was measured 
 - A corner that follows its container (`UICornerRadius.containerConcentric`) takes the radius of the container's corner less the larger distance to its two edges.
 - `controlSize(_:)` on a stack is the size of the buttons in it, unless one states its own.
 
-The comparison of these cases gives 91 equal pictures, 4 near and none different of 95. Two of the near ones show a known difference and nothing else. Such a case has a `gap` with its side and its reason. It counts as what it is, the comparison names it, and the run fails once the picture is equal, so that this list stays true:
+The comparison of these cases gives 99 equal pictures, 4 near and none different of 103. Two of the near ones show a known difference and nothing else. Such a case has a `gap` with its side and its reason. It counts as what it is, the comparison names it, and the run fails once the picture is equal, so that this list stays true:
 
 | Case | Side | Pixels | Known difference |
 | --- | --- | ---: | --- |
