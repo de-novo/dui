@@ -771,3 +771,29 @@ fn a_page_that_asks_for_no_text_inflation_has_no_limit() {
     let phone = limits(percentage(0.8), &env());
     assert_eq!(phone.len(), 1, "{phone:?}");
 }
+
+#[test]
+fn a_reason_says_unrenderable_only_by_its_kind() {
+    let report = analyze_model(
+        &proven_model(json!([decl("textTransform", keyword_value("full-width"))])),
+        &env(),
+    );
+    assert_eq!(report.unrenderable.len(), 1, "{report:?}");
+    let issue = &report.unrenderable[0];
+    assert!(issue.unrenderable && !issue.reason.contains("unrenderable"));
+}
+
+#[test]
+fn an_element_reports_the_same_reason_once() {
+    // The number of issues with one reason is the number of elements it concerns.
+    let mut report = RenderReport::default();
+    let same = || unsupported("width", "no native GPUI API");
+    report.push(same());
+    let (start, other) = (report.mark(), "a second element");
+    for item in [same(), unsupported("width", other), same()] {
+        report.push(item);
+    }
+    report.settle_element(start);
+    let reasons: Vec<_> = report.unrenderable.iter().map(|i| &*i.reason).collect();
+    assert_eq!(reasons, ["no native GPUI API", "no native GPUI API", other]);
+}

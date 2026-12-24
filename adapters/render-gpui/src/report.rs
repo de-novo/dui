@@ -38,6 +38,25 @@ impl RenderReport {
             self.unresolved.push(issue);
         }
     }
+
+    /// Where the issues of the next element start.
+    fn mark(&self) -> [usize; 2] {
+        [self.unresolved.len(), self.unrenderable.len()]
+    }
+
+    /// Keeps each issue since `start` once, so that an element counts once for a reason.
+    fn settle_element(&mut self, start: [usize; 2]) {
+        for (issues, start) in [&mut self.unresolved, &mut self.unrenderable]
+            .into_iter()
+            .zip(start)
+        {
+            for issue in issues.split_off(start) {
+                if !issues[start..].contains(&issue) {
+                    issues.push(issue);
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -65,7 +84,7 @@ pub(crate) fn issue(
 }
 
 pub(crate) fn unsupported(property: &str, reason: &str) -> RenderIssue {
-    issue(property, property, format!("unrenderable: {reason}"), true)
+    issue(property, property, reason, true)
 }
 
 /// True when the value is a CSS initial or an equivalent no-op that GPUI's
@@ -357,6 +376,7 @@ pub(crate) fn collect_report_node(
         node.get("kind").and_then(Value::as_str),
         Some("element" | "layer")
     ) {
+        let start = report.mark();
         // Layout resolves the units of fonts and query containers.
         let units = ElementUnits::Nominal;
         let computed = compute_style_in(node, parent_values, tokens, env, units);
@@ -419,6 +439,7 @@ pub(crate) fn collect_report_node(
         }
         // Paint transforms of ancestors reach this element's paint too.
         let outer = shared::enter_transform(&computed.values, env, report);
+        report.settle_element(start);
         let replaced = shared::replaced_element::replaces(node);
         for child in drawn_children(node).filter(|_| !replaced) {
             collect_report_node(in_svg, child, &computed.values, tokens, env, report);
