@@ -30,11 +30,12 @@ function cut(picture, { x, y, width, height }) {
   return { wide, high, out };
 }
 
-/// What one picture shows at the places of its case.
-function sceneOf(picture, { frame, window, points = {}, marks = {}, words = {} }) {
+/// What one picture shows at the places of its case. `page` is what the application has behind the
+/// panel where iOS dims it, so that the picture does not show it.
+function sceneOf(picture, scheme, { frame, window, page, points = {}, marks = {}, words = {} }) {
   const named = (places, read) => Object.entries(places).map(([name, place]) => [name, read(place)]);
   return {
-    window: colorOf(picture, SCALE, frame, window),
+    window: page?.[scheme] ?? colorOf(picture, SCALE, frame, window),
     measured: Object.fromEntries([
       ...named(points, (place) => colorOf(picture, SCALE, frame, place)),
       ...named(marks, (place) => markIn(picture, SCALE, frame, place)),
@@ -43,33 +44,64 @@ function sceneOf(picture, { frame, window, points = {}, marks = {}, words = {} }
   };
 }
 
-const isPresent = (id, scheme) => existsSync(`${TARGET}screens/${id}-${scheme}.png`);
+/// The name of the picture of a case: a page may show several controls at once.
+const screenOf = (id) => PANELS[id].screen ?? id;
+const isPresent = (id, scheme) => existsSync(`${TARGET}screens/${screenOf(id)}-${scheme}.png`);
+
+/// The cut with the page in place of the status bar, `height` points high, which belongs to the device.
+function withoutStatusBar({ wide, high, out }, height) {
+  const under = out.subarray(height * SCALE * wide * 4, (height * SCALE + 1) * wide * 4);
+  for (let row = 0; row < height * SCALE; row += 1) under.copy(out, row * wide * 4);
+  return { wide, high, out };
+}
+
+/// The weights of the system font by what UIKit answers for them.
+const WEIGHTS = { 0: "regular", 0.23: "medium", 0.3: "semibold", 0.4: "bold" };
+/// The labels of the panel as the UIKit host records them, in points from the corner of the panel.
+function labelsIn(labels, corner) {
+  const near = (value) => Math.round(value * 1000) / 1000;
+  return labels.map(({ text, frame, size, weight }) => {
+    const drawn = WEIGHTS[near(weight)];
+    if (!drawn) throw new Error(`no name for the font weight ${weight} of ${text}`);
+    return { text, frame: { ...frame, x: near(frame.x - corner.x), y: near(frame.y - corner.y) }, font: { pointSize: size, drawn } };
+  });
+}
+
+/// The rect of a picture around a panel.
+const around = ({ x, y, width, height }, margin) => ({ x: x - margin, y: y - margin, width: width + 2 * margin, height: height + 2 * margin });
 
 function record([id, one]) {
-  const { frame, window: _window, points = {}, marks: _marks, words: _words, ...given } = one;
+  const { frame, window: _window, page: _page, screen: _screen, statusBar = 0, points = {}, marks: _marks, words: _words, ...given } = one;
   const scenes = {};
   for (const scheme of ["light", "dark"].filter((name) => isPresent(id, name))) {
-    const picture = readPng(`${TARGET}screens/${id}-${scheme}.png`);
+    const picture = readPng(`${TARGET}screens/${screenOf(id)}-${scheme}.png`);
     try {
-      scenes[scheme] = sceneOf(picture, one);
+      scenes[scheme] = sceneOf(picture, scheme, one);
     } catch (error) {
       throw new Error(`${id} ${scheme}: ${error.message}`);
     }
-    const { wide, high, out } = cut(picture, frame);
+    const { wide, high, out } = withoutStatusBar(cut(picture, around(frame, one.margin ?? 0)), statusBar);
     writePng(`${TARGET}pictures/${id}-${scheme}@${SCALE}x.png`, wide, high, out);
   }
-  const { source, frame: told } = JSON.parse(readFileSync(`${TARGET}screens/${id}.json`, "utf8"));
+  const { source, frame: told, labels } = JSON.parse(readFileSync(`${TARGET}screens/${screenOf(id)}.json`, "utf8"));
   // iOS may place a panel between two pixels; the picture is cut at whole ones.
   const lower = Math.round((told.y - frame.y) * 1000) / 1000;
   const isSunk = lower > 0 && lower < 1;
   const places = Object.fromEntries(Object.entries(points).map(([name, [x, y]]) => [name, { x, y }]));
-  return [id, { source, states: [], ...given, ...(isSunk ? { lower } : {}), geometry: { frame: { width: frame.width, height: isSunk ? told.height : frame.height } }, points: places, scenes }];
+  // Where the panel stands on a picture of the whole screen, and its labels.
+  const answered = { ...(statusBar ? { panel: told } : {}), ...(labels.length && !one.screen ? { labels: labelsIn(labels, frame) } : {}) };
+  const parts = Object.keys(answered).length ? { parts: answered } : {};
+  return [id, { source, states: [], ...given, ...parts, ...(isSunk ? { lower } : {}), geometry: { frame: { width: frame.width, height: isSunk ? told.height : frame.height } }, points: places, scenes }];
 }
 
 rmSync(`${TARGET}pictures`, { recursive: true, force: true });
 mkdirSync(`${TARGET}pictures`, { recursive: true });
-const taken = Object.entries(PANELS).filter(([id]) => isPresent(id, "light") || isPresent(id, "dark"));
-const cases = Object.fromEntries(taken.map(record));
+// A panel whose picture is not here stays as it was recorded.
+const recorded = JSON.parse(readFileSync(OUTPUT, "utf8")).cases;
+const isTaken = (id) => isPresent(id, "light") || isPresent(id, "dark");
+const known = Object.entries(PANELS).filter(([id]) => isTaken(id) || recorded[id]);
+const cases = Object.fromEntries(known.map((entry) => (isTaken(entry[0]) ? record(entry) : [entry[0], recorded[entry[0]]])));
 const source = "Read by scripts/platforms/ios-panels-measure.mjs from pictures that scripts/platforms/ios-panels.mjs took of the screen of a simulated iPhone 17, 402 points wide, with iOS 26.5 in English";
 writeFileSync(OUTPUT, `${JSON.stringify({ schemaVersion: 1, source, cases }, null, 1)}\n`);
-console.log(`recorded ${Object.keys(cases).length} panels: ${Object.keys(PANELS).filter((id) => !cases[id]).join(", ") || "none"} not taken`);
+const names = (test) => Object.keys(PANELS).filter(test).join(", ") || "none";
+console.log(`read ${known.filter(([id]) => isTaken(id)).length} panels; kept as recorded: ${names((id) => !isTaken(id) && recorded[id])}; never taken: ${names((id) => !cases[id])}`);
