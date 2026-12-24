@@ -196,7 +196,7 @@ impl SharedPainter<'_> {
                     let x = if right_to_left {
                         left + f64::from(f32::from(area.size.width))
                             - start
-                            - setting.measure(&row.text)
+                            - setting.width(&row.text, f64::from(unit))
                     } else {
                         left + start
                     };
@@ -262,7 +262,7 @@ impl SharedPainter<'_> {
                         color: None,
                     };
                     self.paint_control_line(of, &setting, &line, window, cx);
-                    x += setting.measure(text) + 2.0 * around;
+                    x += setting.width(text, unit) + 2.0 * around;
                 }
             },
         );
@@ -322,7 +322,7 @@ impl SharedPainter<'_> {
                 f64::from(f32::from(content.left())) + left
             }
         };
-        let label_width = setting.measure(label);
+        let label_width = setting.width(label, f64::from(unit));
         let button_width = label_width + 16.0 * f64::from(unit);
         let button_height = setting.line_height + 6.0 * f64::from(unit);
         let top = f64::from(f32::from(content.top()))
@@ -351,7 +351,7 @@ impl SharedPainter<'_> {
         let start = button_width + 4.0 * f64::from(unit);
         let line = Line {
             text,
-            x: place(start, setting.measure(text)),
+            x: place(start, setting.width(text, f64::from(unit))),
             y,
             right_to_left: false,
             color: None,

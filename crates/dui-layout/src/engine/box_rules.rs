@@ -14,6 +14,8 @@ pub(in crate::engine) struct BoxRules {
     pub(super) turns: u8,
     /// `baselineChild`: the child, or the row of a grid, whose baseline the box has.
     pub(super) baseline_child: Option<usize>,
+    /// `baselineChild: none`: the box has no baseline of its own.
+    pub(super) no_baseline: bool,
     /// `baselineGroupPosition`: the share of the free room above the children on one baseline.
     pub(super) room_above: f64,
 }
@@ -42,6 +44,7 @@ impl BoxRules {
             baseline_child: number(&style.values, sm::StyleProperty::BaselineChild)
                 .filter(|child| *child >= 0.0)
                 .map(|child| child as usize),
+            no_baseline: keyword(&style.values, sm::StyleProperty::BaselineChild) == Some("none"),
             room_above: match keyword(&style.values, sm::StyleProperty::BaselineGroupPosition) {
                 Some("center") => 0.5,
                 Some("bottom") => 1.0,

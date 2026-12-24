@@ -200,6 +200,9 @@ pub struct FontState {
     /// The normal line height without the font's gap or without other fonts, when
     /// `fontLeading` or `fallbackFontSpacing` asks for it.
     pub natural_line_height: Option<f64>,
+    /// The font's own line height, which `lineHeightMode: per-line` keeps at least, in CSS pixels
+    /// before zoom.
+    pub least_line_height: Option<f64>,
     /// What `lineHeightMode: between` puts under each line but the last, in CSS pixels before
     /// zoom.
     pub between_lines: f64,
@@ -291,6 +294,7 @@ impl FontState {
             multiplied_line_height: None,
             natural_line_height: None,
             between_lines: 0.0,
+            least_line_height: None,
             between_share: 0.0,
         }
     }

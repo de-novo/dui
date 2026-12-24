@@ -103,7 +103,7 @@ impl Glyphs for WindowGlyphs<'_> {
         (scale, start): (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = text_font::glyph_size(&fragment.style);
+        let font_size = text_font::glyph_size(&fragment.style, self.web);
         let mut line = self.window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(font_size),

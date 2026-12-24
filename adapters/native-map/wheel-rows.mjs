@@ -16,50 +16,71 @@ function textIn({ format, join }, locale) {
   return (time) => writer.formatToParts(time).filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
 }
 
+/** How the parts of a date are written: by the format of the column, or as a language that has
+ * forms of its own for them says (`forms`): the months in a date and by themselves, and what
+ * stands around the number of a day (`{}`, or `{2}` with two digits) and a year. */
+function writerFor({ text, digits = 1, forms, isAlone }, locale) {
+  const number = (value, size) => (forms ? new Intl.NumberFormat(locale, { minimumIntegerDigits: size, useGrouping: false }).format(value) : written(value, size));
+  const around = (pattern = "{}", value) => pattern.replace(/\{(\d?)\}/, (_, size) => number(value, Number(size || 1)));
+  const months = isAlone ? (forms?.monthsAlone ?? forms?.months) : forms?.months;
+  const capital = (word) => (isAlone ? word.charAt(0).toLocaleUpperCase(locale) + word.slice(1) : word);
+  return {
+    number: (value) => number(value, digits),
+    // The hours of a language with forms have two digits, and others only in a day of 24 hours.
+    hour: (value, isLong) => number(value, forms ? 2 : isLong ? digits : 1),
+    day: (value) => (forms ? around(forms.day, value) : number(value, digits)),
+    year: (value) => around(forms?.year, value),
+    month: (time) => (months ? capital(months[new Date(time).getUTCMonth()]) : text(time)),
+  };
+}
+
 // What stands `step` rows from the chosen one in each column: its text and the moments
 // `[from, to)` it stands for. A row past the end of a column has none.
 const COLUMNS = {
-  month: ({ fields: [year, month], text }, step) => {
+  month: ({ fields: [year, month], write, isPast }, step) => {
+    if (isPast(step)) return;
     const at = around(month + step, 12);
-    return { text: text(Date.UTC(year, at)), from: Date.UTC(year, at), to: Date.UTC(year, at + 1) };
+    return { text: write.month(Date.UTC(year, at)), from: Date.UTC(year, at), to: Date.UTC(year, at + 1) };
   },
-  // A month shows the days it does not have too.
-  day: ({ fields: [year, month, day] }, step) => {
-    const at = around(day - 1 + step, 31) + 1;
+  // A month shows the days it does not have too, unless the wheel is as long as the month.
+  day: ({ fields: [year, month, day], length, isPast, write }, step) => {
+    if (isPast(step)) return;
+    const at = around(day - 1 + step, length === "month" ? new Date(Date.UTC(year, month + 1, 0)).getUTCDate() : 31) + 1;
     const from = Date.UTC(year, month, at);
-    return { text: written(at), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
+    return { text: write.day(at), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
   },
-  year: ({ fields: [year], firstYear = 1, lastYear = Infinity }, step) => {
+  year: ({ fields: [year], firstYear = 1, lastYear = Infinity, write }, step) => {
     const at = year + step;
-    return at < firstYear || at > lastYear ? undefined : { text: written(at), from: Date.UTC(at, 0), to: Date.UTC(at + 1, 0) };
+    return at < firstYear || at > lastYear ? undefined : { text: write.year(at), from: Date.UTC(at, 0), to: Date.UTC(at + 1, 0) };
   },
-  date: ({ fields: [year, month, day], text, isOpen }, step) => {
+  date: ({ fields: [year, month, day], text, isOpen, today, words }, step) => {
     const from = Date.UTC(year, month, day + step);
-    const row = { text: text(from), from, to: from + DAY };
+    const isToday = words?.today && today && from <= today.getTime() && today.getTime() < from + DAY;
+    const row = { text: isToday ? words.today : text(from), from, to: from + DAY };
     return isOpen(row) ? row : undefined;
   },
-  hour: ({ fields: [year, month, day, hour], is24Hour, digits, ends }, step) => {
+  hour: ({ fields: [year, month, day, hour], is24Hour, ends, write }, step) => {
     if (ends && (hour + step < 0 || hour + step > 23)) return;
     const at = around(hour + step, 24);
     const from = Date.UTC(year, month, day, at);
-    return { text: is24Hour ? written(at, digits) : written(at % 12 || 12), from, to: from + 3600000 };
+    return { text: write.hour(is24Hour ? at : at % 12 || 12, is24Hour), from, to: from + 3600000 };
   },
-  minute: ({ fields: [year, month, day, hour, minute], minuteStep = 1, digits }, step) => {
+  minute: ({ fields: [year, month, day, hour, minute], minuteStep = 1, write }, step) => {
     const at = around(minute + step * minuteStep, 60);
     const from = Date.UTC(year, month, day, hour, at);
-    return { text: written(at, digits), from, to: from + 60000 };
+    return { text: write.number(at), from, to: from + 60000 };
   },
-  second: ({ fields: [year, month, day, hour, minute, second], secondStep = 1, digits }, step) => {
+  second: ({ fields: [year, month, day, hour, minute, second], secondStep = 1, write }, step) => {
     const at = around(second + step * secondStep, 60);
     const from = Date.UTC(year, month, day, hour, minute, at);
-    return { text: written(at, digits), from, to: from + 1000 };
+    return { text: write.number(at), from, to: from + 1000 };
   },
   // The two halves of the day, each for the same hour in it.
-  period: ({ fields: [year, month, day, hour], is24Hour }, step) => {
+  period: ({ fields: [year, month, day, hour], is24Hour, words }, step) => {
     const half = Math.floor(hour / 12) + step;
     if (is24Hour || half < 0 || half > 1) return;
     const from = Date.UTC(year, month, day, (hour % 12) + half * 12);
-    return { text: ["AM", "PM"][half], from, to: from + 3600000 };
+    return { text: (words?.periods ?? ["AM", "PM"])[half], from, to: from + 3600000 };
   },
 };
 
@@ -80,6 +101,9 @@ function longest(text) {
   return names.reduce((most, name) => (name.length > most.length ? name : most));
 }
 
+/** The first and the last year of a wheel with years of its own, which the limits replace. */
+const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
+
 /** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
  * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
  * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen
@@ -87,15 +111,20 @@ function longest(text) {
 export function wheelsOf(columns, { selected, first, last, ...values }, locale) {
   const found = { slots: {}, numbers: {} };
   if (!selected) return found;
+  const isSameDay = (one) => one && Math.floor(one / DAY) === Math.floor(selected / DAY);
   const isOpen = ({ from, to, isMissing }) => !isMissing && !(first >= to) && !(last < from);
-  for (const [name, { of = name, rows: reach, format, join, digits, ends }] of Object.entries(columns)) {
-    const text = format && textIn({ format, join }, locale);
-    const chosen = { ...values, fields: fieldsOf(selected), text, isOpen, digits, ends };
+  for (const [name, { of = name, rows: reach, format, join, digits, ends, stops, length, years, fixed }] of Object.entries(columns)) {
+    const forms = values.words?.wheels;
+    const text = format && textIn(forms ? { format } : { format, join }, locale);
+    const write = writerFor({ text, digits, forms, isAlone: !columns.day }, locale);
+    // A wheel that `stops` has nothing before the first day of all, or after the last one.
+    const isPast = (step) => stops === true && ((step < 0 && isSameDay(first)) || (step > 0 && isSameDay(last)));
+    const chosen = { ...yearsWithin(years, { first, last }), ...values, fields: fieldsOf(selected), text: of === "month" ? write.month : text, isOpen, isPast, ends, length, write };
     const steps = Array.from({ length: 2 * reach + 1 }, (_, at) => at - reach);
     const rows = steps.map((step) => ({ step, ...COLUMNS[of](chosen, step) })).filter((row) => row.text !== undefined);
     if (!rows.length) continue;
     found.slots[name] = rows.map((row) => row.text);
-    if (text) found.slots[`${name}-widest`] = [longest(text)];
+    if (text && !fixed) found.slots[`${name}-widest`] = [longest(chosen.text)];
     found.numbers[`${name}-row`] = rows.findIndex(({ step }) => step === 0);
     closedRuns(rows, isOpen).forEach(([from, to], at) => {
       const run = `${name}-closed${at ? `-${at + 1}` : ""}`;

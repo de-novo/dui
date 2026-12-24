@@ -271,7 +271,7 @@ impl SharedPainter<'_> {
         }
         if native_paint::redacted(owner) {
             let fonts = window.text_system();
-            let size = px(text_font::glyph_size(&fragment.style));
+            let size = px(text_font::glyph_size(&fragment.style, self.context.web));
             let capitals = runs.first().map_or(px(0.0), |run| {
                 fonts.cap_height(fonts.resolve_font(&run.font), size)
             });
@@ -365,7 +365,7 @@ impl SharedPainter<'_> {
     ) -> (ShapedLine, Arc<LineLayout>) {
         let mut line = window.text_system().shape_line(
             SharedString::from(text.to_string()),
-            px(text_font::glyph_size(&fragment.style)),
+            px(text_font::glyph_size(&fragment.style, self.context.web)),
             runs,
             None,
         );
@@ -375,14 +375,14 @@ impl SharedPainter<'_> {
         let plain = (*line).clone();
         let font = &fragment.style.font;
         let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
-        let whole = shape.is_some_and(|shape| shape.whole_advances);
-        if whole {
-            let step = self.scale / self.env.device_scale;
+        if let Some(unit) = shape.and_then(|shape| shape.whole_advances) {
+            let units = (self.scale / self.env.device_scale, self.scale);
             *line = Arc::new(whole_pixels::advances(
                 &line,
                 text,
                 window.text_system(),
-                step,
+                unit,
+                units,
             ));
         }
         if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {

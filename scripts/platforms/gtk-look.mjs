@@ -29,7 +29,7 @@ export function table(measured) {
     schemaVersion: 1,
     look: "gtk",
     system: `GTK ${measured.system.gtk}`,
-    base: { fontFamily: '"Adwaita Sans", "Cantarell"', pixelSnapping: "text-point", textWidthRounding: "whole" },
+    base: { fontFamily: '"Adwaita Sans", "Cantarell"', pixelSnapping: "text-point", textWidthRounding: "whole", fontMetricsRounding: "none" },
     sources: {
       measured: "rules/controls/measured/gtk-default.v1.json (scripts/platforms/gtk-host with DUI_GTK_THEME=gtk)",
       drawn: "scripts/platforms/gtk-default-look/controls.mjs: plain geometry at the ends and strokes the host measured; no icon is copied",

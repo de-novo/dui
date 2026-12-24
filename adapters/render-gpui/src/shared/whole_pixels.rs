@@ -5,6 +5,7 @@
 //! pixel, while kerning keeps its fraction. Without `SUBPIXEL_TEXT_FLAG` each glyph is then
 //! drawn at the nearest pixel. The pictures of the glyphs stay the same.
 
+use dui_layout::WholeUnit;
 use gpui::{LineLayout, Pixels, ShapedGlyphs, WindowTextSystem, px};
 
 fn value(length: Pixels) -> f32 {
@@ -26,14 +27,21 @@ fn copy(line: &LineLayout) -> LineLayout {
     }
 }
 
-/// The line with every advance a whole number of `step`s, a device pixel in the units of the
-/// line. What the shaper added to the advance of a character, such as kerning, stays.
+/// The line with every advance a whole number of `unit`s, `pixel` being a device pixel and
+/// `point` a CSS pixel in the units of the line. What the shaper added to the advance of a
+/// character, such as kerning, stays beside whole device pixels. Whole points are counted
+/// after it (measured in GTK with hinted font metrics).
 pub(super) fn advances(
     line: &LineLayout,
     text: &str,
     system: &WindowTextSystem,
-    step: f32,
+    unit: WholeUnit,
+    (pixel, point): (f32, f32),
 ) -> LineLayout {
+    let step = match unit {
+        WholeUnit::DevicePixel => pixel,
+        WholeUnit::Whole => point,
+    };
     let own = |font, index: usize| {
         let ch = text.get(index..)?.chars().next()?;
         let advance = system.advance(font, line.font_size, ch).ok()?;
@@ -49,6 +57,11 @@ pub(super) fn advances(
         })
         .collect();
     places.push((value(line.width), None));
+    if unit == WholeUnit::Whole {
+        for at in 1..places.len() {
+            places[at - 1].1 = Some(places[at].0 - places[at - 1].0);
+        }
+    }
     let changes = changes(&places, step);
     let mut glyph_changes = changes.iter().copied();
     let mut out = copy(line);

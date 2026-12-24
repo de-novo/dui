@@ -209,6 +209,8 @@ pub(super) struct LeafContext {
     /// What the width of the text is rounded up to, beyond the unit of the layout
     /// (`textWidthRounding`).
     pub(super) width_unit: Option<f64>,
+    /// The text takes a whole number of points down (`pixelSnapping: text-point`).
+    pub(super) whole_height: bool,
     pub(super) measure_insets: Size<f64>,
     pub(super) inline_tokens: Vec<InlineToken>,
     pub(super) text_indent: Option<TextIndent>,

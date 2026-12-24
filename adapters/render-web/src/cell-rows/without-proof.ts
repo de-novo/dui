@@ -199,6 +199,7 @@ export const WITHOUT_PROOF: Group[] = [
       "paragraphSpacingBefore",
       "textExclusion",
       "lineHeightMode",
+      "fontMetricsRounding",
       "listMarkerGap",
       "listMarkerSize",
       "tabStops",

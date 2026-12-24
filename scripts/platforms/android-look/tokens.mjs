@@ -66,6 +66,7 @@ export function colorsOf({ theme, cases }) {
     mediaText: both((scheme) => cases["media-controls"].scenes[scheme].colors[0]),
     onHeader: both((scheme) => cases["date-picker"].scenes[scheme].colors[1]),
     onHeaderFaint: both((scheme) => cases["date-picker"].scenes[scheme].colors[0]),
+    choice: both((scheme) => cases["list-row.choice"].scenes[scheme].colors[0]),
     onTooltip: both((scheme) => cases.tooltip.scenes[scheme].colors[0]),
   });
   return Object.fromEntries(Object.entries(tokens).map(([token, color]) => [token, { ...color, source: "measured", ...(token === "accent" ? { author: "accentColor" } : {}) }]));

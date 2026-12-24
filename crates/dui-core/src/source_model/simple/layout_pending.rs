@@ -27,6 +27,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::PlacementMarginLeft
                 | P::PlacementMarginRight
                 | P::GlyphAdvanceRounding
+                | P::FontMetricsRounding
                 | P::TextWidthRounding
                 | P::LetterSpacingEdges
                 | P::FontExtentPadding
@@ -35,6 +36,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
                 | P::LineHeightMultiple
+                | P::LineHeightMode
                 | P::LineStrutFontFamily
                 | P::LineStrutFontSize
                 | P::LineStrutFontWeight
