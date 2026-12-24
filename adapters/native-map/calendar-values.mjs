@@ -13,7 +13,7 @@ import {
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
 import { dateWheels } from "./date-wheels.mjs";
-import { wheelsOf } from "./wheel-rows.mjs";
+import { numbersAround, placesOf, wheelsOf } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -347,7 +347,9 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     const { hour, minute } = values;
     const chosen = selected ?? (hour === undefined ? undefined : ofFields({ year: 1970, hour, minute }));
     parts.push(wheelsOf(rule.wheels, { ...values, selected: chosen }, locale));
+    if (rule.order && locale !== LOCALE) Object.assign(found.numbers, placesOf(rule.order, locale));
   }
+  if (rule.numbers) parts.push(numbersAround(rule.numbers, values));
   if (rule.timer && values.seconds !== undefined)
     parts.push(
       rule.wheels
@@ -396,6 +398,9 @@ const READ = {
   minute: whole,
   firstYear: whole,
   lastYear: wholeOrNone,
+  // The numbers of a wheel that has no date.
+  count: whole,
+  chosen: whole,
   minuteStep: step,
   secondStep: step,
   // 1 is Sunday, as the calendars of Java and Foundation count.

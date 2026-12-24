@@ -104,6 +104,22 @@ function longest(text) {
 /** The first and the last year of a wheel with years of its own, which the limits replace. */
 const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
 
+/** The rows of a wheel of the numbers from zero up to `count`, `side` on each side of the chosen
+ * one. It has no ends: the last number stands above the first one. */
+export function numbersAround({ side, digits }, { count, chosen = 0 }) {
+  if (!(count > 0) || chosen < 0 || chosen >= count) return { slots: {}, numbers: {} };
+  const rows = Array.from({ length: 2 * side + 1 }, (_, at) => (((chosen - side + at) % count) + count) % count);
+  return { slots: { content: rows.map((row) => String(row).padStart(digits, "0")) }, numbers: { index: side } };
+}
+
+/** Where each wheel stands among the others, as `NAME-place`, in the order in which the language
+ * writes a date in `format`. */
+export function placesOf(format, locale) {
+  const written = new Intl.DateTimeFormat(locale, format).formatToParts(new Date(0));
+  const names = written.map(({ type }) => type).filter((type) => Object.hasOwn(format, type));
+  return Object.fromEntries(names.map((name, at) => [`${name}-place`, at]));
+}
+
 /** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
  * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
  * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen

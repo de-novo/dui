@@ -5,6 +5,7 @@
 #   DUI_GTK_RUN=styles run.sh ROOT OUT     only draws the style values of styles.py
 #   DUI_GTK_RUN=boxes run.sh ROOT OUT      only measures the box of a missing glyph (boxes.py)
 #   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
+#   DUI_GTK_RUN=dialogs run.sh ROOT OUT    only draws the pages and cells of cases_dialogs.py
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$1 out=$2
@@ -44,7 +45,7 @@ if [ "$run" = styles ] || [ "$run" = boxes ]; then
   exit "$status"
 fi
 pids= status=0
-[ "$run" != options ] || set -- --list options "$@"
+case "$run" in options|dialogs) set -- --list "$run" "$@" ;; esac
 for scale in 1 2; do
   for share in $(seq 0 $((shares - 1))); do
     display=$((90 + scale * 10 + share))

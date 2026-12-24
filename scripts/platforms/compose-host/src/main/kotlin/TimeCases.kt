@@ -5,6 +5,7 @@
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ScrollField
 import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -20,10 +21,14 @@ import androidx.compose.material3.TimePickerSelectionMode
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.TimeScroll
 import androidx.compose.material3.VibrantTimePickerDialog
+import androidx.compose.material3.rememberScrollFieldState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 /** A time with the variant the model gives it. `beside` are the hours and the minutes before and after it. */
 private class Time(
@@ -63,7 +68,10 @@ private fun inputColors(): Map<String, Any> = TimeInputDefaults.colors().run {
 
 @Composable
 private fun scrollColors(): Map<String, Any> = ScrollFieldDefaults.colors().run {
-    colors("container" to containerColor, "content" to contentColor, "selectedContent" to selectedContentColor)
+    colors(
+        "container" to containerColor, "content" to contentColor, "selectedContent" to selectedContentColor,
+        "disabledContainer" to disabledContainerColor, "disabledContent" to disabledContentColor, "disabledSelectedContent" to disabledSelectedContentColor,
+    )
 } + mapOf("height" to number(ScrollFieldDefaults.ScrollFieldHeight.value))
 
 /** The values above and below the chosen ones. */
@@ -101,6 +109,37 @@ private fun input(at: Time, minute: Boolean = false) = time("time-input", "TimeI
 private fun scroll(at: Time) = time("time-scroll", "TimeScroll", at, false, { pickerColors(TimePickerDefaults.colors()) + mapOf("field" to scrollColors()) }) {
     TimeScroll(it, TimePickerDefaults.shapes())
 }
+
+private const val OPTIONS = 24
+private const val COLUMN = 100
+/** The rows on each side of the chosen one: as many as the tallest column shows. */
+private const val SIDE = 3
+
+private fun sized(width: Int?, height: Int?): Modifier =
+    Modifier.then(width?.let { Modifier.width(it.dp) } ?: Modifier).then(height?.let { Modifier.height(it.dp) } ?: Modifier)
+
+/** One column of numbers that turns, where the last number stands above the first one. */
+private fun column(chosen: Int, form: String, width: Int? = COLUMN, height: Int? = ScrollFieldDefaults.ScrollFieldHeight.value.toInt(), states: List<List<String>> = listOf(emptyList())) = Spec(
+    kind = "picker-wheel",
+    form = form.ifEmpty { null },
+    source = "ScrollField",
+    states = states,
+    width = width,
+    height = height,
+    screen = Screen(width = 200, height = 300),
+    numbers = mapOf<String, Number>("index" to SIDE),
+    content = { (chosen - SIDE..chosen + SIDE).map { words(pad(Math.floorMod(it, OPTIONS))).at("content") } },
+    described = true,
+    style = { scrollColors() },
+    build = { given, _ -> ScrollField(rememberScrollFieldState(OPTIONS, chosen), "Number", sized(width, height), enabled = "disabled" !in given) },
+)
+
+private val columns = listOf(
+    column(9, "", states = listOf(emptyList(), listOf("disabled"))),
+    column(0, "first"),
+    column(9, "tall", height = 220),
+    column(9, "bare", null, null),
+)
 
 private val modes = listOf("picker" to TimePickerDisplayMode.Picker, "input" to TimePickerDisplayMode.Input, "scroll" to TimePickerDisplayMode.Scroll)
 
@@ -143,4 +182,5 @@ val timeSpecs: List<Spec> = times.flatMap { listOf(dial(it), input(it), scroll(i
     listOf(dial(times[0], minute = true), dial(Time(null, 9, 32, 9), minute = true), input(times[0], minute = true)) +
     // The columns have no ends: the last value stands above the first one.
     listOf(scroll(Time(null, 0, 0, 12, listOf(11, 1, 59, 1), "midnight")), scroll(Time("twenty-four", 23, 59, 23, listOf(22, 0, 58, 0), "last"))) +
+    columns +
     modes.map { (name, mode) -> dialog(false, name, mode) } + dialog(true, "input", TimePickerDisplayMode.Input)

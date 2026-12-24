@@ -165,6 +165,7 @@ export const WITHOUT_PROOF: Group[] = [
       "layoutQuarterTurns",
       "baselineGroupPosition",
       "baselineChild",
+      "flexShareRounding",
       "widthStep",
       "heightStep",
       "rowStripeColor",

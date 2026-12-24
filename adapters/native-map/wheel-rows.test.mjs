@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calendarFacts } from "./calendar-values.mjs";
+import { numbersAround } from "./wheel-rows.mjs";
 
 const at = (...fields) => new Date(Date.UTC(...fields));
 const facts = (kind, values) => calendarFacts({ platform: "flutter", look: "cupertino", kind }, values);
@@ -55,6 +56,16 @@ test("a wheel of only the days of the month ends at the limit that is chosen", (
   assert.deepEqual(wheels({ selected: at(2100, 5, 4) }).slots.year, ["2099", "2100"]);
 });
 
+test("the wheels of a date stand in the order of the language", () => {
+  const places = (locale) => {
+    const { numbers } = calendarFacts({ platform: "android", look: "android-views", kind: "date-picker", variant: "spinner", locale }, { selected: at(2026, 3, 15) });
+    return ["year", "month", "day"].map((name) => numbers[`${name}-place`]);
+  };
+  assert.deepEqual(places(), [undefined, undefined, undefined]);
+  assert.deepEqual(places("en-GB"), [2, 1, 0]);
+  assert.deepEqual(places("ko-KR"), [0, 1, 2]);
+});
+
 test("a time without a date turns the wheels of a clock", () => {
   const wheels = (values) => calendarFacts({ platform: "android", look: "android-views", kind: "time-picker", variant: "spinner" }, values);
   const { slots, numbers } = wheels({ hour: 12, minute: 0 });
@@ -63,4 +74,15 @@ test("a time without a date turns the wheels of a clock", () => {
   const whole = wheels({ hour: 9, minute: 41, is24Hour: true });
   assert.deepEqual([whole.slots.hour, whole.slots.period], [["08", "09", "10"], undefined]);
   assert.deepEqual(wheels({}).slots, {});
+});
+
+const three = { side: 3, digits: 2 };
+
+test("a wheel of numbers has no ends", () => {
+  assert.deepEqual(numbersAround(three, { count: 24, chosen: 23 }), { slots: { content: ["20", "21", "22", "23", "00", "01", "02"] }, numbers: { index: 3 } });
+  assert.deepEqual(numbersAround({ side: 1, digits: 2 }, { count: 2 }).slots.content, ["01", "00", "01"]);
+});
+
+test("a number that the wheel does not have gives no rows", () => {
+  for (const values of [{}, { count: 0 }, { count: 5, chosen: 5 }]) assert.deepEqual(numbersAround(three, values), { slots: {}, numbers: {} });
 });

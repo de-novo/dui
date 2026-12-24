@@ -557,6 +557,13 @@ fn draw_outline(
     Some(())
 }
 
+/// Where a baseline at `exact` device pixels is drawn: on a whole row, or with `free` at the
+/// nearest quarter of one, as the glyphs stand across.
+fn row(exact: f32, free: bool) -> f32 {
+    let steps = if free { 4.0 } else { 1.0 };
+    (exact * steps).round() / steps
+}
+
 /// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
 /// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
 /// outlines of a glyph are not known.
@@ -566,7 +573,7 @@ pub(crate) fn paint(
     line: &ShapedLine,
     fonts: &[(FontId, Font)],
     forms: Option<&[Form]>,
-    (ink, hinting): (Ink, Hinting),
+    (ink, hinting, free): (Ink, Hinting, bool),
     origin: Point<Pixels>,
     color: u32,
     window: &mut Window,
@@ -574,7 +581,8 @@ pub(crate) fn paint(
 ) -> bool {
     let device = window.scale_factor();
     let start = f32::from(origin.x) * device;
-    let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
+    let exact = (f32::from(origin.y) + f32::from(line.ascent)) * device;
+    let baseline = row(exact, free);
     let Some(placed) = Placed::new(
         line,
         fonts,
@@ -670,7 +678,7 @@ pub(crate) fn paint(
     _: &ShapedLine,
     _: &[(FontId, Font)],
     _: Option<&[Form]>,
-    _: (Ink, Hinting),
+    _: (Ink, Hinting, bool),
     _: Point<Pixels>,
     _: u32,
     _: &mut Window,
@@ -790,6 +798,15 @@ pub(crate) fn paint_coverage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn a_free_baseline_stands_at_a_quarter_of_a_row() {
+        // GTK 4.24 without hinted metrics: 8 + 17.4375 points at one and at two pixels each.
+        assert_eq!(row(25.4375, true), 25.5);
+        assert_eq!(row(50.875, true), 51.0);
+        assert_eq!(row(25.4375, false), 25.0);
+    }
 
     #[test]
     fn a_made_up_bold_face_is_as_bold_as_in_chrome() {

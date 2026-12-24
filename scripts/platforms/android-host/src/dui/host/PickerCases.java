@@ -1,13 +1,17 @@
 package dui.host;
 
+import android.content.res.Configuration;
+import android.os.LocaleList;
 import android.view.ViewGroup;
 import android.widget.CalendarView;
 import android.widget.DatePicker;
 import android.widget.FrameLayout;
 import android.widget.NumberPicker;
 import android.widget.TimePicker;
+import com.android.layoutlib.bridge.impl.RenderAction;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.TimeZone;
 import java.util.stream.Stream;
 
@@ -68,11 +72,22 @@ final class PickerCases {
         + "android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" " + mode + "/>");
   }
 
-  private static Spec dateWheels() {
+  /**
+   * The wheels of a date in the order of a language. The view asks for the default of the process,
+   * which layoutlib answers from the configuration of the page.
+   */
+  private static Spec dateWheels(Locale language) {
     return new Spec("date-picker", "android.widget.DatePicker", (context, states) -> {
-      DatePicker picker = (DatePicker) wheels(context, "DatePicker", "android:datePickerMode=\"spinner\" android:calendarViewShown=\"false\"");
-      picker.updateDate(YEAR, Calendar.APRIL, DAY);
-      return picker;
+      Configuration page = RenderAction.getCurrentContext().getConfiguration();
+      LocaleList usual = page.getLocales();
+      page.setLocale(language);
+      try {
+        DatePicker picker = (DatePicker) wheels(context, "DatePicker", "android:datePickerMode=\"spinner\" android:calendarViewShown=\"false\"");
+        picker.updateDate(YEAR, Calendar.APRIL, DAY);
+        return picker;
+      } finally {
+        page.setLocales(usual);
+      }
     }).variant("spinner").slot("month", "Mar", "Apr", "May").slot("day", "14", "15", "16").slot("year", "2025", "2026", "2027")
         .number("month-row", 1).number("day-row", 1).number("year-row", 1);
   }
@@ -89,6 +104,6 @@ final class PickerCases {
   }
 
   static List<Spec> all() {
-    return Stream.of(number(), calendar(), date(), time(false), time(true), dateWheels(), timeWheels(false), timeWheels(true)).toList();
+    return Stream.of(number(), calendar(), date(), time(false), time(true), dateWheels(Locale.US), dateWheels(Locale.UK).form("day-first").number("day-place", 0).number("month-place", 1).number("year-place", 2), timeWheels(false), timeWheels(true)).toList();
   }
 }

@@ -3427,6 +3427,7 @@
         "baselineChild",
         "shadowOutline",
         "cornerRadiusBasis",
+        "flexShareRounding",
         "widthStep",
         "heightStep",
         "textWidthMeasure",

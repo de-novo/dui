@@ -248,7 +248,7 @@ impl SharedPainter<'_> {
         // therefore honors the fragment baseline without any re-alignment.
         let ascent = line.ascent;
         let mut baseline = (node.y + fragment.baseline) as f32;
-        if !crate::transform::active() {
+        if !crate::transform::active() && keyword(owner, "glyphPlacement") != Some("free") {
             // Under a transform the row is that of the baseline on the screen.
             let (exact, device) = (baseline, window.scale_factor());
             baseline = glyph_baseline::snapped(exact, device, node.pixel_snapping);

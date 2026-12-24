@@ -906,6 +906,26 @@
       "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Hello","selection":{"type":"TextRange","arguments":{"start":1,"end":4}}}}}},
       "proves": {"arguments/state/arguments/selection":["androidx.compose.foundation.text.input.TextFieldState.selection"]},
       "gives": {"tag":"BasicTextField","content":["Hello"],"textSelection":{"start":{"node":"root.0","offset":1},"end":{"node":"root.0","offset":4}}}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"rememberScrollFieldState","arguments":{"itemCount":24,"index":9}}}},
+      "proves": {"":["androidx.compose.material3.ScrollFieldKt.ScrollField"],"arguments/state":["androidx.compose.material3.ScrollFieldKt.rememberScrollFieldState"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["06","07","08","09","10","11","12"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"selectedOption":23}},"enabled":false}},
+      "proves": {"arguments/state/arguments/selectedOption":["androidx.compose.material3.ScrollFieldState.selectedOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","state":["disabled"],"numbers":{"index":3}},"content":["20","21","22","23","00","01","02"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"targetOption":3}}}},
+      "proves": {"arguments/state/arguments/targetOption":["androidx.compose.material3.ScrollFieldState.targetOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["00","01","02","03","04","05","06"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"scrollToOption":5}}}},
+      "proves": {"arguments/state/arguments/scrollToOption":["androidx.compose.material3.ScrollFieldState.scrollToOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["02","03","04","05","06","07","08"]}
     }
   ]
 }

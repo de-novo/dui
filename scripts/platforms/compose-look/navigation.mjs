@@ -86,7 +86,7 @@ export function tabBarItem(entry, facts, tokens, base) {
 export function tabBar(entry, facts, tokens) {
   const id = "tab-bar.short-compose";
   return extend(entry, ({ root }) => {
-    const style = { height: facts.cases[id].geometry.frame.height, gap: 0, alignItems: "center", background: tokens.of(answer(facts, id, (one) => one.colors.container)) };
+    const style = { height: facts.cases[id].geometry.frame.height, gap: 0, alignItems: "center", flexShareRounding: "device-pixel", background: tokens.of(answer(facts, id, (one) => one.colors.container)) };
     // Centered items keep a share of the bar free at both sides, less for each item up to six.
     const free = [0, 1, 2, 3, 4, 5, 6].map((others) => ({ if: ["variant:short", "has:centered", ...(others ? [`more:content=${others}`] : [])], style: { paddingX: { percent: others < 6 ? 30 - 5 * others : 0 } } }));
     (root.when ??= []).push({ if: ["variant:short"], style }, ...free);

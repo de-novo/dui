@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "c9439f4a35840afc14f63f37eed7c35d243d372e",
+  "sourceModelCommit": "2087683ca080f608428ce4172a373a8615ad9b65",
   "cells": [
     {
       "cell": "style.display=none",
@@ -55538,16 +55538,28 @@
       "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark); gtk-styles host: no visible effect in style-advances_whole (dark)"
     },
     {
+      "cell": "style.glyphPlacement=free",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-advances_exact",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-advances_exact (light) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
       "cell": "style.glyphPlacement=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-advances_exact",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-advances_exact (light) with free, whose picture is equal to the host's"
     },
     {
       "cell": "style.glyphPlacement=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-advances_exact",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-advances_exact (light) with free, whose picture is equal to the host's"
     },
     {
       "cell": "style.glyphPlacement=unresolved",
@@ -56243,6 +56255,42 @@
     },
     {
       "cell": "style.cornerRadiusBasis=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.flexShareRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.flexShareRounding=device-pixel",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose --filter tab-bar.short-compose",
+      "detail": "Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS: dui's picture of tab-bar.short-compose (dark) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
+      "cell": "style.flexShareRounding=inherit",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose --filter tab-bar.short-compose",
+      "detail": "Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS: same picture as the proven tab-bar.short-compose (dark) with device-pixel, whose picture is equal to the host's"
+    },
+    {
+      "cell": "style.flexShareRounding=token",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the compose host's toolkit draws it",
+      "fixture": "rules/controls/measured/compose.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose --filter tab-bar.short-compose",
+      "detail": "Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS: same picture as the proven tab-bar.short-compose (dark) with device-pixel, whose picture is equal to the host's"
+    },
+    {
+      "cell": "style.flexShareRounding=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
