@@ -232,8 +232,19 @@ def named(style, weight):
     return {**text(f"Adwaita Sans {style}"), "face": {"family": "Adwaita Sans", "weight": weight, **slant}}
 
 
+def at_rest(widget):
+    """Leaves out the mark of a scrolled place, which GTK shows only while a list moves."""
+    child = widget.get_first_child()
+    while child:
+        if isinstance(child, Gtk.ScrolledWindow):
+            child.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.EXTERNAL)
+        at_rest(child)
+        child = child.get_next_sibling()
+
+
 def fonts(states):
     widget = Gtk.FontChooserWidget(font="Adwaita Sans 11", preview_text="Text")
+    at_rest(widget)
     return dress(widget, states)
 
 
