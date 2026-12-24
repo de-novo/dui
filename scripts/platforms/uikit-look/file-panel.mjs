@@ -71,6 +71,7 @@ export function filePanel(facts) {
       FILES_OPEN,
       { if: [IS_BROWSER, "!slot:title"], what: "The name of the application, which iOS writes before the title" },
       DRAWN("Every mark"),
+      { if: ["slot:leading"], what: "Several buttons at the start of the screen of files, which would share their glass; one is measured" },
       { what: "The glass material: its blur and its shadow; one measured fill is drawn" },
     ],
     root: {
@@ -97,7 +98,8 @@ export function filePanel(facts) {
           parts: [
             title({ slot: "title" }, large, "slot:title"),
             title({ text: "Recents" }, large, "!slot:title"),
-            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 15.67 }, slot: "item" }]), only: ["slot:leading"] },
+            // A button of the application brings its own glass.
+            { name: "leading", only: ["slot:leading"], source: "measured", style: { position: "absolute", left: 16, top: 0, height: HIGH }, parts: [{ name: "button", repeat: "slot:leading", slot: "item" }] },
             tools(facts, 0, BROWSER, "plus", plus),
             field(facts, 107, BROWSER, color("browserField", BROWSER, "field")),
             ...filesPage(facts, { id: BROWSER, prefix: "browser", at: { top: 392.33 } }),

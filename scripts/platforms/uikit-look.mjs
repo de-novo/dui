@@ -35,6 +35,7 @@ export const SOURCES = {
   colors: "https://developer.apple.com/design/human-interface-guidelines/color",
   elementColors: `${DOCS}uikit/ui-element-colors`,
   button: `${DOCS}uikit/uibutton/configuration`,
+  plainButton: `${DOCS}uikit/uibutton/buttontype`,
   toggleButton: `${DOCS}swiftui/togglestyle/button`,
   switch: `${DOCS}uikit/uiswitch`,
   slider: `${DOCS}uikit/uislider`,

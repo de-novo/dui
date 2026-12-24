@@ -15,6 +15,18 @@ function selection(facts) {
   return { inset, radius, start: run.x - cut };
 }
 
+const PICTURES = "slot:segment-background|segment-background-selected";
+
+/// The pictures behind each segment: that of the chosen one, or the one for all. The control is as
+/// high as they are, and has neither a track nor a capsule.
+function pictures() {
+  const picture = (name, slot, ...only) => ({ name, only: [`slot:${slot}`, ...only], slot, style: { width: "100%", height: "100%", alignItems: "stretch" } });
+  return [
+    picture("picture", "segment-background", "!item:selected or !slot:segment-background-selected"),
+    picture("picture-chosen", "segment-background-selected", "item:selected"),
+  ];
+}
+
 export function segmentedControl(facts) {
   const { height } = facts.frame("segmented-control");
   const { inset } = selection(facts);
@@ -22,7 +34,10 @@ export function segmentedControl(facts) {
   const dimmed = seen(facts, "segmented-control-disabled", "trackColor");
   return {
     source: "segmented",
-    open: [{ what: "The selected capsule's shadow" }],
+    open: [
+      { what: "The selected capsule's shadow" },
+      { if: ["has:divider"], what: "The track between two segments, which UIKit leaves out around a divider: the pieces of the track are drawn as one" },
+    ],
     root: {
       name: "track",
       source: "measured",
@@ -32,14 +47,29 @@ export function segmentedControl(facts) {
         background: facts.color("segmentedTrack", "segmented-control", "trackColor"),
         color: "$label",
       },
-      when: [{ if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } }],
+      when: [
+        { if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } },
+        // The application's divider is not drawn; UIKit only keeps its room.
+        { if: ["has:divider"], style: { gap: { times: "divider" } } },
+        { if: [PICTURES], style: { height: "auto", borderRadius: 0, background: "#00000000" } },
+      ],
       parts: [
         {
           name: "segment",
+          only: [`!${PICTURES}`],
           // The segments share the whole track; the capsule lies inside its segment.
           style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "column", padding: inset },
           repeat: "slot:content",
           slot: "item",
+        },
+        {
+          name: "pictured",
+          only: [PICTURES],
+          style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "overlay", alignItems: "center", justifyContent: "center" },
+          // The title of the chosen segment has the color of the window.
+          when: [{ if: ["item:selected"], style: { color: "$systemBackground" } }],
+          repeat: "slot:content",
+          parts: [...pictures(), { name: "segment", slot: "item", style: { position: "relative", padding: inset } }],
         },
       ],
     },
