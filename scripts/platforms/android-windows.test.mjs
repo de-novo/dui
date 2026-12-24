@@ -19,7 +19,7 @@ const screen = (take) => ({ window: take.given.window, screen: take.given.window
 const named = (style, attribute) => takes[`window-${style}-${attribute}`];
 
 test("a window moves as the framework moves it for each attribute of the platform's styles", () => {
-  assert.equal(windows.length, 36);
+  assert.equal(windows.length, 40);
   for (const [name, take] of windows) {
     const { windowAnimationStyle, attribute, window, resource } = take.given;
     // An animator starts with the frame after the one it is started in, as on a device.
@@ -102,4 +102,16 @@ test("the animators of a fragment's set run together or one after the other", ()
   assert.deepEqual(moved.tracks[0].keyframes[0].value.operations[0].translate.x, { value: 48, unit: "dp" });
   assert.equal(moved.trigger.phase, "enter");
   assert.match(run(set(undefined, [animator("alpha", undefined, 1)])).unresolved[0].reason, /starts from the view's own/);
+});
+
+test("a popup window moves by its own animation style, or drops down by the platform's", () => {
+  const popup = (more) => convert({ popup: true, attribute: "windowEnterAnimation", window: [200, 300], screen: [360, 640], ...more });
+  const down = convert({ windowAnimationStyle: "Animation.DropDownDown", attribute: "windowEnterAnimation", window: [200, 300], screen: [360, 640] });
+  assert.deepEqual(popup({ isDropDown: true }).animations, down.animations);
+  assert.deepEqual(popup({ isDropDown: true, popupAnimationStyle: "@android:style/Animation.PopupWindow" }).animations, down.animations);
+  assert.notDeepEqual(popup({ isDropDown: true, aboveAnchor: true }).animations, down.animations);
+  // A popup that does not drop down, or one whose style is @empty (the Material list popups, which run transitions), has no window animation.
+  assert.deepEqual([popup({ isDropDown: false }), popup({ isDropDown: true, popupAnimationStyle: "@empty" })].map(({ animations }) => animations), [[], []]);
+  assert.equal(popup({ popupAnimationStyle: "@android:style/Animation.Dialog" }).animations.length > 0, true);
+  assert.match(popup({}).unresolved[0].reason, /drops down/);
 });

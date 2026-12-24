@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 Android 팝업 창의 창 애니메이션 스타일(`popupAnimationStyle`)과 드롭다운 스타일의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Android 장면 전환(`sceneTransition` 사실, `matchOrder`, `windowContentTransitions`)과 그 측정값(`scene-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Android 내비게이션의 공유 요소 전환(`windowSharedElement*Transition`, `fragmentSharedElement*Transition`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 레이아웃 애니메이션이 있는 Android 그룹에서 자식마다 기다리는 시간(`layoutAnimation`, `place`)과 그 측정값(`layout-*`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

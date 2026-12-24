@@ -100,12 +100,22 @@ function animatorFacts(fact, resource, offset = 0) {
 /** Whether a resource holds animators rather than a view animation. */
 const isAnimator = ({ type, children = [] }) => type === "objectAnimator" || (type === "set" && children.some(isAnimator));
 
+/** The window animation style of a popup (PopupWindow.computeAnimationResource): its own
+ * `popupAnimationStyle`, none for `@empty`, and for the default one the drop-down styles of a
+ * popup that drops down from its anchor, below or above it. */
+function popupStyle({ popupAnimationStyle: style, isDropDown, aboveAnchor }) {
+  if (style === "@empty" || style === "@null") return "@null";
+  if (style !== undefined && style !== "@android:style/Animation.PopupWindow") return style.replace(/^@android:style\//, "");
+  if (isDropDown === undefined) gap("Whether the popup drops down from its anchor is a fact of the application's call");
+  return isDropDown ? (aboveAnchor ? "Animation.DropDownUp" : "Animation.DropDownDown") : "@null";
+}
+
 /** The movements of the window for a navigation: `effect` converts a view animation resource,
  * `animate` the animators of an animator resource (those of fragments). */
 export function navigationMotion(fact, { effect, animate }) {
   const attribute = fact.attribute ?? gap("The navigation names the attribute of the window animation style it reads");
   const phase = own(PHASES, attribute) ?? (attribute.endsWith("EnterAnimation") ? "enter" : attribute.endsWith("ExitAnimation") ? "exit" : gap("The attribute is not one of a window that comes or goes", attribute));
-  const style = fact.windowAnimationStyle ?? gap("The theme of the window names its window animation style");
+  const style = fact.popup ? popupStyle(fact) : (fact.windowAnimationStyle ?? gap("The theme of the window names its window animation style"));
   if (style === "@null") return [];
   const items = fact.styles?.[style] ?? own(WINDOWS.styles, style) ?? gap("The window animation style is a fact of the application", style);
   const name = own(items, attribute);

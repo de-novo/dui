@@ -12,7 +12,7 @@ from xml.parsers import expat
 
 THEMES = ["Theme", "Theme.Material", "Theme.Material.Light", "Theme.DeviceDefault", "Theme.DeviceDefault.Light"]
 TRANSITION_ITEMS = ["windowActivityTransitions", "windowContentTransitions", "windowContentTransitionManager", "windowEnterTransition", "windowExitTransition", "windowReturnTransition", "windowReenterTransition", "windowSharedElementEnterTransition", "windowSharedElementExitTransition", "windowSharedElementReturnTransition", "windowSharedElementReenterTransition", "windowAllowEnterTransitionOverlap", "windowAllowReturnTransitionOverlap", "windowSharedElementsUseOverlay", "windowTransitionBackgroundFadeDuration"]
-STYLES = ["Animation.Activity", "Animation.Dialog", "Animation.Toast", "Animation.InputMethod", "Animation.Translucent"]
+STYLES = ["Animation.Activity", "Animation.Dialog", "Animation.Toast", "Animation.InputMethod", "Animation.Translucent", "Animation.DropDownDown", "Animation.DropDownUp"]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 OUT = Path(__file__).resolve().parents[2] / "rules/input/android-windows.v1.json"
 

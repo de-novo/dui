@@ -87,6 +87,14 @@
       "windowEnterAnimation": "@android:anim/toast_enter",
       "windowExitAnimation": "@android:anim/toast_exit"
     },
+    "Animation.DropDownDown": {
+      "windowEnterAnimation": "@android:anim/grow_fade_in",
+      "windowExitAnimation": "@android:anim/shrink_fade_out"
+    },
+    "Animation.DropDownUp": {
+      "windowEnterAnimation": "@android:anim/grow_fade_in_from_bottom",
+      "windowExitAnimation": "@android:anim/shrink_fade_out_from_bottom"
+    },
     "Animation.InputMethod": {
       "windowEnterAnimation": "@android:anim/input_method_enter",
       "windowExitAnimation": "@android:anim/input_method_exit"
@@ -126,6 +134,10 @@
     "@android:anim/translucent_exit": {"type": "set", "arguments": {"interpolator": "@android:interpolator/accelerate_quad"}, "children": [{"type": "translate", "arguments": {"fromXDelta": "0%", "toXDelta": "75%", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "duration": 200}}]},
     "@android:anim/toast_enter": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_quad", "fromAlpha": 0, "toAlpha": 1, "duration": 500}},
     "@android:anim/toast_exit": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/accelerate_quad", "fromAlpha": 1, "toAlpha": 0, "duration": 500}},
+    "@android:anim/grow_fade_in": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 0.9, "toXScale": 1, "fromYScale": 0.9, "toYScale": 1, "pivotX": "50%", "pivotY": "0%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 0, "toAlpha": 1, "duration": 150}}]},
+    "@android:anim/shrink_fade_out": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 1, "toXScale": 0.9, "fromYScale": 1, "toYScale": 0.9, "pivotX": "50%", "pivotY": "0%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 1, "toAlpha": 0, "duration": 150}}]},
+    "@android:anim/grow_fade_in_from_bottom": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 0.9, "toXScale": 1, "fromYScale": 0.9, "toYScale": 1, "pivotX": "50%", "pivotY": "100%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 0, "toAlpha": 1, "duration": 150}}]},
+    "@android:anim/shrink_fade_out_from_bottom": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 1, "toXScale": 0.9, "fromYScale": 1, "toYScale": 0.9, "pivotX": "50%", "pivotY": "100%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 1, "toAlpha": 0, "duration": 150}}]},
     "@android:anim/input_method_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": "10%", "toYDelta": 0, "interpolator": "@android:interpolator/decelerate_quint", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0.5, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 200}}]},
     "@android:anim/input_method_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "8%", "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}]}
   },
