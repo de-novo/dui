@@ -80,8 +80,6 @@ impl Viewer {
             "height": f32::from(window.viewport_size().height),
             "cards": self.archive.cards.len(),
             "painted": painted.screens,
-            "waiting": painted.waiting,
-            "memory": crate::memory::held(),
             "visible": self.visible.len(),
             "edges": self.archive.edges.len(),
             "unresolved": painted.unresolved,
@@ -112,6 +110,8 @@ impl Viewer {
             "screenThreads": screen_comments.iter().copied().map(thread).collect::<Vec<_>>(),
             "writableComments": self.writable_comments(),
         });
+        status["waiting"] = painted.waiting.into();
+        status["memory"] = crate::memory::held().into();
         if let Some(obj) = status.as_object_mut() {
             obj.insert("railCompact".into(), json!(self.compact(window)));
             obj.insert("railWidth".into(), json!(self.rail_width(window)));
