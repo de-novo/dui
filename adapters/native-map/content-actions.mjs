@@ -218,7 +218,9 @@ export const ACTIONS = {
     if (value !== null && !Number.isInteger(value)) return false;
     found.pick = value;
   },
+  // A number of a style property. `none` is the one that sets nothing.
   number(found, value, { rule }) {
+    if (value === rule.none) return;
     if (!Number.isFinite(value)) return false;
     found.style.push([rule.number, value]);
   },

@@ -102,9 +102,9 @@
       "gives": {"tag":"SwiftUI.WindowGroup","content":[{"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit"},"slots":{"title":["Inbox"],"trailing":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"caption":["Edit"]}}]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
     },
     {
-      "widget": {"type":"AppKit.NSBrowser","arguments":{"columns":[[{"type":"AppKit.NSBrowserCell","arguments":{"title":"Tea"}}]],"maxVisibleColumns":3,"separatesColumns":false}},
+      "widget": {"type":"AppKit.NSBrowser","arguments":{"columns":[[{"type":"AppKit.NSBrowserCell","arguments":{"title":"Tea"}}]],"maxVisibleColumns":3,"separatesColumns":true}},
       "proves": {"arguments/separatesColumns":["AppKit.NSBrowser.separatesColumns"]},
-      "gives": {"tag":"AppKit.NSBrowser","control":{"kind":"column-browser","look":"appkit","numbers":{"titled":1}},"content":[{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column"},"content":[{"tag":"AppKit.NSBrowserCell","control":{"kind":"browser-row","look":"appkit"},"slots":{"label":["Tea"]}}]},{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column","numbers":{"empty":1}}},{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column","numbers":{"empty":1}}}]}
+      "gives": {"tag":"AppKit.NSBrowser","control":{"kind":"column-browser","look":"appkit","numbers":{"separated-columns":1,"titled":1}},"content":[{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column"},"content":[{"tag":"AppKit.NSBrowserCell","control":{"kind":"browser-row","look":"appkit"},"slots":{"label":["Tea"]}}]},{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column","numbers":{"empty":1}}},{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column","numbers":{"empty":1}}}]}
     },
     {
       "widget": {"type":"AppKit.NSToolbar","arguments":{"items":[{"type":"AppKit.NSToolbarItem","arguments":{"label":"Save","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}},"bordered":false}}]}},
@@ -127,6 +127,16 @@
       "proves": {"arguments/root/modifiers/1/arguments/content/1/arguments/_":["SwiftUI.SpacerSizing.flexible"]},
       "instead": {"arguments/root/modifiers/1/arguments/content/1/arguments/_":"fixed"},
       "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit"},"slots":{"title":["Inbox"],"trailing":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Edit"]}},{"tag":"space","style":{"grow":1}},{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Add"]}}]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSSplitViewController","arguments":{"splitViewItems":[{"type":"AppKit.NSSplitViewItem","arguments":{"sidebarWithViewController":{"type":"AppKit.NSViewController","arguments":{"view":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Folders"}}}},"minimumThickness":180,"maximumThickness":300}},{"type":"AppKit.NSSplitViewItem","arguments":{"viewController":{"type":"AppKit.NSViewController","arguments":{"view":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Mail"}}}}}}]}},
+      "proves": {"arguments/splitViewItems/0/arguments/minimumThickness":["AppKit.NSSplitViewItem.minimumThickness"],"arguments/splitViewItems/0/arguments/maximumThickness":["AppKit.NSSplitViewItem.maximumThickness"]},
+      "gives": {"tag":"AppKit.NSSplitViewController","control":{"kind":"split-view","look":"appkit"},"slots":{"pane":[{"tag":"pane","style":{"minWidth":180,"maxWidth":300,"display":"flex","direction":"column","alignSelf":"stretch","grow":1},"content":[{"tag":"AppKit.NSViewController","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Folders"]}]}]}]},"content":[{"tag":"AppKit.NSViewController","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSTextField","arguments":{"labelWithString":"A long text","preferredMaxLayoutWidth":120}},
+      "proves": {"arguments/preferredMaxLayoutWidth":["AppKit.NSTextField.preferredMaxLayoutWidth"]},
+      "gives": {"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"style":{"maxWidth":120},"content":["A long text"]}
     }
   ]
 }

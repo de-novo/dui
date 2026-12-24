@@ -18,13 +18,19 @@ function withBars(view, given, { bars, inset }) {
   return top?.length || bottom?.length ? between(view, { top, bottom, inset }) : view;
 }
 
+/** A pane that is never thinner or thicker than its item says. A negative thickness says nothing. */
+function sized(view, given, { sizes = {} }) {
+  const declares = Object.entries(sizes).flatMap(([name, property]) => (own(given, name) > 0 ? [[property, given[name]]] : []));
+  return declares.length ? { type: "pane", declares: [...declares, ["display", "flex"], ["direction", "column"], ["alignSelf", "stretch"], ["grow", 1]], children: [view] } : view;
+}
+
 /** The panes of a split view. One that the person closed takes no room. */
 export function panes(found, items, { rule }) {
   if (!Array.isArray(items) || !items.every(isNode)) return false;
   const open = items.map((item) => item.arguments ?? {}).filter((given) => own(given, rule.closed) !== true);
   const read = open.map((given) => [paneOf(given, rule), given]);
   if (read.some(([pane]) => !pane)) return false;
-  for (const [{ view, slot }, given] of read) (found.slots[slot] ??= []).push(withBars(view, given, rule));
+  for (const [{ view, slot }, given] of read) (found.slots[slot] ??= []).push(sized(withBars(view, given, rule), given, rule));
 }
 
 /** The one column that a split view shows where it is narrow. Which one is on top depends on where
