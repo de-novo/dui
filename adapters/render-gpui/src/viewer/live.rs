@@ -24,8 +24,8 @@ pub struct LiveQuery {
 pub struct LiveAnswer<Picture> {
     pub screen: String,
     pub condition: LiveCondition,
-    /// A new picture, with its number and how long its steps took.
-    pub picture: Option<(u64, Picture, Value)>,
+    /// A new picture or why it cannot be read, with its number and how long its steps took.
+    pub picture: Option<(u64, Result<Picture, String>, Value)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

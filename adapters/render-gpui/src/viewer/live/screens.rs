@@ -17,6 +17,8 @@ struct LivePicture {
     condition: LiveCondition,
     number: Option<u64>,
     times: Value,
+    /// Why the newest picture of the server is not the shown one, until another one comes.
+    refused: Option<String>,
 }
 
 /// Why the picture over which it stands is not what the source says, with the server's reason.
@@ -55,8 +57,8 @@ impl LiveScreens {
         self.0.clear();
     }
 
-    /// Takes an answer in. A new picture goes to `draw`; one that cannot be drawn leaves the old
-    /// picture and is the reason why.
+    /// Takes an answer in. A new picture goes to `draw`; one that cannot be read or drawn
+    /// leaves the old picture and is the reason why, also when the server names it again.
     pub fn take<P>(
         &mut self,
         answer: LiveAnswer<P>,
@@ -65,17 +67,23 @@ impl LiveScreens {
     ) {
         let live = self.0.entry(answer.screen.clone()).or_default();
         live.condition = answer.condition;
-        let Some((number, picture, times)) = answer.picture else {
-            return;
-        };
-        let started = now_ms();
-        match draw(&answer.screen, picture) {
-            Ok(()) => {
+        if let Some((number, picture, times)) = answer.picture {
+            let started = now_ms();
+            live.refused = picture
+                .and_then(|picture| draw(&answer.screen, picture))
+                .err();
+            if live.refused.is_none() {
                 live.number = Some(number);
                 live.times = times;
                 live.times["layoutMs"] = json!(now_ms() - started);
             }
-            Err(reason) => live.condition = LiveCondition::Failed(reason),
+        }
+        let has_picture = match live.condition {
+            LiveCondition::Current | LiveCondition::Silent(_) => true,
+            LiveCondition::Loading | LiveCondition::Failed(_) => false,
+        };
+        if has_picture && let Some(reason) = &live.refused {
+            live.condition = LiveCondition::Failed(reason.clone());
         }
     }
 
@@ -163,6 +171,7 @@ mod tests {
             condition,
             number,
             times: Value::Null,
+            refused: None,
         };
         let failed = LiveCondition::Failed("a.tsx:3:7\n  ---\nmissing bracket".to_owned());
         let reason = ["a.tsx:3:7", "missing bracket"].map(str::to_owned).to_vec();
@@ -188,31 +197,44 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_that_cannot_be_drawn_leaves_the_old_one_and_says_why() {
+    fn a_picture_that_cannot_be_read_or_drawn_leaves_the_old_one_and_says_why() {
         let mut screens = LiveScreens::default();
-        let mut hear = |picture: Option<u64>, drawn: Result<(), String>| {
+        let current = LiveCondition::Current;
+        let mut hear = |condition: &LiveCondition,
+                        read: Option<(u64, Result<(), String>)>,
+                        drawn: Result<(), String>| {
+            let times = json!({"asked": ["/hot"], "layoutRefutes": "x"});
             let answer = LiveAnswer {
                 screen: "home".to_owned(),
-                condition: LiveCondition::Current,
-                picture: picture
-                    .map(|number| (number, (), json!({"asked": ["/hot"], "layoutRefutes": "x"}))),
+                condition: condition.clone(),
+                picture: read.map(|(number, read)| (number, read, times)),
             };
             screens.take(answer, || 0.0, |_, ()| drawn);
             screens.report()[0].clone()
         };
-        let drawn = hear(Some(1), Ok(()));
-        assert_eq!(
-            (&drawn["number"], &drawn["times"]["asked"]),
-            (&json!(1), &json!(["/hot"]))
+        let old = |reason: &str| (json!("failed"), json!(1), json!(reason));
+        let said = |report: Value| {
+            let of = |key: &str| report[key].clone();
+            (of("condition"), of("number"), of("reason"))
+        };
+        assert_eq!(hear(&current, Some((1, Ok(()))), Ok(()))["number"], 1);
+        let undrawn = hear(&current, Some((2, Ok(()))), Err("no root".to_owned()));
+        assert_eq!(said(undrawn), old("no root"));
+        // The server names the same picture again, also when it is silent about a later save.
+        assert_eq!(said(hear(&current, None, Ok(()))), old("no root"));
+        let silent = LiveCondition::Silent("a.css was saved".to_owned());
+        assert_eq!(said(hear(&silent, None, Ok(()))), old("no root"));
+        let unread = hear(
+            &current,
+            Some((3, Err("too many styles".to_owned()))),
+            Ok(()),
         );
-        let failed = hear(Some(2), Err("no root".to_owned()));
-        assert_eq!(failed["condition"], "failed");
+        assert_eq!(said(unread), old("too many styles"));
         assert_eq!(
-            (&failed["number"], &failed["reason"]),
-            (&json!(1), &json!("no root"))
+            hear(&current, Some((4, Ok(()))), Ok(()))["condition"],
+            "current"
         );
-        assert_eq!(hear(None, Ok(()))["condition"], "current");
-        assert_eq!(screens.settled("home"), Some((1, true)));
+        assert_eq!(screens.settled("home"), Some((4, true)));
         assert_eq!(screens.requests("home"), ["/hot"]);
         assert!(screens.requests("other").is_empty());
         assert_eq!(screens.refuted_size("home"), Some("x"));
