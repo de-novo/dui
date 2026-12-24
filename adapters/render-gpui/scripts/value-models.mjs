@@ -1,9 +1,6 @@
 // The models of the cases that show one native value each (scripts/platforms/value-cases). A
 // case holds only what an application sets on the toolkit's own objects, and the model holds
 // what the converter makes of the same facts: nothing here says how dui should draw a case.
-import fs from "node:fs";
-import path from "node:path";
-import { repoRoot } from "./chrome-models.mjs";
 import { declare, location, px, textNode } from "./picture-content.mjs";
 import { controlTree } from "../../native-map/controls.mjs";
 import { withOwnConstraints } from "../../native-map/auto-layout-tree.mjs";
@@ -119,17 +116,10 @@ function rootOf({ root, tree }, platform) {
   return element;
 }
 
-const WINDOW = { uikit: ["uikit", "systemBackground"], iphone: ["uikit", "systemBackground"], appkit: ["appkit", "windowBackgroundColor"] };
-/// The color behind a case, which the host of the controls of the same toolkit measured.
-const windowOf = (host) => {
-  const [toolkit, color] = WINDOW[host];
-  return JSON.parse(fs.readFileSync(path.join(repoRoot, `rules/controls/measured/${toolkit}.v1.json`), "utf8")).colors[color];
-};
-
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {
   const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => [id, { kind: id, states: [], source: "case", scenes: {}, exact: cases[host][id].exact, limit: cases[host][id].limit, gap, geometry: { frame: { width, height } }, parts: { labels: textPlaces(cases[host][id].root) } }]);
-  return { ...measured, colors: { window: windowOf(host) }, cases: Object.fromEntries(found) };
+  return { ...measured, colors: { window: measured.window }, cases: Object.fromEntries(found) };
 }
 
 /// The model of one case: the window's color with the case at the margin.

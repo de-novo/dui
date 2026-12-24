@@ -22,6 +22,9 @@ const text = (facts, content = "Harbour\nBridge\nLantern") => ({
   facts: [["font(_:)", { api: "SwiftUICore.Font.title" }], ["foregroundStyle(_:)", { "style.color": known(BLUE) }], ...facts].map(fact),
 });
 
+/// Known under Mac Catalyst and on an iPhone.
+export const BARS = { of: "dui", what: "The first of two lines of bars reaches the end of the room. dui makes both as wide as their glyphs and centers them." };
+
 /// A control of UIKit in the frame that it has for this width, with a color of the app.
 const colored = (type, [width, height], values, facts) => ({
   size: [width + 16, height + 16],
@@ -41,7 +44,7 @@ export const controls = {
   "control-size-extra-large": sized("extraLarge"),
   "control-size-around": hosted([200, 60], row),
   "redacted-line": hosted([160, 60], text([["redacted(reason:)", "placeholder"]], "Harbour")),
-  "redacted-lines": hosted([160, 112], text([["redacted(reason:)", "placeholder"]])),
+  "redacted-lines": { ...hosted([160, 112], text([["redacted(reason:)", "placeholder"]])), gap: BARS },
   "redacted-unmarked": hosted([160, 112], text([["redacted(reason:)", "privacy"]])),
   "redacted-private": hosted([160, 112], text([["privacySensitive(_:)", true], ["redacted(reason:)", "privacy"]], "Harbour")),
 };

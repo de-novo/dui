@@ -4,13 +4,15 @@
 // Xcode. The pictures stay in target/uikit-values and target/appkit-values; compare them with
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values
 //
-//   node scripts/platforms/value-cases.mjs [--iphone] [--only a,b]
+//   node scripts/platforms/value-cases.mjs [--iphone] [--only a,b | --record]
 // writes the tools and the names of the cases to rules/controls/measured/uikit-values.v1.json
 // and appkit-values.v1.json. With --iphone it draws only the cases of an iPhone, on a simulator
-// (iphone-values.mjs), and writes iphone-values.v1.json.
+// (iphone-values.mjs), and writes iphone-values.v1.json. --record draws nothing and writes the
+// file again from the last pictures, for a case that got or lost a known difference.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readPng } from "../../adapters/render-gpui/scripts/png.mjs";
 import { format } from "./appkit-controls.mjs";
 import * as iphone from "./iphone-values.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
@@ -37,7 +39,7 @@ const macs = {
     source: "scripts/platforms/value-host under Mac Catalyst with the iPad idiom",
   },
   appkit: {
-    draw: (args) => start(tool("appkit-values", [...swift("appkit-value-host"), ...swift("value-shared"), ...swift("host-shared"), ...taken("appkit-host", ["Capture", "Facts", "Layers", "Staged"])]), args),
+    draw: (args) => start(tool("appkit-values", [...swift("appkit-value-host"), ...swift("value-shared"), ...taken("host-shared", ["Edge", "Mark", "Runs"]), ...taken("appkit-host", ["Capture", "Facts", "Layers", "Staged"])]), args),
     source: "scripts/platforms/appkit-value-host",
   },
 };
@@ -50,13 +52,33 @@ const phone = {
 };
 
 for (const [name, host] of Object.entries(process.argv.includes("--iphone") ? phone : macs)) {
+  if (process.argv.includes("--record")) {
+    record(name, host.source, systemOf(name));
+    continue;
+  }
   const output = path(`target/${name}-values/`);
   mkdirSync(`${output}given`, { recursive: true });
   for (const [picture, bytes] of Object.entries(pictures)) writeFileSync(`${output}given/${picture}.png`, bytes);
   writeFileSync(`${output}cases.json`, JSON.stringify(cases[name]));
   host.draw([output, ...only]);
-  if (!only.length) record(name, host.source, JSON.parse(readFileSync(`${output}system.json`, "utf8")));
+  if (!only.length) record(name, host.source, systemOf(name));
   console.log(`${Object.keys(cases[name]).length} cases of ${name}`);
+}
+
+/// The system that drew the last pictures of a host.
+function systemOf(name) {
+  return JSON.parse(readFileSync(path(`target/${name}-values/system.json`), "utf8"));
+}
+
+/// The color of the window behind the cases: the corner of a picture in each scene.
+function windowOf(name) {
+  const colors = ["light", "dark"].flatMap((scene) => {
+    const [id] = Object.entries(cases[name]).find(([, { scenes = ["light"] }]) => scenes.includes(scene)) ?? [];
+    if (!id) return [];
+    const corner = readPng(path(`target/${name}-values/pictures/${id}-${scene}@2x.png`)).pixels.subarray(0, 3);
+    return [[scene, `#${corner.toString("hex")}`]];
+  });
+  return Object.fromEntries(colors);
 }
 
 function record(name, source, system) {
@@ -64,6 +86,7 @@ function record(name, source, system) {
     schemaVersion: 1,
     source: `Drawn by ${source}, ${toolchain()}`,
     system,
+    window: windowOf(name),
     cases: Object.fromEntries(Object.entries(cases[name]).map(([id, { size, gap }]) => [id, { size, ...(gap ? { gap } : {}) }])),
   };
   writeFileSync(path(`rules/controls/measured/${name}-values.v1.json`), format(document));

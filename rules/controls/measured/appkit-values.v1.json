@@ -1,1 +1,22 @@
-{"schemaVersion":1,"source":"Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5","system":{"os":"Version 26.5.2 (Build 25F84)"},"cases":{"slider-marks":{"size":[160,16]},"slider-marks-above":{"size":[160,16]},"slider-tall":{"size":[160,24],"gap":{"of":"dui","what":"dui puts a slider at the top of a frame that is taller than it, and AppKit in the middle."}},"slider-marks-many":{"size":[160,16]},"table-stripes":{"size":[160,72]},"table-stripes-dark":{"size":[160,72]},"table-stripes-beyond":{"size":[160,132]},"text-tightened":{"size":[168,20]},"text-not-tightened":{"size":[168,20]}}}
+{
+  "schemaVersion": 1,
+  "source": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
+  "system": {
+    "os": "Version 26.5.2 (Build 25F84)"
+  },
+  "window": {
+    "light": "#ffffff",
+    "dark": "#1e1e1e"
+  },
+  "cases": {
+    "slider-marks": {"size":[160,16]},
+    "slider-marks-above": {"size":[160,16]},
+    "slider-tall": {"size":[160,24],"gap":{"of":"dui","what":"dui puts a slider at the top of a frame that is taller than it, and AppKit in the middle."}},
+    "slider-marks-many": {"size":[160,16]},
+    "table-stripes": {"size":[160,72]},
+    "table-stripes-dark": {"size":[160,72]},
+    "table-stripes-beyond": {"size":[160,132]},
+    "text-tightened": {"size":[168,20]},
+    "text-not-tightened": {"size":[168,20]}
+  }
+}

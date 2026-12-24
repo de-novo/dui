@@ -22,7 +22,7 @@ const [WIDE, HIGH] = [120, 80];
 /// blocks behind the material, one color above the other.
 const vibrant = (style, blur) =>
   over({ "blurEffect.style": known(blur) }, [
-    view("UIVisualEffectView", [0, 0, WIDE, HIGH], [effect({ "vibrancyEffect.style": known(style), "vibrancyEffect.blurEffect": known(blur) })], {
+    view("UIVisualEffectView", [0, 0, WIDE, HIGH], [effect({ "vibrancyEffect.style": known(style), "vibrancyEffect.effect.style": known(blur) })], {
       children: [WHITE, BLACK, RED, HALF].map((color, at) => view("UIView", [10, 4 + at * 19, 100, 15], [paint(color)])),
     }),
   ]);

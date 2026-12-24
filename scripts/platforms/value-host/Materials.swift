@@ -19,7 +19,7 @@ private func named<Value>(_ given: Given, _ values: [String: Value]) throws -> V
 
 private func effect(_ given: Given) throws -> UIVisualEffect {
   if let vibrancy = given.maybe("vibrancyEffect.style") {
-    let around = UIBlurEffect(style: try named(try given.part("vibrancyEffect.blurEffect"), materials))
+    let around = UIBlurEffect(style: try named(try given.part("vibrancyEffect.effect.style"), materials))
     return UIVibrancyEffect(blurEffect: around, style: try named(vibrancy, vibrancies))
   }
   if let blur = given.maybe("blurEffect.style") { return UIBlurEffect(style: try named(blur, materials)) }
