@@ -27,6 +27,7 @@ fn map(root: &Path, folder: &str) -> Vec<(String, Value, String)> {
         .expect("dui expand runs");
     assert!(output.status.success(), "{output:?}");
     let map: Value = serde_json::from_slice(&fs::read(&out).expect("map")).expect("expanded model");
+    eprintln!("{}", map["diagnostics"]);
     let components = map["components"].as_array().expect("components");
     let text = |screen: &Value| {
         let mut found = components.iter();

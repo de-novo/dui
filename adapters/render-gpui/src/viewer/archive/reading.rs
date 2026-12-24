@@ -181,7 +181,11 @@ mod tests {
         assert_eq!(archive.ends(), [(0, 1)]);
         assert_eq!(archive.cards[2].ends_at(), Some("/errors/404"));
         // The next picture of the screen decides.
-        let stays = Archive::read(&model.to_string().replace("\"endsAt\":\"/b\",", ""));
+        model["screens"][0]
+            .as_object_mut()
+            .expect("screen")
+            .remove("endsAt");
+        let stays = Archive::read(&model.to_string());
         archive
             .replace_picture("route:/a", stays.expect("archive"))
             .expect("picture");
