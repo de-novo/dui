@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calendarFacts } from "./calendar-values.mjs";
+import { numbersAround } from "./wheel-rows.mjs";
 
 const at = (...fields) => new Date(Date.UTC(...fields));
 const facts = (kind, values) => calendarFacts({ platform: "flutter", look: "cupertino", kind }, values);
@@ -73,4 +74,15 @@ test("a time without a date turns the wheels of a clock", () => {
   const whole = wheels({ hour: 9, minute: 41, is24Hour: true });
   assert.deepEqual([whole.slots.hour, whole.slots.period], [["08", "09", "10"], undefined]);
   assert.deepEqual(wheels({}).slots, {});
+});
+
+const three = { side: 3, digits: 2 };
+
+test("a wheel of numbers has no ends", () => {
+  assert.deepEqual(numbersAround(three, { count: 24, chosen: 23 }), { slots: { content: ["20", "21", "22", "23", "00", "01", "02"] }, numbers: { index: 3 } });
+  assert.deepEqual(numbersAround({ side: 1, digits: 2 }, { count: 2 }).slots.content, ["01", "00", "01"]);
+});
+
+test("a number that the wheel does not have gives no rows", () => {
+  for (const values of [{}, { count: 0 }, { count: 5, chosen: 5 }]) assert.deepEqual(numbersAround(three, values), { slots: {}, numbers: {} });
 });

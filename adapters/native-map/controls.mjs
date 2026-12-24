@@ -235,7 +235,7 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   const { kind = control.kind, variant = control.variant } = shown;
-  return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
+  return { ...withFacts(control, { states: shown.states ?? [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
 }
 
 /** The kind of control that a widget is. */

@@ -3,13 +3,17 @@
 // AppKit and UIKit hosts name theirs.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'areas.dart';
 import 'classics.dart';
 import 'decorated.dart';
+import 'entered.dart';
 import 'entries.dart';
 import 'options.dart';
+import 'paged.dart';
 import 'ranges.dart';
+import 'search.dart';
 import 'steps.dart';
 import 'surfaces.dart';
 import 'wheels.dart';
@@ -44,6 +48,7 @@ class Spec {
     this.tree,
     this.margin = 8,
     this.touch,
+    this.act,
   });
 
   final String kind;
@@ -93,6 +98,9 @@ class Spec {
 
   /// Where a finger rests on the widget in the state `pressed`.
   final Offset? touch;
+
+  /// What a hand does with the widget before the picture is taken.
+  final Future<void> Function(WidgetTester)? act;
 }
 
 void noop() {}
@@ -131,7 +139,10 @@ Widget wide(Widget child) => SizedBox(width: 160, child: child);
 
 final List<Spec> specs = [
   ...entrySpecs,
+  ...enteredSpecs,
   ...decoratedSpecs,
+  ...pagedSpecs,
+  ...searchSpecs,
   ...wheelSpecs,
   ...wordSpecs,
   ...tooltipSpecs,

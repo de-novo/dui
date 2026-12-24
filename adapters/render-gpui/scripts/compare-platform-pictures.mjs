@@ -260,7 +260,7 @@ HOSTS["gtk-styles"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", "about-dialog": "title", default: "label" },
   subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
@@ -270,6 +270,9 @@ const SLOTS = {
   month: { default: "month" },
   year: { default: "year" },
   value: { default: "value" },
+  // Names that the hosts and the looks share: the words of a button for a permission, and what
+  // the dialog about an app says.
+  ...Object.fromEntries(["lock", "unlock", "version", "website", "legal", "license", "document"].map((name) => [name, { default: name }])),
 };
 
 /// Texts the host records as items, each one a control of its own in the content, selected

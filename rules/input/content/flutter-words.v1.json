@@ -31,9 +31,10 @@
           "zero": {"ar_EG": "٠", "as": "০", "bn": "০", "fa": "۰", "mr": "०", "my": "၀", "ne": "०", "ps": "۰"}
         },
         "dates": {
-          "flutter/date-picker": {"weeks": true, "unset": {"each": ["material.dateRangeStartLabel", "material.dateRangeEndLabel"], "whole": ["material.unspecifiedDateRange"]}},
+          "flutter/date-picker": {"weeks": true, "unset": {"each": ["material.dateRangeStartLabel", "material.dateRangeEndLabel"], "whole": ["material.unspecifiedDateRange"]}, "errors": {"format": "material.invalidDateFormatLabel", "outside": "material.dateOutOfRangeLabel", "order": "material.invalidDateRangeLabel"}},
           "flutter/calendar": {"weeks": true},
-          "flutter/time-picker": {"clock": "material.timeOfDayFormat"},
+          "flutter/text-field": {"errors": {"format": "material.invalidDateFormatLabel", "outside": "material.dateOutOfRangeLabel", "order": "material.invalidDateRangeLabel"}},
+          "flutter/time-picker": {"clock": "material.timeOfDayFormat", "errors": {"time": "material.invalidTimeLabel"}},
           "cupertino/date-picker": {"wheels": true, "periods": ["cupertino.anteMeridiemAbbreviation", "cupertino.postMeridiemAbbreviation"], "today": "cupertino.todayLabel"},
           "cupertino/time-picker": {"wheels": true, "timer": {"hour": "cupertino.timerPickerHourLabel", "minute": "cupertino.timerPickerMinuteLabel", "second": "cupertino.timerPickerSecondLabel"}}
         },

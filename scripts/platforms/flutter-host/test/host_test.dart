@@ -119,7 +119,9 @@ void main() {
     EditableText.debugDeterministicCursor = styles;
     addTearDown(() => EditableText.debugDeterministicCursor = false);
     final kinds = Platform.environment['DUI_FLUTTER_KINDS']?.split(',');
-    for (final spec in (styles ? styleSpecs : specs).where((spec) => kinds?.contains(spec.kind) ?? true)) {
+    final looks = Platform.environment['DUI_FLUTTER_LOOKS']?.split(',');
+    bool asked(Spec spec) => (kinds?.contains(spec.kind) ?? true) && (looks?.contains(spec.look.name) ?? true);
+    for (final spec in (styles ? styleSpecs : specs).where(asked)) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
         tester.view.physicalSize = spec.window;
@@ -133,6 +135,10 @@ void main() {
           if (styles) await decoded(tester);
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
+          if (spec.act case final act?) {
+            await act(tester);
+            await tester.pump(const Duration(seconds: 1));
+          }
           final whole = control.currentContext!.findRenderObject()! as RenderBox;
           TestGesture? finger;
           if (spec.touch case final Offset touch when states.contains('pressed')) {

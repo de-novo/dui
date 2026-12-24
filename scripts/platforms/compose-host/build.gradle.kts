@@ -8,7 +8,8 @@ plugins {
 }
 
 dependencies {
-    implementation(compose.desktop.currentOs)
+    // Skiko comes with its libraries for every machine, so the host and its lockfile name none.
+    implementation(compose.desktop.common)
     implementation("org.jetbrains.compose.material3:material3:1.13.0")
 }
 

@@ -27,5 +27,7 @@ export const GLYPHS = {
   // The two signs in a switch that also shows its state without color.
   on: box("M7 2H9V14H7Z"),
   off: box("M8 4A4 4 0 1 1 8 12A4 4 0 1 1 8 4Z", LINE),
+  locked: box("M4 7V5A4 4 0 0 1 12 5V7A2 2 0 0 1 14 9V14A1 1 0 0 1 13 15H3A1 1 0 0 1 2 14V9A2 2 0 0 1 4 7ZM6 7H10V5A2 2 0 0 0 6 5Z"),
+  unlocked: box("M12 8A2 2 0 0 1 14 10V15A1 1 0 0 1 13 16H3A1 1 0 0 1 2 15V10A2 2 0 0 1 4 8H10V4A2 2 0 0 0 6 4V5A1 1 0 0 1 4 5V4A4 4 0 0 1 12 4Z"),
   play: box("M4 2.5L13 8L4 13.5Z"),
 };

@@ -4,17 +4,27 @@
     {
       "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","website":"https://example.org","website-label":"Home page"}},
       "proves": {"arguments/website-label":["AboutDialog.website-label"]},
-      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"]},"content":[{"tag":"link","control":{"look":"adwaita","kind":"link"},"content":["Home page"]}]}
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"],"website":["Home page"]}}
     },
     {
       "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","website":"https://example.org"}},
       "proves": {"arguments/website":["AboutDialog.website"]},
-      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"]},"content":[{"tag":"link","control":{"look":"adwaita","kind":"link"},"content":["https://example.org"]}]}
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"],"website":["https://example.org"]}}
     },
     {
-      "widget": {"type":"GtkAppChooserDialog","arguments":{"heading":"Open the file with"}},
+      "widget": {"type":"GtkAppChooserDialog","arguments":{"heading":"Open the file with","apps":[{"name":"Alpha","isRecommended":true},{"name":"Beta","isRecommended":true}]}},
       "proves": {"arguments/heading":["AppChooserDialog.heading"]},
-      "gives": {"tag":"GtkAppChooserDialog","control":{"kind":"app-picker","look":"adwaita"},"content":["Open the file with"]}
+      "gives": {"tag":"GtkAppChooserDialog","control":{"kind":"app-picker","look":"adwaita","variant":"dialog"},"slots":{"actions":[{"tag":"button","control":{"look":"adwaita","kind":"button"},"content":["Cancel"]},{"tag":"button","control":{"look":"adwaita","kind":"button","variant":"suggested"},"content":["Select"]}],"heading":["Open the file with"],"view-all":[{"tag":"button","control":{"look":"adwaita","kind":"button"},"content":["View All Apps"]}]},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Recommended Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected","focused"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}}]}
+    },
+    {
+      "widget": {"type":"GtkAppChooserWidget","arguments":{"show-default":true,"show-other":true,"apps":[{"name":"Alpha","isDefault":true,"isRecommended":true},{"name":"Beta","isRecommended":true},{"name":"Gamma"}]}},
+      "proves": {"":["AppChooserWidget"]},
+      "gives": {"tag":"GtkAppChooserWidget","control":{"kind":"app-picker","look":"adwaita"},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Default App"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Recommended Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","variant":"heading"},"slots":{"label":["Other Apps"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Gamma"]}}]}
+    },
+    {
+      "widget": {"type":"GtkAppChooserWidget","arguments":{"show-all":true,"apps":[{"name":"Alpha","isDefault":true,"isRecommended":true},{"name":"Beta","isRecommended":true},{"name":"Gamma"}]}},
+      "proves": {"":["AppChooserWidget"]},
+      "gives": {"tag":"GtkAppChooserWidget","control":{"kind":"app-picker","look":"adwaita"},"content":[{"tag":"app-row","control":{"look":"adwaita","kind":"app-row","state":["selected"]},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Alpha"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Beta"]}},{"tag":"app-row","control":{"look":"adwaita","kind":"app-row"},"slots":{"label":["Gamma"]}}]}
     },
     {
       "widget": {"type":"GtkAssistant","arguments":{"pages":[{"type":"GtkAssistantPage","arguments":{"title":"Welcome","child":{"type":"GtkLabel","arguments":{"label":"Hello"}}}},{"type":"GtkAssistantPage","arguments":{"title":"Account","child":{"type":"GtkLabel","arguments":{"label":"Name"}}}}],"current-page":1}},
@@ -74,7 +84,7 @@
     {
       "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":true}},
       "proves": {},
-      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita"}}
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell"}}
     },
     {
       "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size"}}]}},
@@ -450,6 +460,58 @@
       "widget": {"type":"GtkShortcutsSection","arguments":{"max-height":4,"children":[{"type":"GtkShortcutsGroup","arguments":{"title":"Edit","children":[{"type":"GtkShortcutsShortcut","arguments":{"title":"Copy","accelerator":"<Control>c"}},{"type":"GtkShortcutsShortcut","arguments":{"title":"Paste","accelerator":"<Control>v"}}]}},{"type":"GtkShortcutsGroup","arguments":{"title":"View","children":[{"type":"GtkShortcutsShortcut","arguments":{"title":"Full screen","accelerator":"F11"}}]}}]}},
       "proves": {"arguments/max-height":["ShortcutsSection.max-height"]},
       "gives": {"tag":"GtkShortcutsSection","control":{"kind":"keyboard-shortcuts-section","look":"adwaita"},"content":[{"tag":"keyboard-shortcuts-column","control":{"look":"adwaita","kind":"keyboard-shortcuts-column"},"content":[{"tag":"GtkShortcutsGroup","control":{"kind":"keyboard-shortcuts-group","look":"adwaita"},"slots":{"title":["Edit"]},"content":[{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["Ctrl","C"],"title":["Copy"]}},{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["Ctrl","V"],"title":["Paste"]}}]}]},{"tag":"keyboard-shortcuts-column","control":{"look":"adwaita","kind":"keyboard-shortcuts-column"},"content":[{"tag":"GtkShortcutsGroup","control":{"kind":"keyboard-shortcuts-group","look":"adwaita"},"slots":{"title":["View"]},"content":[{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["F11"],"title":["Full screen"]}}]}]}]}
+    },
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","authors":["Ada One","Bo Two <bo@example.org>"],"documenters":["Cy Three"],"artists":["Di Four"],"translator-credits":"Ed Five","page":"credits"}},
+      "proves": {"arguments/authors":["AboutDialog.authors"],"arguments/documenters":["AboutDialog.documenters"],"arguments/artists":["AboutDialog.artists"],"arguments/translator-credits":["AboutDialog.translator-credits"]},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita","numbers":{"page":1}},"slots":{"credits":[{"tag":"about-credit","control":{"look":"adwaita","kind":"about-credit","numbers":{"link":1}},"slots":{"names":["Ada One","Bo Two"],"role":["Created by"]}},{"tag":"about-credit","control":{"look":"adwaita","kind":"about-credit","numbers":{}},"slots":{"names":["Cy Three"],"role":["Documented by"]}},{"tag":"about-credit","control":{"look":"adwaita","kind":"about-credit","numbers":{}},"slots":{"names":["Ed Five"],"role":["Translated by"]}},{"tag":"about-credit","control":{"look":"adwaita","kind":"about-credit","numbers":{}},"slots":{"names":["Di Four"],"role":["Design by"]}}],"pages":[{"tag":"segmented-control","control":{"look":"adwaita","kind":"segmented-control"},"content":[{"tag":"segment","control":{"look":"adwaita","kind":"segment"},"slots":{"label":["About"]}},{"tag":"segment","control":{"look":"adwaita","kind":"segment","state":["selected"]},"slots":{"label":["Credits"]}}]}],"title":["Notes"]}}
+    },
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","license":"A long text","wrap-license":true,"page":"license"}},
+      "proves": {"arguments/license":["AboutDialog.license"],"arguments/wrap-license":["AboutDialog.wrap-license"]},
+      "instead": {"arguments/wrap-license":false},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita","numbers":{"page":1,"wrapped":1}},"slots":{"document":["A long text"],"pages":[{"tag":"segmented-control","control":{"look":"adwaita","kind":"segmented-control"},"content":[{"tag":"segment","control":{"look":"adwaita","kind":"segment"},"slots":{"label":["About"]}},{"tag":"segment","control":{"look":"adwaita","kind":"segment","state":["selected"]},"slots":{"label":["License"]}}]}],"title":["Notes"]}}
+    },
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","system-information":"Linux","page":"system"}},
+      "proves": {"arguments/system-information":["AboutDialog.system-information"]},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita","numbers":{"page":1}},"slots":{"document":["Linux"],"pages":[{"tag":"segmented-control","control":{"look":"adwaita","kind":"segmented-control"},"content":[{"tag":"segment","control":{"look":"adwaita","kind":"segment"},"slots":{"label":["About"]}},{"tag":"segment","control":{"look":"adwaita","kind":"segment","state":["selected"]},"slots":{"label":["System"]}}]}],"title":["Notes"]}}
+    },
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","license-type":"gpl-3-0"}},
+      "proves": {"arguments/license-type":["AboutDialog.license-type"]},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"license":["GNU General Public License, version 3 or later"],"title":["Notes"]}}
+    },
+    {
+      "widget": {"type":"GtkLockButton","arguments":{"permission":{"type":"GSimplePermission","arguments":{"allowed":true}},"text-lock":"Close"}},
+      "proves": {"arguments/text-lock":["LockButton.text-lock"],"arguments/permission":["LockButton.permission"]},
+      "gives": {"tag":"GtkLockButton","control":{"kind":"button","look":"adwaita","variant":"lock","numbers":{"held":1}},"slots":{"lock":["Close"]}}
+    },
+    {
+      "widget": {"type":"GtkLockButton","arguments":{"text-unlock":"Open"}},
+      "proves": {"arguments/text-unlock":["LockButton.text-unlock"]},
+      "gives": {"tag":"GtkLockButton","control":{"kind":"button","look":"adwaita","variant":"lock"},"slots":{"unlock":["Open"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererProgress","arguments":{"text":"Wait","pulse":3}},
+      "proves": {"arguments/pulse":["CellRendererProgress.pulse"]},
+      "gives": {"tag":"GtkCellRendererProgress","control":{"kind":"progress-bar","look":"adwaita","variant":"cell","numbers":{"maximum":100,"pulsing":1,"bounce":0.25}},"slots":{"text":["Wait"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":true,"pulse":3}},
+      "proves": {"arguments/pulse":["CellRendererSpinner.pulse"]},
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"turn":0.25}}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":false}},
+      "proves": {"arguments/active":["CellRendererSpinner.active"]},
+      "instead": {"arguments/active":true},
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita","variant":"cell","numbers":{"off":1}}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"pixbuf":"file.png","pixbuf-expander-open":"open.png","pixbuf-expander-closed":"closed.png","is-expander":true}},
+      "proves": {"arguments/pixbuf-expander-open":["CellRendererPixbuf.pixbuf-expander-open"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","image":"open.png"}
     }
   ]
 }

@@ -19,7 +19,7 @@ load() {
 android=$google/com/android/tools
 load $android/layoutlib/layoutlib/$layoutlib/layoutlib-$layoutlib.jar 2b1b06df7dba7d448023305afcef7a97652a17dc3e0f531d61f01e652ce50bb1
 load $android/layoutlib/layoutlib-resources/$layoutlib/layoutlib-resources-$layoutlib.jar 8f117f5251016bb9587dda957940f48a3578c95c6249db278e5dbb7fa197a942
-case $native in mac-arm) sum=fa907677f66635b6c348b9e35764e6ea7f1a620489eb49d08de3e269e3a419f3 ;; *) sum= ;; esac
+case $native in mac-arm) sum=fa907677f66635b6c348b9e35764e6ea7f1a620489eb49d08de3e269e3a419f3 ;; linux) sum=d5052615b36422dab8e9cc4f20885295f45d2793f6652b3ab049092aa06ec0df ;; *) sum= ;; esac
 load $android/layoutlib/layoutlib-runtime/$layoutlib/layoutlib-runtime-$layoutlib-$native.jar $sum
 load $android/layoutlib/layoutlib-api/$tools/layoutlib-api-$tools.jar 24d9d0877a956ebd6e586640147bc6bd52ce904f0e6ab740be0899271e354543
 load $android/sdk-common/$tools/sdk-common-$tools.jar 1c31ae4dad5fd22d6cabc938cbd24a4842c133cd2452f9daf8ca32489c909b09

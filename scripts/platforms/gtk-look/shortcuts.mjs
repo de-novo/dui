@@ -1,6 +1,7 @@
 // The window that lists an app's keyboard shortcuts: a page of groups in columns, whose rows show
 // a key or the picture of a gesture beside its title.
 import { FAINT, look, text } from "./shared.mjs";
+import { framed } from "./window-frame.mjs";
 
 const PAGE = "keyboard-shortcuts-window-height-12";
 const PAGES = "keyboard-shortcuts-window-height-6";
@@ -102,11 +103,7 @@ export function shortcutsWindow(facts, { bar, controls, find, page, line, inside
   // The buttons may stand a little below the middle of the header.
   const [middle, sought] = [above, facts.node(PAGES, "button", 3)].map(({ y, height }) => y + height / 2);
   const pages = facts.case(PAGES).parts.nodes.filter(({ classes }) => classes?.includes("text-button")).map(({ frame }) => frame);
-  const [edge, inner] = [1, 3];
-  facts.paint(PAGE, "frame.0.2", line, { ground: inside });
-  facts.paint(PAGE, "frame.1.2", inside);
-  facts.paint(PAGE, "frame.2.2", line, { ground: "$window" });
-  const frame = (name, at, border, borderColor) => ({ name, only: ["has:solid"], style: { position: "absolute", inset: at, border, borderColor } });
+  const frame = framed(facts, PAGE, { above, line, inside });
   const parts = bar.parts.map((part) => {
     if (part.name === "start") return { ...part, parts: [find] };
     if (part.name === "end") return { ...part, parts: [{ ...controls, name: "buttons", parts: controls.parts.filter(({ name }) => name !== "maximize") }] };
@@ -116,21 +113,16 @@ export function shortcutsWindow(facts, { bar, controls, find, page, line, inside
     {
       name: "window",
       type: "body",
-      style: { direction: "column", background: "$window", color: "$text", overflow: "hidden", boxShadow: "0px 3px 9px 1px #00000080", borderTopLeftRadius: 15, borderTopRightRadius: 15 },
-      // Where nothing composes the windows, a frame stands for the shadow.
-      when: [{ if: ["has:solid"], style: { boxShadow: "none", borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingX: above.x, paddingTop: above.y, paddingBottom: edge + inner + edge } }],
+      ...frame,
       parts: [
-        // The header lies over the inner line.
-        frame("edge", 0, edge, `${line} over ${inside}`),
-        frame("inside", edge, inner, inside),
-        frame("line", edge + inner, edge, `${line} over $window`),
+        ...frame.parts,
         { ...bar, name: "header", style: { ...bar.style, position: "relative" }, when: [...(bar.when ?? []), { if: ["has:solid"], style: { height: above.height, paddingTop: Math.max(0, 2 * (sought - middle)) } }], parts },
         { name: "content", style: { grow: 1, padding: room }, when: [{ if: ["has:solid"], style: { paddingStart: room + body.x - above.x } }], slot: "content" },
         {
           name: "pages",
           only: ["slot:pages"],
           style: { justifyContent: "center", gap: pages[1].x - right(pages[0]), paddingBottom: low(body) - low(pages[0]) },
-          parts: [{ name: "page", style: { alignItems: "center", justifyContent: "center", square: pages[0].width, borderRadius: pages[0].width / 2, ...page.style }, when: [{ if: ["first"], style: page.on }], repeat: "slot:pages", parts: [{ name: "number", type: page.type, slot: "item" }] }],
+          parts: [{ name: "page", style: { alignItems: "center", justifyContent: "center", square: pages[0].width, borderRadius: pages[0].width / 2, ...page.style }, when: [{ if: ["first"], style: page.on }, ...(page.away ?? [])], repeat: "slot:pages", parts: [{ name: "number", type: page.type, slot: "item" }] }],
         },
       ],
     },

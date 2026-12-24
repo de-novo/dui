@@ -10,6 +10,10 @@ import { iconSymbol } from "./icon-names.mjs";
 import { beside, isAnchored, overlay } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
+import { cellPulseActions } from "./cell-pulses.mjs";
+import { gtkAboutActions } from "./gtk-about.mjs";
+import { gtkAppsActions } from "./gtk-apps.mjs";
+import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
@@ -328,6 +332,10 @@ export const ACTIONS = {
   ...fieldLinesActions,
   ...gtkShortcutsActions,
   ...stepsActions,
+  ...pagedRowsActions,
+  ...cellPulseActions,
+  ...gtkAboutActions,
+  ...gtkAppsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
