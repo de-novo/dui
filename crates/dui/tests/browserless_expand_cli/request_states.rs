@@ -95,47 +95,75 @@ fn a_written_error_shows_the_error_design() {
     assert_eq!(show(root, "default").0, "Error: 500 broken");
 }
 
-/// An application that asks its backend first and draws only then.
-const LATE_START: &str = r#"
-const start = (text) => {
+/// An application that asks its backend first and shows its page only then. `hidden` is what it
+/// puts on the page before.
+fn late_start(hidden: &str) -> String {
+    format!(
+        r#"
+const start = (text) => {{
   const main = document.createElement('main');
   main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
   const result = main.appendChild(document.createElement('p'));
   result.id = 'result';
   result.textContent = text;
   document.body.appendChild(main);
-};
+}};
+{hidden}
 fetch('/api/me').then(() => start('Welcome'), () => start('Offline'));
-"#;
+"#
+    )
+}
+
+/// The execution and the model of the screen when no state is asked for.
+fn card(root: &Path) -> (Value, Value) {
+    let out = root.join("card.json");
+    let (response, stderr) = run_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    (response["execution"].clone(), report_json(&out))
+}
 
 #[test]
-fn a_page_that_draws_only_after_its_request_ends_is_shown_without_its_backend() {
-    let directory = tempfile::tempdir().expect("fixture");
-    let root = directory.path();
-    write_fixture(root, LATE_START);
-    let (text, execution, model) = show(root, "default");
-    assert_eq!(text, "Offline");
-    assert_eq!(
-        execution["evidence"]["requestStates"],
-        json!(["default@loading", "default@error"])
-    );
-    let labels = model["mockValues"].as_array().expect("mocked values");
-    assert_eq!(labels.len(), 1, "{labels:?}");
-    assert_eq!(labels[0]["expression"], "execution.requests");
-    assert_eq!(labels[0]["value"], "failed");
-    let provenance = labels[0]["provenance"].as_str().expect("provenance");
-    assert!(provenance.starts_with("mock: the backend did not answer"));
+fn a_card_whose_default_state_draws_nothing_shows_the_first_that_draws() {
+    let empty_page = "const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(main);";
+    // Nothing at all, and an element that nobody can see.
+    for hidden in ["", empty_page] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_fixture(root, &late_start(hidden));
+        let (execution, model) = card(root);
+        let shown = &model["screens"][0]["shownState"];
+        assert_eq!(shown["name"], "default@error", "{execution}");
+        assert_eq!(
+            shown["reason"], "it draws nothing while it waits for GET /api/me",
+            "{hidden}"
+        );
+        assert!(model.to_string().contains("Offline"));
+        assert_eq!(
+            execution["evidence"]["requestStates"],
+            json!(["default@loading", "default@error"])
+        );
 
-    // A state that says what the requests do is taken at its word.
-    let out = root.join("loading.json");
-    let (response, _) = run_expand(root, &out, &["--execute", "--state", "default@loading"]);
-    assert_eq!(response["execution"]["status"], "execution-failed");
-    let (_, _, model) = show(root, "default@error");
-    assert_eq!(model["mockValues"], Value::Null);
-    // A written answer lets the page start by itself.
-    answer_items(root, json!({"body": []}));
-    let path = root.join("inputs.json");
-    let inputs = fs::read_to_string(&path).expect("inputs");
-    fs::write(&path, inputs.replace("/api/items", "/api/me")).expect("inputs");
-    assert_eq!(show(root, "default").0, "Welcome");
+        // A state that is asked for by its name is shown as it is.
+        let out = root.join("default.json");
+        let (response, _) = run_expand(root, &out, &["--execute", "--state", "default"]);
+        let model = report_json(&out);
+        assert_eq!(model["screens"][0]["shownState"], Value::Null);
+        assert!(!model.to_string().contains("Offline"));
+        let reason = &response["execution"]["evidence"]["drawsNothing"];
+        assert_eq!(reason, &shown["reason"]);
+
+        // An answer lets the page start by itself.
+        answer_items(root, json!({"body": []}));
+        let path = root.join("inputs.json");
+        let inputs = fs::read_to_string(&path).expect("inputs");
+        fs::write(&path, inputs.replace("/api/items", "/api/me")).expect("inputs");
+        let (_, model) = card(root);
+        assert!(model.to_string().contains("Welcome"));
+        assert_eq!(model["screens"][0]["shownState"], Value::Null);
+    }
 }

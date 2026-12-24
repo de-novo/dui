@@ -506,6 +506,7 @@ export default function App() {
         component: "src/App.tsx#LeafPage".into(),
         layout_chain: vec!["src/App.tsx#DeclaredShell".into()],
         ends_at: None,
+        shown_state: None,
         origin: m::Origin::Syntax,
         location: leaf_loc.clone(),
     }];

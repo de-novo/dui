@@ -11,7 +11,7 @@ use super::{
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
     session_material::with_needed_session,
     session_retry::{lacks_a_session, session_retry},
-    unanswered_start::context_with_ended_requests,
+    tree_validation::MOUNT_UNPROVEN,
 };
 use dui_core::source_model::SourceModel;
 use dui_ports::BrowserlessExecutionJob;
@@ -201,7 +201,8 @@ fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
     );
 }
 
-/// How often a page that draws nothing gets answers, or an end, for what it waits for.
+/// How often a page that draws nothing gets the proven answers of the requests it waits for. One
+/// answer can lead to the next request.
 const UNANSWERED_START_ROUNDS: usize = 2;
 
 /// Executes `context` until everything that the page asks for is answered as far as it can be.
@@ -229,18 +230,37 @@ pub(super) fn execute_context_with_runtime_resources(
         Ok(proven) => return Ok(proven),
         Err(failure) => failure,
     };
-    let mut next = context_with_ended_requests(context, model, &first);
+    let mut next = context_with_proven_answers(context, model, &first);
     for _ in 0..UNANSWERED_START_ROUNDS {
         let Some(active) = next else {
             break;
         };
         match run(&active) {
             Ok(proven) => return Ok(proven),
-            Err(failure) => next = context_with_ended_requests(&active, model, &failure),
+            Err(failure) => next = context_with_proven_answers(&active, model, &failure),
         }
     }
     // Why the page as it was asked for shows nothing.
     Err(first)
+}
+
+/// `context` with the answers whose shape the source proves, for a run that drew nothing while
+/// their requests waited.
+fn context_with_proven_answers(
+    context: &ProbeContext,
+    model: &SourceModel,
+    failure: &ProbeFailure,
+) -> Option<ProbeContext> {
+    if !failure.reason.starts_with(MOUNT_UNPROVEN)
+        || !context.state["environment"]["requests"].is_null()
+    {
+        return None;
+    }
+    let output = failure.output.as_ref()?;
+    let (proven, _) =
+        derived_response_mocks_for(model, &context.project_root, &context.base_url, output);
+    let mocks = response_mocks_absent_from_state(context, &proven);
+    (!mocks.is_empty()).then(|| context_with_response_mocks(context, &mocks))
 }
 
 fn execute_resource_rounds(

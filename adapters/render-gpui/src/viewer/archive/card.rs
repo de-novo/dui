@@ -19,7 +19,7 @@ use crate::{
         value_sets::{ListCount, SavedValueSet, slugify},
     },
 };
-use dui_core::source_model::ItemSchema;
+use dui_core::source_model::{ItemSchema, ShownState};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -57,6 +57,8 @@ pub struct Card {
     pub(super) slot_names: BTreeMap<String, String>,
     /// The route where the application went from this screen's address, as its execution found.
     pub(super) ends_at: Option<String>,
+    /// The state that the picture shows because the default one draws nothing.
+    pub(super) shown_state: Option<ShownState>,
 }
 
 pub fn location(loc: &Value) -> Option<String> {
@@ -111,6 +113,7 @@ impl Card {
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
             ends_at: None,
+            shown_state: None,
         }
     }
 
@@ -120,6 +123,10 @@ impl Card {
 
     pub fn ends_at(&self) -> Option<&str> {
         self.ends_at.as_deref()
+    }
+
+    pub fn shown_state(&self) -> Option<&ShownState> {
+        self.shown_state.as_ref()
     }
 
     /// Takes over what `executed` draws; the screen's name, states and selection stay.
@@ -134,6 +141,7 @@ impl Card {
         self.slot_ids = executed.slot_ids;
         self.slot_names = executed.slot_names;
         self.ends_at = executed.ends_at;
+        self.shown_state = executed.shown_state;
     }
 
     pub fn has_controls(&self) -> bool {

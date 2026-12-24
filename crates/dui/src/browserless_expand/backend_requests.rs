@@ -28,6 +28,34 @@ fn asks_a_backend(output: &Value) -> bool {
             .any(|entry| matches!(entry["source"].as_str(), Some("declared" | "state")))
 }
 
+/// How many waiting requests a reason names.
+const NAMED_REQUESTS: usize = 3;
+
+/// The requests of scripts that nothing answered, as the page wrote them.
+pub(super) fn waiting_requests(output: &Value) -> Vec<String> {
+    let page = output["settledUrl"].as_str().unwrap_or_default();
+    let own = url::Url::parse(page).map(|page| page.origin());
+    let mut names = Vec::new();
+    for request in script_requests(output, "pending") {
+        let method = request["method"].as_str().unwrap_or("GET");
+        let address = request["url"].as_str().unwrap_or_default();
+        let path = url::Url::parse(address)
+            .ok()
+            .filter(|address| own.as_ref() == Ok(&address.origin()))
+            .map(|address| address.path().to_owned());
+        let name = format!("{method} {}", path.as_deref().unwrap_or(address));
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let more = names.len().saturating_sub(NAMED_REQUESTS);
+    if more > 0 {
+        names.truncate(NAMED_REQUESTS);
+        names.push(format!("{more} more"));
+    }
+    names
+}
+
 /// The keys an address can have among the resources of a state.
 fn resource_keys(address: &str) -> Vec<String> {
     let mut keys = vec![address.to_owned()];

@@ -62,8 +62,6 @@ pub(super) struct ProbeContext {
     pub(super) known_stylesheets: Option<Arc<KnownStylesheets>>,
     /// Set when the built server sends the request for the screen on to another one.
     pub(super) forwarded: Option<Forwarded>,
-    /// Whether the requests end without an answer, although no state says so.
-    pub(super) without_backend: bool,
 }
 
 /// What was asked for before the server sent the request on to the address that is executed.

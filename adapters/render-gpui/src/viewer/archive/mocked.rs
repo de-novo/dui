@@ -52,6 +52,12 @@ impl Card {
                 from: origin(from),
             }));
         }
+        if let Some(shown) = self.shown_state() {
+            found.push(MockedData {
+                what: format!("state {}", shown.name),
+                from: format!("shown instead of the default state: {}", shown.reason),
+            });
+        }
         found.dedup();
         found
     }
@@ -177,6 +183,21 @@ mod tests {
         assert_eq!(mark(json!([stored])), Some(DataMark::OwnSignIn));
         assert_eq!(mark(json!([stored, answer])), Some(DataMark::Mocked));
         assert_eq!(mark(json!([])), None);
+    }
+
+    #[test]
+    fn a_state_shown_instead_of_the_default_says_why() {
+        let mut model: Value = serde_json::from_str(&interactive_fixture_json()).expect("fixture");
+        let reason = "it draws nothing while it waits for GET /me";
+        model["screens"][0]["shownState"] = json!({"name": "default@error", "reason": reason});
+        let mut archive = Archive::read(&model.to_string()).expect("model");
+        let card = archive.cards.swap_remove(0);
+        let expected = MockedData {
+            what: "state default@error".into(),
+            from: format!("shown instead of the default state: {reason}"),
+        };
+        assert_eq!(card.mocked_data(), [expected]);
+        assert_eq!(card.data_mark(), Some(DataMark::Mocked));
     }
 
     #[test]

@@ -469,7 +469,6 @@ impl<'r> RoutedRequest<'r> {
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
             starting_answers: None,
-            without_backend: false,
             known_stylesheets: None,
             forwarded: None,
         })
