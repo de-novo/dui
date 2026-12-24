@@ -169,6 +169,7 @@ function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown, 
   if (zero && (rule.weeks || rule.clock)) found.words.zero = zero;
   if (rule.periods) found.words.periods = rule.periods.map((label) => say(label));
   if (rule.unset) found.words.unset = Object.fromEntries(Object.entries(rule.unset).map(([name, labels]) => [name, labels.map((label) => say(label))]));
+  if (rule.errors) found.words.errors = Object.fromEntries(Object.entries(rule.errors).map(([name, label]) => [name, () => say(label)]));
   if (rule.today) found.words.today = say(rule.today);
   if (rule.timer) {
     const columns = Object.entries(rule.timer);

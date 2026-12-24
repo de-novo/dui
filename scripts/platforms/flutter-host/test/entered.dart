@@ -64,12 +64,12 @@ final List<Spec> enteredSpecs = [
         variant: 'input', act: _typed([text])),
   _entered('date-picker', 'own-words', 'DatePickerDialog(errorFormatText)', const {..._headline, 'text': '1/', 'supporting-text': 'Text'}, const {'error': 1}, () => _date(format: 'Text'),
       variant: 'input', act: _typed(const ['1/'])),
-  for (final (name, texts, says, numbers) in const [
-    ('no-date', ['1/', '01/16/2025'], {'supporting-text': 'Invalid format.'}, {'error': 1}),
-    ('no-dates', ['1/', '01/10/2019'], {'supporting-text': 'Invalid format.', 'supporting-text-end': 'Out of range.'}, {'error': 1, 'error-end': 1}),
-    ('backwards', ['01/16/2025', '01/10/2025'], {'supporting-text': 'Invalid range.'}, {'error': 1}),
+  for (final (name, texts, headline, says, numbers) in const [
+    ('no-date', ['1/', '01/16/2025'], 'Date Range', {'supporting-text': 'Invalid format.'}, {'error': 1, 'headline-unset': 1}),
+    ('no-dates', ['1/', '01/10/2019'], 'Date Range', {'supporting-text': 'Invalid format.', 'supporting-text-end': 'Out of range.'}, {'error': 1, 'error-end': 1, 'headline-unset': 1}),
+    ('backwards', ['01/16/2025', '01/10/2025'], 'Jan 16 – Jan 10, 2025', {'supporting-text': 'Invalid range.'}, {'error': 1}),
   ])
-    _entered('date-picker', name, 'DateRangePickerDialog(initialEntryMode: input)', {'text': texts[0], 'text-end': texts[1], ...says}, numbers, _dates,
+    _entered('date-picker', name, 'DateRangePickerDialog(initialEntryMode: input)', {'headline': headline, 'text': texts[0], 'text-end': texts[1], ...says}, numbers, _dates,
         variant: 'range-input', act: _typed(texts)),
   for (final (name, texts, numbers) in const [
     ('no-hour', ['13', '05'], {'hour-error': 1}),

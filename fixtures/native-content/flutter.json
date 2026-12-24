@@ -1085,6 +1085,61 @@
       "widget": {"type":"cupertino.CupertinoActivityIndicator","arguments":{"animating":false}},
       "proves": {"arguments/animating":["cupertino.CupertinoActivityIndicator.animating"]},
       "gives": {"tag":"cupertino.CupertinoActivityIndicator","control":{"kind":"progress-ring","look":"cupertino","numbers":{"still":1}}}
+    },
+    {
+      "widget": {"type":"material.CalendarDatePicker","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialCalendarMode":"DatePickerMode.year"}},
+      "proves": {"arguments/initialCalendarMode":["material.CalendarDatePicker.initialCalendarMode"]},
+      "gives": {"tag":"material.CalendarDatePicker","control":{"kind":"calendar","look":"flutter","variant":"picking-year","numbers":{"index":6,"first-enabled":1,"last-enabled":15}},"slots":{"month":["January 2025"],"years":["2019","2020","2021","2022","2023","2024","2025","2026","2027","2028","2029","2030","2031","2032","2033","2034","2035","2036"]}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialCalendarMode":"DatePickerMode.year"}},
+      "proves": {"arguments/initialCalendarMode":["material.DatePickerDialog.initialCalendarMode"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"picking-year","numbers":{"index":6,"first-enabled":1,"last-enabled":15}},"slots":{"headline":["Fri, Jan 10"],"month":["January 2025"],"years":["2019","2020","2021","2022","2023","2024","2025","2026","2027","2028","2029","2030","2031","2032","2033","2034","2035","2036"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialEntryMode":"DatePickerEntryMode.input","entered":"1/","errorFormatText":"No date"}},
+      "proves": {"arguments/errorFormatText":["material.DatePickerDialog.errorFormatText"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"error":1},"variant":"input"},"slots":{"headline":["Fri, Jan 10"],"supporting-text":["No date"],"text":["1/"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialEntryMode":"DatePickerEntryMode.input","entered":"01/10/2019","errorInvalidText":"Not then"}},
+      "proves": {"arguments/errorInvalidText":["material.DatePickerDialog.errorInvalidText"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"error":1},"variant":"input"},"slots":{"headline":["Fri, Jan 10"],"supporting-text":["Not then"],"text":["01/10/2019"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"end":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":16}}}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialEntryMode":"DatePickerEntryMode.input","entered":["1/","01/10/2019"],"errorFormatText":"No date","errorInvalidText":"Not then"}},
+      "proves": {"arguments/errorFormatText":["material.DateRangePickerDialog.errorFormatText"],"arguments/errorInvalidText":["material.DateRangePickerDialog.errorInvalidText"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range-input","numbers":{"headline-unset":1,"error":1,"error-end":1}},"slots":{"headline":["Date Range"],"supporting-text":["No date"],"supporting-text-end":["Not then"],"text":["1/"],"text-end":["01/10/2019"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"end":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":16}}}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"initialEntryMode":"DatePickerEntryMode.input","entered":["01/16/2025","01/10/2025"],"errorInvalidRangeText":"Turn it"}},
+      "proves": {"arguments/errorInvalidRangeText":["material.DateRangePickerDialog.errorInvalidRangeText"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range-input","numbers":{"error":1}},"slots":{"headline":["Jan 16 – Jan 10, 2025"],"supporting-text":["Turn it"],"text":["01/16/2025"],"text-end":["01/10/2025"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.InputDatePickerFormField","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"entered":"1/","errorFormatText":"No date"}},
+      "proves": {"arguments/errorFormatText":["material.InputDatePickerFormField.errorFormatText"]},
+      "gives": {"tag":"material.InputDatePickerFormField","control":{"kind":"text-field","look":"flutter","state":["error"]},"slots":{"supporting-text":["No date"],"text":["1/"]}}
+    },
+    {
+      "widget": {"type":"material.InputDatePickerFormField","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"entered":"01/10/2019","errorInvalidText":"Not then"}},
+      "proves": {"arguments/firstDate":["material.InputDatePickerFormField.firstDate"],"arguments/errorInvalidText":["material.InputDatePickerFormField.errorInvalidText"]},
+      "gives": {"tag":"material.InputDatePickerFormField","control":{"kind":"text-field","look":"flutter","state":["error"]},"slots":{"supporting-text":["Not then"],"text":["01/10/2019"]}}
+    },
+    {
+      "widget": {"type":"material.InputDatePickerFormField","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2025,"month":1,"day":10}},"firstDate":{"type":"DateTime","arguments":{"year":2020,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2034,"month":12,"day":31}},"entered":"01/10/2039"}},
+      "proves": {"arguments/lastDate":["material.InputDatePickerFormField.lastDate"]},
+      "gives": {"tag":"material.InputDatePickerFormField","control":{"kind":"text-field","look":"flutter","state":["error"]},"slots":{"supporting-text":["Out of range."],"text":["01/10/2039"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":7,"minute":5}},"initialEntryMode":"TimePickerEntryMode.input","entered":["13","05"],"errorInvalidText":"No time"}},
+      "proves": {"arguments/errorInvalidText":["material.TimePickerDialog.errorInvalidText"]},
+      "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-input","look":"flutter","numbers":{"hour-error":1}},"slots":{"hour":["13"],"minute":["05"],"supporting-text":["No time"]},"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":7,"minute":5}},"initialEntryMode":"TimePickerEntryMode.input","emptyInitialInput":true}},
+      "proves": {"arguments/emptyInitialInput":["material.TimePickerDialog.emptyInitialInput"]},
+      "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-input","look":"flutter"},"language":{"language":"en","source":"default"}}
     }
   ]
 }

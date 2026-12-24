@@ -1663,13 +1663,13 @@
         {
           "if": [
             "!has:days",
-            "!variant:years"
+            "!variant:years|picking-year"
           ],
           "what": "The month to show is not known"
         },
         {
           "if": [
-            "variant:years",
+            "variant:years|picking-year",
             "!slot:years"
           ],
           "what": "The years to show are not known"
@@ -1685,7 +1685,7 @@
         "when": [
           {
             "if": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": "fill"
@@ -1716,10 +1716,23 @@
               },
               {
                 "name": "i",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "square": 24
                 },
                 "glyph": "dropDown"
+              },
+              {
+                "name": "i",
+                "only": [
+                  "variant:picking-year"
+                ],
+                "style": {
+                  "square": 24
+                },
+                "glyph": "dropUp"
               },
               {
                 "name": "space",
@@ -1729,6 +1742,9 @@
               },
               {
                 "name": "previous",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -1756,6 +1772,9 @@
               },
               {
                 "name": "next",
+                "only": [
+                  "!variant:picking-year"
+                ],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -1786,7 +1805,7 @@
           {
             "name": "weekdays",
             "only": [
-              "!variant:years"
+              "!variant:years|picking-year"
             ],
             "style": {
               "width": "fill",
@@ -1838,7 +1857,7 @@
           {
             "name": "days",
             "only": [
-              "!variant:years"
+              "!variant:years|picking-year"
             ],
             "style": {
               "width": "fill",
@@ -1932,7 +1951,7 @@
           {
             "name": "line",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": 1,
@@ -1943,7 +1962,7 @@
           {
             "name": "years",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "grow": 1,
@@ -2025,7 +2044,7 @@
           {
             "name": "line",
             "only": [
-              "variant:years"
+              "variant:years|picking-year"
             ],
             "style": {
               "height": 1,
@@ -2377,7 +2396,8 @@
             "name": "calendar",
             "only": [
               "!variant:range",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:picking-year"
             ],
             "use": {
               "kind": "calendar",
@@ -2402,6 +2422,30 @@
                 "day-25": "day-25", "day-26": "day-26", "day-27": "day-27", "day-28": "day-28",
                 "day-29": "day-29", "day-30": "day-30", "day-31": "day-31"
               }
+            }
+          },
+          {
+            "name": "calendar",
+            "only": [
+              "variant:picking-year"
+            ],
+            "use": {
+              "kind": "calendar",
+              "variant": "picking-year",
+              "shared": [
+                "index",
+                "today",
+                "first-enabled",
+                "last-enabled"
+              ],
+              "slots": {
+                "month": "month",
+                "years": "years"
+              }
+            },
+            "style": {
+              "direction": "column",
+              "height": 448
             }
           },
           {
@@ -2661,12 +2705,15 @@
             ],
             "style": {
               "paddingX": 24,
-              "paddingTop": 22,
+              "paddingTop": 21,
               "alignItems": "start"
             },
             "parts": [
               {
                 "name": "text",
+                "only": [
+                  "!has:error"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2689,6 +2736,45 @@
                     "focused"
                   ]
                 }
+              },
+              {
+                "name": "text",
+                "only": [
+                  "has:error"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Enter Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused",
+                    "error"
+                  ]
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "has:error or has:error-end"
+                ],
+                "style": {
+                  "paddingTop": 11
+                }
               }
             ]
           },
@@ -2706,6 +2792,10 @@
             "parts": [
               {
                 "name": "text",
+                "only": [
+                  "!has:error",
+                  "!has:error-end"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2730,7 +2820,63 @@
                 }
               },
               {
+                "name": "text",
+                "only": [
+                  "!has:error",
+                  "has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Start Date",
+                    "placeholder": "mm/dd/yyyy"
+                  }
+                }
+              },
+              {
+                "name": "text",
+                "only": [
+                  "has:error"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text",
+                    "label": "label",
+                    "placeholder": "placeholder",
+                    "supporting-text": "supporting-text"
+                  },
+                  "texts": {
+                    "label": "Start Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": ["error"]
+                }
+              },
+              {
                 "name": "text-end",
+                "only": [
+                  "!has:error",
+                  "!has:error-end"
+                ],
                 "style": {
                   "grow": 1,
                   "flexBasis": 0,
@@ -2748,6 +2894,74 @@
                     "label": "End Date",
                     "placeholder": "mm/dd/yyyy"
                   }
+                }
+              },
+              {
+                "name": "text-end",
+                "only": [
+                  "has:error",
+                  "!has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text-end",
+                    "label": "label-end",
+                    "placeholder": "placeholder-end",
+                    "supporting-text": "supporting-text-end"
+                  },
+                  "texts": {
+                    "label": "End Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused"
+                  ]
+                }
+              },
+              {
+                "name": "text-end",
+                "only": [
+                  "has:error-end"
+                ],
+                "style": {
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "use": {
+                  "kind": "text-field",
+                  "variant": "outlined",
+                  "slots": {
+                    "text": "text-end",
+                    "label": "label-end",
+                    "placeholder": "placeholder-end",
+                    "supporting-text": "supporting-text-end"
+                  },
+                  "texts": {
+                    "label": "End Date",
+                    "placeholder": "mm/dd/yyyy"
+                  },
+                  "state": [
+                    "focused",
+                    "error"
+                  ]
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "has:error or has:error-end"
+                ],
+                "style": {
+                  "paddingTop": 12
                 }
               }
             ]
@@ -4180,14 +4394,35 @@
                       "alignItems": "center",
                       "justifyContent": "center",
                       "height": 72,
+                      "paddingEnd": 3,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
                       "color": "$onSurface"
                     },
-                    "slot": "hour"
+                    "when": [
+                      {
+                        "if": [
+                          "has:hour-error"
+                        ],
+                        "style": {
+                          "border": 2,
+                          "borderColor": "$error"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "digits",
+                        "slot": "hour"
+                      }
+                    ]
                   },
                   {
                     "name": "hour-label",
+                    "only": [
+                      "!has:hour-error",
+                      "!has:minute-error"
+                    ],
                     "type": "bodySmall",
                     "style": {"whiteSpace": "nowrap", "marginTop": 10},
                     "parts": [{"name": "words", "only": ["!slot:hour-label"], "text": "Hour"}, {"name": "own", "slot": "hour-label"}]
@@ -4213,14 +4448,77 @@
                       "alignItems": "center",
                       "justifyContent": "center",
                       "height": 72,
+                      "paddingEnd": 3,
                       "borderRadius": 8,
                       "background": "$surfaceContainerHighest",
                       "color": "$onSurface"
                     },
-                    "slot": "minute"
+                    "when": [
+                      {
+                        "if": [
+                          "has:hour-error or has:minute-error"
+                        ],
+                        "style": {
+                          "background": "$primary/0.12 over $primaryContainer",
+                          "color": "$onPrimaryContainer",
+                          "border": 2,
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:minute-error"
+                        ],
+                        "style": {
+                          "border": 2,
+                          "borderColor": "$error"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "digits",
+                        "slot": "minute"
+                      },
+                      {
+                        "name": "caret-place",
+                        "only": [
+                          "has:hour-error or has:minute-error"
+                        ],
+                        "style": {
+                          "width": 0,
+                          "height": 52
+                        },
+                        "parts": [
+                          {
+                            "name": "caret",
+                            "style": {
+                              "position": "absolute",
+                              "left": 0,
+                              "top": 0,
+                              "width": 2,
+                              "height": 52,
+                              "background": "$primary"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "has:minute-error"
+                                ],
+                                "style": {"background": "$error"}
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "name": "minute-label",
+                    "only": [
+                      "!has:hour-error",
+                      "!has:minute-error"
+                    ],
                     "type": "bodySmall",
                     "style": {"whiteSpace": "nowrap", "marginTop": 10},
                     "parts": [{"name": "words", "only": ["!slot:minute-label"], "text": "Minute"}, {"name": "own", "slot": "minute-label"}]
@@ -4269,6 +4567,19 @@
                 ]
               }
             ]
+          },
+          {
+            "name": "supporting-text",
+            "only": [
+              "has:hour-error or has:minute-error"
+            ],
+            "type": "bodyMedium",
+            "style": {
+              "color": "$error",
+              "marginTop": 12,
+              "whiteSpace": "nowrap"
+            },
+            "slot": "supporting-text"
           },
           {"name": "space", "style": {"grow": 1}},
           {
