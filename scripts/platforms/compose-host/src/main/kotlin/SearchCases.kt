@@ -1,12 +1,15 @@
-// The cases of a search bar, and of an expanded one: the panel under a docked search bar, and the view that
-// covers the screen. Both are laid over the app: the panel in a room of its own, the view over
+// The cases of a search bar, of one at the top of a page with icons beside it, and of an expanded
+// one: the panel under a docked search bar, and the view that covers the screen. Both are laid over the app: the panel in a room of its own, the view over
 // the whole screen.
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.ExpandedDockedSearchBarWithGap
 import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
@@ -18,7 +21,9 @@ import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.TopSearchBar
 import androidx.compose.material3.rememberContainedSearchBarState
+import androidx.compose.material3.rememberSearchBarScrollState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.rememberSearchBarWithGapState
 import androidx.compose.runtime.Composable
@@ -40,13 +45,13 @@ private val app = Screen(ROOM_WIDTH + 2 * MARGIN, 640)
 private val covered = Screen(ROOM_WIDTH, ROOM_HEIGHT, margin = 0)
 
 @Composable
-private fun Input(state: SearchBarState) {
+private fun Input(state: SearchBarState, hasIcon: Boolean = true) {
     SearchBarDefaults.InputField(
         textFieldState = rememberTextFieldState("tea"),
         searchBarState = state,
         onSearch = {},
         modifier = Modifier.part("input"),
-        leadingIcon = { Block(ICON, "leadingIcon") },
+        leadingIcon = if (hasIcon) ({ Block(ICON, "leadingIcon") }) else null,
     )
 }
 
@@ -121,7 +126,62 @@ private fun field(form: String?, text: String, icon: Boolean) = Spec(
     },
 )
 
-val searchSpecs: List<Spec> = listOf(field(null, "", false), field("icon", "", true), field("text", "tea", false)) + listOf(
+/** How a bar at the top of a page is shown: `room`, how wide the search bar in it is, in dp. */
+private class Top(val page: Int = 360, val room: Int, val leading: Boolean = false, val actions: Int = 0, val isScrolled: Boolean = false)
+
+@Composable
+private fun topStyle(): Map<String, Any> = SearchBarDefaults.appBarWithSearchColors().run {
+    colors("container" to appBarContainerColor, "scrolled" to scrolledAppBarContainerColor, "navigation" to appBarNavigationIconColor, "actions" to appBarActionIconColor, "bar" to searchBarColors.containerColor, "scrolledBar" to scrolledSearchBarContainerColor)
+}
+
+/** The bar at the top of a page, with a page that has scrolled under it farther than it is high. */
+private fun top(variant: String, source: String, form: String?, shown: Top) = Spec(
+    kind = "navigation-bar",
+    variant = variant,
+    form = form,
+    source = source,
+    states = listOf(emptyList()),
+    numbers = if (shown.isScrolled) mapOf("scrolled" to 1) else emptyMap(),
+    width = shown.page,
+    content = {
+        val numbers = if (shown.isScrolled) mapOf("scrolled" to 1) else emptyMap()
+        listOfNotNull(
+            block(ICON).at("leading").takeIf { shown.leading },
+            inner("search-field", content = listOf(words("tea").at("text")), width = shown.room, numbers = numbers).at("content"),
+        ) + List(shown.actions) { block(ICON).at("actions") }
+    },
+    style = { topStyle() },
+    build = { _, _ ->
+        val state = rememberSearchBarState()
+        val scroll = if (shown.isScrolled) SearchBarDefaults.enterAlwaysSearchBarScrollBehavior(rememberSearchBarScrollState(initialContentOffset = -400f)) else null
+        val none = WindowInsets(0, 0, 0, 0)
+        Box(Modifier.width(shown.page.dp)) {
+            if (variant == "top-search") {
+                @Suppress("DEPRECATION")
+                TopSearchBar(state, { Input(state, false) }, windowInsets = none, scrollBehavior = scroll)
+            } else {
+                AppBarWithSearch(
+                    state,
+                    { Input(state, false) },
+                    navigationIcon = if (shown.leading) ({ Block(ICON, "leading") }) else null,
+                    actions = if (shown.actions > 0) ({ repeat(shown.actions) { Block(ICON, if (it == 0) "actions" else "actions$it") } }) else null,
+                    windowInsets = none,
+                    scrollBehavior = scroll,
+                )
+            }
+        }
+    },
+)
+
+private val tops = listOf(
+    top("search", "AppBarWithSearch", null, Top(room = 344)),
+    top("search", "AppBarWithSearch", "icons", Top(room = 360 - 16 - 2 * 28 - ICON, leading = true, actions = 2)),
+    top("search", "AppBarWithSearch", "scrolled", Top(room = 344, isScrolled = true)),
+    top("search", "AppBarWithSearch", "wide", Top(page = 600, room = 360, leading = true)),
+    top("top-search", "TopSearchBar", null, Top(room = 344)),
+)
+
+val searchSpecs: List<Spec> = tops + listOf(field(null, "", false), field("icon", "", true), field("text", "tea", false)) + listOf(
     search("docked", "ExpandedDockedSearchBar", app, { rememberSearchBarState(SearchBarValue.Expanded) }) { state, input, content ->
         ExpandedDockedSearchBar(state, input, Modifier.part("view")) { content() }
     },

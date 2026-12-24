@@ -414,6 +414,13 @@ fn flings_of_flutter_go_where_its_physics_takes_them() {
     ));
 }
 
+#[test]
+fn pages_of_flutter_routes_move_as_flutter_moves_them() {
+    compare_recorded(include_str!(
+        "../../../fixtures/native-motion/flutter-routes.json"
+    ));
+}
+
 fn compare(rows: &[Animated]) {
     for row in rows {
         let model = screen(row);

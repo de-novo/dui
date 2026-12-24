@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "description": "The objects of Flutter that hold a value which moves (stopped-animations.mjs). Each has the `value` that the app gives for the moment on show, or takes it from the objects named in `from`: `does` says how. `is`: a constant. `driven`: an object only with the animation that drives it.",
+  "sources": [
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/AlwaysStoppedAnimation-class.html",
+      "facts": "an animation that is always stopped at a given value"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/kAlwaysCompleteAnimation-constant.html",
+      "facts": "its value is 1"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/kAlwaysDismissedAnimation-constant.html",
+      "facts": "its value is 0"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/CurvedAnimation-class.html",
+      "facts": "the curve of the value of the parent; `reverseCurve` while it runs back; 0 and 1 stay as they are"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/ReverseAnimation-class.html",
+      "facts": "1 less the value of the parent"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/ProxyAnimation-class.html",
+      "facts": "the value of its parent, 0 without one"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/TrainHoppingAnimation-class.html",
+      "facts": "the value of the first animation until the second one reaches it; the second from the start when both are the same"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/AnimationMean-class.html",
+      "facts": "the mean of the two values"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/AnimationMax-class.html",
+      "facts": "the larger of the two values"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/AnimationMin-class.html",
+      "facts": "the smaller of the two values"
+    },
+    {
+      "platform": "flutter",
+      "url": "https://api.flutter.dev/flutter/animation/Animatable/animate.html",
+      "facts": "an object driven by the given animation"
+    }
+  ],
+  "platforms": {
+    "flutter": {
+      "animations": {
+        "Animation": {},
+        "AnimationController": {},
+        "AlwaysStoppedAnimation": {},
+        "kAlwaysCompleteAnimation": {
+          "is": 1
+        },
+        "kAlwaysDismissedAnimation": {
+          "is": 0
+        },
+        "CurvedAnimation": {
+          "does": "curved",
+          "from": [
+            "parent"
+          ]
+        },
+        "ReverseAnimation": {
+          "does": "reversed",
+          "from": [
+            "parent"
+          ]
+        },
+        "ProxyAnimation": {
+          "does": "same",
+          "from": [
+            "parent"
+          ]
+        },
+        "TrainHoppingAnimation": {
+          "does": "current",
+          "from": [
+            "currentTrain",
+            "nextTrain"
+          ]
+        },
+        "AnimationMean": {
+          "does": "mean",
+          "from": [
+            "left",
+            "right"
+          ]
+        },
+        "AnimationMax": {
+          "does": "largest",
+          "from": [
+            "first",
+            "next"
+          ]
+        },
+        "AnimationMin": {
+          "does": "smallest",
+          "from": [
+            "first",
+            "next"
+          ]
+        },
+        "Tween": {
+          "does": "tweened",
+          "from": [
+            "parent"
+          ],
+          "driven": true
+        }
+      }
+    }
+  },
+  "inputs": {
+    "Flutter": [
+      {
+        "verdict": "not-visual",
+        "note": "a point of a sampled curve that only the code of the app reads; no class of Flutter shows it",
+        "inputs": [
+          "animation.Curve2DSample.value"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "the property that the animation gives",
+        "note": "with the value at the moment on show",
+        "inputs": [
+          "animation.*Animation.value",
+          "animation.AnimationController.value",
+          "animation.AnimationM*.value"
+        ]
+      }
+    ]
+  }
+}

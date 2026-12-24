@@ -40,12 +40,33 @@ function heldValues(given, holders) {
   return { held, args, unread };
 }
 
+/** The arguments that a widget hands down to all that are in it, and those that are left. A
+ * member of an argument is named with a dot, `data.alwaysUse24HourFormat`. */
+function passedOn(given, passes = {}) {
+  const passed = {};
+  const args = { ...given };
+  for (const [path, isShown] of Object.entries(passes)) {
+    const [name, member] = path.split(".");
+    const holder = member ? own(args, name)?.arguments : args;
+    const value = own(holder, member ?? name);
+    if (value === undefined) continue;
+    if (isShown) passed[member ?? name] = value;
+    const { [member ?? name]: _, ...others } = holder;
+    if (!member) delete args[name];
+    else if (Object.keys(others).length) args[name] = { ...args[name], arguments: others };
+    else delete args[name];
+  }
+  return { passed, args };
+}
+
 /** The widget at its place: the values that hold there, and those of its arguments that they
  * decide. What the widget says itself is stronger. */
-export function atPlace(node, outer, { values = {}, holders = {} } = {}) {
-  const { held, args, unread } = heldValues(node.arguments ?? {}, holders);
-  const environment = { ...outer, ...held, ...node.environment };
-  const given = Object.entries(environment).filter(([name]) => own(values, name)?.argument?.includes(node.type));
+export function atPlace(node, outer, { values = {}, holders = {}, passes = {} } = {}) {
+  const { held, args: others, unread } = heldValues(node.arguments ?? {}, holders);
+  const { passed, args } = passedOn(others, own(passes, node.type));
+  const environment = { ...outer, ...held, ...passed, ...node.environment };
+  const takes = ({ argument, unless } = {}) => argument?.includes(node.type) && (own(args, unless) ?? null) === null;
+  const given = Object.entries(environment).filter(([name]) => takes(own(values, name)));
   const strange = unread.filter(([name]) => !isKnown(own(values, name), held[name])).map(([, path]) => path);
   return {
     ...node,

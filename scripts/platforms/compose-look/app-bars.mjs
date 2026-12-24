@@ -1,5 +1,5 @@
-// The bars at the top and the bottom of a page in the `compose` look: the top bar with one row
-// and with two, the bar at the bottom and its flexible form.
+// The bars at the top and the bottom of a page in the `compose` look: the top bar with one row,
+// with two and with a search bar, the bar at the bottom and its flexible form.
 import { answer, clone, extend, frame, part, styled, withVariants } from "./entries.mjs";
 
 const NO_ROOM = { padding: 0, paddingTop: 0, paddingBottom: 0, gap: 0 };
@@ -86,8 +86,31 @@ function twoRows(facts, tokens, base, variant) {
   return { heights, parts: [icons, words] };
 }
 
+/// The bar with a search bar in it, which stands in the middle of the room between the icons. Its
+/// old form has no color of its own.
+function withSearch(root, facts, tokens) {
+  const id = "navigation-bar.search-compose";
+  const icons = `${id}-icons`;
+  const color = (name) => tokens.of(answer(facts, id, (one) => one.colors[name]));
+  const only = { if: ["variant:search|top-search"] };
+  const [input, leading] = [frame(facts, id, "input"), frame(facts, icons, "leading")];
+  root.when.push(
+    { ...only, style: { minHeight: 0, paddingX: 0 } },
+    { if: ["variant:search"], style: { background: color("container") } },
+    { if: ["variant:search", ...SCROLLED.if], style: { background: color("scrolled") } },
+    { if: ["variant:top-search"], style: { background: "#00000000" } },
+  );
+  part(root, "leading").when.push({ ...only, style: { marginStart: leading.x } });
+  part(root, "actions").when.push({ ...only, style: { marginEnd: leading.x } });
+  const room = { paddingX: input.x, paddingY: input.y, minWidth: 0, justifyContent: "center" };
+  (part(root, "content").when ??= []).push({ ...only, style: room });
+}
+
 export function navigationBar(entry, facts, tokens, base) {
-  const one = extend(entry, ({ root }) => oneRow(root, facts, tokens, base));
+  const one = extend(entry, ({ root }) => {
+    oneRow(root, facts, tokens, base);
+    withSearch(root, facts, tokens);
+  });
   delete one.open;
   const rows = TWO_ROWS.map((variant) => twoRows(facts, tokens, base, variant));
   const reset = { ...NO_ROOM, paddingX: 0, direction: "column", alignItems: "stretch" };

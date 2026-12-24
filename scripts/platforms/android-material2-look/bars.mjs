@@ -1,5 +1,6 @@
 // Bars at the edges of a page, tabs and the drawer.
 import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
+import { withOwnView } from "../android-material-look/menu-actions.mjs";
 import { ON_SURFACE, OWN_VIEW, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
@@ -63,6 +64,7 @@ export const navigationBar = ({ newer, facts }) =>
       rule(["slot:leading"], { paddingStart: led - back.width }),
       rule(["variant:centered"], { alignItems: "center" }),
     ];
+    withOwnView(root);
     const subtitle = part(root, "subtitle");
     subtitle.style.color = facts.textColor("navigation-bar-subtitle", "$textSecondary", 1);
     (subtitle.when ??= []).push(

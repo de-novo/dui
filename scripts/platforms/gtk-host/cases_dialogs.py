@@ -221,6 +221,10 @@ FOCUSED = [heading("Recommended Apps"), app("Alpha", "selected", "focused"), app
 GROUPS = [heading("Default App"), app("Alpha", "selected"), heading("Recommended Apps"), app("Alpha"), app("Beta"), heading("Other Apps"), app("Alpha"), app("Beta"), app("Gamma")]
 
 
+# The faces that the list shows from its place on, which is one row down at the chosen one.
+FACES = ("Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black", "Thin Italic")
+
+
 def fonts(states):
     widget = Gtk.FontChooserWidget(font="Adwaita Sans 11", preview_text="Text")
     return dress(widget, states)
@@ -284,5 +288,6 @@ DIALOGS = [
     Spec("drop-down-list", "Gtk.AppChooserButton", app_button(), name="apps", states=[(), ("disabled",)], width=WIDTH,
          content=[{"block": 16, "slot": "icon"}, text("Alpha", "text")]),
     # The families of a font map.
-    Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400),
+    Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400, numbers={"chosen": 0, "size": 11, "scrolled": 1, "every-font": 1},
+         content=[*(text(f"Adwaita Sans {face}") for face in FACES), text("Text", "text"), text("11", "size")]),
 ]

@@ -43,8 +43,21 @@ test("no tooltip shows where the application switches them off", () => {
   assert.deepEqual(drawn(off).kinds, ["button"]);
 });
 
-test("a tooltip of an entry inside a control stays open", () => {
-  const { kinds, open } = drawn(widget("material.SegmentedButton", { segments: [widget("material.ButtonSegment", { value: 1, label: "One", tooltip: "First", isTooltipVisible: true })], selected: [1] }));
-  assert.ok(!kinds.includes("tooltip"));
-  assert.equal(open.length, 1);
+test("the tooltip of an entry stands in the place that its look has for it", () => {
+  const segment = (more) => drawn(widget("material.SegmentedButton", { segments: [widget("material.ButtonSegment", { value: 1, label: "One", ...more })], selected: [1] }));
+  assert.deepEqual([segment({ tooltip: "First", isTooltipVisible: true }).kinds.at(-1), segment({ tooltip: "First", isTooltipVisible: true }).open], ["tooltip", []]);
+  assert.ok(!segment({ tooltip: "First" }).kinds.includes("tooltip"));
+  // A destination says its label when it has no other words, and nothing with empty ones.
+  const bar = (more) => drawn(widget("material.NavigationBar", { selectedIndex: 0, destinations: [widget("material.NavigationDestination", { icon: "+", label: "Home", isTooltipVisible: true, ...more })] }));
+  assert.deepEqual(bar().gaps, [undefined, 42]);
+  assert.ok(!bar({ tooltip: "" }).kinds.includes("tooltip"));
+});
+
+test("a control shows the tooltip of the button that the application names", () => {
+  const chip = (more) => drawn(widget("material.InputChip", { label: "Tag", onDeleted: true, ...more }));
+  assert.deepEqual([chip({ visibleTooltip: "deleteButton" }).gaps, chip({ visibleTooltip: "deleteButton" }).open], [[24, undefined], []]);
+  assert.ok(!chip({ visibleTooltip: "deleteButton", deleteButtonTooltipMessage: "" }).kinds.includes("tooltip"));
+  assert.ok(!chip({ deleteButtonTooltipMessage: "Remove" }).kinds.includes("tooltip"));
+  // A chip has no button for the next month.
+  assert.equal(chip({ visibleTooltip: "nextMonth" }).open.length, 1);
 });

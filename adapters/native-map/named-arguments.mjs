@@ -21,6 +21,14 @@ function counted(rules, given) {
   return replaced.length ? Object.fromEntries(Object.entries(given).filter(([name]) => !replaced.includes(name))) : given;
 }
 
+const ruleOf = ({ exact, any }, name) => (exact && Object.hasOwn(exact, name) ? exact[name] : own(any, name));
+
+/** The style facts of the views that a widget draws as itself, such as the field in a search bar. */
+export function factsInside({ platform, type, arguments: given = {}, kind }) {
+  const rules = contentRules(platform, type, kind);
+  return Object.entries(given).flatMap(([name, value]) => (ruleOf(rules, name)?.spread && isNode(value) && value.facts) || []);
+}
+
 /** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
  * control is its label, and the name of an icon becomes the widget that draws it. */
 export function namedArguments({ platform, type, arguments: given = {}, kind }) {
@@ -30,7 +38,8 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
   const inner = [];
   // What the class itself says, such as the text of a page that is loading.
   for (const [name, value] of Object.entries({ ...exact?.$given, ...counted(exact, given) })) {
-    const rule = own(exact, name) ?? own(any, name);
+    // The class decides first, also that an argument changes nothing (`null`).
+    const rule = ruleOf({ exact, any }, name);
     // An argument that another one stands for, such as the title of a field with a prompt.
     if (isNaming(rule) && !holds(rule, given)) continue;
     // An object that holds arguments of the widget itself, such as an input decoration. The

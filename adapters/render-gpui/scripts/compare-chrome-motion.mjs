@@ -108,11 +108,15 @@ async function drawMoments(notes) {
   await drawInDui(list);
 }
 
-/// Stops the page before its first frame and moves every animation to one time. A new effect
-/// keeps the value it had without its animation until its time changes, so it moves once more.
+/// Stops the page before its first frame and moves every animation, and the clock of every SVG's
+/// SMIL animations, to one time. A new effect keeps the value it had without its animation until
+/// its time changes, so it moves once more.
 /// Along a scroll timeline the time of an animation counts from the start of its range.
 const STOP = `window.stopped = document.getAnimations();
 for (const animation of window.stopped) animation.pause();
+// SMIL is not in getAnimations(): each outermost SVG holds the clock of its own animations.
+window.clocks = [...document.querySelectorAll("svg")].filter((svg) => !svg.parentElement.closest("svg"));
+for (const svg of window.clocks) svg.pauseAnimations();
 const startOfRange = ({ rangeStart }) => Number.parseFloat(rangeStart?.offset ?? rangeStart) || 0;
 window.moveTo = (time, progress) => {
   for (const animation of window.stopped) {
@@ -120,6 +124,7 @@ window.moveTo = (time, progress) => {
       ? CSS.percent(progress * 100 - startOfRange(animation))
       : time;
   }
+  for (const svg of window.clocks) svg.setCurrentTime(time / 1000);
   document.documentElement.getBoundingClientRect();
 };
 window.moveTo(1, 0);

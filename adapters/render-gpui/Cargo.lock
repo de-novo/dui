@@ -1051,6 +1051,7 @@ dependencies = [
  "gpui_platform",
  "gpui_platform_apple",
  "gpui_platform_web",
+ "gpui_renderer_wgpu",
  "image",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

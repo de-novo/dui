@@ -3,7 +3,9 @@
 // every 16 ms, and each row has the facts that the adapter gives for that call. Opt-in, with the
 // variables of compose-controls.mjs:
 //
-//   DUI_GRADLE=… JAVA_HOME=… node scripts/platforms/compose-started.mjs
+//   DUI_GRADLE=… JAVA_HOME=… node scripts/platforms/compose-started.mjs [STARTED.json]
+//
+// With STARTED.json, the rows are made again from that output of StartedKt.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +28,13 @@ const WHOLE = 0.501;
 
 /** How far a sum of changes may be off: the host adds up each frame's change in 32-bit floats. */
 const SUMS = 0.002;
+
+/** How far the difference of two places may be off: each is a whole pixel. */
+const APART = 2 * WHOLE;
+
+/** The offset of a shared element that the application handed `velocity` px/s along x: the place
+ * of its run with the speed less that of the same run without it. */
+const handed = (bounds) => ({ call: "SharedContentState.prepareTransitionWithInitialVelocity", velocity: 2000, frameMs: 16, framesLate: 1, minus: `SharedContentState.prepareTransitionWithInitialVelocity.${bounds}.still`, tolerance: APART });
 const low = (to) => ({ from: 0, to });
 
 /** A lazy list of items 50 tall in a view 400 tall, whose items sit in the middle of the view at
@@ -179,6 +188,9 @@ export const CASES = {
   "AnchoredDraggableKt.animateToWithDecay": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 2000),
   "AnchoredDraggableKt.animateToWithDecay.short": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, 300),
   "AnchoredDraggableKt.animateToWithDecay.back": anchoring("AnchoredDraggableKt.animateToWithDecay", { from: 0, to: 200 }, -500),
+  "SharedContentState.prepareTransitionWithInitialVelocity.default.handed": handed("default"),
+  "SharedContentState.prepareTransitionWithInitialVelocity.tween.handed": handed("tween"),
+  "SharedContentState.prepareTransitionWithInitialVelocity.spring.handed": handed("spring"),
   "PagerState.animateScrollToPage": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 1 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "PagerState.animateScrollToPage.far": { call: "PagerState.animateScrollToPage", values: { from: 0, to: 5 }, pageSize: 400, visiblePages: 1, framesLate: 1, tolerance: WHOLE },
   "TransformableStateKt.animatePanBy": { call: "TransformableStateKt.animatePanBy", values: low(300), tolerance: SUMS },
@@ -269,12 +281,18 @@ function measure() {
   return JSON.parse(readFileSync(out, "utf8"));
 }
 
+/** The samples of a call, less those of the call `minus` names. */
+function samplesOf(calls, name, minus) {
+  if (!calls[name] || (minus && !calls[minus])) throw new Error(`the host did not sample ${name}`);
+  return minus ? calls[name].map((value, index) => value - calls[minus][index]) : calls[name];
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { stepMs, calls } = measure();
-  const rows = Object.entries(CASES).map(([name, { framesLate = 0, scale = 1, tolerance, ...fact }]) => {
-    if (!calls[name]) throw new Error(`the host did not sample ${name}`);
+  // A file that StartedKt wrote elsewhere stands for a run of the host.
+  const { stepMs, calls } = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : measure();
+  const rows = Object.entries(CASES).map(([name, { framesLate = 0, scale = 1, tolerance, minus, ...fact }]) => {
     const facts = [{ motion: "started", input: "translationX", unit: "px", ...fact }];
-    const samples = calls[name];
+    const samples = samplesOf(calls, name, minus);
     return {
       name,
       platform: "Compose",

@@ -1,9 +1,12 @@
 // The marks of the controls as plain geometry: lines, arcs and boxes at the ends and the stroke
 // that the marks in the pictures of the GTK host have. No icon of the theme is copied.
+import { GESTURE_GLYPHS } from "./gestures.mjs";
+
 const box = (d, stroke) => ({ viewBox: "0 0 16 16", d, source: "drawn", ...(stroke ? { stroke } : {}) });
 const LINE = 2;
 
 export const GLYPHS = {
+  ...GESTURE_GLYPHS,
   check: { ...box("M5 10L9 14L15 6", LINE), viewBox: "0 0 20 20" },
   dash: { ...box("M6 10H14", 2 * LINE), viewBox: "0 0 20 20" },
   itemCheck: box("M3 8L6.5 11.5L12.5 4.5", LINE),

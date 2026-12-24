@@ -134,3 +134,38 @@ test("a call that toggles a rail starts from the value that it has", () => {
   const states = (...names) => convert(box({ type: "WideNavigationRail", arguments: { state: { ...view("rememberWideNavigationRailState"), calls: names.map((name) => ({ name })) } } })).children[0].control.state;
   assert.deepEqual([states("toggle"), states("toggle", "toggle"), states("expand", "toggle"), states("expand"), states("expand", "collapse")], [["expanded"], undefined, undefined, ["expanded"], undefined]);
 });
+
+const search = (type, state, given = {}) => view(type, { ...(state && { state: view("rememberSearchBarState", state) }), content: text("Tea shops"), ...given });
+const closedBar = view("SearchBar", { state: view("rememberSearchBarState") });
+
+test("an expanded search bar shows only while its state is expanded", () => {
+  const shown = (state) => all(convert(box(search("ExpandedFullScreenSearchBar", state))), "ExpandedFullScreenSearchBar").length;
+  assert.equal(shown({}), 0);
+  assert.equal(shown({ progress: 0.02 }), 0);
+  assert.equal(shown({ initialValue: "SearchBarValue.Expanded" }), 1);
+  assert.equal(shown({ initialValue: "SearchBarValue.Expanded", currentValue: "SearchBarValue.Collapsed" }), 0);
+  const open = convert(box(search("ExpandedFullScreenSearchBar", { currentValue: "SearchBarValue.Expanded" })));
+  assert.deepEqual(all(open, "ExpandedFullScreenSearchBar").flatMap(reasons), []);
+  assert.match(reasons(convert(box(search("ExpandedFullScreenSearchBar"))).children[0])[0], /is open is not known/);
+  assert.match(all(convert(box(search("ExpandedFullScreenSearchBar", { progress: 0.5 }))), "ExpandedFullScreenSearchBar").flatMap(reasons)[0], /on its way/);
+});
+
+test("a docked search view stands over its bar, from the top of it down", () => {
+  const node = convert(box(closedBar, search("ExpandedDockedSearchBar", { initialValue: "SearchBarValue.Expanded" })));
+  const [bar, place] = node.children;
+  const { anchorName, placementAnchor, placementArea, width } = { ...styleOf(bar), ...styleOf(place) };
+  assert.deepEqual([anchorName, placementAnchor, placementArea, width], ["--search-bar", "--search-bar", "span-block-end center", "100%"]);
+  assert.match(all(convert(box(search("ExpandedDockedSearchBar", { currentValue: "Expanded" }))), "ExpandedDockedSearchBar").flatMap(reasons)[0], /views beside it/);
+  // The one with a gap dims the page.
+  const dimmed = convert(box(closedBar, search("ExpandedDockedSearchBarWithGap", { initialValue: "SearchBarValue.Expanded" })));
+  assert.equal(styleOf(dimmed.children[1].children[0]).background, "#00000052");
+});
+
+test("a docked search view stands over the search bar inside a bar of the page", () => {
+  const top = view("AppBarWithSearch", { state: view("rememberSearchBarState"), inputField: view("SearchBarDefaults.InputField") });
+  const node = convert(box(top, search("ExpandedDockedSearchBar", { initialValue: "SearchBarValue.Expanded" })));
+  const [opener] = node.children[0].children;
+  assert.deepEqual([styleOf(opener).anchorName, styleOf(opener).width, styleOf(opener.children[0]).width], ["--search-bar", 360, "100%"]);
+  assert.equal(opener.children[0].control.kind, "search-field");
+  assert.deepEqual(reasons(node.children[1].children[0]), []);
+});

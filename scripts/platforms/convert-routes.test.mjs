@@ -2,7 +2,9 @@
 // platform, how long it runs each way, and how the page below follows the route above it.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { convertMotion } from "./convert-motion.mjs";
+import { rows } from "./flutter-routes.mjs";
 
 const from = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const convert = (fact) => convertMotion([{ from, platform: "Flutter", ...fact }], { target: "card" });
@@ -54,4 +56,9 @@ test("a route without its platform, or of a class of the application, stays unre
   assert.match(route({ type: "MaterialPageRoute", side: "pushed" }).unresolved[0].reason, /platform the application runs on/);
   assert.match(route({ type: "MyRoute", side: "pushed", targetPlatform: "android" }).unresolved[0].reason, /no motion rule/);
   assert.match(route({ type: "MaterialPageRoute", side: "below", targetPlatform: "android" }).unresolved[0].reason, /route above/);
+});
+
+test("the recorded pages of Flutter's routes are converted as they are now", () => {
+  const recorded = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/flutter-routes.json", import.meta.url), "utf8"));
+  assert.deepEqual(rows({ ...recorded.taken, stepMs: recorded.stepMs, width: recorded.width }), recorded.rows);
 });
