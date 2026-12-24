@@ -1,6 +1,7 @@
 // Split views: panes with a divider between them, and the panes of a split view controller,
 // whose sidebar floats on glass and whose inspector stands at the trailing edge.
 import AppKit
+import SwiftUI
 
 /// A view for one pane, with a plain square at its top left that shows where the pane begins.
 private final class Pane: NSView {
@@ -112,7 +113,27 @@ private func panesSpec(_ one: PanesCase) -> Spec {
     stage: { stagedLayers(panes(one), in: $0) }, make: { NSView() })
 }
 
-let splitSpecs: [Spec] = [
+/// The search field of SwiftUI at the top of a sidebar, in the room that AppKit keeps around it.
+private func searchSpec(_ part: String, _ text: String) -> Spec {
+  let field: Facts = [
+    "kind": "search-field", "size": "large", "given": ["width": 140, "top": 9, "start": 10],
+    "slots": text.isEmpty ? ["placeholder": ["Find"]] : ["text": [text]],
+  ]
+  return Spec(
+    kind: "split-view", variant: nil, source: "SearchFieldPlacement.sidebar", part: part, given: ["content": [], "pane": [["width": 160, "holds": [field]] as Facts]],
+    stage: { scene in
+      let view = NavigationSplitView {
+        Color.clear.navigationSplitViewColumnWidth(160).searchable(text: .constant(text), placement: .sidebar, prompt: "Find")
+      } detail: {
+        Color.clear
+      }
+      let host = NSHostingView(rootView: view)
+      host.frame = NSRect(x: 0, y: 0, width: 480, height: 200)
+      return stagedLayers(host, in: scene)
+    }, make: { NSView() })
+}
+
+let splitSpecs: [Spec] = [searchSpec("search", ""), searchSpec("search-text", "milk")] + [
   DividerCase(variant: "thick", style: .thick), DividerCase(variant: "thick", style: .thick, stacked: true),
   DividerCase(variant: "thin", style: .thin), DividerCase(variant: "thin", style: .thin, stacked: true),
   DividerCase(variant: "pane-splitter", style: .paneSplitter), DividerCase(variant: "pane-splitter", style: .paneSplitter, stacked: true),
