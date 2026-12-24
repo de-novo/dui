@@ -7,6 +7,7 @@
 // class.SizeGroup.html, class.Stack.html, class.ScrolledWindow.html, class.FlowBox.html,
 // class.GridView.html, class.CenterBox.html, class.Paned.html, class.Overlay.html.
 import { Missing } from "./missing-fact.mjs";
+import { modelFact, plainNumber } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const sum = (list) => list.reduce((total, item) => total + item, 0);
@@ -183,7 +184,7 @@ export const gtkSizeRules = {
   childRatio({ rule, given, near, take, around, like }) {
     const own = near("ratio");
     if (own !== undefined) take("ratio");
-    const gives = (ratio) => ({ gives: [like(rule.gives, { ratio: { value: ratio } }, { platform: "Compose", on: "child" })] });
+    const gives = (ratio) => ({ gives: [modelFact(like, "aspectRatio", plainNumber(ratio), "child")] });
     if (given("obey-child") !== true) return own === undefined ? {} : gives(own);
     const { width, height } = around(rule.child, "the natural size of the child") ?? {};
     return gives(numberOf(width, "width") / numberOf(height, "height"));
