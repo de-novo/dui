@@ -5,6 +5,7 @@
   "extends": "cupertino",
   "base": {
     "fontFamily": "system-ui",
+    "fontOpticalSize": "auto",
     "fontSize": 17,
     "fontWeight": 400,
     "pixelSnapping": "none",

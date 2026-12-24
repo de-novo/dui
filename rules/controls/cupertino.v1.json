@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "look": "cupertino",
   "system": "Flutter 3.50.4",
-  "base": {"pixelSnapping": "none", "fontFamily": "\"SF Pro Text\", -apple-system, system-ui"},
+  "base": {"pixelSnapping": "none", "fontFamily": "\"SF Pro Text\", -apple-system, system-ui", "fontOpticalSize": 17},
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test): CupertinoColors, the inks of CupertinoCheckbox and CupertinoRadio, and the places of the wheels",
     "colors": "https://api.flutter.dev/flutter/cupertino/CupertinoColors-class.html",
