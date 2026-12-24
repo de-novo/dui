@@ -601,7 +601,7 @@
                   {"if": ["is:month-at=1"], "style": {"wheelOffAxis": 0}},
                   {"if": ["is:month-at=2"], "style": {"wheelOffAxis": 0.3}},
                   {"if": ["!slot:day"], "style": {"wheelOffAxis": -0.3}},
-                  {"if": ["!slot:day", "is:year-at=0"], "style": {"wheelOffAxis": 0.3}}
+                  {"if": ["!slot:day", "is:year-at=0"], "style": {"wheelOffAxis": 0.5}}
                 ],
                 "parts": [
                   {
@@ -637,7 +637,7 @@
                         "parts": [
                           {
                             "name": "room",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "slot": "month-widest",
                             "copies": true
                           },
@@ -651,8 +651,7 @@
               {
                 "name": "month-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "month-selection",
-                "stretch": true
+                "slot": "month-selection"
               }
             ]
           },
@@ -709,9 +708,9 @@
                         "parts": [
                           {
                             "name": "room",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "only": ["current:day-row or !is:day-at=1"],
-                            "text": "10"
+                            "text": "10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31"
                           },
                           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
                         ]
@@ -723,8 +722,7 @@
               {
                 "name": "day-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "day-selection",
-                "stretch": true
+                "slot": "day-selection"
               }
             ]
           },
@@ -754,7 +752,8 @@
                   {"if": ["!slot:day"], "style": {"wheelCompactness": 1.45}},
                   {"if": ["is:year-at=0"], "style": {"wheelOffAxis": -0.3}},
                   {"if": ["is:year-at=1"], "style": {"wheelOffAxis": 0}},
-                  {"if": ["is:year-at=2"], "style": {"wheelOffAxis": 0.3}}
+                  {"if": ["is:year-at=2"], "style": {"wheelOffAxis": 0.3}},
+                  {"if": ["!slot:day", "!is:year-at=0"], "style": {"wheelOffAxis": 0.5}}
                 ],
                 "parts": [
                   {
@@ -787,10 +786,17 @@
                           {
                             "name": "room",
                             "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                            "only": ["current:year-row"],
                             "text": "2018"
                           },
-                          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
+                          {
+                            "name": "overhang",
+                            "style": {"width": 0, "justifyContent": "start"},
+                            "when": [
+                              {"if": ["is:year-at=1"], "style": {"justifyContent": "end"}},
+                              {"if": ["is:year-at=2"], "style": {"justifyContent": "end"}}
+                            ],
+                            "parts": [{"name": "label", "style": {"whiteSpace": "nowrap", "shrink": 0}, "slot": "item"}]
+                          }
                         ]
                       }
                     ]
@@ -800,8 +806,7 @@
               {
                 "name": "year-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "year-selection",
-                "stretch": true
+                "slot": "year-selection"
               }
             ]
           },
@@ -843,7 +848,7 @@
                         "parts": [
                           {
                             "name": "room",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "only": ["current:date-row"],
                             "slot": "date-widest",
                             "copies": true
@@ -858,8 +863,7 @@
               {
                 "name": "date-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "date-selection",
-                "stretch": true
+                "slot": "date-selection"
               }
             ]
           },
@@ -907,9 +911,9 @@
                         "parts": [
                           {
                             "name": "room",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "only": ["current:hour-row"],
-                            "text": "10"
+                            "text": "10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23"
                           },
                           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
                         ]
@@ -921,8 +925,7 @@
               {
                 "name": "hour-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "hour-selection",
-                "stretch": true
+                "slot": "hour-selection"
               }
             ]
           },
@@ -975,9 +978,9 @@
                         "parts": [
                           {
                             "name": "room",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "only": ["current:minute-row"],
-                            "text": "00"
+                            "text": "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59"
                           },
                           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}
                         ]
@@ -989,8 +992,7 @@
               {
                 "name": "minute-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "minute-selection",
-                "stretch": true
+                "slot": "minute-selection"
               }
             ]
           },
@@ -1042,8 +1044,7 @@
               {
                 "name": "period-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "period-selection",
-                "stretch": true
+                "slot": "period-selection"
               }
             ]
           },
@@ -2844,7 +2845,7 @@
           {
             "name": "hour",
             "only": ["slot:hour"],
-            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0},
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
                 "name": "hour-wheel",
@@ -2855,9 +2856,9 @@
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
                   "lensMagnification": 1.0625,
-                  "wheelOffAxis": -0.397
+                  "wheelOffAxis": -0.273
                 },
-                "when": [{"if": ["!slot:second"], "style": {"wheelOffAxis": -0.334}}],
+                "when": [{"if": ["!slot:second"], "style": {"wheelOffAxis": -0.25}}],
                 "parts": [
                   {
                     "name": "hour-row",
@@ -2889,7 +2890,7 @@
                           {
                             "name": "room",
                             "type": "timer",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "slot": "hour-widest",
                             "copies": true
                           }
@@ -2902,15 +2903,14 @@
               {
                 "name": "hour-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "hour-selection",
-                "stretch": true
+                "slot": "hour-selection"
               }
             ]
           },
           {
             "name": "minute",
             "only": ["slot:minute"],
-            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0},
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
                 "name": "minute-wheel",
@@ -2921,11 +2921,11 @@
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
                   "lensMagnification": 1.0625,
-                  "wheelOffAxis": 0.023
+                  "wheelOffAxis": 0.151
                 },
                 "when": [
-                  {"if": ["!slot:second"], "style": {"wheelOffAxis": 0.359}},
-                  {"if": ["!slot:hour"], "style": {"wheelOffAxis": -0.379}}
+                  {"if": ["!slot:second"], "style": {"wheelOffAxis": 0.445}},
+                  {"if": ["!slot:hour"], "style": {"wheelOffAxis": -0.294}}
                 ],
                 "parts": [
                   {
@@ -2962,7 +2962,7 @@
                           {
                             "name": "room",
                             "type": "timer",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "slot": "minute-widest",
                             "copies": true
                           }
@@ -2975,15 +2975,14 @@
               {
                 "name": "minute-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "minute-selection",
-                "stretch": true
+                "slot": "minute-selection"
               }
             ]
           },
           {
             "name": "second",
             "only": ["slot:second"],
-            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0},
+            "style": {"direction": "column", "height": 216, "position": "relative", "grow": 1, "flexBasis": 0, "minWidth": 0},
             "parts": [
               {
                 "name": "second-wheel",
@@ -2994,9 +2993,9 @@
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
                   "lensMagnification": 1.0625,
-                  "wheelOffAxis": 0.322
+                  "wheelOffAxis": 0.568
                 },
-                "when": [{"if": ["!slot:hour"], "style": {"wheelOffAxis": 0.284}}],
+                "when": [{"if": ["!slot:hour"], "style": {"wheelOffAxis": 0.448}}],
                 "parts": [
                   {
                     "name": "second-row",
@@ -3018,20 +3017,68 @@
                     "repeat": "slot:second",
                     "parts": [
                       {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
-                      {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
+                      {
+                        "name": "names",
+                        "only": ["!slot:hour"],
+                        "style": {"position": "relative", "height": 32, "shrink": 0},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre", "marginStart": 4},
+                            "slot": "second-widest",
+                            "copies": true
+                          },
+                          {
+                            "name": "before",
+                            "style": {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": 32},
+                            "parts": [
+                              {"name": "start", "style": {"grow": 1, "flexBasis": 0}},
+                              {
+                                "name": "number-place",
+                                "style": {"position": "relative", "shrink": 0, "height": 32},
+                                "parts": [
+                                  {
+                                    "name": "room",
+                                    "type": "timer",
+                                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                                    "slot": "minute-widest",
+                                    "copies": true
+                                  },
+                                  {
+                                    "name": "number",
+                                    "style": {
+                                      "position": "absolute",
+                                      "left": 0,
+                                      "top": 0,
+                                      "height": 32,
+                                      "width": 27.52,
+                                      "alignItems": "center",
+                                      "justifyContent": "end"
+                                    },
+                                    "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
                       {
                         "name": "number",
+                        "only": ["slot:hour"],
                         "style": {"justifyContent": "end", "width": 27.52, "shrink": 0},
                         "parts": [{"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "item"}]
                       },
                       {
                         "name": "name",
+                        "only": ["slot:hour"],
                         "style": {"shrink": 0, "marginStart": 6},
                         "parts": [
                           {
                             "name": "room",
                             "type": "timer",
-                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                             "slot": "second-widest",
                             "copies": true
                           }
@@ -3044,8 +3091,7 @@
               {
                 "name": "second-selection",
                 "style": {"position": "absolute", "left": 0, "right": 0, "top": 90.1, "height": 35.8, "direction": "column"},
-                "slot": "second-selection",
-                "stretch": true
+                "slot": "second-selection"
               }
             ]
           },
@@ -3077,10 +3123,72 @@
                   {
                     "name": "room",
                     "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                     "slot": "hour-widest"
                   },
                   {"name": "hour-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "hour-label"}
+                ]
+              }
+            ]
+          },
+          {
+            "name": "second-name",
+            "only": ["slot:second"],
+            "style": {"overflow": "hidden", "position": "absolute", "left": 213.34, "top": 100.1, "width": 106.67},
+            "when": [{"if": ["!slot:hour"], "style": {"left": 160, "width": 160}}, {"if": ["slot:hour"], "style": {"paddingEnd": 30}}],
+            "parts": [
+              {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
+              {
+                "name": "names",
+                "only": ["!slot:hour"],
+                "style": {"position": "relative", "height": 24, "shrink": 0},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre", "marginStart": 4},
+                    "slot": "second-widest"
+                  },
+                  {
+                    "name": "before",
+                    "style": {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": 24},
+                    "parts": [
+                      {"name": "start", "style": {"grow": 1, "flexBasis": 0}},
+                      {
+                        "name": "number-place",
+                        "style": {"position": "relative", "shrink": 0, "height": 24},
+                        "parts": [
+                          {
+                            "name": "room",
+                            "type": "timer",
+                            "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                            "slot": "minute-widest",
+                            "copies": true
+                          },
+                          {
+                            "name": "second-label",
+                            "type": "timerLabel",
+                            "style": {"position": "absolute", "left": 33.52, "top": 0, "whiteSpace": "nowrap"},
+                            "slot": "second-label"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "name",
+                "only": ["slot:hour"],
+                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
+                "parts": [
+                  {
+                    "name": "room",
+                    "type": "timer",
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
+                    "slot": "second-widest"
+                  },
+                  {"name": "second-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "second-label"}
                 ]
               }
             ]
@@ -3105,33 +3213,10 @@
                   {
                     "name": "room",
                     "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
+                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "pre"},
                     "slot": "minute-widest"
                   },
                   {"name": "minute-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "minute-label"}
-                ]
-              }
-            ]
-          },
-          {
-            "name": "second-name",
-            "only": ["slot:second"],
-            "style": {"overflow": "hidden", "position": "absolute", "left": 213.34, "top": 100.1, "width": 106.67},
-            "when": [{"if": ["!slot:hour"], "style": {"left": 160, "width": 160}}, {"if": ["slot:hour"], "style": {"paddingEnd": 30}}],
-            "parts": [
-              {"name": "start", "only": ["slot:hour"], "style": {"shrink": 0, "grow": 1, "flexBasis": 0}},
-              {"name": "start", "only": ["!slot:hour"], "style": {"shrink": 0, "width": 2.96}},
-              {
-                "name": "name",
-                "style": {"direction": "column", "alignItems": "start", "shrink": 0, "marginStart": 33.52},
-                "parts": [
-                  {
-                    "name": "room",
-                    "type": "timer",
-                    "style": {"height": 0, "visibility": "hidden", "whiteSpace": "nowrap"},
-                    "slot": "second-widest"
-                  },
-                  {"name": "second-label", "type": "timerLabel", "style": {"whiteSpace": "nowrap"}, "slot": "second-label"}
                 ]
               }
             ]
