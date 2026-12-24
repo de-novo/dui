@@ -693,7 +693,11 @@ fn inline_containment_unsupported_boundaries_retain_ordinary_layout() {
                 P::AspectRatio,
                 sm::StyleValue::Number { value: 1.5 },
             )),
-            _ => child.style.push(declaration(P::Position, keyword(mode))),
+            // An inset ties the box to a containing block outside the container.
+            _ => child.style.extend([
+                declaration(P::Position, keyword(mode)),
+                declaration(P::Top, px(0.0)),
+            ]),
         }
         let normal = layout_test_tree(root.clone());
         let (tree, facts) = contained_layout(root, &["contained"]);
@@ -778,4 +782,54 @@ fn a_box_that_is_no_query_container_takes_the_width_of_its_contents() {
     assert_eq!(box_by_id(&tree, "item").width, 120.0);
     let tree = layout_test_tree(centred_container("size"));
     assert_eq!(box_by_id(&tree, "outer").height, 0.0);
+}
+
+/// Chrome 161: a query container with a hidden note for screen readers, `position: absolute;
+/// width: 1px; height: 1px; margin: -1px` and no insets, beside a block of 30 px. The note
+/// stays where it is written, so the container is laid out apart from its contents.
+#[test]
+fn a_query_container_holds_a_positioned_box_without_insets() {
+    let note = |inset: bool| {
+        let mut style = vec![
+            (P::Position, keyword("absolute")),
+            (P::Width, px(1.0)),
+            (P::Height, px(1.0)),
+            (P::MarginTop, px(-1.0)),
+            (P::MarginStart, px(-1.0)),
+        ];
+        if inset {
+            style.push((P::Top, px(0.0)));
+        }
+        styled(element("note", "div", Vec::new()), style)
+    };
+    let tree = |inset: bool| {
+        let block = styled(
+            element("block", "div", Vec::new()),
+            vec![(P::Height, px(30.0))],
+        );
+        let container = styled(
+            element(
+                "container",
+                "div",
+                vec![sm::Node::Element(block), sm::Node::Element(note(inset))],
+            ),
+            vec![(P::ContainerType, keyword("inline-size"))],
+        );
+        let root = styled(
+            element("root", "div", vec![sm::Node::Element(container)]),
+            vec![(P::Width, px(240.0)), (P::Position, keyword("relative"))],
+        );
+        layout_test_tree(root)
+    };
+    let open = |tree: &BoxTree| {
+        box_by_id(tree, "container")
+            .unresolved
+            .iter()
+            .any(|reason| reason.starts_with("containerType:"))
+    };
+    let held = tree(false);
+    assert!(!open(&held), "{:?}", box_by_id(&held, "container"));
+    assert_eq!(rect(&held, "container"), (0.0, 0.0, 240.0, 30.0));
+    assert_eq!(rect(&held, "note"), (-1.0, 29.0, 1.0, 1.0));
+    assert!(open(&tree(true)));
 }

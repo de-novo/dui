@@ -50,6 +50,39 @@ pub(super) struct SizeBoundary {
     inner: NodeId,
 }
 
+/// Whether an absolutely positioned box has the same size and place in any containing block:
+/// no inset ties it to one (CSS 2.1 §10.3.7 and §10.6.4 leave it at its static position), and
+/// no size or edge is a share of one.
+fn placed_without_containing_block(style: &Style) -> bool {
+    use taffy::style::{ExpandedDimension, ExpandedLengthPercentageAuto, LengthPercentageAuto};
+
+    let fixed = |value: Dimension| matches!(value.expand(), ExpandedDimension::Length(_));
+    let edge_fixed = |edge: LengthPercentageAuto| {
+        matches!(
+            edge.expand(),
+            ExpandedLengthPercentageAuto::Length(_) | ExpandedLengthPercentageAuto::Auto
+        )
+    };
+    let edges = |rect: Rect<LengthPercentageAuto>| [rect.left, rect.right, rect.top, rect.bottom];
+    let padding = style.padding;
+    style.position == Position::Absolute
+        && edges(style.inset).into_iter().all(|inset| inset.is_auto())
+        && fixed(style.size.width)
+        && fixed(style.size.height)
+        && [
+            style.min_size.width,
+            style.min_size.height,
+            style.max_size.width,
+            style.max_size.height,
+        ]
+        .into_iter()
+        .all(edge_fixed)
+        && edges(style.margin).into_iter().all(edge_fixed)
+        && [padding.left, padding.right, padding.top, padding.bottom]
+            .into_iter()
+            .all(|edge| fixed_length(edge).is_some())
+}
+
 // An escaping positioned box must keep its original containing block, which a detached
 // layout cannot supply.
 fn independent(
@@ -58,9 +91,12 @@ fn independent(
     positioned: bool,
 ) -> Result<bool, LayoutError> {
     for child in tree.children(node)? {
-        let position = tree.style(child)?.position;
+        let style = tree.style(child)?;
+        let position = style.position;
         if position == Position::Fixed
-            || (position == Position::Absolute && !positioned)
+            || (position == Position::Absolute
+                && !positioned
+                && !placed_without_containing_block(style))
             || !independent(tree, child, positioned || position.is_positioned())?
         {
             return Ok(false);

@@ -921,7 +921,12 @@ new IntersectionObserver(([entry])=>host.dataset.visible=String(entry.isIntersec
             settled.contains(&format!("data-rect=\"{expected}\"")),
             "{tracks} {panel} {figure} {query} {settled}"
         );
-        assert!(settled.contains("data-inside=\"NaN\""), "{settled}");
+        // Chrome 161 gives the container 160 px in every case but `justify-self:start`.
+        let inside = if expected == "160,0" { "160" } else { "NaN" };
+        assert!(
+            settled.contains(&format!("data-inside=\"{inside}\"")),
+            "{tracks} {panel} {figure} {query} {settled}"
+        );
         assert_eq!(
             settled.contains("data-visible=\"true\""),
             expected == "160,0",
