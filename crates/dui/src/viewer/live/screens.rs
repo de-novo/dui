@@ -73,8 +73,9 @@ pub(super) trait Restylable: Send + Sync {
     /// Whether a change can reach an element of the page.
     fn reached_by(&self, restyle: &Restyle) -> bool;
 
-    /// Whether the scripts of the page may do something else after a change.
-    fn answers_to(&self, restyle: &Restyle) -> bool;
+    /// Whether the last picture has another size of something than the page was told: its
+    /// scripts may do something else.
+    fn is_refuted(&self) -> bool;
 
     fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String>;
 }
@@ -103,7 +104,7 @@ struct Screen {
     swaps: SheetSwaps,
     /// Those of the changes that the picture does not show yet.
     waiting: Vec<Arc<Restyle>>,
-    /// The scripts of the page may do something else since a change of its geometry.
+    /// The scripts of the page may do something else since a size that they read changed.
     unconfirmed: bool,
 }
 
@@ -348,8 +349,8 @@ impl Screens {
         if let Ok((model, times)) = picture {
             screen.revision = revision;
             screen.show(model, times, revision);
-            let mut drawn = std::mem::take(&mut screen.waiting).into_iter();
-            screen.unconfirmed |= drawn.any(|restyle| page.answers_to(&restyle));
+            screen.waiting.clear();
+            screen.unconfirmed |= page.is_refuted();
             screen.kept = Some(page);
         }
     }

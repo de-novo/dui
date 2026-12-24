@@ -97,19 +97,6 @@ fn a_rule_reaches_a_document_that_has_an_element_for_each_of_its_parts() {
 }
 
 #[test]
-fn only_a_property_that_can_move_a_box_moves_one() {
-    let moves = |before: &str, after: &str| {
-        let read = |css: &str| SheetRules::read(css).expect("css");
-        read(before).change(&read(after)).may_move()
-    };
-    assert!(!moves(".a{color:red}", ".a{color:blue}"));
-    assert!(!moves(".a{background-color:red}", ""));
-    assert!(moves(".a{width:1px}", ".a{width:2px}"));
-    assert!(moves(".a{font:12px serif}", ".a{color:red}"));
-    assert!(moves(":root{--x:red}", ":root{--x:blue}"));
-}
-
-#[test]
 fn a_change_fetches_the_same_files_unless_it_names_others() {
     let sheet = "@font-face{font-family:x;src:url(x.woff2)}\n.a{background:url(a.png)}";
     let same = |after: &str| {

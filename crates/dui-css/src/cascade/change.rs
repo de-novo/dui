@@ -2,7 +2,6 @@
 //! documents that have an element for one of them. Every answer errs on the side of a change.
 
 use super::stylesheet::parse_file;
-use crate::property_effects::classify;
 use crate::source::{Stylesheet as _, StylesheetFile, children};
 use dui_core::source_model::{
     BuiltCssCascade, BuiltCssDeclaration, BuiltCssKeyframe, BuiltCssKeyframes,
@@ -112,26 +111,6 @@ impl CascadeChange {
             Self::Rules(rules) => rules
                 .iter()
                 .any(|rule| may_match(&rule.selector_ast, elements)),
-        }
-    }
-
-    /// Whether a box may get another size or place.
-    pub fn may_move(&self) -> bool {
-        match self {
-            Self::Everything => true,
-            Self::Rules(rules) => {
-                rules
-                    .iter()
-                    .flat_map(|rule| &rule.declarations)
-                    .any(|declaration| {
-                        let longhands = declaration.longhands.iter();
-                        longhands
-                            .chain(&declaration.omitted_longhand_resets)
-                            .map(|longhand| &longhand.css_property)
-                            .chain([&declaration.css_property])
-                            .any(|property| classify(property).affects_layout)
-                    })
-            }
         }
     }
 }

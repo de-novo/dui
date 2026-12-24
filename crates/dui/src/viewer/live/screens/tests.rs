@@ -144,8 +144,8 @@ fn the_nearest_waiting_screen_comes_first() {
     assert_eq!(order, ["c", "e", "b", "a"]);
 }
 
-/// A page with one class whose scripts read sizes.
-struct Page(&'static str);
+/// A page with one class, and whether its picture refutes a size that it was told.
+struct Page(&'static str, bool);
 
 impl Restylable for Page {
     fn reached_by(&self, restyle: &Restyle) -> bool {
@@ -153,8 +153,8 @@ impl Restylable for Page {
         restyle.change.may_reach(&[names].into())
     }
 
-    fn answers_to(&self, restyle: &Restyle) -> bool {
-        restyle.change.may_move()
+    fn is_refuted(&self) -> bool {
+        self.1
     }
 
     fn restyled(&self, _: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
@@ -174,11 +174,11 @@ fn picture(text: &str) -> Result<(Arc<[u8]>, Value), String> {
 }
 
 /// The shown screen `a`, and two that were loaded with one stylesheet.
-fn styled() -> Screens {
+fn styled(refuted: bool) -> Screens {
     let mut screens = screens();
     for (name, class) in [("b", "x"), ("c", "y")] {
         let mut end = outcome(Ok(()), &[("/css", Some("1"))]);
-        end.kept = Some(Arc::new(Page(class)));
+        end.kept = Some(Arc::new(Page(class, refuted)));
         screens.finish(name, end, 5);
     }
     screens
@@ -186,7 +186,7 @@ fn styled() -> Screens {
 
 #[test]
 fn a_new_rule_draws_only_the_screens_with_an_element_for_it() {
-    let mut screens = styled();
+    let mut screens = styled(false);
     screens.compare("a", &saved("1", "2", ".x{color:red}", ".x{color:blue}"), 6);
     assert_eq!(condition(&screens, "c"), Condition::Current);
     assert_eq!(condition(&screens, "b"), Condition::Loading);
@@ -194,7 +194,7 @@ fn a_new_rule_draws_only_the_screens_with_an_element_for_it() {
     screens.restyled("b", picture("blue"), 7);
     assert_eq!(condition(&screens, "b"), Condition::Current);
     assert_eq!(screens.model(7).as_deref(), Some(&b"blue"[..]));
-    assert_eq!(next(&screens, "a", &[]), None, "a color moves nothing");
+    assert_eq!(next(&screens, "a", &[]), None, "its sizes are the same");
     // The next save is compared with the text that both have by now.
     screens.compare("a", &saved("2", "3", ".x{color:blue}", ".y{width:1px}"), 8);
     for name in ["b", "c"] {
@@ -205,8 +205,8 @@ fn a_new_rule_draws_only_the_screens_with_an_element_for_it() {
 }
 
 #[test]
-fn a_moved_page_runs_afresh_when_nothing_else_waits() {
-    let mut screens = styled();
+fn a_page_with_other_sizes_runs_afresh_when_nothing_else_waits() {
+    let mut screens = styled(true);
     let change = || saved("1", "2", ".x{width:1px}", ".x{width:2px}.y{width:2px}");
     screens.compare("a", &change(), 6);
     screens.restyled("b", picture("2"), 7);
@@ -220,19 +220,19 @@ fn a_moved_page_runs_afresh_when_nothing_else_waits() {
 
 #[test]
 fn what_cannot_be_drawn_with_the_new_stylesheet_loads() {
-    let mut screens = styled();
+    let mut screens = styled(false);
     let change = saved("1", "2", ".x{color:red}", ".x{color:blue}");
     screens.compare("a", &change, 6);
     screens.restyled("b", Err("no layout".to_owned()), 7);
     assert_eq!(condition(&screens, "b"), Condition::Loading);
     assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
     // Another changed file, or a page that nobody kept.
-    let mut screens = styled();
+    let mut screens = styled(false);
     screens.finish("c", outcome(Ok(()), &[("/css", Some("1"))]), 6);
     let mut both = saved("1", "2", ".x{color:red}", ".x{color:blue}");
     both.now.extend(inputs(&[("/b", Some("2"))]));
     let mut with_b = outcome(Ok(()), &[("/css", Some("1")), ("/b", Some("1"))]);
-    with_b.kept = Some(Arc::new(Page("x")));
+    with_b.kept = Some(Arc::new(Page("x", false)));
     screens.finish("b", with_b, 7);
     screens.compare("a", &both, 8);
     for name in ["b", "c"] {

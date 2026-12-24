@@ -135,6 +135,9 @@ impl Viewer {
                     self.env.width, self.env.height
                 )),
         );
+        if let Some(doubt) = self.live_doubt(card) {
+            body = body.child(p.notice(11., doubt));
+        }
         let requests = self.live_requests(card);
         if !requests.is_empty() {
             body = body

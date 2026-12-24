@@ -26,6 +26,7 @@ use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use stop::Stop;
 
+mod answers;
 mod built_document;
 mod client_entry;
 mod first_run;

@@ -112,6 +112,12 @@ impl Viewer {
         self.live.requests(card.id())
     }
 
+    /// Why a part of the picture may be off: the scripts of the page went by another size.
+    pub(super) fn live_doubt(&self, card: &Card) -> Option<String> {
+        let refuted = self.live.refuted_size(card.id())?;
+        Some(format!("Unverified · {refuted}"))
+    }
+
     pub(super) fn live_report(&self) -> Value {
         self.live.report()
     }

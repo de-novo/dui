@@ -119,8 +119,8 @@ impl Restylable for KeptPage {
         restyle.change.may_reach(self.document.elements())
     }
 
-    fn answers_to(&self, restyle: &Restyle) -> bool {
-        self.document.measured() && restyle.change.may_move()
+    fn is_refuted(&self) -> bool {
+        self.document.is_refuted()
     }
 
     fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {

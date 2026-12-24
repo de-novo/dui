@@ -109,6 +109,11 @@ impl LiveScreens {
             .collect()
     }
 
+    /// The first size that the page of `screen` was told and that its layout does not confirm.
+    pub fn refuted_size(&self, screen: &str) -> Option<&str> {
+        self.0.get(screen)?.times["layoutRefutes"].as_str()
+    }
+
     pub fn report(&self) -> Value {
         let reports = self.0.iter().map(|(screen, live)| live.report(screen));
         reports.collect()
@@ -189,7 +194,8 @@ mod tests {
             let answer = LiveAnswer {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
-                picture: picture.map(|number| (number, (), json!({"asked": ["/hot"]}))),
+                picture: picture
+                    .map(|number| (number, (), json!({"asked": ["/hot"], "layoutRefutes": "x"}))),
             };
             screens.take(answer, || 0.0, |_, ()| drawn);
             screens.report()[0].clone()
@@ -209,6 +215,7 @@ mod tests {
         assert_eq!(screens.settled("home"), Some((1, true)));
         assert_eq!(screens.requests("home"), ["/hot"]);
         assert!(screens.requests("other").is_empty());
+        assert_eq!(screens.refuted_size("home"), Some("x"));
         assert!(screens.notice("home").is_none() && screens.notice("other").is_none());
     }
 }

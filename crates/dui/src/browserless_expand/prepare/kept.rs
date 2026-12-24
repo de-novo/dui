@@ -8,7 +8,8 @@ use super::{
     },
     execute_first,
     first_run::RecoveredReads,
-    follow::{KnownContainers, ServedDocument, ServedStep, failed, milliseconds, reason_of},
+    follow::{ServedDocument, ServedStep, failed, milliseconds, reason_of},
+    layout_bridge::KnownGeometry,
     plan::{ExecutionPlan, plan_execution},
 };
 use crate::restyle::SheetSwaps;
@@ -16,7 +17,12 @@ use dui_core::source_model::SourceModel;
 use dui_css::cascade::ElementNames;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, io::Read as _, time::Instant};
+use std::{
+    collections::BTreeSet,
+    io::Read as _,
+    sync::{Mutex, PoisonError},
+    time::Instant,
+};
 
 pub struct KeptDocument {
     plan: ExecutionPlan,
@@ -25,8 +31,7 @@ pub struct KeptDocument {
     /// The report of the execution, packed.
     output: Vec<u8>,
     elements: BTreeSet<ElementNames>,
-    measured: bool,
-    containers: KnownContainers,
+    known: Mutex<KnownGeometry>,
 }
 
 /// Executes the served document once and gives what it comes to.
@@ -45,18 +50,25 @@ pub fn load_served_model<'a>(
         }
     };
     let loaded = milliseconds(started);
-    let kept = KeptDocument {
+    let known = Mutex::default();
+    let document = ServedDocument {
+        model,
+        request,
+        plan: &plan,
+        active: &active,
+        recovered: &recovered,
+        known: &known,
+    };
+    let (step, output) = document.settled(output, executed, json!({ "loadMs": loaded }));
+    take(step);
+    Ok(Some(KeptDocument {
         output: pack(&output).map_err(|error| error.to_string())?,
         elements: elements(&output["tree"]),
-        measured: output["measurementReads"]["count"].as_u64() != Some(0),
         plan,
         active,
         recovered,
-        containers: KnownContainers::default(),
-    };
-    let document = kept.document(model, request);
-    take(document.settled(output, executed, json!({ "loadMs": loaded })));
-    Ok(Some(kept))
+        known,
+    }))
 }
 
 impl KeptDocument {
@@ -65,10 +77,11 @@ impl KeptDocument {
         &self.elements
     }
 
-    /// Whether the page read the size or the place of something: with another geometry its
+    /// Whether the last picture has another size of something than the page was told: its
     /// scripts may do something else.
-    pub fn measured(&self) -> bool {
-        self.measured
+    pub fn is_refuted(&self) -> bool {
+        let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        known.refuted.is_some()
     }
 
     /// What the document comes to with other texts of its stylesheets, without running it.
@@ -83,24 +96,15 @@ impl KeptDocument {
         swaps.apply(&mut output);
         let executed = restyled_model(&self.active, model, request.component, &output)?;
         let times = json!({ "restyleMs": milliseconds(started) });
-        Ok(self
-            .document(model, request)
-            .settled(output, executed, times))
-    }
-
-    fn document<'a>(
-        &'a self,
-        model: &'a SourceModel,
-        request: &'a PrepareModelRequest<'a>,
-    ) -> ServedDocument<'a> {
-        ServedDocument {
+        let document = ServedDocument {
             model,
             request,
             plan: &self.plan,
             active: &self.active,
             recovered: &self.recovered,
-            containers: &self.containers,
-        }
+            known: &self.known,
+        };
+        Ok(document.resumed(output, executed, times))
     }
 }
 
