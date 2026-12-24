@@ -138,7 +138,7 @@ impl<'a> ExpandArguments<'a> {
 
 /// The worker runs in another folder, so a path that it reads has to be complete.
 fn full_path(path: &Path) -> Result<PathBuf, Failure> {
-    std::path::absolute(path).map_err(|error| failure(2, format!("{}: {error}", path.display())))
+    std::path::absolute(path).map_err(|error| failure(2, &format!("{}: {error}", path.display())))
 }
 
 /// Reads one option of the browserless execution. Returns false for another argument.
