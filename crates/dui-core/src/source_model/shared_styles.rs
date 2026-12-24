@@ -20,18 +20,25 @@ const MOST_DECLARATIONS: usize = 500_000;
 /// Values by the position at which each was seen first.
 #[derive(Default)]
 struct Table {
-    positions: BTreeMap<String, usize>,
+    positions: BTreeMap<Vec<u8>, usize>,
     values: Vec<Value>,
+    /// The text of the value that is looked up, in memory that the next one uses again.
+    text: Vec<u8>,
 }
 
 impl Table {
     fn position(&mut self, value: Value) -> usize {
-        let next = self.values.len();
-        let position = *self.positions.entry(value.to_string()).or_insert(next);
-        if position == next {
-            self.values.push(value);
+        self.text.clear();
+        let has_text = serde_json::to_writer(&mut self.text, &value).is_ok();
+        if has_text && let Some(position) = self.positions.get(&self.text) {
+            return *position;
         }
-        position
+        let next = self.values.len();
+        self.values.push(value);
+        if has_text {
+            self.positions.insert(self.text.clone(), next);
+        }
+        next
     }
 }
 

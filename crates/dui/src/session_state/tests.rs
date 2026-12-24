@@ -1,5 +1,6 @@
 use super::*;
 use dui_core::source_model::SourceModel;
+use serde_json::json;
 
 fn model(session_reads: Value) -> SourceModel {
     serde_json::from_value(json!({
@@ -131,18 +132,48 @@ fn type_guard_reader_shape_uses_the_guard_proof_site() {
 }
 
 #[test]
-fn unproven_storage_key_keeps_the_opaque_deterministic_string() {
+fn a_key_of_which_only_a_text_type_is_known_gets_no_value() {
+    let text = json!({"kind":"string"});
+    let number = json!({"kind":"number"});
+    let absent = json!({"kind":"literal","value":null});
+    for shape in [
+        text.clone(),
+        json!({"kind":"union","members":[text.clone(), absent]}),
+        json!({"kind":"union","members":[number, text.clone()]}),
+    ] {
+        let read_only = model(json!([read(json!("session"), shape.clone(), "compiler")]));
+        assert!(derive_storage_session(&read_only).is_none(), "{shape}");
+        let written = model_with_writes(
+            json!([read(json!("session"), text.clone(), "compiler")]),
+            json!([write("session", shape.clone(), 4)]),
+        );
+        assert!(derive_storage_session(&written).is_none(), "{shape}");
+        assert!(!proven("session", &written));
+    }
+}
+
+#[test]
+fn keys_that_nothing_states_are_named_with_their_store() {
     let model = model(json!([read(
-        json!("opaque-session"),
-        json!({"kind":"string"}),
+        json!("mode"),
+        json!({"kind":"literal","value":"dark"}),
         "compiler"
-    )]));
-    let derived = derive_storage_session(&model).expect("session derives");
+    ),]));
+    let observed = |mechanism, key: &str| ObservedStorageRead {
+        mechanism,
+        key: key.into(),
+        value_type: None,
+    };
+    let reads = [
+        observed(SessionReadMechanism::SessionStorage, "mode"),
+        observed(SessionReadMechanism::LocalStorage, "token"),
+        observed(SessionReadMechanism::LocalStorage, "mode"),
+        observed(SessionReadMechanism::DocumentCookie, "all"),
+    ];
     assert_eq!(
-        derived.storage["opaque-session"],
-        "mock value for opaque-session"
+        unstated_keys(&model, &reads),
+        ["sessionStorage.mode", "storage.token"]
     );
-    assert!(derived.provenance["storage.opaque-session"].contains("standard storage string type"));
 }
 
 fn proven(key: &str, model: &SourceModel) -> bool {
@@ -236,17 +267,11 @@ fn conflicting_writer_shapes_are_not_a_proof() {
     });
     let model = model_with_writes(json!([guarded]), json!([one, other]));
     assert!(!proven("session", &model));
-    let derived = derive_storage_session(&model).expect("session derives");
-    assert_eq!(derived.storage["session"], "mock value for session");
-    assert!(
-        derived.provenance["storage.session"].contains("standard storage string type"),
-        "{}",
-        derived.provenance["storage.session"]
-    );
+    assert!(derive_storage_session(&model).is_none());
 }
 
 #[test]
-fn unproven_read_does_not_hide_a_consistent_reader_proof_and_conflicts_stay_opaque() {
+fn unproven_read_does_not_hide_a_consistent_reader_proof_and_conflicts_state_nothing() {
     let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
     let early = read(json!("session"), json!({"kind":"string"}), "compiler");
     let mut late = read(json!("session"), shape, "compiler");
@@ -285,17 +310,11 @@ fn unproven_read_does_not_hide_a_consistent_reader_proof_and_conflicts_stay_opaq
     });
     let conflict_model = model(json!([early, late, conflicting]));
     assert!(!proven("session", &conflict_model));
-    let derived = derive_storage_session(&conflict_model).expect("session derives");
-    assert_eq!(derived.storage["session"], "mock value for session");
-    assert!(
-        derived.provenance["storage.session"].contains("standard storage string type"),
-        "{}",
-        derived.provenance["storage.session"]
-    );
+    assert!(derive_storage_session(&conflict_model).is_none());
 }
 
 #[test]
-fn nullable_structured_reader_proof_seeds_canonical_json_and_bare_nullable_string_stays_opaque() {
+fn nullable_structured_reader_proof_seeds_canonical_json_and_bare_nullable_string_gets_no_value() {
     let nullable_user = json!({
         "kind":"union",
         "members":[
@@ -338,15 +357,7 @@ fn nullable_structured_reader_proof_seeds_canonical_json_and_bare_nullable_strin
         "{}",
         derived.provenance["storage.nullable-user"]
     );
-    assert_eq!(
-        derived.storage["bare-nullable"],
-        "mock value for bare-nullable"
-    );
-    assert!(
-        derived.provenance["storage.bare-nullable"].contains("standard storage string type"),
-        "{}",
-        derived.provenance["storage.bare-nullable"]
-    );
+    assert!(!derived.storage.contains_key("bare-nullable"));
 }
 
 #[test]
@@ -486,7 +497,7 @@ fn deficient_compiler_fact_does_not_block_a_valid_graphql_proof() {
 }
 
 #[test]
-fn observed_dynamic_keys_seed_opaque_values_without_overriding_compiler_types() {
+fn an_observed_key_gets_the_value_of_its_type_and_a_dynamic_one_none() {
     let shape = json!({"kind":"literal","value":"typed"});
     let model = model(json!([read(json!("known"), shape, "compiler")]));
     let observed = vec![
@@ -503,17 +514,13 @@ fn observed_dynamic_keys_seed_opaque_values_without_overriding_compiler_types() 
     ];
     let derived = derive_observed_storage_session(&model, &observed).expect("observed derives");
     assert_eq!(derived.storage["known"], "typed");
-    assert_eq!(derived.storage["dynamic-key"], "mock value for dynamic-key");
-    assert!(
-        derived.provenance["storage.dynamic-key"]
-            .starts_with("mock: deterministic opaque storage string for runtime-observed")
-    );
+    assert!(!derived.storage.contains_key("dynamic-key"));
 }
 
 #[test]
 fn static_derivation_filter_keeps_only_observed_keys_and_provenance() {
-    let known_read = read(json!("known"), json!({"kind":"string"}), "compiler");
-    let mut other_read = read(json!("other"), json!({"kind":"string"}), "compiler");
+    let known_read = read(json!("known"), json!({"kind":"boolean"}), "compiler");
+    let mut other_read = read(json!("other"), json!({"kind":"boolean"}), "compiler");
     other_read["id"] = json!("src/a.ts#session-read.11");
     other_read["location"]["start"] = json!(50);
     other_read["location"]["end"] = json!(80);

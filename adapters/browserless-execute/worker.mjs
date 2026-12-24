@@ -28,7 +28,7 @@ import { installPerformance } from './time/performance.mjs';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
 import { installRequestGlobals } from './network/request-globals.mjs';
 import { installFetch } from './network/fetch.mjs';
-import { installXhr } from './network/xhr.mjs';
+import { installXhr } from './network/xhr.mts';
 import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';

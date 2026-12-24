@@ -1068,6 +1068,12 @@
      ]
     },
     {
+     "make": "insetByCorners",
+     "inputs": [
+      "SwiftUICore.EdgeInsets.inset(by:edges:)"
+     ]
+    },
+    {
      "make": "record",
      "type": "unitPoint",
      "inputs": [
@@ -1144,6 +1150,12 @@
      "make": "gradientStops",
      "inputs": [
       "SwiftUICore.Gradient.init(stops:)"
+     ]
+    },
+    {
+     "make": "ownGradient",
+     "inputs": [
+      "SwiftUICore.Color.gradient"
      ]
     },
     {
@@ -3873,6 +3885,10 @@
     }
    ],
    "same": {
+    "SwiftUI._SystemShapeStyle.primaryFill": "AppKit.NSColor.labelColor",
+    "SwiftUI._SystemShapeStyle.secondaryFill": "AppKit.NSColor.secondaryLabelColor",
+    "SwiftUI._SystemShapeStyle.tertiaryFill": "AppKit.NSColor.tertiaryLabelColor",
+    "SwiftUI._SystemShapeStyle.quaternaryFill": "AppKit.NSColor.quaternaryLabelColor",
     "AppKit.NSColor.black": "AppKit.NSColor.blackColor",
     "AppKit.NSColor.blue": "AppKit.NSColor.blueColor",
     "AppKit.NSColor.brown": "AppKit.NSColor.brownColor",

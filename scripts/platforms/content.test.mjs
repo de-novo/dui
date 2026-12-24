@@ -340,7 +340,8 @@ test("no two tables say something about the same argument", () => {
   const said = new Map();
   const add = (platforms, table) => {
     const claim = (value, place) => {
-      if (place.length === 2 && Array.isArray(value)) return;
+      // `$also` only says that a class has rules in another file too.
+      if ((place.length === 2 && Array.isArray(value)) || place.at(-1) === "$also") return;
       const isJoined = isTable(value) && place.length < 4;
       const key = place.join(" ");
       assert.ok(!said.has(key) || (isJoined && said.get(key)), `${table}: ${key}`);

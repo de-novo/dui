@@ -69,7 +69,7 @@ pub fn like_fresh(plan: &Plan, live: &mut Live) -> Found {
         let file = Saved::open(&plan.app, change)?;
         let before = live.pictures.len();
         let started = Instant::now();
-        file.save(&change.values[0])?;
+        file.save(&change.value(0))?;
         live.until("a new picture", |live| Ok(live.pictures.len() > before))?;
         live.until("the end of loading", |live| Ok(live.quiet()))?;
         let pictures = live.pictures.len() - before;

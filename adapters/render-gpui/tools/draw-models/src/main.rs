@@ -4,7 +4,8 @@
 //! whole number of picture pixels of one logical pixel (1), and `<TAB>SCREEN`, the device
 //! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
 //! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`: what is not
-//! drawn, and every line of text with the place where it is painted (`texts`).
+//! drawn, every line of text with the place where it is painted (`texts`), and what the looks
+//! of the controls leave open, such as a mark that stands in for artwork of the toolkit (`open`).
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
@@ -141,6 +142,24 @@ fn rest_on_map(cx: &mut HeadlessAppContext, window: WindowHandle<Sheet>) -> Resu
     settle(HOME)
 }
 
+/// What the looks of the controls in a model leave open (`control.open`), each with its element.
+fn open_points(node: &Value) -> Vec<Value> {
+    let mut found = Vec::new();
+    if let Some(open) = node["control"]["open"].as_array() {
+        found.extend(
+            open.iter()
+                .map(|what| json!({ "node": node["id"], "what": what })),
+        );
+    }
+    let inner: Vec<_> = match node {
+        Value::Object(fields) => fields.values().collect(),
+        Value::Array(list) => list.iter().collect(),
+        _ => Vec::new(),
+    };
+    found.extend(inner.into_iter().flat_map(open_points));
+    found
+}
+
 fn draw(
     cx: &mut HeadlessAppContext,
     window: WindowHandle<Sheet>,
@@ -206,6 +225,7 @@ fn show(
     }
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
+    report["open"] = json!(open_points(model));
     Ok((report, refused))
 }
 

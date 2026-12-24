@@ -44,7 +44,9 @@ pub struct Change {
     pub find: String,
     /// The place with `{}` for the new value.
     pub replace: String,
-    /// The values to save. The model shows a text as it is, and a color as `shows` says.
+    /// The values to save, one after another and then from the start. `{n}` in one is the number
+    /// of the save in two hexadecimal digits, for values that the page never had before. The
+    /// model shows a text as it is, and a color as `shows` says.
     pub values: Vec<String>,
     /// What the model of a changed picture holds for each value, when that is not the value.
     #[serde(default)]
@@ -55,7 +57,17 @@ pub struct Change {
 }
 
 impl Change {
-    pub fn shown(&self, index: usize) -> &str {
-        self.shows.get(index).unwrap_or(&self.values[index])
+    pub fn value(&self, save: usize) -> String {
+        numbered(&self.values[save % self.values.len()], save)
     }
+
+    pub fn shown(&self, save: usize) -> String {
+        let index = save % self.values.len();
+        let shown = self.shows.get(index).unwrap_or(&self.values[index]);
+        numbered(shown, save)
+    }
+}
+
+fn numbered(value: &str, save: usize) -> String {
+    value.replace("{n}", &format!("{save:02x}"))
 }

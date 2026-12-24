@@ -1,6 +1,6 @@
 // Bars, frames and pages of GTK's own theme.
 import { ALIKE_WIDE, HALF_ON, icon, look, mark, text } from "../gtk-look/shared.mjs";
-import { expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
+import { WINDOW_BUTTONS, buttonShown, expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
 import { EDGE, disabled, flat, graded } from "./boxes.mjs";
 
 const slots = (...names) => names.map((name) => ({ name, style: { alignItems: "center", gap: 6 }, slot: name }));
@@ -13,7 +13,7 @@ export function windowControls(facts) {
     name: "row",
     style: { alignItems: "center", height: first.height, gap: second.x - first.x - first.width, color: facts.ink(id, "image", "$text") },
     when: [{ if: ["inactive"], style: { color: facts.ink(id, "image", "$dimText", 0, true) } }],
-    parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })),
+    parts: WINDOW_BUTTONS.map((name) => ({ ...one(name), only: buttonShown(name) })),
   });
 }
 

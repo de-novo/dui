@@ -10,9 +10,10 @@ use super::{
         runtime_fonts,
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files, execute_first,
-    first_run::RecoveredReads,
+    first_run::{FirstRun, RecoveredReads},
     layout_bridge::KnownGeometry,
     plan::{ExecutionPlan, plan_execution},
+    sample_session::choose_run,
     stop::Stop,
 };
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
@@ -47,13 +48,20 @@ pub fn served_model(
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let (mut active, output, executed, recovered) = match execute_first(model, request, &plan) {
-        Ok(first) => first,
+    let first = execute_first(model, request, &plan, &plan.context);
+    let run = match choose_run(model, request, &plan, first) {
+        Ok(chosen) => chosen.run,
         Err(failure) => {
             take(failed(model, failure));
             return Ok(FollowEnd::Closed);
         }
     };
+    let FirstRun {
+        mut active,
+        output,
+        model: executed,
+        recovered,
+    } = run;
     active.known_stylesheets = Some(Arc::default());
     let document = ServedDocument {
         model,

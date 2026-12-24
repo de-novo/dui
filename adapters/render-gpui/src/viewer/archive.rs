@@ -11,6 +11,7 @@ mod expressions;
 mod frames;
 mod kept_model;
 mod mock_values;
+mod mocked;
 mod node_facts;
 mod overlay;
 mod projection;
@@ -30,6 +31,7 @@ use executed_models::ViewportCard;
 use frames::Frames;
 pub use frames::Surface;
 pub(super) use frames::{NO_ROOM, WAITING};
+pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
 

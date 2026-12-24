@@ -7,7 +7,7 @@ use super::{
         mapped_page::static_document_component,
         probe_context::ProbeContext,
         request::{ExecuteOptions, PrepareModelRequest},
-        routes::{RedirectExpectation, execution_base_url},
+        routes::{RedirectExpectation, execution_base_url, route_from_url},
         selected_state::{
             execution_overlay, selected_state_name, state_input_provenance, worker_state,
         },
@@ -19,7 +19,10 @@ use super::{
     stop::Stop,
     worker_settings::{add_document_resources, bind_document, select_environment},
 };
-use crate::remote_resources::{RemoteDocumentResources, read_document_resources};
+use crate::{
+    remote_resources::{RemoteDocumentResources, read_document_resources},
+    source_inputs::ASKS_FOR_SAMPLE,
+};
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::{
@@ -38,7 +41,16 @@ pub(super) struct ExecutionPlan {
     pub(super) input_provenance: &'static str,
     pub(super) color_scheme: sm::ColorScheme,
     pub(super) detect_hash_routing: bool,
+    /// Whether a screen behind a login is shown with a sample session. A state that is named
+    /// shows what the app itself does.
+    pub(super) shows_sample_session: bool,
     pub(super) shell_report: Option<Value>,
+}
+
+impl ExecutionPlan {
+    pub(super) fn requested_route(&self) -> Option<String> {
+        route_from_url(&self.context.base_url)
+    }
 }
 
 pub(super) fn plan_execution(
@@ -58,6 +70,8 @@ pub(super) fn plan_execution(
         && routed.options.base_url.is_none()
         && routed.execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
+    let shows_sample_session = request.state.is_none()
+        || routed.execution.get(ASKS_FOR_SAMPLE) == Some(&Value::Bool(true));
     Ok(ExecutionPlan {
         context,
         options: routed.options,
@@ -66,6 +80,7 @@ pub(super) fn plan_execution(
         input_provenance: input.provenance,
         color_scheme: input.color_scheme,
         detect_hash_routing,
+        shows_sample_session,
         shell_report,
     })
 }

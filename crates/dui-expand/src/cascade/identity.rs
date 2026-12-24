@@ -6,7 +6,6 @@ use super::cache::{
     EVALUATION_SCOPE_NEXT_ID, SELECTOR_NODE_INTERNS, SELECTOR_NODE_NEXT_ID, SIGNATURE_INTERNS,
     SIGNATURE_NEXT_ID, STATE_REASONS, TABLE_CONTENT_IDS, TABLE_NEXT_ID,
 };
-use super::element_tree::ElementTree;
 use super::evidence::{
     CandidateRuleIds, ElementCascadeSignature, ElementStateRows, SelectorDirectionality,
 };

@@ -94,6 +94,7 @@ const KINDS = {
   filterAdd: { value: 0.25 },
   share: { value: 0.25 },
   exponent: { value: 0.5 },
+  scriptSteps: { value: 1 },
   strokePercent: { value: -3 },
   strokeOnly: { value: 3 },
   underlineLine: { value: ["single", "patternDot"] },

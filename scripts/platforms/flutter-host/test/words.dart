@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'cases.dart';
+import 'wheels.dart' show dateRoom;
 
 final _day = DateTime(2025, 1, 10, 9, 30);
 final _first = DateTime(2025, 1, 6);
@@ -160,26 +161,32 @@ List<String> _digits(int from, int to) => [for (var at = from; at <= to; at++) '
 List<String> _numbers(int from, int to) => [for (var at = from; at <= to; at++) '$at'];
 const _size = 320.0;
 
+/// The dates that German measures the column of a date by.
+const _germanDates = [
+  'Do., 25. Jan.', 'So., 25. Feb.', 'So., 25. März', 'Mi., 25. Apr.', 'Fr., 25. Mai', 'Mo., 25. Juni',
+  'Mi., 25. Juli', 'Sa., 25. Aug.', 'Di., 25. Sept.', 'Do., 25. Okt.', 'So., 25. Nov.', 'Di., 25. Dez.',
+];
+
 Spec _wheel(String kind, String language, Map<String, Object> texts, Map<String, num> numbers, Widget Function() build) =>
     _said(kind, language, kind == 'date-picker' ? 'CupertinoDatePicker' : 'CupertinoTimerPicker', _size, texts, numbers, build, look: Look.cupertino, height: 216);
 
 List<Spec> _wheels() => [
       _wheel('date-picker', 'de', {
         'date': const ['Mo., 6. Jan.', 'Di., 7. Jan.', 'Mi., 8. Jan.', 'Do., 9. Jan.', 'Fr., 10. Jan.', 'Sa., 11. Jan.', 'So., 12. Jan.', 'Mo., 13. Jan.', 'Di., 14. Jan.'],
-        'date-widest': 'Di., 25. Sept.', 'hour': [..._digits(5, 12), '01'], 'minute': _digits(26, 34), 'period': const ['AM', 'PM'],
+        'date-widest': _germanDates.join('\n'), 'hour': [..._digits(5, 12), '01'], 'minute': _digits(26, 34), 'period': const ['AM', 'PM'],
       }, const {'date-row': 4, 'hour-row': 4, 'minute-row': 4, 'period-row': 0}, () => _in(const Locale('de'), CupertinoDatePicker(initialDateTime: _day, onDateTimeChanged: (_) {}))),
       for (final mode in [CupertinoDatePickerMode.dateAndTime, CupertinoDatePickerMode.time])
         _wheel('date-picker', 'early-half-${mode.name}', {
           if (mode == CupertinoDatePickerMode.dateAndTime) ...{
             'date': const ['Mon Jan 6', 'Tue Jan 7', 'Wed Jan 8', 'Thu Jan 9', 'Fri Jan 10', 'Sat Jan 11', 'Sun Jan 12', 'Mon Jan 13', 'Tue Jan 14'],
-            'date-widest': 'Thu Jan 25',
+            'date-widest': dateRoom,
           },
           'hour': [..._numbers(5, 12), '1'], 'minute': _digits(26, 34), 'period': const ['AM', 'PM'],
         }, {if (mode == CupertinoDatePickerMode.dateAndTime) 'date-row': 4, 'hour-row': 4, 'minute-row': 4, 'period-row': 0, 'period-first': 1},
             () => _in(const Locale('en'), CupertinoDatePicker(mode: mode, initialDateTime: _day, onDateTimeChanged: (_) {}), const [_Fixed<CupertinoLocalizations>(_EarlyWheel())])),
       for (final mode in CupertinoTimerPickerMode.values)
         _wheel('time-picker', 'de-${mode.name}', {
-          if (mode != CupertinoTimerPickerMode.ms) ...{'hour': _digits(0, 6), 'hour-label': 'Stunden', 'hour-widest': 'Stunden'},
+          if (mode != CupertinoTimerPickerMode.ms) ...{'hour': _digits(0, 6), 'hour-label': 'Stunden', 'hour-widest': 'Stunde\nStunden'},
           'minute': _numbers(1, 9), 'minute-label': 'Min.', 'minute-widest': 'Min.',
           if (mode != CupertinoTimerPickerMode.hm) ...{'second': _numbers(16, 24), 'second-label': 's', 'second-widest': 's'},
         }, {if (mode != CupertinoTimerPickerMode.ms) 'hour-row': 2, 'minute-row': 4, if (mode != CupertinoTimerPickerMode.hm) 'second-row': 4},

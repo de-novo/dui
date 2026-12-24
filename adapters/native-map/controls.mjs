@@ -28,6 +28,7 @@ import { standIn, withoutResult } from "./called-widgets.mjs";
 import { withLayout } from "./included-layouts.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { withModelRows } from "./gtk-model-lists.mjs";
+import { withWheelBands } from "./wheel-bands.mjs";
 import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
 import { withMovedDrawer } from "./moved-drawers.mjs";
 import { withOverflow } from "./overflow-items.mjs";
@@ -315,14 +316,18 @@ function filledControl(node, read, own, rest) {
   const { numbers, variant, states = [] } = node.gives ?? {};
   const here = statesAt(node.environment, changeRules(node.platform).environment, { kind: read.control.kind, variant: read.control.variant ?? own.variant ?? rest.variant });
   const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
-  const control = withCalendar(facts, node, filled, own, rest);
-  if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
+  const dated = withCalendar(facts, node, filled, own, rest);
+  if (!dated) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
+  const banded = withWheelBands(dated ?? facts, filled, own.bands);
+  if (!banded) own.unresolved.push("selectionOverlayBuilder");
+  const { control, slots: wheeled } = banded ?? { control: dated ?? facts, slots: filled };
+  filled = wheeled;
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   // A field with an empty text is an empty field: its placeholder shows, and its label rests in it.
   if (FIELDS.has(read.control.kind) && filled.text?.every((item) => item === "")) delete filled.text;
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
-  filled = withWords(filled, control ?? facts, node.speaker, changeRules(node.platform).words);
-  return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
+  filled = withWords(filled, control, node.speaker, changeRules(node.platform).words);
+  return { control: withThemeColors(control, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
@@ -412,6 +417,7 @@ export function controlScreen(root, convert) {
     for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
+    for (const reason of [...own.missing, ...rest.missing]) unresolvedStyle.push({ ...from, reason });
     const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
