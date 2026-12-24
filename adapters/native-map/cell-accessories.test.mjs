@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { accessories } from "./cell-accessories.mjs";
+
+const SIDES = { leading: ["delete", "outlineDisclosure"], trailing: ["label", "checkmark", "disclosureIndicator", "outlineDisclosure"] };
+const n = (type, given = {}) => ({ type: `UIKit.UICellAccessory.${type}`, arguments: given });
+const view = (id, placement) => n("customView", { id, configuration: n("CustomViewConfiguration", { placement }) });
+const placed = (...items) => {
+  const found = { slots: {} };
+  if (accessories(found, items, { rule: { accessories: SIDES } }) === false) return undefined;
+  const nameOf = (item) => item.arguments.id ?? item.type.split(".").at(-1);
+  return Object.fromEntries(Object.entries(found.slots).map(([side, list]) => [side, list.map(nameOf)]));
+};
+const at = (label, other) => n("Placement.trailing", { at: n("Placement.position", { [label]: n(other) }) });
+
+test("the cell sorts the accessories of the system, whatever order they are listed in", () => {
+  assert.deepEqual(placed(n("disclosureIndicator"), n("label"), n("outlineDisclosure"), n("checkmark")), { leading: ["outlineDisclosure"], trailing: ["label", "checkmark", "disclosureIndicator"] });
+});
+
+test("an outline in the style of a header stands at the end", () => {
+  assert.deepEqual(placed(n("outlineDisclosure", { options: n("OutlineDisclosureOptions", { style: ".header" }) })), { trailing: ["outlineDisclosure"] });
+});
+
+test("views of the application stand beside the content in their own order", () => {
+  assert.deepEqual(placed(n("checkmark"), view("a", ".trailing()"), view("b", ".trailing()"), view("c", "leading"), n("delete")), { leading: ["delete", "c"], trailing: ["a", "b", "checkmark"] });
+});
+
+test("a view can stand before or after another accessory, or at the end without it", () => {
+  const system = [n("checkmark"), n("disclosureIndicator")];
+  assert.deepEqual(placed(view("a", at("before", "disclosureIndicator")), ...system).trailing, ["checkmark", "a", "disclosureIndicator"]);
+  assert.deepEqual(placed(view("a", at("after", "checkmark")), ...system).trailing, ["checkmark", "a", "disclosureIndicator"]);
+  assert.deepEqual(placed(view("a", at("after", "label")), ...system).trailing, ["checkmark", "disclosureIndicator", "a"]);
+  assert.deepEqual(placed(view("a", at("before", "label")), ...system).trailing, ["a", "checkmark", "disclosureIndicator"]);
+});
+
+test("a place that only the application's code knows stays open", () => {
+  assert.equal(placed(view("a", n("Placement.trailing", { at: "closure" }))), undefined);
+  assert.equal(placed(view("a", undefined)), undefined);
+});

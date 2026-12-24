@@ -1,0 +1,464 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.gray","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.gray()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"gray"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.tinted","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.tinted()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"tinted"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.filled()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.gray"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.bordered","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.bordered()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"bordered"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.borderedTinted","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.borderedTinted()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"tinted"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.borderedProminent","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.borderedProminent()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.gray"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"bordered-prominent"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.glass","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.glass()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"glass"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.prominentGlass","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.prominentGlass()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"prominent-glass"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.clearGlass","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.clearGlass()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"clear-glass"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.prominentClearGlass","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.prominentClearGlass()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"prominent-clear-glass"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.plain","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.plain()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.borderless","arguments":{"title":"Save"}}}},
+      "proves": {"arguments/configuration/type":["UIKit.UIButton.Configuration.borderless()"]},
+      "instead": {"arguments/configuration/type":"UIKit.UIButton.Configuration.filled"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","buttonSize":"mini"}}}},
+      "proves": {"arguments/configuration/arguments/buttonSize":["UIKit.UIButton.Configuration.buttonSize"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","size":"mini"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","buttonSize":"small"}}}},
+      "proves": {"arguments/configuration/arguments/buttonSize":["UIKit.UIButton.Configuration.buttonSize"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","size":"small"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","buttonSize":"large"}}}},
+      "proves": {"arguments/configuration/arguments/buttonSize":["UIKit.UIButton.Configuration.buttonSize"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","size":"large"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","cornerStyle":"fixed"}}}},
+      "proves": {"arguments/configuration/arguments/cornerStyle":["UIKit.UIButton.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","numbers":{"radius":5.95,"rectangle":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","cornerStyle":"small"}}}},
+      "proves": {"arguments/configuration/arguments/cornerStyle":["UIKit.UIButton.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","numbers":{"radius":4.3125,"rectangle":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","cornerStyle":"medium"}}}},
+      "proves": {"arguments/configuration/arguments/cornerStyle":["UIKit.UIButton.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","numbers":{"radius":6.0375,"rectangle":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","cornerStyle":"large"}}}},
+      "proves": {"arguments/configuration/arguments/cornerStyle":["UIKit.UIButton.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","numbers":{"radius":8.625,"rectangle":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"configuration":{"type":"UIKit.UIButton.Configuration.filled","arguments":{"title":"Save","cornerStyle":"large","buttonSize":"large"}}}},
+      "proves": {"arguments/configuration/arguments/cornerStyle":["UIKit.UIButton.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"filled","size":"large","numbers":{"radius":12.625,"rectangle":1}},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"style":"large"}},
+      "proves": {"arguments/style":["UIKit.UIActivityIndicatorView.style"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit","size":"large"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"activityIndicatorStyle":"whiteLarge"}},
+      "proves": {"":["UIKit.UIActivityIndicatorView.init(activityIndicatorStyle:)"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit","size":"large"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"style":"large"}},
+      "proves": {"":["UIKit.UIActivityIndicatorView.init(style:)"]},
+      "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit","size":"large"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIPageControl","arguments":{"numberOfPages":3,"currentPage":1,"backgroundStyle":"prominent"}},
+      "proves": {"arguments/backgroundStyle":["UIKit.UIPageControl.backgroundStyle"]},
+      "gives": {"tag":"UIKit.UIPageControl","control":{"kind":"page-indicator","look":"uikit","numbers":{"count":3,"index":1},"variant":"prominent"}}
+    },
+    {
+      "widget": {"type":"UIKit.UIPageControl","arguments":{"numberOfPages":1,"currentPage":0,"hidesForSinglePage":true}},
+      "proves": {"arguments/hidesForSinglePage":["UIKit.UIPageControl.hidesForSinglePage"]},
+      "gives": {"tag":"UIKit.UIPageControl","control":{"kind":"page-indicator","look":"uikit","numbers":{"count":1,"index":0}},"style":{"visibility":"hidden"}}
+    },
+    {
+      "widget": {"type":"UIKit.UITextField","arguments":{"text":"Ada","borderStyle":"roundedRect"}},
+      "proves": {"arguments/borderStyle":["UIKit.UITextField.borderStyle"]},
+      "gives": {"tag":"UIKit.UITextField","control":{"kind":"text-field","look":"uikit","variant":"rounded"},"slots":{"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIDatePicker","arguments":{"datePickerMode":"date","date":"2026-12-24","preferredDatePickerStyle":"wheels"}},
+      "proves": {"arguments/preferredDatePickerStyle":["UIKit.UIDatePicker.preferredDatePickerStyle"]},
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"day-wheel":["20","21","22","23","24","25","26","27","28"],"month-wheel":["August","September","October","November","December","January","February","March","April"],"year-wheel":["2022","2023","2024","2025","2026","2027","2028","2029","2030"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIDatePicker","arguments":{"datePickerMode":"date","date":"2026-12-24","preferredDatePickerStyle":"inline"}},
+      "proves": {"arguments/preferredDatePickerStyle":["UIKit.UIDatePicker.preferredDatePickerStyle"]},
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":23}},"slots":{"month":["December 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIAlertController","arguments":{"title":"Sure?","message":"It is gone","preferredStyle":"alert","actions":[{"type":"UIKit.UIAlertAction","arguments":{"title":"Delete","style":"destructive"}}]}},
+      "proves": {"arguments/actions/0/arguments/style":["UIKit.UIAlertAction.style"],"arguments/actions/0":["UIKit.UIAlertAction.init(title:style:handler:)"],"":["UIKit.UIAlertController.init(title:message:preferredStyle:)"]},
+      "instead": {"arguments/preferredStyle":"actionSheet"},
+      "gives": {"tag":"UIKit.UIAlertController","control":{"kind":"alert-dialog","look":"uikit"},"slots":{"actions":[{"tag":"UIKit.UIAlertAction","control":{"look":"uikit","kind":"dialog-action","variant":"destructive"},"slots":{"label":["Delete"]}}],"text":["It is gone"],"title":["Sure?"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationItem","arguments":{"title":"Inbox","rightBarButtonItem":{"type":"UIKit.UIBarButtonItem","arguments":{"title":"Save","style":"prominent"}}}},
+      "proves": {"arguments/rightBarButtonItem/arguments/style":["UIKit.UIBarButtonItem.style"],"arguments/rightBarButtonItem":["UIKit.UIBarButtonItem.init(title:style:target:action:)"]},
+      "gives": {"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["Inbox"],"trailing":[{"tag":"UIKit.UIBarButtonItem","control":{"kind":"toolbar-button","look":"uikit","variant":"prominent"},"slots":{"label":["Save"]}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationItem","arguments":{"title":"Inbox","rightBarButtonItem":{"type":"UIKit.UIBarButtonItem","arguments":{"title":"Save","hidesSharedBackground":true}}}},
+      "proves": {"arguments/rightBarButtonItem/arguments/hidesSharedBackground":["UIKit.UIBarButtonItem.hidesSharedBackground"]},
+      "gives": {"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["Inbox"],"trailing":[{"tag":"UIKit.UIBarButtonItem","control":{"kind":"toolbar-button","look":"uikit","variant":"bare"},"slots":{"label":["Save"]}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIPasteControl","arguments":{"configuration":{"type":"UIKit.UIPasteControl.Configuration","arguments":{"displayMode":"iconOnly","cornerStyle":"small"}}}},
+      "proves": {"arguments/configuration/arguments/displayMode":["UIKit.UIPasteControl.Configuration.displayMode"],"arguments/configuration/arguments/cornerStyle":["UIKit.UIPasteControl.Configuration.cornerStyle"]},
+      "gives": {"tag":"UIKit.UIPasteControl","control":{"kind":"paste-button","look":"uikit","numbers":{"icon-only":1,"small-corners":1}}}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationItem","arguments":{"title":"Inbox","style":"browser"}},
+      "proves": {"arguments/style":["UIKit.UINavigationItem.style"]},
+      "instead": {"arguments/style":"navigator"},
+      "gives": {"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar","numbers":{"titleFirst":1}},"slots":{"title":["Inbox"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationItem","arguments":{"title":"Inbox","style":"editor"}},
+      "proves": {"arguments/style":["UIKit.UINavigationItem.style"]},
+      "instead": {"arguments/style":"navigator"},
+      "gives": {"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar","numbers":{"titleFirst":1}},"slots":{"title":["Inbox"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UISlider","arguments":{"value":0.4,"trackConfiguration":{"type":"UIKit.UISlider.TrackConfiguration","arguments":{"numberOfTicks":5,"neutralValue":0.6}}}},
+      "proves": {"arguments/trackConfiguration":["UIKit.UISlider.trackConfiguration"]},
+      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"value":0.4,"neutral":0.6,"tickMarks":5}}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewController","arguments":{"style":"grouped","subviews":[{"type":"UIKit.UITableViewCell","arguments":{"text":"Tea"}}]}},
+      "proves": {"":["UIKit.UITableViewController.init(style:)"]},
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITabBarController","arguments":{"tabs":[{"type":"UIKit.UITab","arguments":{"title":"Home","image":{"type":"SwiftUICore.Image","arguments":{"systemName":"house"}}}},{"type":"UIKit.UITab","arguments":{"title":"Mail","image":{"type":"SwiftUICore.Image","arguments":{"systemName":"envelope"}}}}],"sidebar":{"type":"UIKit.UITabBarController.Sidebar","arguments":{"isHidden":false}}}},
+      "proves": {"arguments/sidebar":["UIKit.UITabBarController.sidebar"]},
+      "gives": {"tag":"UIKit.UITabBarController","control":{"kind":"page","look":"uikit"},"slots":{"sidebar":[{"tag":"tab-sidebar","control":{"look":"uikit","kind":"tab-sidebar"},"content":[{"tag":"UIKit.UITab","control":{"look":"uikit","kind":"tab-sidebar-item","state":["selected"]},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"house","style":{"fontSize":17}}],"label":["Home"]}},{"tag":"UIKit.UITab","control":{"look":"uikit","kind":"tab-sidebar-item"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"envelope","style":{"fontSize":17}}],"label":["Mail"]}}]}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIAlertController","arguments":{"title":"Sure?","message":"It is gone","preferredStyle":"actionSheet","actions":[{"type":"UIKit.UIAlertAction","arguments":{"title":"Delete","style":"destructive"}}]}},
+      "proves": {"arguments/preferredStyle":["UIKit.UIAlertController.preferredStyle"]},
+      "instead": {"arguments/preferredStyle":"alert"},
+      "gives": {"tag":"UIKit.UIAlertController","control":{"kind":"action-sheet","look":"uikit"},"slots":{"actions":[{"tag":"UIKit.UIAlertAction","control":{"look":"uikit","kind":"dialog-action","variant":"destructive"},"slots":{"label":["Delete"]}}],"text":["It is gone"],"title":["Sure?"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.subtitleCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.subtitleCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-subtitle-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.valueCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.valueCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-value-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.sidebarCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.sidebarCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-sidebar-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.sidebarSubtitleCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.sidebarSubtitleCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-sidebar-subtitle-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.accompaniedSidebarCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.accompaniedSidebarCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-accompanied-sidebar-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.accompaniedSidebarSubtitleCell","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.accompaniedSidebarSubtitleCell()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-accompanied-sidebar-subtitle-cell":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.sidebarHeader","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.sidebarHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-sidebar-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.header","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.header()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.footer","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.footer()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-footer":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.plainHeader","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.plainHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-plain-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.plainFooter","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.plainFooter()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-plain-footer":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.groupedHeader","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.groupedHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-grouped-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.groupedFooter","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.groupedFooter()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-grouped-footer":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.prominentInsetGroupedHeader","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.prominentInsetGroupedHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-prominent-inset-grouped-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration.extraProminentInsetGroupedHeader","arguments":{"text":"Tea"}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/type":["UIKit.UIListContentConfiguration.extraProminentInsetGroupedHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/contentConfiguration/type":"UIKit.UIListContentConfiguration.cell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"content-extra-prominent-inset-grouped-header":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.clear","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.clear()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listHeader","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listFooter","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listFooter()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listPlainHeaderFooter","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listPlainHeaderFooter()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listGroupedHeaderFooter","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listGroupedHeaderFooter()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-clear":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listSidebarCell","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listSidebarCell()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-sidebar":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listAccompaniedSidebarCell","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listAccompaniedSidebarCell()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-sidebar":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea","backgroundConfiguration":{"type":"UIKit.UIBackgroundConfiguration.listSidebarHeader","arguments":{}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/backgroundConfiguration/type":["UIKit.UIBackgroundConfiguration.listSidebarHeader()"]},
+      "instead": {"arguments/subviews/0/arguments/backgroundConfiguration/type":"UIKit.UIBackgroundConfiguration.listCell"},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"background-sidebar":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableView","arguments":{"style":"plain","subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Tea","secondaryText":"Hot","prefersSideBySideTextAndSecondaryText":true}}}}]}},
+      "proves": {"arguments/subviews/0/arguments/contentConfiguration/arguments/prefersSideBySideTextAndSecondaryText":["UIKit.UIListContentConfiguration.prefersSideBySideTextAndSecondaryText"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"plain"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"plain","numbers":{"line":1,"side-by-side":1}},"slots":{"supporting-text":["Hot"],"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UICollectionView","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"insetGrouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
+      "proves": {"arguments/collectionViewLayout/arguments/using":["UIKit.UICollectionLayoutListConfiguration.init(appearance:)"],"arguments/collectionViewLayout/arguments/using/arguments/appearance":["UIKit.UICollectionLayoutListConfiguration.appearance"],"arguments/collectionViewLayout":["UIKit.UICollectionViewCompositionalLayout.list(using:)"]},
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"inset-grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"inset-grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UICollectionViewController","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"grouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
+      "proves": {"arguments/collectionViewLayout":["UIKit.UICollectionViewController.collectionViewLayout"]},
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"system"}},
+      "proves": {"arguments/buttonType":["UIKit.UIButton.buttonType"]},
+      "instead": {"arguments/buttonType":"custom"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"roundedRect"}},
+      "proves": {"arguments/buttonType":["UIKit.UIButton.ButtonType.roundedRect"]},
+      "instead": {"arguments/buttonType":"custom"},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd"}},
+      "proves": {"":["UIKit.UIButton.init(type:)"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd","primaryAction":null}},
+      "proves": {"":["UIKit.UIButton.init(type:primaryAction:)"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"progressViewStyle":"bar"}},
+      "proves": {"arguments/progressViewStyle":["UIKit.UIProgressView.progressViewStyle"]},
+      "gives": {"tag":"UIKit.UIProgressView","control":{"kind":"progress-bar","look":"uikit","variant":"bar","numbers":{"value":0.4}}}
+    },
+    {
+      "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"progressViewStyle":"bar"}},
+      "proves": {"":["UIKit.UIProgressView.init(progressViewStyle:)"]},
+      "gives": {"tag":"UIKit.UIProgressView","control":{"kind":"progress-bar","look":"uikit","variant":"bar","numbers":{"value":0.4}}}
+    },
+    {
+      "widget": {"type":"UIKit.UISearchBar","arguments":{"text":"tea","searchBarStyle":"minimal","barStyle":"black","isTranslucent":false}},
+      "proves": {"arguments/searchBarStyle":["UIKit.UISearchBar.searchBarStyle"],"arguments/barStyle":["UIKit.UISearchBar.barStyle"],"arguments/isTranslucent":["UIKit.UISearchBar.isTranslucent"]},
+      "gives": {"tag":"UIKit.UISearchBar","control":{"kind":"search-field","look":"uikit","variant":"bar","numbers":{"dark":1,"minimal":1,"opaque":1}},"slots":{"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["A","Longer"],"selectedSegmentIndex":0,"apportionsSegmentWidthsByContent":true}},
+      "proves": {"arguments/apportionsSegmentWidthsByContent":["UIKit.UISegmentedControl.apportionsSegmentWidthsByContent"]},
+      "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit","numbers":{"by-content":1}},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["A"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":["Longer"]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISlider","arguments":{"value":0.4,"sliderStyle":"thumbless"}},
+      "proves": {"arguments/sliderStyle":["UIKit.UISlider.sliderStyle"]},
+      "gives": {"tag":"UIKit.UISlider","control":{"kind":"slider","look":"uikit","numbers":{"no-thumb":1,"value":0.4}}}
+    },
+    {
+      "widget": {"type":"UIKit.UITextField","arguments":{"text":"Ada","clearButtonMode":"always"}},
+      "proves": {"arguments/clearButtonMode":["UIKit.UITextField.clearButtonMode"]},
+      "gives": {"tag":"UIKit.UITextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","numbers":{"clear-button":1}},"slots":{"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Ada","borderStyle":"roundedRect"}},
+      "proves": {"arguments/borderStyle":["UIKit.UITextView.borderStyle"]},
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"rounded"},"slots":{"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":{"year":2026,"month":12},"fontDesign":"rounded"}},
+      "proves": {"arguments/fontDesign":["UIKit.UICalendarView.fontDesign"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"rounded-font":1,"days":31,"firstWeekday":2,"rows":5}},"slots":{"month":["December 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[],"barStyle":"black"}},
+      "proves": {"arguments/barStyle":["UIKit.UIToolbar.barStyle"]},
+      "gives": {"tag":"UIKit.UIToolbar","control":{"kind":"toolbar","look":"uikit","numbers":{"dark":1}}}
+    },
+    {
+      "widget": {"type":"UIKit.UINavigationBar","arguments":{"items":[{"type":"UIKit.UINavigationItem","arguments":{"title":"A"}}],"barStyle":"black"}},
+      "proves": {"arguments/barStyle":["UIKit.UINavigationBar.barStyle"]},
+      "gives": {"tag":"UIKit.UINavigationBar","control":{"kind":"navigation-bar","look":"uikit","numbers":{"dark":1}},"content":[{"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["A"]}}]}
+    },
+    {
+      "widget": {"type":"UIKit.UIContextualAction","arguments":{"title":"Drop","style":"destructive"}},
+      "proves": {"arguments/style":["UIKit.UIContextualAction.style"],"":["UIKit.UIContextualAction.init(style:title:handler:)"]},
+      "instead": {"arguments/style":"normal"},
+      "gives": {"tag":"UIKit.UIContextualAction","control":{"look":"uikit","kind":"swipe-action","variant":"destructive"},"slots":{"label":["Drop"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewRowAction","arguments":{"title":"Drop","style":"destructive"}},
+      "proves": {"arguments/style":["UIKit.UITableViewRowAction.style"],"":["UIKit.UITableViewRowAction.init(style:title:handler:)"]},
+      "instead": {"arguments/style":"normal"},
+      "gives": {"tag":"UIKit.UITableViewRowAction","control":{"look":"uikit","kind":"swipe-action","variant":"destructive"},"slots":{"label":["Drop"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewRowAction","arguments":{"title":"Drop","style":"destructive"}},
+      "proves": {"arguments/style":["UIKit.UITableViewRowAction.Style.destructive"]},
+      "instead": {"arguments/style":"normal"},
+      "gives": {"tag":"UIKit.UITableViewRowAction","control":{"look":"uikit","kind":"swipe-action","variant":"destructive"},"slots":{"label":["Drop"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIContentUnavailableView","arguments":{"configuration":{"type":"UIKit.UIContentUnavailableConfiguration","arguments":{"text":"None","button":{"type":"UIKit.UIButton.Configuration","arguments":{"title":"Add"}},"secondaryButton":{"type":"UIKit.UIButton.Configuration","arguments":{"title":"More"}},"buttonProperties":{"type":"UIKit.UIContentUnavailableConfiguration.ButtonProperties","arguments":{"isEnabled":false}}}}}},
+      "proves": {"arguments/configuration/arguments/buttonProperties":["UIKit.UIContentUnavailableConfiguration.buttonProperties"]},
+      "gives": {"tag":"UIKit.UIContentUnavailableView","control":{"kind":"empty-state","look":"uikit"},"slots":{"actions":[{"tag":"UIKit.UIButton.Configuration","control":{"look":"uikit","kind":"button","state":["disabled"]},"slots":{"label":["Add"]}},{"tag":"UIKit.UIButton.Configuration","control":{"look":"uikit","kind":"button"},"slots":{"label":["More"]}}],"label":["None"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIContentUnavailableView","arguments":{"configuration":{"type":"UIKit.UIContentUnavailableConfiguration","arguments":{"text":"None","button":{"type":"UIKit.UIButton.Configuration","arguments":{"title":"Add"}},"secondaryButton":{"type":"UIKit.UIButton.Configuration","arguments":{"title":"More"}},"secondaryButtonProperties":{"type":"UIKit.UIContentUnavailableConfiguration.ButtonProperties","arguments":{"isEnabled":false}}}}}},
+      "proves": {"arguments/configuration/arguments/secondaryButtonProperties":["UIKit.UIContentUnavailableConfiguration.secondaryButtonProperties"]},
+      "gives": {"tag":"UIKit.UIContentUnavailableView","control":{"kind":"empty-state","look":"uikit"},"slots":{"actions":[{"tag":"UIKit.UIButton.Configuration","control":{"look":"uikit","kind":"button"},"slots":{"label":["Add"]}},{"tag":"UIKit.UIButton.Configuration","control":{"look":"uikit","kind":"button","state":["disabled"]},"slots":{"label":["More"]}}],"label":["None"]}}
+    }
+  ]
+}
