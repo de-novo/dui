@@ -2029,9 +2029,10 @@ When the run is sent to another address, such as a login page, and it read keys 
 <a id="screen-end"></a>
 **A screen that ends at another address (decided 2026-12-25).** Some addresses only send on: `/` to `/dashboard`, or an unknown one to `/errors/404`. When the default state settles at another route of the same application without a fatal error, the screen shows the page there, and `endsAt` names its route.
 
+- **Where it applies.** In maps and in the viewer, which show every address of a project. `dui expand` with one screen is asked for that screen and still refuses another page.
 - **What it says.** What one execution did. It is no declared redirect: the screen stays in `screens`, nothing is added to `redirectEdges`, and only an executed model has the field. A redirect that every state proves is still recorded as such.
 - **Which page is accepted.** When the model has a screen at that route, the page has to prove that screen as any other run does. When it has none, the client has to have mounted. When several screens match, there is no end.
-- **Sign-in forms.** When `dui expand` runs one screen and it ends at a sign-in form, the screen needs a session and the execution fails with that reason. The map and the viewer show the form with `endsAt`, and the execution evidence names the keys in `needsSession`.
+- **Sign-in forms.** A screen that ends at a sign-in form is shown as that form with `endsAt`, and the execution evidence names the keys in `needsSession`.
 - **Redirects of a built server.** A `301`, `302`, `303`, `307` or `308` answer with a `Location` inside the application is followed up to five times, as a browser does. The screen at the last address runs, and `endsAt` names where it settled.
 - **After a save.** The next execution starts with what was learned and searches for a session only when the application ends somewhere else.
 

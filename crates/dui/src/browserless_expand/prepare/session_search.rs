@@ -8,7 +8,6 @@
 use super::{
     super::{
         evidence_values::record_evidence,
-        navigation::left_its_address,
         probe_context::{ProbeContext, ProbeFailure, context_with_execution},
         request::PrepareModelRequest,
         routes::{route_from_url, settled_route_from_execution},
@@ -121,12 +120,12 @@ pub(super) fn choose_run(
     let Some(opened) = opened else {
         return match first {
             Ok(run) => Ok(Chosen::plain(search.behind_its_form(run))),
-            Err(failure) => search.forwarded(failure).map_err(|mut failure| {
+            Err(mut failure) => {
                 if let Some(asked) = asked {
                     failure.reason = format!("{}; {asked}", failure.reason);
                 }
-                failure
-            }),
+                Err(failure)
+            }
         };
     };
     if plan.shows_sample_session {
@@ -205,22 +204,14 @@ impl<'a> Search<'a> {
         run
     }
 
-    /// The page where the application itself goes from this address, when that explains why the
-    /// run did not reach its screen. A sign-in form there says that the screen needs a session.
-    fn forwarded(&self, failure: ProbeFailure) -> Result<Chosen, ProbeFailure> {
-        let explains = self.request.state.is_none()
-            && failure.output.as_ref().is_some_and(|output| {
-                left_its_address(&self.context, output) && !shows_sign_in(output)
-            });
-        match explains.then(|| self.signed_out_run()).flatten() {
-            Some(run) => Ok(Chosen::plain(run)),
-            None => Err(failure),
-        }
-    }
-
     /// The page at `route`, where the application went from this address before.
     pub(super) fn forwarded_to(&self, route: &str) -> Option<Chosen> {
-        let run = self.signed_out_run()?;
+        // One screen that is asked for alone is never answered with another page.
+        let run = self
+            .plan
+            .context
+            .archive_navigation
+            .then(|| self.signed_out_run())??;
         (run.output["metrics"]["archiveDestination"] == route && !shows_sign_in(&run.output))
             .then(|| Chosen::plain(run))
     }

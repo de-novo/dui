@@ -46,7 +46,6 @@ pub(super) fn plan_where_the_server_sends(
         match plan_screen(model, &there) {
             Ok(mut plan) => {
                 plan.options.route.clone_from(&request.options.route);
-                plan.context.archive_navigation = true;
                 plan.context.forwarded = Some(Forwarded {
                     asked_route,
                     component: screen.component.clone(),

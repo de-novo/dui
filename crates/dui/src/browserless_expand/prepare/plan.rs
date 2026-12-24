@@ -73,11 +73,15 @@ pub(super) fn plan_execution(
 ) -> Result<ExecutionPlan, Stop> {
     plan_screen(model, request).or_else(|unplanned| match unplanned {
         Unplanned::Stopped(stop) => Err(stop),
-        // A state that is named is asked for at its own address.
-        Unplanned::SentOn(route) if request.state.is_some() => Err(Stop::fallback(format!(
-            "execution-input-missing: the built server sends this address to {route}"
+        Unplanned::SentOn(route)
+            if request.options.archive_navigation && request.state.is_none() =>
+        {
+            plan_where_the_server_sends(model, request, route)
+        }
+        // One screen that is asked for alone, or in a named state, is meant at its own address.
+        Unplanned::SentOn(route) => Err(Stop::fallback(format!(
+            "execution-route-mismatch: the built server sends this address to {route}"
         ))),
-        Unplanned::SentOn(route) => plan_where_the_server_sends(model, request, route),
     })
 }
 

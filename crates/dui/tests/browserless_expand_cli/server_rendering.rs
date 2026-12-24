@@ -109,7 +109,7 @@ main.appendChild(span);
     .expect("next inputs");
 }
 
-pub(crate) fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
+fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_dui"))
         .arg("expand")
         .arg(root.join("next-model/source-model.json"))

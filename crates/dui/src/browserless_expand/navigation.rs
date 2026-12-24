@@ -70,7 +70,7 @@ pub(super) fn redirect_recovery_context_valid(
     !context.static_document
         && context.redirect.is_none()
         && context.session_evidence.is_none()
-        && left_its_address(context, output)
+        && settled_default_navigation(context.default_state, &context.base_url, output)
         && bound_screens_for_url(
             model,
             context.opened_component(component),
@@ -79,11 +79,6 @@ pub(super) fn redirect_recovery_context_valid(
         .1
         .len()
             == 1
-}
-
-/// Whether the default state settled without a fatal error at another address of the application.
-pub(super) fn left_its_address(context: &ProbeContext, output: &Value) -> bool {
-    settled_default_navigation(context.default_state, &context.base_url, output)
 }
 
 fn settled_default_navigation(default_state: bool, base_url: &str, output: &Value) -> bool {
