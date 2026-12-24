@@ -20,7 +20,7 @@ const later = (member, value, of) => [`KIT.NSLayoutConstraint.${member}`, value,
 /** The rules and the open reasons of every view inside a tree, by its place. */
 function read(build, platform = "iOS") {
   const view = viewOf(platform);
-  const root = controlTree({ ...build(view), platform, location }, convertElement);
+  const root = controlTree({ ...build(view), platform: platform.toLowerCase(), location }, convertElement);
   const found = {};
   const walk = (node) => {
     const own = (node.style ?? []).find(({ property }) => property === "edgeConstraint")?.value;
