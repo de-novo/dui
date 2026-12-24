@@ -34,7 +34,7 @@
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"text":"Kim","isFirstResponder":true,"inputAccessoryView":{"type":"UIKit.UILabel","arguments":{"text":"Done"}}}},
       "proves": {"arguments/inputAccessoryView":["UIKit.UITextView.inputAccessoryView"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"text":["Kim"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Done"]}]}]}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","state":["focused"]},"slots":{"text":["Kim"]},"content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"end","justifyContent":"center"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Done"]}]}]}
     },
     {
       "widget": {"type":"UIKit.UIView","arguments":{"isFirstResponder":true,"inputAccessoryView":{"type":"UIKit.UILabel","arguments":{"text":"Done"}}}},

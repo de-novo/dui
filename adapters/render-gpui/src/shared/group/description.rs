@@ -6,7 +6,10 @@ use crate::shared::{painter::SharedPainter, style_values::Rect};
 use dui_layout::BoxNode;
 use gpui::{Pixels, Point};
 use serde_json::Value;
-use std::hash::{Hash, Hasher};
+use std::{
+    fmt::Write as _,
+    hash::{Hash, Hasher},
+};
 
 /// A device coordinate quantised to 1/64 pixel, so float noise does not change a key.
 pub(super) fn quantised(value: f64) -> i64 {
@@ -61,18 +64,32 @@ pub(super) fn describe(
     area: Option<Rect>,
     out: &mut String,
 ) {
-    use std::fmt::Write as _;
     if area.is_some_and(|area| !box_extent(painter, node).intersects(&area)) {
         return;
     }
+    let _ = write!(out, "[{}|", node.id);
+    describe_box(painter, node, offset, out);
+    for child in &node.children {
+        describe(painter, child, offset, area, out);
+    }
+    out.push(']');
+}
+
+/// [`describe`] for what a box paints by itself, without its name: boxes that look the same
+/// have the same description.
+pub(super) fn describe_box(
+    painter: &SharedPainter<'_>,
+    node: &BoxNode,
+    offset: Point<Pixels>,
+    out: &mut String,
+) {
     let (dx, dy) = (
         f64::from(f32::from(offset.x)),
         f64::from(f32::from(offset.y)),
     );
     let _ = write!(
         out,
-        "[{}|{}|{}|{}|{}|{}|{:?}|{:?}|{:x}|{:?}|{:?}",
-        node.id,
+        "{}|{}|{}|{}|{}|{:?}|{:?}|{:x}|{:?}|{:?}",
         node.kind,
         quantised(node.x - dx),
         quantised(node.y - dy),
@@ -109,8 +126,4 @@ pub(super) fn describe(
             style_key(painter, owner),
         );
     }
-    for child in &node.children {
-        describe(painter, child, offset, area, out);
-    }
-    out.push(']');
 }

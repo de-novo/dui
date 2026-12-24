@@ -87,7 +87,7 @@ test("the compose look is what its generator writes from the Compose host's meas
 });
 
 test("the uikit look is what its generator writes from the UIKit host's measurements", () => {
-  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"), read("rules/controls/measured/ios-panels.v1.json"));
+  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"), read("rules/controls/measured/ios-panels.v1.json"), read("rules/controls/measured/uikit-tints.v1.json"));
   assert.deepEqual(read("rules/controls/uikit.v1.json"), generated);
   // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
   // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
@@ -359,6 +359,8 @@ test("a class that is no platform control stays without one", () => {
  * look that draws it. */
 function* kindsIn(rule, look) {
   if (!rule || typeof rule !== "object") return;
+  // The value of a style says what it is as well: `{"kind": "color", "value": …}`.
+  if (Object.hasOwn(rule, "kind") && Object.hasOwn(rule, "value")) return;
   const inside = rule.look ?? look;
   for (const [key, value] of Object.entries(rule)) {
     const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
@@ -385,6 +387,38 @@ test("every binding names a kind that its look draws, or one that is documented 
     return row.includes("`" + kind + "`");
   };
   assert.deepEqual([...undrawn].filter((name) => !isListed(name)).sort(), [], "kinds that are not documented as open");
+});
+
+test("a word means something else beside another argument, and one that decides wins wherever it stands", () => {
+  const read = (type, args) => readControl({ platform: "macos", type, arguments: args }).control;
+  // Only a glass button has a prominent glass.
+  assert.equal(read("AppKit.NSButton", { tintProminence: "primary" }).variant, "default");
+  assert.equal(read("AppKit.NSButton", { tintProminence: "primary", bezelStyle: "glass" }).variant, "prominent-glass");
+  assert.equal(read("AppKit.NSButton", { isBordered: false, bezelStyle: "toolbar" }).variant, "borderless");
+  // The border of a page shows only without tabs.
+  assert.equal(read("AppKit.NSTabView", { tabPosition: "none", tabViewBorderType: "line" }).variant, "line");
+  assert.equal(read("AppKit.NSTabView", { tabPosition: "left" }).variant, "left");
+  // The corner of a button belongs to its size.
+  const corner = (more) => readControl({ platform: "ios", type: "UIKit.UIButton", arguments: { cornerStyle: "large", ...more } }).control.numbers;
+  assert.deepEqual(corner({}), { radius: 8.625, rectangle: 1 });
+  assert.deepEqual(corner({ buttonSize: "large" }), { radius: 12.625, rectangle: 1 });
+});
+
+test("a constant can hide several parts of a control, and place others", () => {
+  const read = (type, args) => readControl({ platform: "macos", type, arguments: args });
+  assert.deepEqual(read("AppKit.NSWindow", { titleVisibility: "hidden" }).hidden, ["title", "subtitle"]);
+  assert.deepEqual(read("AppKit.NSBox", { titlePosition: "noTitle" }).hidden, ["title"]);
+  const below = read("AppKit.NSBox", { titlePosition: "belowTop" });
+  assert.deepEqual([below.hidden, below.control.numbers], [[], { "title-inside": 1 }]);
+  assert.deepEqual(read("AppKit.NSBox", { titlePosition: "middle" }).unresolved, ["titlePosition"]);
+});
+
+test("a style that the application makes replaces the control with its body", () => {
+  const styled = (style) =>
+    tree({ platform: "macos", type: "SwiftUI.GroupBox", arguments: { _: "Box" }, modifiers: [{ name: "groupBoxStyle", arguments: { _: style } }], location });
+  const node = styled({ type: "App.Card", arguments: { makeBody: { type: "SwiftUICore.Text", arguments: { _: "Card" } } } });
+  assert.match(JSON.stringify(node), /Card/);
+  assert.doesNotMatch(JSON.stringify(node), /group-box/);
 });
 
 test("the Flutter logo shows the picture that the caller passes", () => {

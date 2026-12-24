@@ -47,6 +47,7 @@ mod plan;
 mod raised_shadow;
 mod ramp;
 mod refusals;
+mod round_clip;
 mod shaped_box;
 mod subtree;
 mod turned;

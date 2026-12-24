@@ -66,7 +66,7 @@ For viewer UI changes, choose the skill for the stage of work:
 - **Design** with [Uizze anti-ui-slop](.agents/skills/anti-ui-slop/SKILL.md). Use real dui captures to decide layout, hierarchy and empty states.
 - **Implement** with [shadcn/ui](.agents/skills/shadcn/SKILL.md). Reuse viewer tokens and shared controls.
 - **Review** with [Vercel Web Interface Guidelines](.agents/skills/web-design-guidelines/SKILL.md). Check keyboard access, focus, navigation, responsive layout and themes.
-- **Self-dogfood before shipping**: verify every viewer (`adapters/render-gpui`, `apps/desktop`) or `site/` change across both mobile (`390x844`) and desktop (`1440x920`) viewports (zero horizontal overflow, zero clipped primary controls, zero broken images, and non-blank `renderTree` captures via `npm run verify:pages-demo` for Pages deploys).
+- **Self-dogfood before shipping**: verify every viewer (`adapters/render-gpui`, `apps/desktop`) or `site/` change across both mobile (`390x844`) and desktop (`1440x920`) viewports (zero horizontal overflow, zero clipped primary controls, zero broken images, and non-blank `renderTree` captures via `npm run verify:pages-demo` for demo builds).
 - **UI merge evidence**: For work that displays or changes a UI, attach real desktop (1440×920) and mobile (390×844) screenshots to both the PR body and the completion report. For a UI behavior change, also attach a short video demonstrating the behavior in both places. Before merging, verify that the required attachments open and show the current change. Hold the PR until the evidence is present.
 
 The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture status and map behavior.
@@ -83,7 +83,7 @@ The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture s
    - Only `dui-cli` wires concrete adapters and produces a binary.
 5. Denied lints: `unwrap_used`, `wildcard_enum_match_arm`; `iter_over_hash_type` in the core. Do not loosen a lint or a check to make it pass; fix the code.
 6. New stacks: a language adds `dui-lang-<x>`, a dev server `dui-host-<x>`, a renderer `dui-render-<x>`; most frameworks add only a rule pack + fixture + `stacks.toml` entry.
-7. **Dependencies: permissive licenses only** (MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, 0BSD), enforced by `npm run check:licenses`. See [Architecture §6.2](docs/en/architecture.md#62-automated-checks-ci-fails-on-any-violation) for the narrow MPL-2.0 exceptions: build-only `lightningcss`, and unmodified `option-ext` and build-only `cbindgen` for GPUI. dui is Apache-2.0.
+7. **Dependencies: permissive licenses only** (MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, 0BSD), enforced by `npm run check:licenses`. See [Architecture §6.2](docs/en/architecture.md#62-automated-checks-ci-fails-on-any-violation) for the narrow MPL-2.0 exceptions: build-only `lightningcss`, and unmodified `option-ext` and build-only `cbindgen` for GPUI, and for the BlueOak-1.0.0 packages used only to build `site/`. dui is Apache-2.0.
 8. **Clean-room.** Ideas only from other projects; never copy or paraphrase their code. See [CONTRIBUTING §2](CONTRIBUTING.md#2-clean-room-rule).
 
 ## Workflow rules

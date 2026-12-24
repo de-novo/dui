@@ -82,6 +82,8 @@ export function colorsOf(facts) {
     menuDivider: seen("menu", "separator"),
     popoverLine: edge("menu"),
     headLine: seen("table", "headerLine"),
+    keyLine: seen("keyboard-shortcuts-window-height-6", "keyLines.0.2"),
+    keyFoot: seen("keyboard-shortcuts-window-height-6", "keyLines.2.2"),
     swatchLine: measured("#0000004d", "#1b1b1b"),
     swatchLight: measured("#0000001a", "#00000000"),
     pressShade: measured("#00000033", "#000000"),

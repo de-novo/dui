@@ -29,6 +29,11 @@ struct Spec {
   /// The color the application chose in the control, and the one it put behind it.
   var accent: String? = nil
   var background: String? = nil
+  /// The size of the font the application chose in the control, and the line a text style has.
+  var fontSize: Double? = nil
+  var lineHeight: Double? = nil
+  /// How long the control moves after it appears, in seconds. It is drawn at rest.
+  var moves: TimeInterval = 0
   let make: () -> UIView
 
   var name: String { [kind, variant, example].compactMap { $0 }.joined(separator: ".") }

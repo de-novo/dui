@@ -13,6 +13,8 @@ private struct LevelCase {
   var maximum = 10.0
   var warning = 0.0
   var critical = 0.0
+  /// What the control says besides, by the name of the number a look takes.
+  var says: Set<String> = []
   var states: [[String]] = [[]]
   /// The sides of the picture of a filled and an empty place, in place of the stars.
   var images: (filled: CGFloat, empty: CGFloat?)? = nil
@@ -26,6 +28,8 @@ private func level(_ one: LevelCase) -> Level {
   level.warningValue = one.warning
   level.criticalValue = one.critical
   level.doubleValue = one.value
+  level.drawsTieredCapacityLevels = one.says.contains("tiered")
+  if one.says.contains("filled-only") { level.placeholderVisibility = .whileEditing }
   if let images = one.images {
     level.ratingImage = blockImage(images.filled)
     if let empty = images.empty { level.ratingPlaceholderImage = blockImage(empty) }
@@ -65,6 +69,10 @@ private let levelCases: [LevelCase] = [
   LevelCase(style: .discreteCapacity, name: "critical", value: 10, warning: 7, critical: 9),
   LevelCase(style: .discreteCapacity, name: "minimum", value: 4, minimum: 1, maximum: 9),
   LevelCase(style: .discreteCapacity, name: "part", value: 3.7, maximum: 4.6),
+  LevelCase(style: .discreteCapacity, name: "tiered", value: 8, maximum: 10, warning: 5, critical: 7, says: ["tiered"]),
+  LevelCase(style: .discreteCapacity, name: "tiered-low", value: 8, maximum: 10, warning: 5, critical: 3, says: ["tiered"]),
+  LevelCase(style: .rating, name: "filled-only", value: 3, maximum: 5, says: ["filled-only"]),
+  LevelCase(style: .rating, name: "warning", value: 4, maximum: 5, warning: 2, critical: 5), LevelCase(style: .rating, name: "critical", value: 4, maximum: 5, warning: 2, critical: 3),
   LevelCase(style: .rating, value: 3, maximum: 5), LevelCase(style: .rating, name: "half", value: 2.5, maximum: 5),
   LevelCase(style: .rating, name: "less", value: 2.4, minimum: 1, maximum: 5),
   LevelCase(style: .rating, name: "images", value: 2, maximum: 4, images: (12, 8)),
@@ -107,5 +115,5 @@ let levelSpecs: [Spec] = gaugeSpecs + levelCases.map { one in
   return Spec(
     kind: isRating ? "rating-bar" : "gauge", variant: isRating ? nil : style,
     source: "NSLevelIndicator.Style.\(isRating ? "rating" : "\(style)Capacity")", states: one.states, part: one.name,
-    width: isRating ? nil : 160, given: slots, words: { _ in [] }, make: { level(one) })
+    width: isRating ? nil : 160, given: slots, counts: Dictionary(uniqueKeysWithValues: one.says.map { ($0, 1) }), words: { _ in [] }, make: { level(one) })
 }

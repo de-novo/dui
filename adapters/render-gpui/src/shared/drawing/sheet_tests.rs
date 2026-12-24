@@ -118,6 +118,74 @@ fn a_picture_without_a_size_has_its_own_and_hangs_on_its_anchor() {
     assert_eq!(at(&drawn(json!([part]), "srgb"), 0, 0), BLUE);
 }
 
+/// The pictures of Core Image recipes as archive files, beside those AppKit drew itself.
+struct Recipes;
+
+impl Recipes {
+    fn file(name: &str) -> image::RgbaImage {
+        let folder = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/native-core-image"
+        );
+        image::open(format!("{folder}/{name}"))
+            .expect("fixture")
+            .into_rgba8()
+    }
+}
+
+impl Pictures for Recipes {
+    fn asset(&self, asset: &str, _: f64) -> Option<Bitmap> {
+        let mut file = Self::file(asset);
+        for pixel in file.pixels_mut() {
+            pixel.0.swap(0, 2);
+        }
+        let (width, height) = file.dimensions();
+        Some(Bitmap {
+            bytes: file.into_raw(),
+            size: (width, height),
+            natural: (f64::from(width), f64::from(height)),
+        })
+    }
+
+    fn element(&self, _: Option<&str>, _: f64, _: (f64, f64)) -> Option<Raster> {
+        None
+    }
+
+    fn element_size(&self, _: &str) -> Option<(f64, f64)> {
+        None
+    }
+}
+
+#[test]
+fn a_core_image_recipe_is_enlarged_like_appkit_does() {
+    let text = include_str!("../../../../../fixtures/native-core-image/drawings.json");
+    let recorded: Value = serde_json::from_str(text).expect("fixture");
+    for (name, case) in recorded["cases"].as_object().expect("cases") {
+        let drawing: sm::Drawing = serde_json::from_value(case.clone()).expect("drawing");
+        let tools = Tools {
+            fonts: &|font: &sm::DrawFont| (font.families.join(", "), None),
+            letters: None,
+            boxes: &NO_BOXES,
+            pictures: &Recipes,
+        };
+        let ours = draw(&drawing, 2.0, tools).expect("raster");
+        let own = Recipes::file(&format!("app-{name}.png"));
+        assert_eq!((ours.width as u32, ours.height as u32), own.dimensions());
+        let largest = own
+            .pixels()
+            .zip(&ours.pixels)
+            .flat_map(|(own, ours)| {
+                let alpha = f32::from(own[3]) / 255.0;
+                (0..4).map(move |part| {
+                    let own = f32::from(own[part]) * if part == 3 { 1.0 } else { alpha };
+                    (own - ours[part] * 255.0).abs()
+                })
+            })
+            .fold(0.0, f32::max);
+        assert!(largest <= 3.0, "{name}: {largest} of 255");
+    }
+}
+
 #[test]
 fn an_image_paint_goes_on_as_its_tiles_say() {
     let row = |tile: &str| {

@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
+import { holds } from "./rule-conditions.mjs";
 import { styleOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -27,17 +28,19 @@ function contentOf(cell, { rows: names, faded: [argument, opacity] = [] }) {
 /** The column a table is sorted by, as a number of its header: `ascending` or `descending`. The
  * table names the column (`sorted`), or the column says so itself (`sortedBy`). */
 function sortOf({ sorted: [column, ascending] = [], sortedBy }, given, columns) {
-  if (sortedBy) return sortOfColumns(columns, sortedBy);
+  if (sortedBy) return sortOfColumns(columns, sortedBy, own(given, sortedBy.upsideDown) === true);
   const at = own(given, column) ?? null;
   if (at === null) return {};
   const name = (own(given, ascending) ?? true) ? "ascending" : "descending";
   return Number.isInteger(at) ? { [name]: at } : undefined;
 }
 
-function sortOfColumns(columns, { column, order, descending }) {
+function sortOfColumns(columns, { column, order, descending }, isUpsideDown) {
   const at = columns.findIndex((one) => own(one?.arguments, column) === true);
   if (at < 0) return {};
-  return { [descending.includes(own(columns[at].arguments, order)) ? "descending" : "ascending"]: at };
+  // A desktop can turn all arrows around.
+  const pointsUp = descending.includes(own(columns[at].arguments, order)) !== isUpsideDown;
+  return { [pointsUp ? "descending" : "ascending"]: at };
 }
 
 /** A row of a table, or a list of them. `cells` names the argument that holds the cells. */
@@ -72,7 +75,10 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
   const size = own(given, rule.size);
   const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);
-  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) ? { ...row, arguments: { isSelected: true, ...row.arguments } } : row));
+  // A table can have chosen rows that it does not show as such.
+  const isPlain = rule.plain && holds(rule.plain, given);
+  const isChosen = (row, index) => !isPlain && (own(row.arguments, "isSelected") ?? chosen.includes(index));
+  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) || isPlain ? { ...row, arguments: { ...row.arguments, isSelected: isChosen(row, index) } } : row));
   if (!rows.every(isNode)) return false;
   if (own(given, rule.header) !== null) put(found, "header", headers);
   for (const row of rows) {

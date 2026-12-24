@@ -514,6 +514,12 @@ export default function Screen({flag}: any) {
                 .as_str()
                 .is_some_and(|s| s.ends_with("(input-missing)"))
         );
+        assert_eq!(
+            run(&["--execute", "--execute-timeout-ms", "20000"]).expect("timeout")["execution"]["staticFallback"],
+            1
+        );
+        assert!(run(&["--execute-timeout-ms"]).is_err());
+        assert!(run(&["--execute-timeout-ms", "soon"]).is_err());
         assert!(run(&["--no-execute", "--execute"]).is_err());
         assert!(run(&["--execute", "--no-execute"]).is_err());
         assert!(run(&["--no-execute", "--no-execute"]).is_err());

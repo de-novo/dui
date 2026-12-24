@@ -121,6 +121,8 @@ pub(super) struct Metrics {
     pub descent: f64,
     pub gap: f64,
     pub rounding: MetricsRounding,
+    /// Room under the line that is not rounded: the gap where `fontLeading` is `below`.
+    pub below: f64,
 }
 
 impl Metrics {
@@ -138,17 +140,19 @@ impl Metrics {
         }
     }
 
-    /// Without the line gap where the style leaves it out (`fontLeading: none`), and rounded as
-    /// the style says.
+    /// The line gap as the style places it: nowhere (`fontLeading: none`), or whole and under
+    /// the line (`below`). The other two metrics are rounded as the style says.
     fn styled(self, style: &TextStyle) -> Self {
-        let shape = style.font.glyphs.unwrap_or_default();
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        let (gap, below) = match (glyphs.without_line_gap, glyphs.line_gap_below) {
+            (true, _) => (0.0, 0.0),
+            (false, true) => (0.0, self.gap),
+            (false, false) => (self.gap, 0.0),
+        };
         Self {
-            gap: if shape.without_line_gap {
-                0.0
-            } else {
-                self.gap
-            },
-            rounding: shape.metrics,
+            gap,
+            below,
+            rounding: glyphs.metrics,
             ..self
         }
     }
@@ -167,7 +171,7 @@ impl Metrics {
         let (ascent, descent) = self.rounded();
         let gap = self.gap.round();
         let over = (gap / 2.0).floor();
-        (ascent + over, descent + gap - over)
+        (ascent + over, descent + gap - over + self.below)
     }
 }
 
@@ -190,6 +194,7 @@ fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metric
         descent: f64::from(f32::from(system.descent(id, pixels))).abs(),
         gap: if gap.is_finite() { gap.max(0.0) } else { 0.0 },
         rounding: MetricsRounding::Nearest,
+        below: 0.0,
     }
 }
 
@@ -203,6 +208,7 @@ pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: b
             descent: 0.0,
             gap: 0.0,
             rounding: MetricsRounding::Nearest,
+            below: 0.0,
         },
         |run| metrics(system, &run.font, size).styled(style),
     )
@@ -246,6 +252,7 @@ fn emoji_metrics(size: f64) -> Metrics {
         descent: em * 0.3125,
         gap: 0.0,
         rounding: MetricsRounding::Nearest,
+        below: 0.0,
     }
 }
 
@@ -667,6 +674,7 @@ mod tests {
                 descent: descent * size,
                 gap: gap * size,
                 rounding: MetricsRounding::Nearest,
+                below: 0.0,
             }
             .corrected(family)
         };
@@ -686,6 +694,21 @@ mod tests {
             let (over, under) = joined([arial(size), korean(size)].into_iter());
             assert_eq!((over + under, over), (height, baseline), "{size}");
         }
+    }
+
+    #[test]
+    fn a_gap_below_the_line_is_not_rounded() {
+        // Helvetica Neue in TextKit: at 17 points the baselines are 20.476 apart, the first
+        // one 16 under the top.
+        let font = Metrics {
+            ascent: 0.952 * 17.0,
+            descent: 0.213 * 17.0,
+            gap: 0.0,
+            below: 0.028 * 17.0,
+        };
+        let (over, under) = font.line();
+        assert_eq!(over, 16.0);
+        assert!((over + under - 20.476).abs() < 1e-9);
     }
 
     #[test]

@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Empty stand-in for Astro's optional image processor. sharp installs LGPL libvips binaries, which the dui license rule does not allow. The site ships images that are already optimized.",
+  "license": "Apache-2.0"
+}

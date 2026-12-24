@@ -24,5 +24,8 @@ export const GLYPHS = {
       "M10 6.6L8.7 5.3L7.3 6.7L8.6 8L7.3 9.3L8.7 10.7L10 9.4L11.3 10.7L12.7 9.3L11.4 8L12.7 6.7L11.3 5.3Z",
   ),
   volume: box("M1 6H4L8 2.5V13.5L4 10H1ZM10.5 5.5A3.5 3.5 0 0 1 10.5 10.5M12.5 3.5A6.3 6.3 0 0 1 12.5 12.5", 1.6),
+  // The two signs in a switch that also shows its state without color.
+  on: box("M7 2H9V14H7Z"),
+  off: box("M8 4A4 4 0 1 1 8 12A4 4 0 1 1 8 4Z", LINE),
   play: box("M4 2.5L13 8L4 13.5Z"),
 };

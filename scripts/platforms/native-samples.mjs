@@ -77,6 +77,7 @@ function scalar(write) {
     case "degrees":
       return { value: 45 };
     case "family":
+    case "composeFamily":
       return { value: "Inter" };
     case "quotedText":
       return { value: "en" };
@@ -133,6 +134,8 @@ function scalar(write) {
       return { value: { angle: 90, stops: [{ color: rgba }, { color: [0, 0, 255, 255] }], space: "oklab" } };
     case "lengthOrNumber":
       return { value: 1.5 };
+    case "fontLeading":
+      return dp(1.5);
     case "circle":
       return { value: "circle" };
     case "surfaceTint":

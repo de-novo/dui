@@ -12,28 +12,7 @@ use dui_core::source_model as sm;
 /// The tag of the `::selection` box while the cascade runs.
 pub(super) const TAG: &str = "dui:selection";
 
-/// Whether `property` applies to a highlight (CSS Pseudo-Elements 4 §3.2): the colour, the
-/// background colour, text decoration and its longhands, the text shadow, the emphasis colour
-/// and the fill and stroke of the glyphs.
-fn applies(property: sm::StyleProperty) -> bool {
-    use sm::StyleProperty as P;
-    matches!(
-        property,
-        P::Color
-            | P::Background
-            | P::TextDecorationLine
-            | P::TextDecorationColor
-            | P::TextDecorationStyle
-            | P::TextDecorationThickness
-            | P::TextShadow
-            | P::TextEmphasisColor
-            | P::TextFillColor
-            | P::TextStrokeColor
-            | P::TextStrokeWidth
-    )
-}
-
-/// [`applies`] for a CSS property name.
+/// [`sm::Highlight::styles`] for a CSS property name.
 fn applies_css(property: &str) -> bool {
     matches!(
         property.trim_start_matches("-webkit-"),
@@ -58,7 +37,7 @@ fn applies_css(property: &str) -> bool {
 /// resolve or model is reported on the host without a property, which it does not concern.
 pub(super) fn fold(host: &mut sm::Element, highlight: sm::Element) {
     for mut declaration in highlight.style {
-        if !applies(declaration.property) {
+        if !sm::Highlight::styles(declaration.property) {
             continue;
         }
         declaration

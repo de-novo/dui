@@ -11,6 +11,12 @@ const height = (facts, size) => facts.frame(id(size)).height;
 export const segmentHeight = height;
 const corner = (facts, size) => Math.min(shapeRadius(facts, id(size, "none")), height(facts, size) / 2);
 
+/// The half circles at the ends of a capsule, of the track and of a segment alike.
+function ends(facts) {
+  const { regular, entries } = sized((size) => ({ borderRadius: facts.frame(id(size, "capsule")).height / 2 }));
+  return [{ if: ["has:capsule"], style: regular }, ...entries.map((entry) => ({ if: ["has:capsule", ...entry.if], style: entry.style }))];
+}
+
 /// The track, with a line before each segment that neither is chosen nor follows a chosen one.
 /// The segments are as wide as their labels ask for, or, with `equal`, all as the widest.
 export function segmentedControl(facts) {
@@ -18,13 +24,13 @@ export function segmentedControl(facts) {
   const line = sized((size) => ({ height: facts.probe(id(size, "none"), "line").height }));
   return {
     source: "segmented",
-    hands: ["size", "disabled", "inactive"],
+    hands: ["size", "disabled", "inactive", "number:capsule"],
     plain: plain([...entries, ...line.entries]),
     root: {
       name: "track",
       source: "measured",
       style: { ...regular, alignItems: "stretch", background: facts.color("segmentTrack", id("regular"), "track") },
-      when: [...entries, { if: ["has:equal"], style: { display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] } } }],
+      when: [...entries, ...ends(facts), { if: ["has:equal"], style: { display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] } } }],
       parts: [
         {
           name: "place",
@@ -74,6 +80,7 @@ export function segment(facts) {
       style: { alignItems: "center", justifyContent: "center", grow: 1, gap: round(gap("regular")), ...regular, color: ink("segmentText", "none", "ink") },
       when: [
         ...entries,
+        ...ends(facts),
         { if: ["slot:label"], style: labelled.regular },
         ...labelled.entries.map((entry) => ({ ...entry, if: ["slot:label", ...entry.if] })),
         ...pictured,

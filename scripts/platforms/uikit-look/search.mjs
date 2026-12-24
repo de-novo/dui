@@ -5,7 +5,7 @@
 import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
-import { font, label, pair, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { WEIGHTS, font, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 
 const FIELD = "search-field";
 const TOKENS = "search-field.tokens";
@@ -184,7 +184,7 @@ export function search(facts) {
         glyph("magnifierBar", "variant:bar", heavy, field, placeholder.frame.x),
         icon,
         tokens(facts, words),
-        text("text", "text"),
+        selectable(facts, text("text", "text")),
         { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }] },
         text("content", "content"),
         trailing,

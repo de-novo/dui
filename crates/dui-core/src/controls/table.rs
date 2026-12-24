@@ -107,6 +107,9 @@ pub(super) struct Part {
     pub name: Option<String>,
     /// Overrides the control's source for this part.
     pub source: Option<String>,
+    /// The place among its siblings, for a part that an app can move, such as the wheel of the
+    /// year in a date. Parts without one have the place 0, and equal places keep their order.
+    pub place: Option<Amount>,
     #[serde(default)]
     pub only: Vec<String>,
     /// A text style of the table.
@@ -116,6 +119,9 @@ pub(super) struct Part {
     pub style: Values,
     #[serde(default)]
     pub when: Vec<When>,
+    /// What CSS `::selection` would hold for the text in this part.
+    #[serde(default)]
+    pub selection: Values,
     pub repeat: Option<Repeat>,
     pub slot: Option<String>,
     /// The controls of the slot are as wide as this part.
@@ -179,6 +185,8 @@ pub(super) struct When {
     pub text_style: Option<String>,
     #[serde(default)]
     pub style: Values,
+    #[serde(default)]
+    pub selection: Values,
 }
 
 /// `7`, a number of the control such as `"count"`, or one part per node of `"slot:items"`.

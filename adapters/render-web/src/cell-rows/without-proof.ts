@@ -60,6 +60,7 @@ export const WITHOUT_PROOF: Group[] = [
       "textLetterpress",
       "concentricCornerMinimum",
       "contentRedaction",
+      "contentPrivacy",
     ],
   },
   {

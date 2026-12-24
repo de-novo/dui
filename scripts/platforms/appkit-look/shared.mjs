@@ -43,6 +43,14 @@ export function withInactive(part, twins) {
 
 export const text = (name, slot) => ({ name, style: { whiteSpace: "nowrap" }, slot });
 
+/// A part whose text can be selected. In the dark the selected text is white, whatever color it
+/// has; in the light it keeps its own.
+export const selectable = (part) => ({
+  ...part,
+  selection: { background: "$selectedText" },
+  when: [...(part.when ?? []), { if: ["inactive"], selection: { background: "$unemphasizedSelectedText" } }, { if: ["scheme:dark"], selection: { color: "#ffffff" } }],
+});
+
 /// A style without some of its keys.
 export const without = (style, ...keys) =>
   Object.fromEntries(Object.entries(style).filter(([key]) => !keys.includes(key)));

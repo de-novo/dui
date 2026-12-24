@@ -10,6 +10,7 @@ import androidx.compose.material3.ModalWideNavigationRail
 import androidx.compose.material3.NavigationItemColors
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
@@ -59,18 +60,20 @@ private fun barItem(start: Boolean) = Spec(
     },
 )
 
-private val bar = Spec(
+private fun bar(form: String?, width: Int, names: List<String>) = Spec(
     kind = "tab-bar",
     variant = "short",
-    source = "ShortNavigationBar",
+    form = form,
+    source = if (form == null) "ShortNavigationBar" else "ShortNavigationBar(arrangement = Centered)",
     states = listOf(emptyList()),
-    width = BAR,
+    width = width,
+    numbers = if (form == null) emptyMap() else mapOf("centered" to 1),
     content = { names.mapIndexed { index, name -> inner("tab-bar-item", "short", listOf("selected").filter { index == 0 }, pieces(name)) } },
     style = { colors("container" to ShortNavigationBarDefaults.containerColor, "content" to ShortNavigationBarDefaults.contentColor) },
     build = { _, _ ->
         // The room gives the width: a width of the bar's own would be the least of each item too.
-        Box(Modifier.width(BAR.dp)) {
-            ShortNavigationBar {
+        Box(Modifier.width(width.dp)) {
+            ShortNavigationBar(arrangement = if (form == null) ShortNavigationBarDefaults.arrangement else ShortNavigationBarArrangement.Centered) {
                 names.forEachIndexed { index, name ->
                     ShortNavigationBarItem(index == 0, ::noop, { Block(ICON, "block$name") }, { Label(name) }, Modifier.part("item$name"))
                 }
@@ -142,4 +145,6 @@ private fun rail(modal: Boolean) = Spec(
     },
 )
 
-val navigationSpecs: List<Spec> = listOf(false, true).flatMap { listOf(barItem(it), rail(it)) } + railItem + bar
+val navigationSpecs: List<Spec> = listOf(false, true).flatMap { listOf(barItem(it), rail(it)) } +
+    railItem +
+    listOf(bar(null, BAR, names), bar("centered", 600, names), bar("centered-four", 480, names + "Files"))

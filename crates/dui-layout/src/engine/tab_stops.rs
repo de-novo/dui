@@ -2,106 +2,123 @@
 //!
 //! A preserved tab advances to the first stop past the position where it starts; past the
 //! last stop it advances by `tabSize`. Positions count from the start of the line box, as
-//! the tab origin of CSS Text 3 §4.1.2 does. The text up to the next tab or line break starts
-//! or ends at the stop, has its middle there, or its decimal point. Where there is no room for
-//! that before the stop, the text starts where the tab does.
+//! the tab origin of CSS Text 3 §4.1.2 does.
+//!
+//! The text up to the next tab or the end of the line starts at a `start` stop, ends at an
+//! `end` stop and has its middle at a `center` stop. At a `decimal` stop its first point has
+//! its middle there; a text without a point ends there. A text too long for the room before
+//! the stop starts right where the tab does, and its trailing spaces count. Measured with
+//! TextKit on macOS 26 (`NSTextTab`, 32 lines). `NSLayoutManager` alone lets the point start
+//! at the stop; strings, labels and TextKit 2 center it.
 
-use super::inline::items::InlineToken;
+use super::inline::items::{InlineSegment, InlineToken};
 use crate::{measure::TextMeasurer, style::ComputedStyle};
 use dui_core::source_model::{self as sm, TabAlignment, TabStopSpec};
+use std::sync::Arc;
 
 /// The stops the style sets, in increasing order.
-pub(super) fn of(computed: &ComputedStyle) -> Vec<TabStopSpec> {
-    let Some(sm::StyleValue::Keyword { value }) = computed.values.get(&sm::StyleProperty::TabStops)
-    else {
-        return Vec::new();
-    };
-    sm::parse_tab_stops(value).unwrap_or_default()
+pub(super) fn stops(computed: &ComputedStyle) -> Vec<TabStopSpec> {
+    match computed.values.get(&sm::StyleProperty::TabStops) {
+        Some(sm::StyleValue::Keyword { value }) => sm::parse_tab_stops(value).unwrap_or_default(),
+        Some(_) | None => Vec::new(),
+    }
 }
 
-/// The text after a tab, up to the next tab or line break.
+/// The text between a tab and the next one.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct Following {
+pub(super) struct Column {
     width: f64,
-    /// The width up to the middle of its first decimal point, or all of it without one
-    /// (measured in GTK).
-    whole_part: f64,
+    /// The part of `width` up to the middle of the first point.
+    whole: f64,
 }
 
-/// The advance from `x` that puts the text on the first stop past it, if there is one.
-pub(super) fn advance_to_next(stops: &[TabStopSpec], x: f64, text: Following) -> Option<f64> {
-    let stop = stops.iter().find(|stop| stop.position > x)?;
-    let before = match stop.alignment {
-        TabAlignment::Start => 0.0,
-        TabAlignment::End => text.width,
-        TabAlignment::Center => text.width / 2.0,
-        TabAlignment::Decimal => text.whole_part,
-    };
-    Some((stop.position - x - before).max(0.0))
-}
-
-/// Tells every tab how wide the text after it is.
-pub(super) fn measure_following(tokens: &mut [InlineToken], measurer: &mut dyn TextMeasurer) {
-    let mut text = Following::default();
-    for token in tokens.iter_mut().rev() {
-        if token.hard_break {
-            text = Following::default();
-        } else if let Some(tab) = &mut token.tab {
-            if tab.is_aligned() {
-                std::sync::Arc::make_mut(tab).following = text;
-            }
-            text = Following::default();
-        } else {
-            text.whole_part = match before_point(token, measurer) {
-                Some(width) => width,
-                None => token.width + text.whole_part,
-            };
-            text.width += token.width;
+impl Column {
+    /// How much of the text lies before the stop.
+    fn before(self, alignment: TabAlignment) -> f64 {
+        match alignment {
+            TabAlignment::Start => 0.0,
+            TabAlignment::Center => self.width / 2.0,
+            TabAlignment::End => self.width,
+            TabAlignment::Decimal => self.whole,
         }
     }
 }
 
-/// The width of a token up to the middle of its first decimal point, if it has one.
-fn before_point(token: &InlineToken, measurer: &mut dyn TextMeasurer) -> Option<f64> {
+/// The advance of a tab at `x` with `column` after it, if a stop lies past it.
+pub(super) fn advance_to_next(stops: &[TabStopSpec], x: f64, column: Column) -> Option<f64> {
+    stops
+        .iter()
+        .find(|stop| stop.position > x)
+        .map(|stop| (stop.position - x - column.before(stop.alignment)).max(0.0))
+}
+
+/// The width of `segment` up to the middle of its first point, if it has one.
+fn before_point(segment: &InlineSegment, measurer: &mut dyn TextMeasurer) -> Option<f64> {
+    let (whole, _) = segment.text.split_once('.')?;
+    let mut width = |text: &str| measurer.measure(text, &segment.style, None).width;
+    Some(width(whole) + width(".") / 2.0)
+}
+
+fn column_of(tokens: &[InlineToken], measurer: &mut dyn TextMeasurer) -> Column {
     let mut width = 0.0;
-    for segment in &token.segments {
-        if let Some((whole, _)) = segment.text.split_once('.') {
-            let mut advance = |text: &str| measurer.measure(text, &segment.style, None).width;
-            return Some(width + advance(whole) + advance(".") / 2.0);
+    let mut whole = None;
+    let ends = |token: &&InlineToken| token.tab.is_none() && !token.hard_break;
+    for token in tokens.iter().take_while(ends) {
+        for segment in &token.segments {
+            whole = whole.or_else(|| before_point(segment, measurer).map(|part| width + part));
+            width += segment.width;
         }
-        width += segment.width;
     }
-    None
+    Column {
+        width,
+        whole: whole.unwrap_or(width),
+    }
+}
+
+/// Tells each tab that has a stop of another alignment than `start` what follows it.
+pub(super) fn read_columns(tokens: &mut [InlineToken], measurer: &mut dyn TextMeasurer) {
+    for index in 0..tokens.len() {
+        let Some(tab) = tokens[index].tab.as_ref().filter(|tab| tab.is_aligned()) else {
+            continue;
+        };
+        let mut tab = (**tab).clone();
+        tab.set_column(column_of(&tokens[index + 1..], measurer));
+        tokens[index].tab = Some(Arc::new(tab));
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_tab_goes_to_the_first_stop_past_it() {
-        let stops = sm::parse_tab_stops("start 28px, start 120px").unwrap_or_default();
-        let next = |x| advance_to_next(&stops, x, Following::default());
-        assert_eq!(next(0.0), Some(28.0));
-        assert_eq!(next(28.0), Some(92.0));
-        assert_eq!(next(119.5), Some(0.5));
-        assert_eq!(next(120.0), None);
+    fn at(alignment: TabAlignment, positions: &[f64]) -> Vec<TabStopSpec> {
+        let stop = |position: &f64| TabStopSpec {
+            alignment,
+            position: *position,
+        };
+        positions.iter().map(stop).collect()
     }
 
     #[test]
-    fn a_text_stands_on_its_stop_by_the_alignment() {
-        let text = Following {
-            width: 30.0,
-            whole_part: 8.0,
+    fn a_tab_goes_to_the_first_stop_past_it() {
+        let stops = at(TabAlignment::Start, &[28.0, 120.0]);
+        let advance = |x| advance_to_next(&stops, x, Column::default());
+        assert_eq!(advance(0.0), Some(28.0));
+        assert_eq!(advance(28.0), Some(92.0));
+        assert_eq!(advance(119.5), Some(0.5));
+        assert_eq!(advance(120.0), None);
+    }
+
+    #[test]
+    fn a_column_lies_about_its_stop_or_right_after_the_text_before() {
+        let column = Column {
+            width: 34.0,
+            whole: 20.0,
         };
-        let advance = |stop: &str, x| {
-            let stops = sm::parse_tab_stops(stop).unwrap_or_default();
-            advance_to_next(&stops, x, text)
-        };
-        assert_eq!(advance("end 100px", 10.0), Some(60.0));
-        assert_eq!(advance("center 100px", 10.0), Some(75.0));
-        assert_eq!(advance("decimal 100px", 10.0), Some(82.0));
-        // Without the room for it the text starts where the tab does.
-        assert_eq!(advance("end 100px", 80.0), Some(0.0));
+        let place = |alignment, x| advance_to_next(&at(alignment, &[90.0]), x, column);
+        assert_eq!(place(TabAlignment::Center, 9.0), Some(64.0));
+        assert_eq!(place(TabAlignment::End, 9.0), Some(47.0));
+        assert_eq!(place(TabAlignment::Decimal, 9.0), Some(61.0));
+        assert_eq!(place(TabAlignment::End, 73.0), Some(0.0));
     }
 }

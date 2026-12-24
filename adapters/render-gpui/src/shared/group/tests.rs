@@ -15,7 +15,7 @@ mod turned;
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
 
 /// Text-free glyphs: every fragment is a solid block, so tests need no window.
-struct Blocks;
+pub(super) struct Blocks;
 
 impl Glyphs for Blocks {
     fn coverage(
@@ -134,7 +134,7 @@ fn draw_on(specs: &[Spec<'_>], area: Rect, scale: f32, canvas: Option<u32>) -> R
 }
 
 /// The scene's context and box tree.
-fn scene(specs: &[Spec<'_>]) -> (crate::shared::context::SharedPaintContext, BoxNode) {
+pub(super) fn scene(specs: &[Spec<'_>]) -> (crate::shared::context::SharedPaintContext, BoxNode) {
     let root = specs[0].0;
     let model = json!({"components":[{"root": model_node(specs, root)}]});
     let env = crate::RenderEnv::default();

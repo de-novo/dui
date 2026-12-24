@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:version -- --published
+      - run: npm run build:site
       - run: python3 scripts/check-release-builds.py
       - name: Verify the pushed release tag against the built CLI
         if: github.ref_type == 'tag'

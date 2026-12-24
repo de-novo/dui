@@ -86,17 +86,17 @@ fn smoothed(values: &Values) -> Option<[bool; 4]> {
 
 /// Puts the edges that `edgeAntialiasing` leaves rough on whole device pixels, and lets the
 /// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
-/// two rough edges, so an edge on a middle goes up or left (measured with `CARenderer`).
+/// two rough edges. An edge on a middle goes up or left when the layer smooths no edge, and
+/// down or right when it smooths another one (`edges-*` in scripts/platforms/value-cases).
 pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
     if device > 0.0
         && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
     {
-        let edge = |at: f64, smooth: bool| {
-            if smooth {
-                at
-            } else {
-                (at * device - 0.5).ceil() / device
-            }
+        let any = top || right || bottom || left;
+        let edge = |at: f64, smooth: bool| match (smooth, any) {
+            (true, _) => at,
+            (false, true) => (at * device + 0.5).floor() / device,
+            (false, false) => (at * device - 0.5).ceil() / device,
         };
         let (from_x, from_y) = (edge(node.x, left), edge(node.y, top));
         let to_x = edge(node.x + node.width, right);
@@ -108,7 +108,7 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
         }
         (node.x, node.y) = (from_x, from_y);
         (node.width, node.height) = (to_x - from_x, to_y - from_y);
-        node.pixel_snapping = if top || right || bottom || left {
+        node.pixel_snapping = if any {
             PixelSnapping::None
         } else {
             PixelSnapping::Auto
@@ -313,6 +313,19 @@ mod tests {
     }
 
     #[test]
+    fn an_edge_on_the_middle_of_a_pixel_goes_right_beside_a_smoothed_one() {
+        let right_edge = |edges: &str| {
+            let mut settled = node(PixelSnapping::Auto);
+            (settled.x, settled.width) = (10.5, 10.0);
+            let value = crate::RValue::Keyword(edges.into());
+            let values = Values::from([("edgeAntialiasing".into(), value)]);
+            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settled.x + settled.width
+        };
+        assert_eq!([right_edge("none"), right_edge("top")], [20.0, 21.0]);
+    }
+
+    #[test]
     fn a_text_starts_at_a_whole_point_or_pixel() {
         let mut centered = node(PixelSnapping::TextPoint);
         let style = serde_json::json!({"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0, "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal", "overflowWrap": "normal"});
@@ -392,13 +405,23 @@ mod tests {
                 {"line": 0, "text": "1", "x": 15.26, "y": 8.0, "width": 9.48, "height": 24.0, "baseline": 25.0, "style": style},
             ]))
             .expect("line");
-            let values = values.iter().map(|(name, value)| ((*name).to_owned(), value.clone()));
-            apply(&mut day, &[("b".to_owned(), values.collect())].into(), 1.0, false);
+            let values = values
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), value.clone()));
+            apply(
+                &mut day,
+                &[("b".to_owned(), values.collect())].into(),
+                1.0,
+                false,
+            );
             day.text_lines[0].x
         };
         let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-6, "{found}");
         near(start(&[]), 15.0);
-        near(start(&[("textAlign", crate::RValue::Keyword("center".into()))]), 15.26);
+        near(
+            start(&[("textAlign", crate::RValue::Keyword("center".into()))]),
+            15.26,
+        );
     }
 
     #[test]

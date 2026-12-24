@@ -125,6 +125,11 @@
       "widget": {"type":"android.widget.ZoomButtonsController","arguments":{}},
       "proves": {"":["android.widget.ZoomButtonsController"]},
       "gives": {"tag":"android.widget.ZoomButtonsController","control":{"kind":"zoom-controls","look":"android-views"}}
+    },
+    {
+      "widget": {"type":"android.widget.LinearLayout","children":[{"type":"android.widget.ImageView","arguments":{"src":"@drawable/map"}}]},
+      "proves": {"children/0/arguments/src":["R.attr.src"]},
+      "gives": {"tag":"android.widget.LinearLayout","content":[{"tag":"android.widget.ImageView","image":"@drawable/map"}]}
     }
   ]
 }

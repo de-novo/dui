@@ -1,6 +1,9 @@
 // Buttons: a flat bezel around a title.
 import { round, SIZES, sized } from "./facts.mjs";
 import { castShadow, glassEdge, wordColor } from "./paint.mjs";
+import { arrowless, capsule, tinted } from "./button-options.mjs";
+import { bordered, likeSystem, prominentGlass, swiftUIButtons } from "./swiftui-buttons.mjs";
+import { SWIFTUI } from "./swiftui-choices.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts, only } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
@@ -158,14 +161,17 @@ function outlinedVariant(facts, name) {
 }
 
 /// The bezels that AppKit draws like a push button.
-const PUSHED = "variant:flexible-push|accessory-bar|accessory-bar-action";
+const PUSHED = "variant:push|flexible-push|accessory-bar|accessory-bar-action";
+
+/// A button in the accent color: the default one, and the prominent one of SwiftUI.
+const PROMINENT = "variant:default|bordered-prominent";
 
 /// A button without a bezel: its title alone, in a color that the press deepens.
 function bareVariant(facts) {
   const id = (size, ...states) => ["button.borderless", size, ...states].join("-");
   const variant = "variant:borderless";
   const { regular, entries } = sized((size) => titleRoom(facts, id(size)));
-  const color = (suffix, ...states) => ({ color: wordColor(facts, `borderless${suffix}`, id("regular", ...states)) });
+  const color = (suffix, ...states) => ({ color: likeSystem(facts, `borderless${suffix}`, wordColor(facts, `borderless${suffix}Seen`, id("regular", ...states))) });
   return [
     { if: [variant], style: { ...regular, borderRadius: 0, background: "#00000000", ...color("Text") } },
     ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
@@ -178,7 +184,7 @@ function bareVariant(facts) {
 /// soft shadow, both of which an inactive window leaves out.
 function glassVariant(facts) {
   const id = (size, ...states) => ["button.glass", size, ...states].join("-");
-  const variant = "variant:glass";
+  const variant = "variant:glass|prominent-glass";
   const { regular, entries } = sized((size) => {
     const cell = facts.cell(id(size));
     return {
@@ -195,7 +201,8 @@ function glassVariant(facts) {
   return [
     { if: [variant], style: { ...regular, ...paint("") } },
     ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
-    { if: [variant, "pressed"], style: paint("Pressed", "pressed") },
+    { if: ["variant:glass", "pressed"], style: paint("Pressed", "pressed") },
+    prominentGlass(facts),
     { if: [variant, "disabled"], style: paint("Disabled", "disabled") },
     { if: [variant, "inactive"], style: { boxShadow: "none" } },
   ];
@@ -297,16 +304,17 @@ export function button(facts) {
       when: [
         { if: [PUSHED], style: { background: "$buttonFill" } },
         ...entries,
-        { if: ["pressed"], style: { background: fill("buttonPressed", id("regular", "pressed")) } },
         {
           if: ["disabled"],
           style: { background: fill("buttonDisabled", id("regular", "disabled")), color: "$disabledControlText" },
         },
+        ...bordered(facts),
+        { if: ["pressed"], style: { background: fill("buttonPressed", id("regular", "pressed")) } },
         {
-          if: ["variant:default"],
+          if: [PROMINENT],
           style: {
             background: fill("defaultFill", "button.default-regular"),
-            color: "$onAccent",
+            color: "$accentInk",
             borderRadius: facts.probe("button.default-regular", "corner"),
           },
         },
@@ -318,28 +326,31 @@ export function button(facts) {
             color: facts.color("destructiveText", "alert-dialog-swiftui-destructive", "actionInk", "color"),
           },
         },
-        ...defaultCorners.entries.map((entry) => ({ if: ["variant:default", ...entry.if], style: entry.style })),
+        ...defaultCorners.entries.map((entry) => ({ if: [PROMINENT, ...entry.if], style: entry.style })),
         // An inactive window draws the default button with the push button's bezel and title.
         {
-          if: ["variant:default", "inactive"],
+          if: [PROMINENT, "inactive"],
           style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive"), color: "$controlText" },
         },
         ...inactiveCorners.entries.map((entry) => ({
-          if: ["variant:default", "inactive", ...entry.if],
+          if: [PROMINENT, "inactive", ...entry.if],
           style: entry.style,
         })),
         {
-          if: ["variant:default", "pressed"],
+          if: [PROMINENT, "pressed"],
           style: { background: fill("defaultPressed", "button.default-regular-pressed") },
         },
         {
-          if: ["variant:default", "disabled"],
+          if: [PROMINENT, "disabled"],
           style: { background: "$buttonDisabled", color: "$disabledControlText" },
         },
         ...FILLED.flatMap((name) => filledVariant(facts, name)),
         ...outlined.flatMap((one) => one.root),
         ...bareVariant(facts),
+        ...swiftUIButtons(facts),
         ...glassVariant(facts),
+        ...tinted(facts),
+        ...capsule(facts),
       ],
       parts: [
         ...outlined.map((one) => one.part),
@@ -355,7 +366,7 @@ export function button(facts) {
 /// probe with the direction of its chevron. A control whose arrows dim otherwise in an
 /// inactive window names its own `token`; `dims` holds, for each probe, the further conditions
 /// that dim its chevron alone.
-export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
+export function arrows(facts, kind, marks, token = "arrow", dims = {}, conditions = []) {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const [first] = Object.keys(marks);
   const color = facts.color(token, id("regular"), first, "color");
@@ -366,6 +377,7 @@ export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
       id,
       probe,
       atEnd: true,
+      conditions,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
       when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),
@@ -382,10 +394,11 @@ export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", d
   };
   const ends = sized((size) => ({ paddingStart: facts.cell(id(size)).titleRect.x, paddingEnd: end(size) }));
   const strip = (style) => without(style, "paddingX");
+  const bare = kind === "drop-down-list" ? arrowless(facts) : [];
   return {
     source: "popup",
     plain: plain([...entries, ...ends.entries]),
-    open: [DRAWN("The arrow")],
+    open: [bare.length ? { if: ["!has:no-arrow"], ...DRAWN("The arrow") } : DRAWN("The arrow")],
     root: {
       name: "bezel",
       source: "measured",
@@ -400,10 +413,11 @@ export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", d
       when: [
         ...entries.map((entry) => ({ if: entry.if, style: strip(entry.style) })),
         ...ends.entries,
+        ...bare,
         { if: ["pressed"], style: { background: "$buttonPressed" } },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
       ],
-      parts: [text("content", "content"), text("label", "label"), ...arrows(facts, kind, marks)],
+      parts: [text("content", "content"), text("label", "label"), ...arrows(facts, kind, marks, "arrow", {}, bare.length ? ["!has:no-arrow"] : [])],
     },
   };
 }
@@ -421,12 +435,12 @@ export function toggleButton(facts) {
       style: { alignItems: "center", justifyContent: "center", color: "$controlText", background: "$buttonFill", ...regular },
       when: [
         ...entries,
+        ...bordered(facts),
         {
           if: ["checked"],
-          style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: "$onAccent" },
+          style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: likeSystem(facts, "toggleOnInk", "$onAccent") },
         },
         { if: ["checked", "inactive"], style: { color: "$controlText" } },
-        { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
         // A checked button stays on the accent when disabled, paler.
         {
           if: ["checked", "disabled"],
@@ -435,6 +449,8 @@ export function toggleButton(facts) {
             color: facts.color("toggleOnTextDisabled", id("regular", "checked", "disabled"), "wordColor"),
           },
         },
+        // In SwiftUI its words are half as strong as on a chosen one.
+        { if: [SWIFTUI, "checked", "disabled"], style: { color: facts.color("toggleOnInkDisabled", "toggle-button.swiftui-swiftui-regular-checked-disabled", "ink") } },
       ],
       parts: [text("content", "content"), text("label", "label")],
     },

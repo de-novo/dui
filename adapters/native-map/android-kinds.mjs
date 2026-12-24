@@ -396,8 +396,13 @@ function composeBlur(value, unit) {
 }
 
 // Grid cells of `androidx.compose.foundation.lazy.grid.GridCells`. `Fixed` divides the space
-// evenly. The other two repeat as often as the laid-out width allows.
+// evenly. The other two repeat as often as the laid-out width allows (compose-choices.mjs), and
+// the cells of an app have the sizes that its code returns.
 function composeCells(value, unit) {
+  if (unit === undefined && hasOnly(value, ["cells", "sizes"]) && value.cells === "Sizes") {
+    const isKnown = Array.isArray(value.sizes) && value.sizes.length > 0 && value.sizes.every((size) => isLength(size, ["dp", "px"]));
+    return isKnown ? { kind: "tracks", tracks: value.sizes.map((size) => ({ ...size })) } : undefined;
+  }
   if (unit !== undefined || !hasOnly(value, ["cells", "count"]) || value.cells !== "Fixed") return;
   if (!Number.isInteger(value.count) || value.count < 1 || value.count > 1000) return;
   const track = { min: { value: 0, unit: "px" }, max: { fr: 1 } };
@@ -725,7 +730,17 @@ function composeInset({ left, right }, unit, { side, direction }) {
 }
 
 // The Gaussian of a blur radius, for the model's backdrop blur.
+/** A generic family of Compose under its CSS name, or the name of a font. */
+const GENERIC_FAMILIES = { SansSerif: "sans-serif", Serif: "serif", Monospace: "monospace", Cursive: "cursive" };
+function composeFamily(value, unit) {
+  if (unit !== undefined || typeof value !== "string" || value === "Default") return;
+  if (Object.hasOwn(GENERIC_FAMILIES, value)) return keyword(GENERIC_FAMILIES[value]);
+  return /^[^\s@?"\p{Cc}][^"\p{Cc}]{0,255}$/u.test(value) ? keyword(value) : undefined;
+}
+
 function composeSigma(value, unit) {
+  // A blur whose sigma is known, such as the one behind a window.
+  if (unit === undefined && hasOnly(value, ["sigma"])) return isLength(value.sigma, ["dp", "px"]) ? length(round(value.sigma.value), value.sigma.unit) : undefined;
   if (unit === undefined && (value === null || value?.type)) return NOTHING;
   if (unit === undefined && hasOnly(value, ["x", "y", "edge"])) {
     if (value.x?.value !== value.y?.value || value.x?.unit !== value.y?.unit) return;
@@ -936,6 +951,7 @@ const KINDS = {
   composePainter,
   composeInset,
   composeSigma,
+  composeFamily,
   composeShadowList,
   composeInk,
   composeFraction,

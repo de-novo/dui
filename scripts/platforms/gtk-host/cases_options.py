@@ -3,7 +3,7 @@ picture shows yet. Only the public GTK 4 API is used."""
 from gi.repository import Gtk
 
 from cases_buttons import dress
-from cases_lists import list_box, column_view
+from cases_lists import LIST_ROWS, TABLE_ROWS, column_view, list_box
 from cases_ranges import HALF
 from spec import Spec, find, piece, text
 
@@ -149,11 +149,24 @@ def shortcuts_window(height):
     return made
 
 
+def keys(name):
+    """The row of one key as the look holds it. `word` names the key that has more than a letter."""
+    return piece("keyboard-shortcuts-row", *(text(key, "keys") for key in ("Ctrl", name.upper())), text(f"Key {name}", "title"), numbers={"word": 0})
+
+
+def key_columns(*columns):
+    """A section whose groups stand in these columns, by their numbers."""
+    groups = [[piece("keyboard-shortcuts-group", text(f"Group {at}", "title"), *(keys(name) for name in "abc")) for at in column] for column in columns]
+    return [piece("keyboard-shortcuts-section", *(piece("keyboard-shortcuts-column", *column) for column in groups))]
+
+
 HORIZONTAL, VERTICAL = Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL
 TURNED = {**HALF, "inverted": 1}
 ANSWERS = [piece("dialog-action", text(name, "label"), slot="actions") for name in ("Cancel", "OK")]
-GESTURES = {"pinch": Gtk.ShortcutType.GESTURE_PINCH, "stretch": Gtk.ShortcutType.GESTURE_STRETCH,
-            "rotate": Gtk.ShortcutType.GESTURE_ROTATE_CLOCKWISE, "swipe": Gtk.ShortcutType.GESTURE_TWO_FINGER_SWIPE_LEFT}
+# Each gesture with the text that GTK wrote below the title.
+GESTURES = {"pinch": (Gtk.ShortcutType.GESTURE_PINCH, "Two finger pinch"), "stretch": (Gtk.ShortcutType.GESTURE_STRETCH, "Two finger stretch"),
+            "rotate": (Gtk.ShortcutType.GESTURE_ROTATE_CLOCKWISE, "Rotate clockwise"),
+            "swipe": (Gtk.ShortcutType.GESTURE_TWO_FINGER_SWIPE_LEFT, "Two finger swipe left")}
 
 OPTIONS = [
     # Ranges that grow from their other end.
@@ -177,11 +190,11 @@ OPTIONS = [
     Spec("title-bar", "Gtk.HeaderBar:decoration-layout", titled(":close"), name="close", texts={"heading": "Title"}, width=320,
          content=[piece("window-controls", numbers={"without-minimize": 1, "without-maximize": 1}, slot="trailing")]),
     # An entry and a button in one control.
-    Spec("drop-down-list", "Gtk.ComboBox", combo(False), name="combo", states=[(), ("disabled",)], texts={"string": "One"}, width=WIDTH),
-    Spec("drop-down-list", "Gtk.ComboBox:has-entry", combo(True), name="combo-entry", states=[(), ("hovered",), ("focused",), ("disabled",)], texts={"string": "One"}, width=WIDTH),
+    Spec("drop-down-list", "Gtk.ComboBox", combo(False), name="combo", states=[(), ("disabled",)], numbers={"cell": 1}, texts={"string": "One"}, width=WIDTH),
+    Spec("drop-down-list", "Gtk.ComboBox:has-entry", combo(True), name="combo-entry", states=[(), ("hovered",), ("disabled",)], numbers={"entry": 1}, texts={"string": "One"}, width=WIDTH),
     # Shapes inside a switch.
     *[Spec("switch", "Gtk.Settings:gtk-show-status-shapes", with_setting("gtk-show-status-shapes", True, lambda states: dress(Gtk.Switch(active="checked" in states, state="checked" in states), states)),
-           name="shapes", states=[(), ("checked",), ("disabled",), ("checked", "disabled")], alone=True)],
+           name="shapes", states=[(), ("checked",), ("disabled",), ("checked", "disabled")], numbers={"shapes": 1}, alone=True)],
     # The order of the buttons of a dialog.
     Spec("alert-dialog", "Gtk.Settings:gtk-alternative-button-order", with_setting("gtk-alternative-button-order", True, message), variant="question", name="other-order",
          stage="window", texts={"heading": "Title", "detail": "Text"}, content=ANSWERS, alone=True),
@@ -190,7 +203,7 @@ OPTIONS = [
            content=[piece("dialog-action", text(name, "label"), slot="actions") for name in ("Cancel", "Apply", "OK")], alone=True) for other in (False, True)],
     # The sign that stands for a line break.
     *[Spec("tree", "Gtk.CellRendererText:single-paragraph-mode", text_cells(single), name="one-paragraph" if single else "two-paragraphs",
-           texts={"string": "One\nTwo"}, width=WIDTH, height=60) for single in (False, True)],
+           content=[piece("tree-item", text("One\u21b5Two" if single else "One\nTwo", "cells"), numbers={"flat": 1})], width=WIDTH, height=60) for single in (False, True)],
     # A password whose eye the app shows or not, and whose last sign the setting leaves readable.
     Spec("password-field", "Gtk.PasswordEntry:show-peek-icon", lambda states: dress(Gtk.PasswordEntry(text="abc", show_peek_icon=False), states), name="without-eye",
          texts={"string": "●●●"}, width=WIDTH),
@@ -199,18 +212,20 @@ OPTIONS = [
          texts={"string": "●●●"}, width=WIDTH, alone=True),
     # Fields and panes without or with a frame.
     Spec("text-field", "Gtk.Entry:has-frame", lambda states: dress(Gtk.Entry(text="Text", has_frame=False), states), name="without-frame",
-         states=[(), ("focused",), ("disabled",)], texts={"string": "Text"}, width=WIDTH),
+         states=[(), ("focused",), ("disabled",)], numbers={"without-frame": 1}, texts={"string": "Text"}, width=WIDTH),
     *[Spec("scroll-view", "Gtk.ScrolledWindow:has-frame", scrolled(framed), name="framed" if framed else "plain", texts={"content": "Content"},
            width=WIDTH, height=60) for framed in (False, True)],
     # Lines between the rows and the columns.
-    Spec("list", "Gtk.ListBox:show-separators", lined_list, name="lines", width=WIDTH, height=120),
-    *[Spec("table", "Gtk.ColumnView:show-row-separators, show-column-separators", lined_table(rows, columns), name=name, width=WIDTH, height=120)
+    Spec("list", "Gtk.ListBox:show-separators", lined_list, name="lines", numbers={"lines": 1}, content=LIST_ROWS, width=WIDTH, height=120),
+    *[Spec("table", "Gtk.ColumnView:show-row-separators, show-column-separators", lined_table(rows, columns), name=name,
+           numbers={key: 1 for key, given in (("row-lines", rows), ("column-lines", columns)) if given}, content=TABLE_ROWS, width=WIDTH, height=120)
       for name, rows, columns in (("lines-rows", True, False), ("lines-columns", False, True), ("lines-both", True, True))],
     # The line between two panes.
     *[Spec("pane-divider", "Gtk.Paned:wide-handle", panes(wide, orientation), name=("wide" if wide else "thin") + ("" if orientation == HORIZONTAL else "-vertical"),
-           width=WIDTH, height=160, subject=find("separator"), **({} if orientation == VERTICAL else {"variant": "vertical"})) for wide in (False, True) for orientation in (HORIZONTAL, VERTICAL)],
+           width=WIDTH, height=160, subject=find("separator"), numbers={"wide": 1} if wide else None, **({} if orientation == VERTICAL else {"variant": "vertical"})) for wide in (False, True) for orientation in (HORIZONTAL, VERTICAL)],
     # The picture of a gesture, and groups over the columns of a page of keys.
-    *[Spec("keyboard-shortcuts-row", "Gtk.ShortcutsShortcut:shortcut-type", shortcut(kind), name=name, texts={"title": "Title"}, width=WIDTH) for name, kind in GESTURES.items()],
-    *[Spec("keyboard-shortcuts-window", "Gtk.ShortcutsSection:max-height", shortcuts_window(height), name=f"height-{height}", stage="window", width=900, height=600)
-      for height in (6, 12)],
+    *[Spec("keyboard-shortcuts-row", "Gtk.ShortcutsShortcut:shortcut-type", shortcut(kind), name=name, numbers={"gesture": 1}, texts={"title": "Title", "subtitle": says}, width=WIDTH) for name, (kind, says) in GESTURES.items()],
+    *[Spec("keyboard-shortcuts-window", "Gtk.ShortcutsSection:max-height", shortcuts_window(height), name=f"height-{height}", stage="window",
+           numbers={"solid": 1}, content=content, width=900, height=600)
+      for height, content in ((6, [*key_columns([4], [6]), *(text(str(at), "pages") for at in (1, 2, 3))]), (12, key_columns([1, 2, 3], [4, 5, 6])))],
 ]

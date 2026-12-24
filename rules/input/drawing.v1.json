@@ -3,6 +3,10 @@
  "description": "Native drawing APIs whose recorded calls scripts/platforms/drawing.mjs converts into the model drawing (docs/en/source-model.md, Drawings). op names the converter operation; angles is the unit of the API's angles.",
  "entries": [
   {
+   "input": "Android/android.graphics.drawable.VectorDrawable.draw",
+   "op": "vectorImage"
+  },
+  {
    "input": "Compose/androidx.compose.foundation.particles.ParticlesKt.particles",
    "op": "particles"
   },

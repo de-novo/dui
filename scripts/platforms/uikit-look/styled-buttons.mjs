@@ -1,7 +1,7 @@
 // The button styles of SwiftUI that no configuration of UIButton has, and the toggle that looks
 // like a button. They have the sizes of the configurations; their colors do not change with the
 // window.
-import { pair, text, tinted, unmeasured } from "./shared.mjs";
+import { apart, pair, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The styles that are a title and nothing around it.
 const BARE = "borderless|undecorated";
@@ -49,19 +49,19 @@ function titles(facts, fontOf) {
 /// The rows of the button's bezel for these styles.
 export function styledRows(facts, fontOf) {
   const [bordered, prominent] = ["button.bordered-accent", "button.prominent"];
-  const fill = { background: facts.color("styledFill", bordered, "fill") };
+  const gray = { background: facts.color("styledFill", bordered, "fill") };
   const only = (variant, ...conditions) => [`variant:${variant}`, ...conditions];
   return [
     ...titles(facts, fontOf),
     { if: only("undecorated"), style: { color: "$label" } },
     { if: only("undecorated", "disabled"), style: words(facts, "undecoratedTitleDisabled", "button.undecorated-disabled", { bare: true }) },
     { if: only("borderless"), style: accent(facts, "borderlessTitle", "button.borderless") },
-    { if: only("bordered-accent"), style: { ...fill, ...accent(facts, "borderedAccentTitle", bordered) } },
+    { if: only("bordered-accent"), style: { background: apart(facts, "borderedAccentFill", bordered, "fill"), ...accent(facts, "borderedAccentTitle", bordered) } },
     { if: only("prominent"), style: { background: tinted(facts, "prominentFill", prominent, "fill"), color: "#ffffff" } },
     { if: only("borderless|bordered-accent", "has:destructive"), style: words(facts, "destructiveTitle", "button.borderless.destructive", { bare: true }) },
     { if: only("prominent", "has:destructive"), style: { background: facts.color("destructiveFill", "button.prominent.destructive", "fill") } },
     { if: only("borderless", "disabled"), style: words(facts, "borderlessTitleDisabled", "button.borderless-disabled", { bare: true }) },
-    { if: only("bordered-accent|prominent", "disabled"), style: { ...fill, ...words(facts, "styledTitleDisabled", `${bordered}-disabled`) } },
+    { if: only("bordered-accent|prominent", "disabled"), style: { ...gray, ...words(facts, "styledTitleDisabled", `${bordered}-disabled`) } },
     ...rectangles(facts),
   ];
 }

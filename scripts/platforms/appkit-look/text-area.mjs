@@ -1,5 +1,6 @@
 // The area of several lines of text. AppKit's text view has no edge of its own: a scroll view
 // around it draws one where the app asks for it.
+import { selectable } from "./shared.mjs";
 
 /// The words of the text view are Helvetica until the app gives a font, as AppKit answers it.
 export function textArea(facts) {
@@ -18,7 +19,7 @@ export function textArea(facts) {
       // SwiftUI leaves out the room that AppKit adds between lines of Helvetica.
       when: [{ if: ["variant:borderless", "!styled:fontSize|fontFamily"], style: { lineHeight: theirs.line, marginTop: up } }],
       parts: [
-        { name: "text", style: words, slot: "text" },
+        selectable({ name: "text", style: words, slot: "text" }),
         { name: "content", style: words, slot: "content" },
       ],
     },

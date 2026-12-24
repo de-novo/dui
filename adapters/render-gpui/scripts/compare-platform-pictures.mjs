@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -19,7 +19,9 @@
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
-// whose host picture has a capture limit is reported as limited, with the reason. A text whose
+// whose host picture has a capture limit is reported as limited, with the reason. A case with
+// a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
+// fails the run once it is equal, because the list is then out of date. A text whose
 // strongest ink differs by more than N is reported per kind as a text color difference.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
@@ -38,18 +40,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { marks, reportSkipped, windowEnd } from "./picture-diff.mjs";
+import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
+import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
 const HOSTS = {
   appkit: {
+    platform: "macos",
+    // The app of a seeded run has the color in its bundle.
+    seeds: () => "NSAccentColorName",
     measured: "rules/controls/measured/appkit.v1.json",
     pictures: "target/appkit-host/pictures",
     margin: 8,
@@ -59,6 +66,9 @@ const HOSTS = {
     compared: () => true,
   },
   uikit: {
+    platform: "ios",
+    // SwiftUI tints its views, UIKit its window.
+    seeds: ({ source }) => (source.startsWith("SwiftUI.") ? "tint" : "tintColor"),
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -68,6 +78,18 @@ const HOSTS = {
     compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
+  },
+  // Small trees of UIKit's own objects that show one native value each, for the values that no
+  // browser can show; see scripts/platforms/value-cases.mjs.
+  "uikit-values": {
+    measured: "rules/controls/measured/uikit-values.v1.json",
+    pictures: "target/uikit-values/pictures",
+    margin: 8,
+    windowColor: "window",
+    // Catalyst draws every layer with two pixels for a point and shrinks a picture at 1x.
+    scale: 2,
+    values: "uikit",
+    compared: () => true,
   },
   // The panels that iOS lays out itself, cut from pictures of a simulated iPhone; see
   // scripts/platforms/ios-panels.mjs. A panel reaches to the sides of the screen.
@@ -216,7 +238,8 @@ HOSTS["gtk-styles"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
@@ -232,16 +255,20 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
-// `--seed #2e7d32` compares the cases that the host drew in an app with the colors that Material
-// makes from that color (`--seed` of the host's own script).
+// `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
+// host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
-const seeds = seed && { colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } };
+const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
+/// What the app of a case says about its color.
+const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
+/// The colors of the app around the control of a case: of the whole app, and of a view in it.
+const themeOf = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
 /// Gives every control of a tree the colors of the app's theme.
-function dressed(node) {
-  if (node.control && seeds) node.control = withThemeColors(node.control, seeds);
-  (node.children ?? []).forEach(dressed);
+function dressed(node, theme) {
+  if (node.control) node.control = withThemeColors(node.control, theme);
+  (node.children ?? []).forEach((child) => dressed(child, theme));
   return node;
 }
 const otherLook = option("--look");
@@ -266,9 +293,10 @@ const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 /// How many pixels of the compared pictures one point has.
 const scale = Number(option("--scale", host.scale ?? 1));
-const measured = read(host.measured);
+const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
 const tables = lookTables();
-const drawn = (one) => Boolean(host.tree) || Boolean(controlOf(tables, lookOf(one), one.kind));
+const drawn = (one) => Boolean(host.tree || host.values || controlOf(tables, lookOf(one), one.kind));
+const modelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
 
 /// The control of a case, in the frame of the host's layout.
 function controlNode(one, scene) {
@@ -323,6 +351,7 @@ function controlNode(one, scene) {
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // The font of the system in a size of the app's own.
   if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
+  if (one.given?.lineHeight) element.style.push(declare("lineHeight", px(one.given.lineHeight)));
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.
@@ -330,6 +359,13 @@ function controlNode(one, scene) {
   if (own.length) element.style = [...(element.style ?? []), ...own];
   if (children.length) element.children = children;
   return element;
+}
+
+/// The letters that a field of the host has selected, as its case counts them.
+function selectedLetters({ numbers = {} }, { control }) {
+  if (!numbers.selecting) return undefined;
+  const [node] = control.slots.text;
+  return { start: { node, offset: numbers["selection-start"] }, end: { node, offset: numbers["selection-end"] } };
 }
 
 const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("height", px(height))];
@@ -370,14 +406,14 @@ function model(id, one, scene, width, height) {
     children: [room],
   };
   const environment = host.environment?.(one);
-  const textSelection = host.selection?.(one);
+  const textSelection = host.selection?.(one) ?? selectedLetters(one, element);
   return {
     schemaVersion: 1,
     ...(environment ? { environment } : {}),
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: dressed(root) }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root, themeOf(one)) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }
@@ -474,12 +510,15 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
   return pixels <= near * width * height * scale ** 2 ? "near" : "different";
 }
 
+/// A case that is there for the pixels an edge covers is compared pixel for pixel.
+const marksOf = (one) => (one.exact ? exactMarks : marks);
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
-  const mark = marks(dui, platform, limit);
+  const mark = marksOf(job.case)(dui, platform, limit);
   const rects = textRects(job.case);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
@@ -512,7 +551,7 @@ for (const [id, one] of Object.entries(measured.cases)) {
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
+    fs.writeFileSync(file, JSON.stringify(modelOf(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
     jobs.push({ id, scene, case: one, name, width, height, model: file, host: picture,
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
@@ -552,7 +591,7 @@ const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
 });
 const kinds = {};
 for (const row of rows) {
@@ -573,9 +612,11 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
+for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
+if (gapsGone(rows)) process.exitCode = 1;
 if (process.argv.includes("--proofs")) await recordProofs(rows);
 
 /// Draws models of host pictures again in `dir`, and gives the drawn pictures in their order.
@@ -614,9 +655,9 @@ async function recordProofs(rows) {
   }));
   const equal = pictures.filter((picture) => picture.equal);
   // A control draws some values of a style case itself, so those leave before it is expanded.
-  const modelOf = (picture) => JSON.parse(fs.readFileSync(host.tree ? picture.job.model : picture.job.expanded, "utf8"));
+  const storedModel = (picture) => JSON.parse(fs.readFileSync(host.tree ? picture.job.model : picture.job.expanded, "utf8"));
   const without = [...triedPictures(equal, wanted)].flatMap(([cell, tried]) => tried.map((picture) => {
-    const model = modelOf(picture);
+    const model = storedModel(picture);
     for (const component of model.components) component.root = withoutCell(component.root, cell);
     return { cell, picture, model };
   }));
@@ -626,14 +667,14 @@ async function recordProofs(rows) {
     const entry = shown.get(draw.cell) ?? {};
     shown.set(draw.cell, entry);
     if (entry.shown || !drawnWithout[at]) return;
-    const changed = marks(drawnWithout[at], readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    const changed = marksOf(draw.picture.job.case)(drawnWithout[at], readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
     if (changed) entry.shown = draw.picture.name;
     else entry.unseen ??= draw.picture.name;
   });
   const findings = hostFindings({ wanted, equal, unequal: pictures.filter((picture) => !picture.equal), shown });
   const proven = new Map([...shown].filter(([, entry]) => entry.shown).map(([cell, entry]) => [cell, pictures.find((picture) => picture.name === entry.shown)]));
   const tries = sameValueTries(proven, wanted).flatMap((one) => {
-    const rewritten = rewrittenModel(modelOf(one.picture), one.proven, one.form, screenOf(one.picture.job));
+    const rewritten = rewrittenModel(storedModel(one.picture), one.proven, one.form, screenOf(one.picture.job));
     return rewritten ? [{ ...one, ...rewritten }] : [];
   });
   const drawnSame = await drawAgain(path.join(out, "same"), tries);

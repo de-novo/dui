@@ -37,27 +37,32 @@ fn a_tab_goes_to_the_next_start_stop_then_follows_the_tab_size() {
 }
 
 #[test]
-fn a_text_stands_on_its_stop_by_the_alignment() {
-    // Glyphs are 5.2px wide. The text ends at the stop, has its middle there or that of its point.
-    for (stop, content, end) in [
-        ("end 30px", "a\tbc", 30.0),
-        ("center 30px", "a\tbc", 35.2),
-        ("decimal 30px", "a\t1.25", 43.0),
-        // Too long for the room before the stop: it starts where the tab does.
-        ("end 30px", "a\tbcdefg", 36.4),
-        // The text up to the next tab alone counts.
-        ("end 30px, start 60px", "a\tbc\td", 65.2),
-    ] {
-        let tree = layout_test_tree(stops_root(content, stop));
-        let last = tree.root.text_lines.iter().map(|line| line.x + line.width);
-        let last = last.fold(0.0, f64::max);
-        assert!((last - end).abs() < 0.01, "{stop} {content}: {last}");
-        assert!(
-            tree.root.unresolved.is_empty(),
-            "{:?}",
-            tree.root.unresolved
-        );
-    }
+fn a_stop_of_another_alignment_places_the_text_up_to_the_next_tab() {
+    // Glyphs of 5.2px: a column of three is 15.6px wide, and the middle of its point is at 7.8px.
+    let starts = |stop: &str| {
+        let lines = layout_test_tree(stops_root("a\tb.b\tc", stop))
+            .root
+            .text_lines;
+        let text = lines.iter().find(|line| line.text.contains("b.b"));
+        text.expect("the column").x
+    };
+    assert!((starts("end 40px, start 90px") - 24.4).abs() < 0.01);
+    assert!((starts("center 40px, start 90px") - 32.2).abs() < 0.01);
+    assert!((starts("decimal 40px, start 90px") - 32.2).abs() < 0.01);
+    // Without room before the stop the text follows at once.
+    assert!((starts("end 12px, start 90px") - 5.2).abs() < 0.01);
+}
+
+#[test]
+fn a_shown_space_is_as_wide_as_its_mark() {
+    let width = |marks: &str| {
+        let mut root = tab_root("a b", "pre", sm::StyleValue::Number { value: 4.0 });
+        let marks = declaration(sm::StyleProperty::InvisibleCharacterMarks, keyword(marks));
+        root.style.push(marks);
+        layout_test_tree(root).root.text_lines[0].text.clone()
+    };
+    assert_eq!(width("none"), "a b");
+    assert_eq!(width("spaces"), "a␣b");
 }
 
 #[test]

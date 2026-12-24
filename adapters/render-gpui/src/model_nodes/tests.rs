@@ -53,6 +53,7 @@ fn proven_asset_src_resolves_only_inside_the_asset_directory() {
     );
     render_env.asset_dir = None;
     assert_eq!(proven_image_path(&node, &render_env), None);
+    std::fs::remove_dir_all(&dir).expect("remove the asset test dir");
 }
 
 #[test]

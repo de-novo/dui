@@ -479,3 +479,26 @@ fn line_clamp_counts_the_lines_of_block_children() {
     assert!((box_by_id(&tree, "p3").y - 38.4).abs() < 1e-3);
     assert!(box_by_id(&tree, "p1").block_ellipsis.is_none());
 }
+
+#[test]
+fn a_space_that_hangs_after_a_wrapped_line_brings_no_ellipsis() {
+    // CSS Text 3 §4.1.3: preserved spaces at a soft break hang. `abcde` fills 5 × 8.32 of
+    // the 45 pixels, and only the space goes past them.
+    for position in ["end", "end-filled", "start", "middle"] {
+        let mut target =
+            inline_truncation_case("target", vec![text("words", "abcde fghij")], "ellipsis");
+        for (property, value) in [
+            (sm::StyleProperty::WhiteSpace, keyword("pre-wrap")),
+            (sm::StyleProperty::Width, px(45.0)),
+            (sm::StyleProperty::TruncationPosition, keyword(position)),
+        ] {
+            target.style.retain(|style| style.property != property);
+            target.style.push(declaration(property, value));
+        }
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        let shown = target.text_lines.iter().map(|line| line.text.as_str());
+        assert_eq!(shown.collect::<String>(), "abcde fghij", "{position}");
+        assert!(target.inline_ellipses.is_empty());
+    }
+}
