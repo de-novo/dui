@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `textFitStep`의 `auto`가 시도하는 크기(0.25픽셀의 배수)와 시도하는 크기마다 글자 폭을 다시 재는 규칙, 블록 자신의 글자도 옮기는 `alignContent`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
