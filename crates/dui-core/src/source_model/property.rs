@@ -820,6 +820,9 @@ pub enum StyleProperty {
     ConcentricCornerMinimum,
     /// Whether content is replaced by placeholder shapes (SwiftUI `redacted(reason:)`).
     ContentRedaction,
+    /// Whether content is one that `contentRedaction: privacy` replaces (SwiftUI
+    /// `privacySensitive(_:)`).
+    ContentPrivacy,
     /// Whether the edges of the content are mirrored and blurred outside its box (SwiftUI
     /// `backgroundExtensionEffect`).
     BackgroundExtension,

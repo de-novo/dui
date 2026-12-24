@@ -490,6 +490,11 @@ How the light along the edge of a pane mixes with content under it was measured 
 - A line is as tall as its rounded ascent and its rounded descent together. `lineHeightMultiple`, `minimumLineHeight` and `maximumLineHeight` change it above the glyphs only. The line gap of the font follows below, not rounded. A `UILabel` leaves it out.
 - A text style of Apple has a gap of its own between two lines, which labels keep: `body` is 17 points large, 20 high and 22 from line to line. `Font.leading(_:)` takes 2 points off or adds 2, but `subheadline` and `footnote` have no loose form.
 - Mac Catalyst sets the system font wider below 20 points than macOS does, by 0.31 points a letter at 17. Whether an iPhone does the same is not measured, so the cases use larger text.
+- A `Text` of SwiftUI takes as little room as it is given, down to none, and is no wider than its longest line, rounded up to a device pixel. A stack puts the next view right after it, also when the text was shortened.
+- The last line of a label holds as much of the rest of the text as fits before the ellipsis, also a part of a word. `UILabel`, `NSTextField` and `Text` do the same (`truncationPosition: end-filled`).
+- `redacted(reason:)` sets one glyph of the system font (U+100BB7) for every letter, space and line break, 0.4375em wide, and 0.4883em with the letter spacing of the size in the system font. A line may end after any of them. With `.privacy` only content under `privacySensitive()` is replaced.
+- A corner that follows its container (`UICornerRadius.containerConcentric`) takes the radius of the container's corner less the larger distance to its two edges.
+- `controlSize(_:)` on a stack is the size of the buttons in it, unless one states its own.
 
 A popover on an iPad that may not cover its source (`UIPopoverPresentationController.canOverlapSourceViewRect`) is at most as tall as the room above or below the source and at most as wide as the room to the left or right of the middle of the source, each less the 13 points of the arrow. With the permission it keeps its size and moves back into the window. Both were measured on the iPad simulator ([`uikit.json`](../../fixtures/native-popovers/uikit.json)), and the layout engine is compared with the 88 places.
 

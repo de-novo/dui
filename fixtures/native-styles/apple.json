@@ -506,7 +506,7 @@
      "property": "truncationPosition",
      "value": {
       "kind": "keyword",
-      "value": "end"
+      "value": "end-filled"
      }
     }
    ],

@@ -13,6 +13,7 @@ const from = { syntax: "inline", text: "host", location };
 const keyword = (value) => ({ kind: "keyword", value });
 const environment = { contentSize: "large" };
 const PLATFORM = { uikit: "iOS", appkit: "macOS" };
+const LOOK = { iOS: "uikit", macOS: "appkit" };
 
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
 /// error: such a case would compare a picture without the value it is there for.
@@ -43,14 +44,24 @@ function textPlaces(one, around = { x: 0, y: 0 }) {
   return texts.concat((one.children ?? []).flatMap((child) => textPlaces(child, frame)));
 }
 
+/// A control in the look of the platform, with a label.
+function controlOf({ control, text }, look, { id, style, ...rest }) {
+  const label = `${id}.label`;
+  return { kind: "element", id, tag: "Control", location, style, ...rest, control: { ...control, look, slots: { label: [label] } }, children: [textNode(text, label)] };
+}
+
 function nodeOf(one, platform, id) {
   const { style, ...rest } = styleOf(one, platform, id);
+  if (one.control) return controlOf(one, LOOK[platform], { id, style, ...rest });
   const children = (one.children ?? []).map((child, at) => nodeOf(child, platform, `${id}.${at}`));
   // The text systems of Apple keep every space and end a line where the text does.
   if (one.text !== undefined) {
     style.push(declare("whiteSpace", keyword("pre-wrap")));
     children.unshift(textNode(one.text, `${id}.text`));
   }
+  // A text of SwiftUI takes as little room as it is given, no more than its lines need, and
+  // fills its last line.
+  if (one.view === "Text") style.unshift(declare("minWidth", px(0)), declare("textWidthBasis", keyword("longest-line")), declare("textWidthRounding", keyword("device-pixel")), declare("truncationPosition", keyword("end-filled")));
   if (one.symbol) return symbolOf(one.symbol, { id, style, ...rest });
   // The view of a hosting controller centers what it holds.
   if (one.view === "SwiftUI") for (const property of ["alignItems", "justifyContent"]) style.push(declare(property, keyword("center")));

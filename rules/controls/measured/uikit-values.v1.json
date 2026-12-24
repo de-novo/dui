@@ -48,6 +48,8 @@
     "text-exclusion": {"size":[160,116]},
     "text-list-decimal": {"size":[160,72]},
     "text-list-roman": {"size":[160,72]},
+    "text-cut-tail": {"size":[168,40]},
+    "text-cut-middle": {"size":[168,40]},
     "text-tightened": {"size":[168,20]},
     "symbol-form-circle": {"size":[72,72]},
     "symbol-form-square": {"size":[72,72]},
@@ -67,6 +69,21 @@
     "symbol-flat": {"size":[72,72]},
     "symbol-gradient": {"size":[72,72]},
     "symbol-value-color": {"size":[72,72]},
-    "symbol-value-draw": {"size":[72,72]}
+    "symbol-value-draw": {"size":[72,72]},
+    "space-first": {"size":[280,40]},
+    "space-second": {"size":[280,40]},
+    "space-ranks": {"size":[290,40]},
+    "corners-even": {"size":[96,80]},
+    "corners-uneven": {"size":[96,80]},
+    "corners-least": {"size":[96,80]},
+    "control-size-mini": {"size":[120,60]},
+    "control-size-small": {"size":[120,60]},
+    "control-size-regular": {"size":[120,60]},
+    "control-size-large": {"size":[120,60]},
+    "control-size-extra-large": {"size":[120,60]},
+    "control-size-around": {"size":[200,60]},
+    "redacted-lines": {"size":[160,112]},
+    "redacted-unmarked": {"size":[160,112]},
+    "redacted-private": {"size":[160,112]}
   }
 }

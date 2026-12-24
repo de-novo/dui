@@ -583,7 +583,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "start", "middle"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
         SimpleValue::Keywords(&["available", "longest-line"]);
     ParagraphSpacing, "paragraphSpacing", true, true, SimpleInitial::Px(0.0),
@@ -623,8 +623,10 @@ simple_styles! {
     ConcentricCornerMinimum, "concentricCornerMinimum", false, false,
         SimpleInitial::Keyword("none"),
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
-    ContentRedaction, "contentRedaction", true, false, SimpleInitial::Keyword("none"),
+    ContentRedaction, "contentRedaction", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "placeholder", "privacy"]);
+    ContentPrivacy, "contentPrivacy", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "sensitive"]);
     BackgroundExtension, "backgroundExtension", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "mirror-blur"]);
     ContentMirroring, "contentMirroring", false, false, SimpleInitial::Keyword("none"),

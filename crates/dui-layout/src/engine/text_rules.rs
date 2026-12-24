@@ -121,6 +121,7 @@ impl TextRules {
             Some("normal") => Strictness::Normal,
             Some("strict") => Strictness::Strict,
             Some("anywhere") => Strictness::Anywhere,
+            Some(_) | None if redacted(style) => Strictness::Anywhere,
             Some(_) | None => Strictness::Auto,
         };
         let language = keyword(&style.values, sm::StyleProperty::ContentLanguage)
@@ -339,6 +340,26 @@ pub(super) fn masked_by(style: &ComputedStyle, text: String) -> String {
         Some(mark) => masked(&text, &mark),
         None => text,
     }
+}
+
+/// Whether the content of the style is replaced by placeholder shapes.
+pub(super) fn redacted(style: &ComputedStyle) -> bool {
+    match keyword(&style.values, sm::StyleProperty::ContentRedaction) {
+        Some("placeholder") => true,
+        Some("privacy") => {
+            keyword(&style.values, sm::StyleProperty::ContentPrivacy) == Some("sensitive")
+        }
+        Some(_) | None => false,
+    }
+}
+
+/// The glyph that SwiftUI sets for every letter, space and line break of redacted text. It is
+/// one of Apple's system font, which every other font falls back to. Measured on macOS 26 as
+/// the width of redacted `Text` in ten families: 0.4375em, and 0.4883em in the system font.
+const PLACEHOLDER: &str = "\u{100BB7}";
+
+pub(super) fn placeholders(text: &str) -> String {
+    PLACEHOLDER.repeat(text.graphemes(true).count())
 }
 
 /// What the style does to every glyph of the text and its line.

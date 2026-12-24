@@ -26897,6 +26897,16 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.View.privacySensitive(_:)",
+      "property": "contentPrivacy",
+      "kind": "keyword",
+      "values": {
+        "true": "sensitive",
+        "false": "none"
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.redacted(reason:)",
       "property": "contentRedaction",
       "kind": "keyword",
@@ -27328,7 +27338,7 @@
           "values": {
             "head": "start",
             "middle": "middle",
-            "tail": "end"
+            "tail": "end-filled"
           }
         }
       ],
@@ -29325,7 +29335,7 @@
           "values": {
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
-            "byTruncatingTail": "end"
+            "byTruncatingTail": "end-filled"
           }
         }
       ],
@@ -31249,7 +31259,7 @@
           "values": {
             "byTruncatingHead": "start",
             "byTruncatingMiddle": "middle",
-            "byTruncatingTail": "end"
+            "byTruncatingTail": "end-filled"
           }
         }
       ],
@@ -33409,7 +33419,7 @@
           "values": {
             "head": "start",
             "middle": "middle",
-            "tail": "end"
+            "tail": "end-filled"
           }
         }
       ],

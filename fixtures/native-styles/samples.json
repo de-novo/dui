@@ -49061,6 +49061,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.privacySensitive(_:)",
+  "value": true,
+  "style": [
+   [
+    "contentPrivacy",
+    {
+     "kind": "keyword",
+     "value": "sensitive"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.redacted(reason:)",
   "value": "placeholder",
   "style": [

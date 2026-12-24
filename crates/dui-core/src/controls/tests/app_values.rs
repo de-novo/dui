@@ -343,3 +343,43 @@ fn a_gradient_follows_the_numbers_of_the_control() {
         (Some(20.0), Some(60.0))
     );
 }
+
+/// `View.controlSize(_:)` of SwiftUI sets the size of every control in a view.
+#[test]
+fn a_size_class_is_the_size_of_a_control_that_states_none() {
+    let class = |value: &str| {
+        json!([{ "property": "controlSize", "value": { "kind": "keyword", "value": value },
+                 "from": { "syntax": "inline", "text": "own", "location": location() } }])
+    };
+    let taken = |look: &str, kind: &str, own: Option<&str>, value: &str| {
+        let mut control = json!({ "kind": kind, "look": look });
+        if let Some(own) = own {
+            control["size"] = json!(own);
+        }
+        let mut model = model(control, &[], class(value));
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        root(&model)
+            .control
+            .as_ref()
+            .and_then(|one| one.size.clone())
+    };
+    assert_eq!(
+        taken("appkit", "switch", None, "mini").as_deref(),
+        Some("mini")
+    );
+    assert_eq!(
+        taken("appkit", "switch", Some("large"), "mini").as_deref(),
+        Some("large")
+    );
+    // UIKit has a button of a middle size and no size of a switch.
+    assert_eq!(
+        taken("uikit", "button", None, "regular").as_deref(),
+        Some("medium")
+    );
+    assert_eq!(
+        taken("uikit", "button", None, "extra-large").as_deref(),
+        Some("large")
+    );
+    assert_eq!(taken("uikit", "switch", None, "large"), None);
+    assert_eq!(taken("appkit", "switch", None, "auto"), None);
+}

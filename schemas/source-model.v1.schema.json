@@ -3265,6 +3265,7 @@
         "lastBaselineOffset",
         "concentricCornerMinimum",
         "contentRedaction",
+        "contentPrivacy",
         "backgroundExtension",
         "contentMirroring",
         "spacePriority",

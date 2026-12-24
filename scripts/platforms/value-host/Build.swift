@@ -7,6 +7,7 @@ struct Node: Decodable {
   let text: String?
   let picture: String?
   let symbol: Symbol?
+  let control: Control?
   let children: [Node]?
 }
 
@@ -14,6 +15,12 @@ struct Node: Decodable {
 struct Symbol: Decodable {
   let name: String
   let value: Double?
+}
+
+/// A control in one of the styles that SwiftUI has for its kind.
+struct Control: Decodable {
+  let kind: String
+  let variant: String?
 }
 
 /// `[input, value, unit]`.

@@ -57,19 +57,49 @@ private let modifiers: [String: Modifier] = [
     AnyView($0.symbolRenderingMode(try named(["monochrome": .monochrome, "multicolor": .multicolor, "hierarchical": .hierarchical, "palette": .palette], $1)))
   },
   "symbolColorRenderingMode(_:)": { AnyView($0.symbolColorRenderingMode(try named(["flat": .flat, "gradient": .gradient], $1))) },
+  "layoutPriority(_:)": { AnyView($0.layoutPriority(Double(try $1.number()))) },
+  "lineLimit(_:)": { AnyView($0.lineLimit(Int(try $1.number()))) },
+  "frame(width:height:alignment:)": {
+    AnyView($0.frame(width: try $1.maybe("width")?.number(), height: try $1.maybe("height")?.number()))
+  },
+  "background(_:ignoresSafeAreaEdges:)": { AnyView($0.background(try color(try $1.part("style.color")), ignoresSafeAreaEdges: [])) },
+  "privacySensitive(_:)": { AnyView($0.privacySensitive(try $1.number() != 0)) },
+  "redacted(reason:)": { AnyView($0.redacted(reason: try named(["placeholder": .placeholder, "privacy": .privacy], $1))) },
+  "controlSize(_:)": {
+    AnyView($0.controlSize(try named(["mini": .mini, "small": .small, "regular": .regular, "large": .large, "extraLarge": .extraLarge], $1)))
+  },
   "symbolVariableValueMode(_:)": { AnyView($0.symbolVariableValueMode(try named(["color": .color, "draw": .draw], $1))) },
 ]
+/// A control in the style of its variant, with this label.
+private func controlView(_ control: Control, _ label: String) throws -> AnyView {
+  switch (control.kind, control.variant) {
+  case ("button", "bordered-accent"): return AnyView(SwiftUI.Button(label) {}.buttonStyle(.bordered))
+  case ("button", "prominent"): return AnyView(SwiftUI.Button(label) {}.buttonStyle(.borderedProminent))
+  default: throw HostError("no control \(control.kind) \(control.variant ?? "")")
+  }
+}
+
 private let prefix = "SwiftUICore.View."
 
 private func content(_ node: Node) throws -> AnyView {
   let view: AnyView
-  if let symbol = node.symbol {
+  let first = node.facts.first
+  if let stack = try first.flatMap({ try stackView(node, $0) }) {
+    return try modified(stack, node.facts.dropFirst())
+  }
+  if let control = node.control {
+    view = try controlView(control, node.text ?? "")
+  } else if let symbol = node.symbol {
     view = AnyView(SwiftUI.Image(systemName: symbol.name, variableValue: symbol.value))
   } else {
     guard let text = node.text else { throw HostError("no SwiftUI view \(node.view)") }
     view = AnyView(SwiftUI.Text(verbatim: text))
   }
-  return try node.facts.reduce(view) { view, fact in
+  return try modified(view, node.facts[...])
+}
+
+private func modified(_ view: AnyView, _ facts: ArraySlice<Fact>) throws -> AnyView {
+  try facts.reduce(view) { view, fact in
     guard fact.input.hasPrefix(prefix), let modifier = modifiers[String(fact.input.dropFirst(prefix.count))] else {
       throw HostError("the host has no input \(fact.input)")
     }
@@ -77,9 +107,24 @@ private func content(_ node: Node) throws -> AnyView {
   }
 }
 
+/// The stack that the fact makes of the children, nothing for a fact of another kind.
+private func stackView(_ node: Node, _ fact: Fact) throws -> AnyView? {
+  guard fact.input.contains("Stack.init(") else { return nil }
+  let given = Given(fact.value)
+  let spacing = try given.maybe("spacing")?.number()
+  let children = try (node.children ?? []).map(content)
+  let all = ForEach(children.indices, id: \.self) { children[$0] }
+  return switch node.view {
+  case "HStack": AnyView(HStack(spacing: spacing) { all })
+  case "VStack": AnyView(VStack(spacing: spacing) { all })
+  case "ZStack": AnyView(ZStack { all })
+  default: throw HostError("no stack \(node.view)")
+  }
+}
+
 func swiftView(_ node: Node) throws -> UIView {
   guard let child = node.children?.first else { throw HostError("a SwiftUI node without its view") }
-  let controller = UIHostingController(rootView: try content(child).fixedSize())
+  let controller = UIHostingController(rootView: try content(child))
   controller.safeAreaRegions = []
   controller.view.backgroundColor = .clear
   try set(node.facts, on: controller.view)

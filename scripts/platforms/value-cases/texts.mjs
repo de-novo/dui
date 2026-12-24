@@ -42,6 +42,7 @@ const stop = (textAlignment, location, options) => ({
 const tabbed = (textAlignment, options) => text("NSTextLayoutManager", "a\t12.5\t7.25\nbridge\t3.75\t10.5", [200, 48], [[`${PARAGRAPH}.tabStops`, [stop(textAlignment, 90, options), stop(textAlignment, 160, options)]]]);
 const marked = (kind) => text("NSLayoutManager", "one two\tthree\nfour", [160, 48], [[`${PARAGRAPH}.tabStops`, [stop("natural", 90)]], [`UIKit.NSLayoutManager.shows${kind}Characters`, true]]);
 
+
 export const texts = {
   "text-style-title": swift(LINES, [160, 112], TITLE),
   "text-style-tight": swift(LINES, [160, 104], leading("tight")),
@@ -63,5 +64,6 @@ export const texts = {
   "text-exclusion": text("NSLayoutManager", "The harbour lights go out one after another when morning comes", [160, 116], [["UIKit.NSTextContainer.exclusionPaths", [{ data: "M0 0H56V36H0Z", fillType: "nonZero" }]]]),
   "text-list-decimal": listed("decimal"),
   "text-list-roman": listed("roman"),
+  "text-cut-tail": text("UILabel", "The harbour lights go out one after another when morning comes", [168, 40], [["UIKit.UILabel.numberOfLines", 2], ["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]),
   "text-tightened": text("UILabel", "Harbour lights at dawn", [168, 20], [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.numberOfLines", 1], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", true]]),
 };
