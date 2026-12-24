@@ -94,7 +94,8 @@ private func action(_ title: String, _ subtitle: String? = nil, image: UIImage? 
     table.layoutIfNeeded()
     ring.beginRefreshing()
     table.contentOffset = CGPoint(x: 0, y: -ring.frame.height)
-    stage.stop(after: 1)
+    // The bars reach the opacity that they keep after four seconds.
+    stage.stop(after: 4.5)
   }
 }
 
@@ -113,6 +114,20 @@ private let teal = UIColor(red: 0, green: 0.5, blue: 0.5, alpha: 1)
     menu(UIMenu(children: [
       UIMenu(title: "Section", options: .displayInline, children: [action("One"), action("Two")]), UIMenu(options: .displayInline, children: [action("Three")]),
     ]))
+  },
+  PanelCase(id: "menu-icons", source: "UIAction.image", isFull: true) {
+    menu(UIMenu(children: [action("Image", image: block(20, 16)), action("Tall", image: block(16, 24)), action("Plain"), UIMenu(title: "More", subtitle: "Second line", image: block(20, 16), children: [action("Inner")])]))
+  },
+  PanelCase(id: "menu-checks", source: "UIMenuElement.State", isFull: true) {
+    menu(UIMenu(children: [action("Checked", state: .on), action("Off", nil, .disabled, state: .on), action("Plain"), action("Delete", nil, .destructive)]))
+  },
+  PanelCase(id: "menu-headers", source: "UIMenu.Options.displayInline", isFull: true) {
+    menu(UIMenu(title: "Title", children: [
+      UIMenu(title: "First", options: .displayInline, children: [action("One")]), UIMenu(title: "Second", options: .displayInline, children: [action("Two", image: block(20, 16))]),
+    ]))
+  },
+  PanelCase(id: "menu-long", source: "UIMenuElement.title", isFull: true) {
+    menu(UIMenu(children: [action("A title that is much longer than the menu is wide", "And a second line that is longer than the menu, too"), action("One")]))
   },
   PanelCase(id: "menu-small", source: "UIMenu.ElementSize.small", isFull: true) {
     menu(UIMenu(children: [

@@ -67,7 +67,10 @@ export function loadingRing(facts) {
   const [label] = facts.case(titled).parts.labels;
   const reach = square / 2 - bar.y;
   const top = (id) => round(facts.case(id).parts.ring.middle.y - reach);
-  facts.add("loadingBar", { ...color, source: "measured", author: "accentColor" });
+  // UIKit paints the bars black in the light, where a tint of the application does not show.
+  facts.add("loadingBar", { ...color, source: "measured" });
+  facts.add("loadingTint", { ...color, source: "measured", author: "accentColor" });
+  const faded = (token, at) => `$${token}/${round(first + at * step)}`;
   const tick = (at) => ({
     name: "bar",
     style: {
@@ -77,11 +80,12 @@ export function loadingRing(facts) {
       width: bar.width,
       height: bar.height,
       borderRadius: cornerRadius,
-      background: `$loadingBar/${round(first + at * step)}`,
+      background: faded("loadingBar", at),
       transformOriginX: "50%",
       transformOriginY: reach,
       transform: { rotate: at * turn },
     },
+    when: [{ if: ["scheme:dark"], style: { background: faded("loadingTint", at) } }],
   });
   const seen = Array.from({ length: count }, (_, at) => at).filter((at) => first + at * step > 0);
   return {

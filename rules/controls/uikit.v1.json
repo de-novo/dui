@@ -51,6 +51,8 @@
     "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "alert": "https://developer.apple.com/documentation/uikit/uialertcontroller",
     "label": "https://developer.apple.com/documentation/uikit/uilabel",
+    "editMenu": "https://developer.apple.com/documentation/uikit/uieditmenuinteraction",
+    "menu": "https://developer.apple.com/documentation/uikit/uimenu",
     "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol",
     "popover": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller",
     "sheet": "https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller",
@@ -612,6 +614,36 @@
     "dividerLine": {
       "light": "#3b3b414a",
       "dark": "#53535899",
+      "source": "measured"
+    },
+    "editMenuInk": {
+      "light": "#191919",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "editMenuLine": {
+      "light": "#e5e5e6",
+      "dark": "#39393b",
+      "source": "measured"
+    },
+    "editMenuRim0": {
+      "light": "#ffffff",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
+    "editMenuRim1": {
+      "light": "#ffffff",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "editMenuRim2": {
+      "light": "#fdfdfd",
+      "dark": "#2c2c2c",
+      "source": "measured"
+    },
+    "editMenuSurface": {
+      "light": "#fcfcfc",
+      "dark": "#1e1e1e",
       "source": "measured"
     },
     "editSign": {
@@ -1228,13 +1260,68 @@
     },
     "loadingBar": {
       "dark": "#ebebf5",
-      "light": "#3c3c43",
+      "light": "#000000",
+      "source": "measured"
+    },
+    "loadingTint": {
+      "dark": "#ebebf5",
+      "light": "#000000",
       "source": "measured",
       "author": "accentColor"
     },
     "magnifier": {
       "light": "#000000",
       "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "menuDestructive": {
+      "light": "#fd3539",
+      "dark": "#ff4a4d",
+      "source": "measured"
+    },
+    "menuHeader": {
+      "light": "#88888c",
+      "dark": "#939399",
+      "source": "measured"
+    },
+    "menuInk": {
+      "light": "#0a0a0a",
+      "dark": "#f6f6f6",
+      "source": "measured"
+    },
+    "menuLine": {
+      "light": "#e6e6e6",
+      "dark": "#222222",
+      "source": "measured"
+    },
+    "menuOff": {
+      "light": "#717171",
+      "dark": "#9f9f9f",
+      "source": "measured"
+    },
+    "menuRim0": {
+      "light": "#ffffff",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "menuRim1": {
+      "light": "#fefefe",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "menuRim2": {
+      "light": "#fbfbfb",
+      "dark": "#1f1f1f",
+      "source": "measured"
+    },
+    "menuSecond": {
+      "light": "#7d7d7d",
+      "dark": "#7d7d7d",
+      "source": "measured"
+    },
+    "menuSurface": {
+      "light": "#fafafa",
+      "dark": "#121212",
       "source": "measured"
     },
     "outlineTitle": {
@@ -2414,6 +2501,24 @@
       "d": "M3.89 3.2a2.45 2.45 0 0 1 4.9 0v6a2.45 2.45 0 0 1 -4.9 0ZM0.75 7.1v1.2a5.59 5.59 0 0 0 11.17 0v-1.2M6.34 13.88V17.58M2.34 17.58h8",
       "source": "drawn",
       "stroke": 1.5
+    },
+    "menu-arrow": {
+      "viewBox": "0 0 6.33 10.67",
+      "d": "M0.81 0.81L5.52 5.42L0.81 9.86",
+      "source": "drawn",
+      "stroke": 1.62
+    },
+    "menu-check": {
+      "viewBox": "0 0 10.67 10.33",
+      "d": "M0.85 5.55L4.11 9.48L9.82 1.04",
+      "source": "drawn",
+      "stroke": 1.7
+    },
+    "menu-mixed": {
+      "viewBox": "0 0 10 1.67",
+      "d": "M0.79 0.84L9.21 0.84",
+      "source": "drawn",
+      "stroke": 1.58
     },
     "paste": {
       "viewBox": "0 0 40.1 49.45",
@@ -13954,7 +14059,17 @@
                   "transform": {
                     "rotate": 45
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.08"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -13971,7 +14086,17 @@
                   "transform": {
                     "rotate": 90
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.16"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -13988,7 +14113,17 @@
                   "transform": {
                     "rotate": 135
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.24"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -14005,7 +14140,17 @@
                   "transform": {
                     "rotate": 180
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.32"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -14022,7 +14167,17 @@
                   "transform": {
                     "rotate": 225
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.4"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -14039,7 +14194,17 @@
                   "transform": {
                     "rotate": 270
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.48"
+                    }
+                  }
+                ]
               },
               {
                 "name": "bar",
@@ -14056,7 +14221,17 @@
                   "transform": {
                     "rotate": 315
                   }
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "style": {
+                      "background": "$loadingTint/0.56"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -22839,6 +23014,266 @@
         ]
       }
     },
+    "menu": {
+      "source": "menu",
+      "hands": [
+        "number:state-column",
+        "number:icon-column"
+      ],
+      "open": [
+        {
+          "what": "What shines through the glass; it is drawn as over a plain page"
+        }
+      ],
+      "root": {
+        "name": "menu",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": 250,
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "borderTopLeftRadius": 34,
+          "borderTopRightRadius": 34,
+          "borderBottomLeftRadius": 34,
+          "borderBottomRightRadius": 34,
+          "cornerTopLeftShape": "continuous",
+          "cornerTopRightShape": "continuous",
+          "cornerBottomRightShape": "continuous",
+          "cornerBottomLeftShape": "continuous",
+          "overflow": "hidden",
+          "background": "$menuSurface",
+          "color": "$menuInk",
+          "boxShadow": "inset 0px 0px 0px 0.33px $menuRim0, inset 0px 0px 0px 0.67px $menuRim1, inset 0px 0px 0px 1px $menuRim2, 0px 8px 32px 0px #00000018"
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "menu",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "A row while it is touched: nothing touches the simulated screen"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "minHeight": 42,
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "paddingStart": 28,
+          "paddingEnd": 28
+        },
+        "when": [
+          {
+            "if": [
+              "has:state-column",
+              "has:icon-column"
+            ],
+            "style": {
+              "paddingStart": 79
+            }
+          },
+          {
+            "if": [
+              "variant:section-header|title"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.230769
+              },
+              "minHeight": 0,
+              "fontSize": 13,
+              "fontWeight": 600,
+              "paddingStart": 28,
+              "color": "$menuHeader"
+            }
+          },
+          {
+            "if": [
+              "variant:title"
+            ],
+            "style": {
+              "paddingTop": 8.49,
+              "paddingBottom": 13.84,
+              "fontWeight": 400
+            }
+          },
+          {
+            "if": [
+              "variant:section-header"
+            ],
+            "style": {
+              "paddingTop": 0.5,
+              "paddingBottom": 9.83,
+              "paddingStart": 27.33
+            }
+          },
+          {
+            "if": [
+              "variant:destructive"
+            ],
+            "style": {
+              "color": "$menuDestructive"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$menuOff"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "menu-check",
+            "glyph": "menu-check",
+            "style": {
+              "position": "absolute",
+              "left": 22.33,
+              "top": 16,
+              "width": 10.67,
+              "height": 10.33
+            },
+            "only": [
+              "checked"
+            ]
+          },
+          {
+            "name": "menu-mixed",
+            "glyph": "menu-mixed",
+            "style": {
+              "position": "absolute",
+              "left": 22.67,
+              "top": 20.33,
+              "width": 10,
+              "height": 1.67
+            },
+            "only": [
+              "mixed"
+            ]
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 55,
+              "top": 21,
+              "width": 0,
+              "height": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "label",
+                "only": [
+                  "slot:label"
+                ],
+                "slot": "label",
+                "style": {
+                  "lineHeight": 22
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:section-header|title"
+                    ],
+                    "style": {
+                      "lineHeight": 18
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "subtitle",
+                "only": [
+                  "slot:subtitle"
+                ],
+                "slot": "subtitle",
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": 18,
+                  "fontSize": 13,
+                  "color": "$menuSecond"
+                }
+              }
+            ]
+          },
+          {
+            "name": "menu-arrow",
+            "glyph": "menu-arrow",
+            "style": {
+              "position": "absolute",
+              "top": 15.67,
+              "width": 6.33,
+              "height": 10.67,
+              "right": 27
+            },
+            "only": [
+              "has:submenu"
+            ]
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "menu",
+      "root": {
+        "name": "room",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "paddingTop": 10,
+          "paddingBottom": 10,
+          "paddingStart": 24,
+          "paddingEnd": 24
+        },
+        "parts": [
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "height": 1,
+              "background": "$menuLine"
+            }
+          }
+        ]
+      }
+    },
     "paste-button": {
       "source": "paste",
       "plain": [
@@ -23052,6 +23487,71 @@
                   "marginStart": -0.13,
                   "marginEnd": 0.13
                 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "text-selection-toolbar": {
+      "source": "editMenu",
+      "open": [
+        {
+          "what": "What shines through the glass; it is drawn as over a plain page"
+        },
+        {
+          "what": "A menu with more words than the screen is wide, which shows them page by page behind an arrow"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "height": 44,
+          "borderRadius": 22,
+          "paddingStart": 5,
+          "paddingEnd": 4,
+          "background": "$editMenuSurface",
+          "color": "$editMenuInk",
+          "boxShadow": "inset 0px 0px 0px 0.33px $editMenuRim0, inset 0px 0px 0px 0.67px $editMenuRim1, inset 0px 0px 0px 1px $editMenuRim2, 0px 8px 32px 0px #00000018"
+        },
+        "parts": [
+          {
+            "name": "item",
+            "style": {
+              "alignItems": "center",
+              "height": 44
+            },
+            "repeat": "slot:content",
+            "parts": [
+              {
+                "name": "line",
+                "only": [
+                  "!first"
+                ],
+                "style": {
+                  "width": 1,
+                  "height": 18,
+                  "background": "$editMenuLine"
+                }
+              },
+              {
+                "name": "word",
+                "style": {
+                  "letterSpacing": 0,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.2
+                  },
+                  "alignItems": "center",
+                  "paddingStart": 15,
+                  "paddingEnd": 16,
+                  "paddingBottom": 1.33,
+                  "fontSize": 15,
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "item"
               }
             ]
           }

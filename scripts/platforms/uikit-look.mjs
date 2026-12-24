@@ -68,6 +68,8 @@ export const SOURCES = {
   split: `${DOCS}uikit/uisplitviewcontroller`,
   alert: `${DOCS}uikit/uialertcontroller`,
   label: `${DOCS}uikit/uilabel`,
+  editMenu: `${DOCS}uikit/uieditmenuinteraction`,
+  menu: `${DOCS}uikit/uimenu`,
   paste: `${DOCS}uikit/uipastecontrol`,
   popover: `${DOCS}uikit/uipopoverpresentationcontroller`,
   sheet: `${DOCS}uikit/uisheetpresentationcontroller`,

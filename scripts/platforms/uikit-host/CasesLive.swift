@@ -87,7 +87,8 @@ func loadingFacts(_ room: LoadingRoom) -> Facts {
   ]
 }
 
-/// The color of the ring, which UIKit chooses once, as the ring begins.
+/// The color of the ring, which UIKit chooses once, as the ring begins: that of a bar, black or white, times
+/// the tint. So a tint shows in the dark only.
 private func barColor(_ tint: UIColor?, in style: UIUserInterfaceStyle) -> String {
   let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
   window.overrideUserInterfaceStyle = style
@@ -96,8 +97,15 @@ private func barColor(_ tint: UIColor?, in style: UIUserInterfaceStyle) -> Strin
   window.isHidden = false
   window.addSubview(room)
   RunLoop.main.run(until: .now + 0.3)
-  let color = firstLayer(CAReplicatorLayer.self, in: room.control.layer)?.instanceColor.map { UIColor(cgColor: $0).withAlphaComponent(1) }
-  return color.flatMap { schemes($0)["light"] as? String } ?? ""
+  guard let ring = firstLayer(CAReplicatorLayer.self, in: room.control.layer), let tone = ring.instanceColor, let bar = ring.sublayers?.first?.backgroundColor else { return "" }
+  let (tints, bars) = (channels(tone), channels(bar))
+  return hex(zip(tints, bars).map { Int(($0 * $1 * 255).rounded()) } + [255])
+}
+
+/// Red, green and blue in sRGB.
+private func channels(_ color: CGColor) -> [CGFloat] {
+  let known = CGColorSpace(name: CGColorSpace.sRGB).flatMap { color.converted(to: $0, intent: .relativeColorimetric, options: nil) }
+  return Array((known?.components ?? []).prefix(3))
 }
 
 private func firstLayer<T: CALayer>(_ type: T.Type, in layer: CALayer) -> T? {

@@ -65,12 +65,9 @@
     "toolbar"
   ],
   "uikit": [
-    "menu",
     "menu-button",
-    "menu-item",
     "swipe-action",
     "swipe-actions",
-    "text-magnifier",
-    "text-selection-toolbar"
+    "text-magnifier"
   ]
 }

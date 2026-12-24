@@ -11498,6 +11498,792 @@
      }
     }
    }
+  },
+  "menu-plain": {
+   "source": "UIMenu",
+   "states": [],
+   "kind": "menu",
+   "margin": 30,
+   "slots": {
+    "content": [
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 250,
+     "height": 146
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 200,
+     "y": 14
+    },
+    "rim.0": {
+     "x": 0.17,
+     "y": 73
+    },
+    "rim.1": {
+     "x": 0.5,
+     "y": 73
+    },
+    "rim.2": {
+     "x": 0.83,
+     "y": 73
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#fafafa",
+      "rim.0": "#ffffff",
+      "rim.1": "#fefefe",
+      "rim.2": "#fbfbfb",
+      "words.label": {
+       "x": 29,
+       "y": 24.6667,
+       "width": 30,
+       "height": 12.6667,
+       "area": 114.1333,
+       "leftY": 31.0071,
+       "rightY": 32.2022,
+       "topX": 34.5568,
+       "bottomX": 39.373,
+       "color": "#0a0a0a"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#121212",
+      "rim.0": "#2e2e2e",
+      "rim.1": "#262626",
+      "rim.2": "#1f1f1f",
+      "words.label": {
+       "x": 29,
+       "y": 24.6667,
+       "width": 30,
+       "height": 12.6667,
+       "area": 114.0692,
+       "leftY": 31.0054,
+       "rightY": 32.2042,
+       "topX": 34.5573,
+       "bottomX": 39.3755,
+       "color": "#f6f6f6"
+      }
+     }
+    }
+   }
+  },
+  "menu-titled": {
+   "source": "UIMenu.title",
+   "states": [],
+   "kind": "menu",
+   "margin": 30,
+   "slots": {
+    "content": [
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Title"
+       ]
+      },
+      "variant": "title"
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 250,
+     "height": 144.3333
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 200,
+     "y": 14
+    },
+    "rim.0": {
+     "x": 0.17,
+     "y": 72.16665
+    },
+    "rim.1": {
+     "x": 0.5,
+     "y": 72.16665
+    },
+    "rim.2": {
+     "x": 0.83,
+     "y": 72.16665
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#fafafa",
+      "rim.0": "#ffffff",
+      "rim.1": "#fefefe",
+      "rim.2": "#fbfbfb",
+      "words.title": {
+       "x": 28.3333,
+       "y": 22.3333,
+       "width": 26.3333,
+       "height": 10.3333,
+       "area": 85.4259,
+       "leftY": 23.7852,
+       "rightY": 28.694,
+       "topX": 37.6886,
+       "bottomX": 50.3867,
+       "color": "#88888c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#121212",
+      "rim.0": "#2e2e2e",
+      "rim.1": "#262626",
+      "rim.2": "#1f1f1f",
+      "words.title": {
+       "x": 28.3333,
+       "y": 22.3333,
+       "width": 26.3333,
+       "height": 10.3333,
+       "area": 85.4502,
+       "leftY": 23.787,
+       "rightY": 28.693,
+       "topX": 37.6905,
+       "bottomX": 50.3859,
+       "color": "#94949a"
+      }
+     }
+    }
+   }
+  },
+  "menu-items": {
+   "source": "UIAction",
+   "states": [],
+   "kind": "menu",
+   "margin": 30,
+   "slots": {
+    "content": [
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Image"
+       ],
+       "icon": [
+        {
+         "block": [
+          20,
+          16
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Subtitle"
+       ],
+       "subtitle": [
+        "Second line"
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Checked"
+       ]
+      },
+      "states": [
+       "checked"
+      ]
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Mixed"
+       ]
+      },
+      "states": [
+       "mixed"
+      ]
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Delete"
+       ],
+       "icon": [
+        {
+         "block": [
+          20,
+          16
+         ]
+        }
+       ]
+      },
+      "variant": "destructive"
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Off"
+       ]
+      },
+      "states": [
+       "disabled"
+      ]
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "More"
+       ]
+      },
+      "numbers": {
+       "submenu": 1
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "state-column": 1,
+    "icon-column": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 250,
+     "height": 332
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 200,
+     "y": 14
+    },
+    "rim.0": {
+     "x": 0.17,
+     "y": 166
+    },
+    "rim.1": {
+     "x": 0.5,
+     "y": 166
+    },
+    "rim.2": {
+     "x": 0.83,
+     "y": 166
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#fafafa",
+      "rim.0": "#ffffff",
+      "rim.1": "#fefefe",
+      "rim.2": "#fcfcfc",
+      "check": {
+       "x": 22.3333,
+       "y": 128,
+       "width": 10.6667,
+       "height": 10.3333,
+       "area": 28.3514,
+       "leftY": 133.5524,
+       "rightY": 129.0428,
+       "topX": 31.9192,
+       "bottomX": 26.4374,
+       "color": "#0a0a0a"
+      },
+      "mixed": {
+       "x": 22.6667,
+       "y": 174.3333,
+       "width": 10,
+       "height": 1.6667,
+       "area": 15.2843,
+       "leftY": 175.189,
+       "rightY": 175.1877,
+       "topX": 27.5589,
+       "bottomX": 27.5591,
+       "color": "#0a0a0a"
+      },
+      "arrow": {
+       "x": 216.6667,
+       "y": 295.6667,
+       "width": 6.3333,
+       "height": 10.6667,
+       "area": 23.1813,
+       "leftY": 301.0811,
+       "rightY": 301.0909,
+       "topX": 217.515,
+       "bottomX": 217.519,
+       "color": "#000000"
+      },
+      "icon": {
+       "x": 45,
+       "y": 23,
+       "width": 20,
+       "height": 16,
+       "area": 320,
+       "leftY": 31,
+       "rightY": 31,
+       "topX": 55,
+       "bottomX": 55,
+       "color": "#0a0a0a"
+      },
+      "words.label": {
+       "x": 80.3333,
+       "y": 25,
+       "width": 45,
+       "height": 15.3333,
+       "area": 182.2301,
+       "leftY": 31.0097,
+       "rightY": 32.2022,
+       "topX": 81.2681,
+       "bottomX": 111.3458,
+       "color": "#0a0a0a"
+      },
+      "words.subtitle": {
+       "x": 79.6667,
+       "y": 88.3333,
+       "width": 69.3333,
+       "height": 10,
+       "area": 182.8711,
+       "leftY": 95.6765,
+       "rightY": 94.4517,
+       "topX": 128.0638,
+       "bottomX": 99.8265,
+       "color": "#7d7d7d"
+      },
+      "words.destructive": {
+       "x": 80.3333,
+       "y": 210.3333,
+       "width": 47.3333,
+       "height": 13,
+       "area": 194.4879,
+       "leftY": 217.0119,
+       "rightY": 218.2057,
+       "topX": 102.1511,
+       "bottomX": 109.9688,
+       "color": "#fd3539"
+      },
+      "words.disabled": {
+       "x": 80,
+       "y": 252.3333,
+       "width": 23,
+       "height": 13,
+       "area": 96.6431,
+       "leftY": 259.0072,
+       "rightY": 254.296,
+       "topX": 99.0221,
+       "bottomX": 85.555,
+       "color": "#717171"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#0f0f0f",
+      "rim.0": "#363636",
+      "rim.1": "#2c2c2c",
+      "rim.2": "#212121",
+      "check": {
+       "x": 22.3333,
+       "y": 128,
+       "width": 10.6667,
+       "height": 10.3333,
+       "area": 28.3696,
+       "leftY": 133.5521,
+       "rightY": 129.0413,
+       "topX": 31.9193,
+       "bottomX": 26.438,
+       "color": "#f5f5f5"
+      },
+      "mixed": {
+       "x": 22.6667,
+       "y": 174.3333,
+       "width": 10,
+       "height": 1.6667,
+       "area": 15.2841,
+       "leftY": 175.1894,
+       "rightY": 175.1885,
+       "topX": 27.5591,
+       "bottomX": 27.5595,
+       "color": "#f5f5f5"
+      },
+      "arrow": {
+       "x": 216.6667,
+       "y": 295.6667,
+       "width": 6.3333,
+       "height": 10.6667,
+       "area": 23.1827,
+       "leftY": 301.0846,
+       "rightY": 301.0891,
+       "topX": 217.5149,
+       "bottomX": 217.5192,
+       "color": "#f3f3f3"
+      },
+      "icon": {
+       "x": 45,
+       "y": 23,
+       "width": 20,
+       "height": 16,
+       "area": 320,
+       "leftY": 31,
+       "rightY": 31,
+       "topX": 55,
+       "bottomX": 55,
+       "color": "#f5f5f5"
+      },
+      "words.label": {
+       "x": 80.3333,
+       "y": 25,
+       "width": 45,
+       "height": 15.3333,
+       "area": 182.0601,
+       "leftY": 31.0101,
+       "rightY": 32.2036,
+       "topX": 81.2679,
+       "bottomX": 111.3463,
+       "color": "#f6f6f6"
+      },
+      "words.subtitle": {
+       "x": 79.6667,
+       "y": 88.3333,
+       "width": 69.3333,
+       "height": 10,
+       "area": 182.8465,
+       "leftY": 95.6943,
+       "rightY": 94.4563,
+       "topX": 128.0867,
+       "bottomX": 99.7889,
+       "color": "#7d7d7d"
+      },
+      "words.destructive": {
+       "x": 80.3333,
+       "y": 210.3333,
+       "width": 47.3333,
+       "height": 13,
+       "area": 196.1838,
+       "leftY": 217.011,
+       "rightY": 218.2052,
+       "topX": 102.1518,
+       "bottomX": 109.9632,
+       "color": "#ff4a4d"
+      },
+      "words.disabled": {
+       "x": 80,
+       "y": 252.3333,
+       "width": 23,
+       "height": 13,
+       "area": 96.561,
+       "leftY": 259.0071,
+       "rightY": 254.2973,
+       "topX": 99.0211,
+       "bottomX": 85.5509,
+       "color": "#9f9f9f"
+      }
+     }
+    }
+   }
+  },
+  "menu-sections": {
+   "source": "UIMenu.Options.displayInline",
+   "states": [],
+   "kind": "menu",
+   "margin": 30,
+   "slots": {
+    "content": [
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Section"
+       ]
+      },
+      "variant": "section-header"
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "menu-separator"
+     },
+     {
+      "kind": "menu-item",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 250,
+     "height": 195.3333
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 200,
+     "y": 14
+    },
+    "rim.0": {
+     "x": 0.17,
+     "y": 97.66665
+    },
+    "rim.1": {
+     "x": 0.5,
+     "y": 97.66665
+    },
+    "rim.2": {
+     "x": 0.83,
+     "y": 97.66665
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#fafafa",
+      "rim.0": "#ffffff",
+      "rim.1": "#fefefe",
+      "rim.2": "#fcfcfc",
+      "line": {
+       "x": 24,
+       "y": 132.3333,
+       "width": 202,
+       "height": 1,
+       "area": 202,
+       "leftY": 132.8333,
+       "rightY": 132.8333,
+       "topX": 125,
+       "bottomX": 125,
+       "color": "#e6e6e6"
+      },
+      "words.header": {
+       "x": 28.6667,
+       "y": 14.3333,
+       "width": 45.3333,
+       "height": 10.3333,
+       "area": 147.4552,
+       "leftY": 21.5556,
+       "rightY": 21.7481,
+       "topX": 57.6886,
+       "bottomX": 41.8464,
+       "color": "#88888c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#0f0f0f",
+      "rim.0": "#343434",
+      "rim.1": "#2a2a2a",
+      "rim.2": "#202020",
+      "line": {
+       "x": 24,
+       "y": 132.3333,
+       "width": 202,
+       "height": 1,
+       "area": 202,
+       "leftY": 132.8333,
+       "rightY": 132.8333,
+       "topX": 125,
+       "bottomX": 125,
+       "color": "#222222"
+      },
+      "words.header": {
+       "x": 28.6667,
+       "y": 14.3333,
+       "width": 45.3333,
+       "height": 10.3333,
+       "area": 147.4428,
+       "leftY": 21.556,
+       "rightY": 21.7497,
+       "topX": 57.6884,
+       "bottomX": 41.8497,
+       "color": "#939399"
+      }
+     }
+    }
+   }
+  },
+  "edit-menu": {
+   "source": "UIEditMenuInteraction",
+   "states": [],
+   "kind": "text-selection-toolbar",
+   "margin": 30,
+   "slots": {
+    "content": [
+     "Cut",
+     "Copy",
+     "Paste"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 202.6667,
+     "height": 44
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 6
+    },
+    "rim.0": {
+     "x": 100,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 100,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 100,
+     "y": 0.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#fcfcfc",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff",
+      "rim.2": "#fdfdfd",
+      "line": {
+       "x": 60.3333,
+       "y": 13,
+       "width": 1,
+       "height": 18,
+       "area": 18,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 60.8333,
+       "bottomX": 60.8333,
+       "color": "#e5e5e6"
+      },
+      "words.label": {
+       "x": 20.6666,
+       "y": 16.3333,
+       "width": 23.3333,
+       "height": 11.3333,
+       "area": 72.4772,
+       "leftY": 22.1076,
+       "rightY": 23.43,
+       "topX": 25.6662,
+       "bottomX": 28.4352,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#1e1e1e",
+      "rim.0": "#3e3e3e",
+      "rim.1": "#343434",
+      "rim.2": "#2c2c2c",
+      "line": {
+       "x": 60.3333,
+       "y": 13,
+       "width": 1,
+       "height": 18,
+       "area": 18,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 60.8333,
+       "bottomX": 60.8333,
+       "color": "#39393b"
+      },
+      "words.label": {
+       "x": 20.6666,
+       "y": 16.3333,
+       "width": 23.3333,
+       "height": 11.3333,
+       "area": 72.4849,
+       "leftY": 22.1044,
+       "rightY": 23.4179,
+       "topX": 25.6675,
+       "bottomX": 28.4274,
+       "color": "#f4f4f4"
+      }
+     }
+    }
+   }
   }
  }
 }
