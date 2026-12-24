@@ -5,6 +5,7 @@ import os
 from gi.repository import GdkPixbuf, Gio, GLib, Gtk
 
 from cases_buttons import dress
+from icons import BLOCK
 from spec import Spec, descendants, piece, text
 
 WIDTH = 240
@@ -160,15 +161,22 @@ def applications():
     for name in ("Alpha", "Beta", "Gamma"):
         types = "" if name == "Gamma" else "MimeType=text/plain;\n"
         with open(f"{folder}/{name.lower()}.desktop", "w") as file:
-            file.write(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true %f\nIcon=application-x-executable\n{types}")
+            file.write(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true %f\nIcon={BLOCK}\n{types}")
     with open(f"{folder}/mimeapps.list", "w") as file:
         file.write("[Default Applications]\ntext/plain=alpha.desktop\n")
+    # The index of the types, which the desktop makes when an application is installed.
+    with open(f"{folder}/mimeinfo.cache", "w") as file:
+        file.write("[MIME Cache]\ntext/plain=alpha.desktop;beta.desktop;\n")
 
 
-def chooser(heading=None):
+# A type that no application of the host opens.
+UNOPENED = "text/html"
+
+
+def chooser(heading=None, content_type="text/plain"):
     def made(_states):
         applications()
-        dialog = Gtk.AppChooserDialog.new_for_content_type(None, Gtk.DialogFlags.MODAL, "text/plain")
+        dialog = Gtk.AppChooserDialog.new_for_content_type(None, Gtk.DialogFlags.MODAL, content_type)
         if heading:
             dialog.set_heading(heading)
         return dialog
@@ -176,18 +184,18 @@ def chooser(heading=None):
     return made
 
 
-def choices(**given):
+def choices(content_type="text/plain", **given):
     def made(_states):
         applications()
-        return Gtk.AppChooserWidget(content_type="text/plain", **given)
+        return Gtk.AppChooserWidget(content_type=content_type, **given)
 
     return made
 
 
-def app_button(**given):
+def app_button(content_type="text/plain", **given):
     def made(states):
         applications()
-        return dress(Gtk.AppChooserButton(content_type="text/plain", **given), states)
+        return dress(Gtk.AppChooserButton(content_type=content_type, **given), states)
 
     return made
 
@@ -246,10 +254,14 @@ DIALOGS = [
     # The applications that can open a file.
     Spec("app-picker", "Gtk.AppChooserDialog", chooser(), variant="dialog", stage="window"),
     Spec("app-picker", "Gtk.AppChooserDialog:heading", chooser("Heading"), variant="dialog", name="heading", stage="window"),
+    Spec("app-picker", "Gtk.AppChooserDialog, no application", chooser(content_type=UNOPENED), variant="dialog", name="none", stage="window"),
     Spec("app-picker", "Gtk.AppChooserWidget", choices(), width=WIDTH, height=300),
+    Spec("app-picker", "Gtk.AppChooserWidget, no application", choices(UNOPENED), name="none", width=WIDTH, height=300),
     Spec("app-picker", "Gtk.AppChooserWidget:show-default, show-recommended, show-fallback, show-other", choices(**ALL), name="all", width=WIDTH, height=300),
     Spec("app-picker", "Gtk.AppChooserWidget:show-all", choices(show_all=True), name="flat", width=WIDTH, height=300),
     Spec("drop-down-list", "Gtk.AppChooserButton", app_button(), name="apps", states=[(), ("disabled",)], width=WIDTH),
+    Spec("drop-down-list", "Gtk.AppChooserButton, no application", app_button(UNOPENED), name="apps-none", width=WIDTH),
+    Spec("drop-down-list", "Gtk.AppChooserButton:show-default-item, show-dialog-item", app_button(show_default_item=True, show_dialog_item=True), name="apps-more", width=WIDTH),
     # The families of a font map.
     Spec("font-picker", "Gtk.FontChooserWidget", fonts, width=480, height=400),
 ]
