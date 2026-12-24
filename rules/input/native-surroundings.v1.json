@@ -206,7 +206,8 @@
         {"by": "lineColor", "back": "material.Material.color", "gives": "painting.BoxDecoration.color", "inputs": ["material.TabBar.automaticIndicatorColorAdjustment"]},
         {"by": "raisedBar", "elevation": "material.SliverAppBar.elevation", "color": "material.ColorScheme.surfaceContainer", "gives": {"elevation": "material.Material.elevation", "color": "painting.BoxDecoration.color"}, "inputs": ["material.SliverAppBar.forceElevated"]},
         {"by": "freeChild", "inputs": ["widgets.InteractiveViewer.constrained"]},
-        {"by": "raisedSurface", "newer": "material.ThemeData.useMaterial3", "colors": "material.ColorScheme", "gives": "painting.BoxDecoration.color", "inputs": ["material.ThemeData.applyElevationOverlayColor"]}
+        {"by": "raisedSurface", "newer": "material.ThemeData.useMaterial3", "colors": "material.ColorScheme", "gives": "painting.BoxDecoration.color", "inputs": ["material.ThemeData.applyElevationOverlayColor"]},
+        {"by": "typography", "locale": ["widgets.Localizations.locale", "material.MaterialApp.locale", "widgets.WidgetsApp.locale"], "brightness": "material.ThemeData.brightness", "gives": "widgets.Text.style", "inputs": ["material.ThemeData.typography"]}
       ]
     },
     "Compose": {
