@@ -113,8 +113,10 @@ fn evidenced_static_html_fragment_executes_document_module_scripts() {
     assert_eq!(response["execution"]["status"], "executed");
     let expanded: Value =
         serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    // The body stays around the contents: its own styles lay them out.
     let root = &expanded["components"][0]["root"];
-    assert_eq!(root["tag"], "main", "{expanded}");
+    assert_eq!(root["tag"], "body", "{expanded}");
+    assert_eq!(root["children"][0]["tag"], "main", "{expanded}");
     assert!(
         expanded.to_string().contains("shipped static markup"),
         "{expanded}"
