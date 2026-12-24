@@ -172,6 +172,8 @@ const barOf = (shot, one, { x, y }) => {
 /// Below the header the tree draws its cells itself, without nodes: the marks of its arrow, of
 /// the two numbers in the second column, and of the arrow of the sorted column.
 const tree = (shot, one) => {
+  // A tree without a header has no cell of a known place.
+  if (!nodesOf(one, "button").length) return { view: shot.paint({ x: one.geometry.frame.width - 10, y: one.geometry.frame.height - 5 }) };
   const cell = { x: nodeOf(one, "button").x, y: one.geometry.frame.height - 5 };
   const [second, head] = [nodeOf(one, "button"), nodesOf(one, "sort-indicator").at(0)];
   const row = (at) => ({ x: second.x + 1, y: second.height + 1 + at * 22, width: 60, height: 20 });
