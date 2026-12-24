@@ -116,7 +116,11 @@ impl Vibrancy {
     }
 
     fn over(self, behind: [f32; 3]) -> [f32; 3] {
-        let luma: f32 = behind.iter().zip(self.weights).map(|(part, weight)| part * weight).sum();
+        let luma: f32 = behind
+            .iter()
+            .zip(self.weights)
+            .map(|(part, weight)| part * weight)
+            .sum();
         behind.map(|part| {
             let shown = self.ground + self.brightness * luma + self.color * (part - luma);
             shown.clamp(0.0, 1.0)

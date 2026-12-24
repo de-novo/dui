@@ -353,6 +353,15 @@ pub(crate) fn with<R>(matrix: Matrix, paint: impl FnOnce() -> R) -> R {
     out
 }
 
+/// Paints an image whose colours have already been through the active filter, which would
+/// otherwise apply to the image again.
+pub(crate) fn once<R>(paint: impl FnOnce() -> R) -> R {
+    let previous = ACTIVE.with(|active| active.borrow_mut().take());
+    let out = paint();
+    ACTIVE.with(|active| *active.borrow_mut() = previous);
+    out
+}
+
 fn active() -> Option<Matrix> {
     ACTIVE.with(|active| *active.borrow())
 }
@@ -581,6 +590,15 @@ mod tests {
         // The inner element halves first, the ancestor inverts after.
         assert_eq!(color, 0x80ffffff);
         assert_eq!(apply_u32(0xff0000ff), 0xff0000ff);
+    }
+
+    #[test]
+    fn an_image_of_filtered_colours_is_not_filtered_again() {
+        with(transfer(0.5, 0.0), || {
+            assert_eq!(apply_u32(0xff0000ff), 0x800000ff);
+            assert_eq!(once(|| apply_u32(0x800000ff)), 0x800000ff);
+            assert_eq!(apply_u32(0xff0000ff), 0x800000ff);
+        });
     }
 
     #[test]

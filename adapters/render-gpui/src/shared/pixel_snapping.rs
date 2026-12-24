@@ -62,15 +62,15 @@ pub(super) fn paint_split(
         zoom: FINEST,
         ..Place::default()
     };
-    raster::paint_cached(key, offset, window, || {
+    let draw = || {
         let mut out = Raster::placed(area, device, place)?;
         let ink = raster::premultiply([color.r, color.g, color.b, color.a]);
         fill_ring(&mut out, (area, outer.1), inner, |pixel, share| {
             *pixel = ink.map(|value| value * share);
         });
         Some(out)
-    })
-    .is_some()
+    };
+    crate::color_filter::once(|| raster::paint_cached(key, offset, window, draw)).is_some()
 }
 
 /// `edgeAntialiasing`: the top, right, bottom and left edges that are smoothed, or `None` when
