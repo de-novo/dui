@@ -96,7 +96,7 @@
         "material.DataTable": {"columns":{"rows":["label"],"variant":"header","sorted":["sortColumnIndex","sortAscending"]},"rows":{"rows":["child"],"cells":"cells","faded":["placeholder",0.6]},"sortColumnIndex":null,"sortAscending":null,"showBottomBorder":{"marks":{"true":"number lines-below=1","false":null}}},
         "material.PaginatedDataTable": {"columns":{"rows":["label"],"variant":"header","sorted":["sortColumnIndex","sortAscending"]},"sortColumnIndex":null,"sortAscending":null},
         "material.TabBar": {"tabs":{"slot":"content"},"controller":{"spread":true},"initialIndex":{"select":"selected","item":"tab"},"index":{"select":"selected","item":"tab"}},
-        "material.Stepper": {"steps":{"steps":true},"currentStep":null,"type":null,"onStepContinue":null,"onStepCancel":null,"controlsBuilder":null},
+        "material.Stepper": {"steps":{"steps":true},"currentStep":null,"type":null,"onStepContinue":null,"onStepCancel":null,"controlsBuilder":null,"stepIconBuilder":null},
         "widgets.PlatformMenuBar": {"menus":{"slot":"content"}},
         "material.Step": {"title":{"slot":"title"},"subtitle":{"slot":"subtitle"},"label":{"slot":"label"},"state":{"marks":{"indexed":null,"editing":"number editing=1","complete":"state checked","disabled":"state disabled","error":"state error"}},"content":{"slot":"content"},"place":{"place":true}},
         "cupertino.CupertinoNavigationBarBackButton": {"previousPageTitle":{"slot":"label","atMost":12,"longer":"cupertino.backButtonLabel"}},

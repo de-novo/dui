@@ -1,6 +1,7 @@
 // What a native widget shows besides its style: texts, pictures, icons and child widgets.
 // rules/input/content.v1.json says for each argument where it goes. A platform control
 // takes its own arguments first (controls.mjs); this module reads the rest.
+import { returned } from "./callback-results.mjs";
 import { ACTIONS, partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { isNaming } from "./named-arguments.mjs";
@@ -9,9 +10,17 @@ import { holds } from "./rule-conditions.mjs";
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 
+/** The value of an argument. Of code of the app (`code`) it is what that returned, for as many items
+ * as the argument `count` says. */
+function valueIn({ code, count }, given, name) {
+  if (!code) return given[name];
+  const result = returned(given[name]);
+  return Array.isArray(result) && Number.isInteger(given[count]) ? result.slice(0, given[count]) : result;
+}
+
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
 export function readContent({ platform, type, arguments: given = {}, kind, apple, speaker }, taken = () => true) {
-  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], replaced: new Set() };
+  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], uncalled: [], replaced: new Set() };
   const { exact: named = {}, any: shared } = contentRules(platform, type, kind);
   // A rule that only gives another name has done its work (`namedArguments`).
   const read = (rules) => Object.fromEntries(Object.entries(rules).filter(([, rule]) => !isNaming(rule)));
@@ -25,8 +34,10 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
     const rule = rules[name];
     if (rule === null) continue;
     if (!holds(rule, given)) continue;
+    const value = valueIn(rule, given, name);
+    if (value === undefined) found.uncalled.push(name);
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
-    if (ACTIONS[action](found, given[name], { platform, rule, given, apple, speaker, read: readContent }) === false) found.unresolved.push(name);
+    if (value === undefined || ACTIONS[action](found, value, { platform, rule, given, apple, speaker, read: readContent }) === false) found.unresolved.push(name);
   }
   if (found.pick !== undefined) found.children = found.pick === null ? [] : found.children.slice(found.pick, found.pick + 1);
   for (const [name, value] of Object.entries(given)) if (!seen.has(name)) found.rest[name] = value;

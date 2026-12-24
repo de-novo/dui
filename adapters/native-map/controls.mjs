@@ -19,6 +19,7 @@ import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
+import { standIn } from "./called-widgets.mjs";
 import { withLazyItems } from "./lazy-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { namedArguments } from "./named-arguments.mjs";
@@ -295,7 +296,9 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
  * (`textSelection`), when there is any. */
 export function controlScreen(root, convert) {
   const screen = {};
-  const build = (child, id, parent) => {
+  const build = (written, id, parent) => {
+    const nameOf = (type, names) => nameIn(parent.platform, type, names);
+    const child = standIn(changeRules(parent.platform).replacedBy, written, nameOf);
     const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
     const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
@@ -305,7 +308,6 @@ export function controlScreen(root, convert) {
     const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...item, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, rules.environment), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const nameOf = (type, names) => nameIn(parent.platform, type, names);
     const complete = withParts(placed.speaker.complete(placed), (one) => styledKind(parent.platform, one));
     const colored = withContentColors(rules.contentColors, complete, { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
@@ -365,8 +367,9 @@ export function controlScreen(root, convert) {
     for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
+    const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
-      unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
+      unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
     if (node.unknown) unresolvedStyle.push({ ...from, reason: node.unknown });
     const inside = withLazyItems(rules.lazyItems, node, [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location });
     // A group outside a control can still say which of its members is on.

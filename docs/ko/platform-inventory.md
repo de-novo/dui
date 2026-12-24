@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 앱의 코드가 만드는 내용을 `result`로 받는 규칙(`flutter-builders.v1.json`, `compose-lazy-items.v1.json`, `compose-texts.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 다른 글자를 찾는 새 판정 `textWrong`과, Flutter와 Compose에서 아이콘이 색을 얻는 규칙(`flutter-icons.v1.json`, `compose-content-colors.v1.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 한 상태에서만 적용되는 Compose `Style` 블록을 바꾸는 규칙(`state-blocks.mjs`)과, 달력과 시계의 숫자를 앱 언어의 숫자로 쓰는 규칙(`digits`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 그림 비교 설명에서 글자 색을 비교하는 규칙(`textColor`)과 그 결과가 바뀌었다. 이 번역은 아직 동기화되지 않았다.

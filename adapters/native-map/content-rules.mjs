@@ -29,6 +29,7 @@ function tableOf(platform) {
     words: table.words ?? base.words,
     tooltips: table.tooltips ?? base.tooltips,
     icons: table.icons ?? base.icons,
+    replacedBy: table.replacedBy ?? base.replacedBy,
     lazyItems: table.lazyItems ?? base.lazyItems,
     contentColors: table.contentColors ?? base.contentColors,
   };

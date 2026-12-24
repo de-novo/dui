@@ -31,6 +31,7 @@ Spec _steps(
   bool hasSubtitles = false,
   bool hasLabels = false,
   bool canGo = true,
+  bool hasIcons = false,
 }) {
   final buttons = {if (canGo) 'can-continue': 1, if (canGo) 'can-cancel': 1};
   const written = [{'text': 'Continue', 'slot': 'continue'}, {'text': 'Cancel', 'slot': 'cancel'}];
@@ -58,7 +59,7 @@ Spec _steps(
           },
           'content': [
             {'text': 'Step', 'slot': 'title'},
-            {'text': '${at + 1}', 'slot': 'number'},
+            if (hasIcons) const {'block': 10, 'themed': true, 'slot': 'own-icon'} else {'text': '${at + 1}', 'slot': 'number'},
             if (hasSubtitles) const {'text': 'More', 'slot': 'subtitle'},
             if (hasLabels) const {'text': 'Label', 'slot': 'label'},
             if (!isLying && at == open) ...[_drawn, ...written],
@@ -74,6 +75,7 @@ Spec _steps(
         currentStep: open,
         onStepContinue: canGo ? () {} : null,
         onStepCancel: canGo ? () {} : null,
+        stepIconBuilder: hasIcons ? (_, _) => const Ink(10) : null,
         steps: [
           for (final (at, kind) in kinds.indexed)
             Step(
@@ -99,5 +101,6 @@ final List<Spec> stepSpecs = [
     _steps(isLying ? 'lying-last' : 'last', isLying: isLying, open: 2, active: 3, hasSubtitles: true),
     _steps(isLying ? 'lying-kinds' : 'kinds', isLying: isLying, active: 2, kinds: _all),
   ],
+  _steps('icons', active: 2, kinds: _all, hasIcons: true),
   _steps('lying-labels', isLying: true, hasLabels: true),
 ];

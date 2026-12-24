@@ -7534,11 +7534,12 @@
                       }
                     ],
                     "parts": [
-                      {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                      {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
+                      {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                      {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                      {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
                       {
                         "name": "pencil",
-                        "only": ["has:editing"],
+                        "only": ["!slot:own-icon", "has:editing"],
                         "style": {"square": 18},
                         "glyph": "pencil"
                       }
@@ -7556,7 +7557,29 @@
                         "glyph": "stepError"
                       },
                       {
+                        "name": "own-sign",
+                        "only": ["slot:own-icon"],
+                        "type": "bodyMedium",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "top": 1.608,
+                          "height": 20.785,
+                          "direction": "column",
+                          "alignItems": "center",
+                          "color": "#ffffff",
+                          "fontSize": 12
+                        },
+                        "parts": [
+                          {"name": "above", "style": {"grow": 9}},
+                          {"name": "own-icon", "slot": "own-icon"},
+                          {"name": "below", "style": {"grow": 1}}
+                        ]
+                      },
+                      {
                         "name": "sign",
+                        "only": ["!slot:own-icon"],
                         "type": "bodyMedium",
                         "style": {
                           "position": "absolute",
@@ -7720,9 +7743,10 @@
                   }
                 ],
                 "parts": [
-                  {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                  {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
-                  {"name": "pencil", "only": ["has:editing"], "style": {"square": 18}, "glyph": "pencil"}
+                  {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                  {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                  {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
+                  {"name": "pencil", "only": ["!slot:own-icon", "has:editing"], "style": {"square": 18}, "glyph": "pencil"}
                 ]
               },
               {
@@ -7733,7 +7757,29 @@
                 "parts": [
                   {"name": "triangle", "style": {"position": "absolute", "inset": 0}, "glyph": "stepError"},
                   {
+                    "name": "own-sign",
+                    "only": ["slot:own-icon"],
+                    "type": "bodyMedium",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 1.608,
+                      "height": 20.785,
+                      "direction": "column",
+                      "alignItems": "center",
+                      "color": "#ffffff",
+                      "fontSize": 12
+                    },
+                    "parts": [
+                      {"name": "above", "style": {"grow": 9}},
+                      {"name": "own-icon", "slot": "own-icon"},
+                      {"name": "below", "style": {"grow": 1}}
+                    ]
+                  },
+                  {
                     "name": "sign",
+                    "only": ["!slot:own-icon"],
                     "type": "bodyMedium",
                     "style": {
                       "position": "absolute",
