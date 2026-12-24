@@ -114,9 +114,15 @@ struct Shown<V, S> {
 }
 
 impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
-    /// Ends when the view shows another screen; what it did not take in then is asked for again.
+    /// Ends when another one follows the view; what it did not take in then is asked for again.
+    /// Only [`follow`] decides that. A screen that is not shown now may be back before the next
+    /// look at the selection, which then finds nothing new and starts nobody.
     async fn follow(&self, cx: &mut AsyncWindowContext) {
-        while self.is_shown(cx) {
+        while self.turn == self.latest.get() && self.view.upgrade().is_some() {
+            if !self.is_shown(cx) {
+                cx.background_executor().timer(SELECTION_CHECK).await;
+                continue;
+            }
             let since = self.heard.borrow().revision;
             let Ok(answer) = self.ask(since).await else {
                 cx.background_executor().timer(RETRY).await;

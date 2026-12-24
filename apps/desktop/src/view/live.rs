@@ -433,4 +433,30 @@ mod tests {
         // Four errors, and one that waits for an answer.
         assert_eq!(followed.script.asked.borrow().len(), 5);
     }
+
+    #[test]
+    fn a_screen_that_left_only_between_two_looks_is_still_followed() {
+        let current = json!({"revision": 1, "screens": [screen("screen-home", "current", 1)]});
+        let mut followed = follow([Value::Null, current]);
+        // The error came at 200 ms, so it is tried again at 1200 ms; the selection is looked at
+        // every 150 ms, thus at 1100 ms and at 1250 ms.
+        for _ in 0..6 {
+            followed.cx.advance_clock(Duration::from_millis(150));
+            followed.cx.run_until_parked();
+        }
+        assert_eq!(followed.script.asked.borrow().len(), 1);
+        let left = followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live.take());
+        followed.cx.advance_clock(Duration::from_millis(120));
+        followed.cx.run_until_parked();
+        followed
+            .view
+            .update(&mut followed.cx, |view, _| view.live = left);
+        for _ in 0..4 {
+            followed.cx.advance_clock(Duration::from_millis(150));
+            followed.cx.run_until_parked();
+        }
+        assert_eq!(*followed.script.loaded.borrow(), ["1"]);
+    }
 }
