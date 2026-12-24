@@ -123,7 +123,7 @@ fn an_image_that_comes_later_replaces_the_kept_picture() {
     assert!(changed > 0);
 }
 
-/// Rows, each with a box and a line of text in it.
+/// Dark rows without a gap, each with a line of light text in it.
 fn list() -> Value {
     let from = json!({"file": "a.html", "line": 1, "column": 1, "start": 0, "end": 1});
     let px = |value: f64| json!({"kind": "length", "value": value, "unit": "px"});
@@ -131,7 +131,7 @@ fn list() -> Value {
         let values = values.as_object().expect("styles").clone();
         let each = values.into_iter().map(|(property, value)| {
             json!({"property": property, "value": value,
-                "from": {"syntax": "stylesheet", "text": "", "location": from}})
+                "from": {"syntax": "stylesheet", "text": "fixture", "location": from}})
         });
         each.collect()
     };
@@ -140,8 +140,8 @@ fn list() -> Value {
             "parts": [{"kind": "literal", "value": "Continue to the next of these rows"}]});
         json!({"kind": "element", "id": format!("row{row}"), "tag": "div", "location": from,
             "children": [text], "style": style(json!({
-                "height": px(28.0), "marginBottom": px(2.0), "fontSize": px(16.0),
-                "backgroundColor": {"kind": "color", "value": "#223344"},
+                "height": px(30.0), "fontSize": px(16.0),
+                "background": {"kind": "color", "value": "#223344"},
                 "color": {"kind": "color", "value": "#ffffff"}}))})
     });
     let root = json!({"kind": "element", "id": "root", "tag": "div", "location": from,
@@ -153,22 +153,35 @@ fn list() -> Value {
             "location": from}]})
 }
 
-/// How many blocks of a picture have something drawn in `exact` and are plain in `moving`.
-/// A soft picture is a little off, so a block is larger than what a line of text may move.
-fn lost(exact: &[u8], moving: &[u8]) -> (usize, usize) {
+/// The darkest, the mean and the lightest red of each block of a picture. A soft picture is a
+/// little off, so a block is larger than what a line of text may move.
+fn blocks(picture: &[u8]) -> Vec<[usize; 3]> {
     const SIDE: usize = 24;
-    let plain = |picture: &[u8], x: usize, y: usize| {
-        let pixels = (0..SIDE * SIDE).map(|at| {
-            let start = ((y + at / SIDE) * 400 + x + at % SIDE) * 4;
-            picture[start]
-        });
-        let (low, high) = pixels.fold((255, 0), |(low, high), red| (red.min(low), red.max(high)));
-        high - low < 40
-    };
-    let blocks = (0..300 / SIDE).flat_map(|y| (0..400 / SIDE).map(move |x| (x * SIDE, y * SIDE)));
-    let drawn: Vec<_> = blocks.filter(|&(x, y)| !plain(exact, x, y)).collect();
-    let lost = drawn.iter().filter(|&&(x, y)| plain(moving, x, y));
-    (lost.count(), drawn.len())
+    let corners = (0..300 / SIDE).flat_map(|y| (0..400 / SIDE).map(move |x| (x, y)));
+    corners
+        .map(|(x, y)| {
+            let reds = (0..SIDE * SIDE).map(|at| {
+                let (x, y) = (x * SIDE + at % SIDE, y * SIDE + at / SIDE);
+                usize::from(picture[(y * 400 + x) * 4])
+            });
+            let (low, sum, high) = reds.fold((255, 0, 0), |(low, sum, high), red| {
+                (red.min(low), sum + red, red.max(high))
+            });
+            [low, sum / (SIDE * SIDE), high]
+        })
+        .collect()
+}
+
+/// How many blocks with text in `exact` have none in `moving`, or lack the box behind it; and
+/// how many have text.
+fn lost(exact: &[u8], moving: &[u8]) -> (usize, usize) {
+    let has_text = |[low, _, high]: [usize; 3]| high - low > 60;
+    let pairs = blocks(exact).into_iter().zip(blocks(moving));
+    let lost = pairs.filter(|&(exact, moving)| {
+        has_text(exact) && !has_text(moving) || exact[1].abs_diff(moving[1]) > 60
+    });
+    let text = blocks(exact).into_iter().filter(|&block| has_text(block));
+    (lost.count(), text.count())
 }
 
 /// Whoever zooms out sees the card grow into the window. What comes into view was cut off in
@@ -207,8 +220,11 @@ fn zoom_out(whole_before: bool) {
         frame_on_map(&mut screen.cx, screen.window, place).expect("a frame");
         let shown = screen.shown();
         let (lost, drawn) = lost(exact, &shown);
-        assert!(drawn > 20, "{drawn} blocks have something in them");
-        assert_eq!(lost, 0, "of {drawn} blocks in frame {step} of the movement");
+        assert!(drawn > 15, "{drawn} blocks have text in them");
+        assert_eq!(
+            lost, 0,
+            "with {drawn} blocks of text in frame {step} of the movement"
+        );
         soft += usize::from(&shown != exact);
     }
     // It was the kept pictures that showed.
