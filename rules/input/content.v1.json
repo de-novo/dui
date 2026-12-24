@@ -1090,7 +1090,7 @@
       {"verdict":"needs-context","where":"scroll offset","note":"the position of a scroll container is part of the state (milestone 6)","inputs":["material.CarouselController.*"]},
       {"verdict":"needs-context","where":"state of the text","note":"the selection is part of the state","inputs":["services.TextEditingValue.selection","widgets.TextEditingController.selection"]},
       {"verdict":"same-as","where":"TextFormField","note":"the field that the form item builds shows it","inputs":["widgets.FormField.enabled","widgets.FormField.forceErrorText","widgets.FormField.initialValue","widgets.FormFieldState.*","widgets.RawAutocomplete.initialValue","widgets.TextSelectionOverlay.value"]},
-      {"verdict":"needs-context","where":"child elements","note":"the overlay object is made while text is selected","inputs":["*State.selectionOverlay"]},
+      {"verdict":"same-as","where":"`showSelectionHandles` and `selectionControls` of EditableText","note":"it draws the handles of the selected text, which the field says","inputs":["*State.selectionOverlay"]},
       {"verdict":"not-visual","note":"names the font asset, not an icon","inputs":["cupertino.CupertinoIcons.iconFont*"]},
       {"verdict":"needs-context","where":"the property that the animation drives","note":"the value at the drawn time comes from the animation (milestone 6)","inputs":["animation.*"]},
       {"verdict":"needs-context","where":"the text slot of the control that shows it","note":"the text is chosen by the locale of the app","inputs":["*Localizations.*"]},

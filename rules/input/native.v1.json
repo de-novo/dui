@@ -14187,6 +14187,20 @@
       }
     },
     {
+      "input": "Flutter/widgets.EditableText.selectionControls",
+      "writes": [],
+      "noEffect": [
+        "materialTextSelectionControls",
+        "materialTextSelectionHandleControls",
+        "cupertinoTextSelectionControls",
+        "cupertinoTextSelectionHandleControls",
+        "desktopTextSelectionControls",
+        "desktopTextSelectionHandleControls",
+        "cupertinoDesktopTextSelectionControls",
+        "cupertinoDesktopTextSelectionHandleControls"
+      ]
+    },
+    {
       "input": "Flutter/widgets.EditableText.showCursor",
       "writes": [
         {

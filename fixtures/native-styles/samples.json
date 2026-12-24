@@ -28442,6 +28442,12 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.selectionControls",
+  "value": "materialTextSelectionControls",
+  "style": [],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.EditableText.showCursor",
   "value": false,
   "style": [
@@ -28473,7 +28479,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/widgets.EditableText.showSelectionHandles",
@@ -28493,7 +28499,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/widgets.EditableText.showSelectionHandles",
@@ -28513,7 +28519,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/widgets.EditableText.showSelectionHandles",
@@ -28533,7 +28539,7 @@
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/widgets.FittedBox.fit",

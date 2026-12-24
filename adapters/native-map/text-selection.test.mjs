@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { controlScreen } from "./controls.mjs";
+import { convertNativeStyles } from "./style-facts.mjs";
 import { rangesOf } from "./text-selection.mjs";
 
 const location = { file: "a.swift", line: 1, column: 1 };
@@ -88,4 +89,14 @@ test("the cursor of a Flutter field stands at the end until the application move
   assert.match(field(1).unresolvedStyle[0].reason, /cursor/);
   const caretOf = (more) => field(3, more).style?.find(({ property }) => property === "caretColor")?.value.value;
   assert.deepEqual([{}, { cursorColor: "#ff0000" }, { cursorColor: "#ff0000", showCursor: false }, { readOnly: true }, { readOnly: true, showCursor: true }].map(caretOf), [undefined, "#ff0000", "#00000000", "#00000000", undefined]);
+});
+
+test("the handles of a Flutter field are those of the controls that it is given", () => {
+  const facts = (given) => Object.entries(given).map(([name, value]) => ({ platform: "Flutter", path: `widgets.EditableText.${name}`, value, from: { syntax: "inline", text: "", location } }));
+  const handles = (given) => convertNativeStyles(facts(given)).flatMap(({ style, unresolvedStyle }) => (style ? [style.value.value] : [unresolvedStyle.reason]));
+  assert.deepEqual(handles({ showSelectionHandles: true, selectionControls: "materialTextSelectionControls" }), ["drops"]);
+  assert.deepEqual(handles({ showSelectionHandles: true, selectionControls: "cupertinoTextSelectionHandleControls" }), ["pins"]);
+  assert.deepEqual(handles({ showSelectionHandles: true, selectionControls: "desktopTextSelectionControls" }), []);
+  assert.deepEqual(handles({ showSelectionHandles: true }), []);
+  assert.deepEqual(handles({ showSelectionHandles: false, selectionControls: "materialTextSelectionControls" }), []);
 });
