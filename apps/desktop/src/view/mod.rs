@@ -7,6 +7,7 @@ mod inspector;
 mod keys;
 #[cfg(test)]
 mod layout_tests;
+mod live;
 mod modals;
 mod open;
 mod overview;
@@ -94,6 +95,8 @@ pub struct DuiDesktopView {
     // Model-painted cards (#1611): run models and laid-out cards, cached per viewport.
     run_models: BTreeMap<String, RunModel>,
     model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
+    /// The run whose screens come from the developer's running server (`--live`).
+    live: Option<live::Live>,
     // The window's text system, which lays out every card and shares its fonts.
     card_text: Rc<WindowTextSystem>,
     /// The device pixels in a CSS pixel that the cards are laid out for.
@@ -195,6 +198,9 @@ impl Render for DuiDesktopView {
         if self.card_scale != window.scale_factor() {
             self.card_scale = window.scale_factor();
             self.model_cards.clear();
+            if let Some(live) = &mut self.live {
+                live.forget_cards();
+            }
         }
         let p = self.pal();
         self.fit_window(window);
