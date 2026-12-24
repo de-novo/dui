@@ -8,6 +8,7 @@ mod controls;
 mod declared_states;
 mod executed_models;
 mod expressions;
+mod kept_model;
 mod mock_values;
 mod node_facts;
 mod overlay;
@@ -77,7 +78,7 @@ impl Archive {
             }
         }
         for (from, to) in overlay_pairs {
-            if from == to || self.cards[to].component.is_null() {
+            if from == to || self.cards[to].component["root"].is_null() {
                 continue;
             }
             let target = &self.cards[to];
@@ -139,10 +140,11 @@ impl Archive {
             ..env.clone()
         };
         for (i, card) in self.cards.iter_mut().enumerate() {
-            if !card.component.is_null() && only.is_none_or(|n| n == i) {
+            if card.has_model() && only.is_none_or(|n| n == i) {
                 card.frame = card
                     .layout(env, window)
                     .map_err(|e| format!("Unrenderable · {e}"));
+                card.put_model_away();
             }
         }
     }

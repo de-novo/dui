@@ -2,6 +2,7 @@
 //! declarations on nearly all of its elements, with the place each comes from. Nothing is left
 //! out: [`unshare_styles`] gives back the model that [`share_styles`] was given.
 
+use serde::{Deserialize, de::IgnoredAny};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -81,6 +82,16 @@ fn is_node(fields: &Map<String, Value>) -> bool {
         .all(|name| fields.contains_key(*name))
         && fields.get(STYLE).is_some_and(Value::is_array)
         && !fields.contains_key(LIST)
+}
+
+/// Whether [`share_styles`] wrote this text.
+pub fn shares_styles(text: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Document {
+        #[serde(rename = "sharedStyles")]
+        _tables: IgnoredAny,
+    }
+    serde_json::from_str::<Document>(text).is_ok()
 }
 
 /// The model of a document that [`share_styles`] wrote. A plain model comes back as it is.
@@ -196,6 +207,8 @@ mod tests {
     #[test]
     fn a_plain_model_stays_as_it_is() {
         assert_eq!(unshare_styles(page(2)), Ok(page(2)));
+        assert!(!shares_styles(&page(2).to_string()));
+        assert!(shares_styles(&share_styles(page(2)).to_string()));
     }
 
     #[test]

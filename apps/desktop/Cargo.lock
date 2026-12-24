@@ -1659,6 +1659,7 @@ dependencies = [
  "data-url",
  "dui-core",
  "dui-layout",
+ "flate2",
  "gpui",
  "gpui_platform",
  "gpui_platform_web",

@@ -1,7 +1,10 @@
 //! Reads the source model of an archive into one card per screen.
 
-use super::{Archive, card::Card, controls::Choice, node_facts::NodeFacts};
-use dui_core::source_model::{Component, EdgeKind, EdgeTarget, ItemSchema, Screen, SourceModel};
+use super::{Archive, card::Card, controls::Choice, kept_model::KeptModel, node_facts::NodeFacts};
+use dui_core::source_model::{
+    Component, EdgeKind, EdgeTarget, ItemSchema, ModelError, Screen, SourceModel, shares_styles,
+    unshare_styles,
+};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -17,12 +20,17 @@ impl Archive {
     }
 
     pub fn read(text: &str) -> Result<Self, String> {
-        let mut model = SourceModel::from_json(text).map_err(|errors| {
-            errors
-                .first()
-                .map(|e| format!("{} {}", e.pointer, e.message))
-                .unwrap_or_else(|| "Invalid archive".into())
-        })?;
+        // What dui wrote with shared styles is the canonical form of the model already.
+        let mut shared = shares_styles(text)
+            .then(|| serde_json::from_str(text).map_err(|error| error.to_string()))
+            .transpose()?
+            .map(unshare_styles)
+            .transpose()?;
+        let mut model = match &shared {
+            Some(document) => SourceModel::from_document(document),
+            None => SourceModel::from_json(text),
+        }
+        .map_err(first_error)?;
         let (edges, present_edges) = screen_links(&model);
         let item_schemas = Rc::new(
             model
@@ -35,9 +43,20 @@ impl Archive {
         // Share document facts and project only the current screen into that position.
         let screens = std::mem::take(&mut model.screens);
         let components = std::mem::take(&mut model.components);
+        let values = shared
+            .as_mut()
+            .map(|document| component_values(document["components"].take()))
+            .unwrap_or_default();
         let document = Document {
-            metadata: Rc::new(shared_metadata(model)?),
+            metadata: Rc::new(match shared {
+                Some(document) => without_screens(document),
+                None => shared_metadata(model)?,
+            }),
             item_schemas,
+            kept: (!values.is_empty())
+                .then(|| KeptModel::new(text).map(Rc::new))
+                .flatten(),
+            values,
         };
         let mut archive = Self {
             cards: document.cards(&screens, components)?,
@@ -80,17 +99,42 @@ fn screen_links(model: &SourceModel) -> (Links, Links) {
 /// A model without its screens, which every card of the model shares.
 fn shared_metadata(mut model: SourceModel) -> Result<Value, String> {
     model.edges.clear();
-    let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
+    let metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
+    Ok(without_screens(metadata))
+}
+
+pub(super) fn without_screens(mut document: Value) -> Value {
     for key in ["components", "screens", "edges"] {
-        metadata[key] = json!([]);
+        document[key] = json!([]);
     }
-    Ok(metadata)
+    document
+}
+
+fn component_values(components: Value) -> BTreeMap<String, Rc<Value>> {
+    let Value::Array(components) = components else {
+        return BTreeMap::new();
+    };
+    components
+        .into_iter()
+        .filter_map(|component| Some((component["id"].as_str()?.to_owned(), Rc::new(component))))
+        .collect()
+}
+
+fn first_error(errors: Vec<ModelError>) -> String {
+    errors
+        .first()
+        .map(|e| format!("{} {}", e.pointer, e.message))
+        .unwrap_or_else(|| "Invalid archive".into())
 }
 
 /// What every card of one model shares.
 struct Document {
     metadata: Rc<Value>,
     item_schemas: Rc<BTreeMap<String, ItemSchema>>,
+    /// The components as the text had them, when it was canonical.
+    values: BTreeMap<String, Rc<Value>>,
+    /// The whole model again, for cards that give theirs up once they are drawn.
+    kept: Option<Rc<KeptModel>>,
 }
 
 impl Document {
@@ -138,7 +182,11 @@ impl Document {
             item_schemas: self.item_schemas.clone(),
             choices,
             lists: facts.lists,
-            component: Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
+            component: match self.values.get(&component.id) {
+                Some(value) => Rc::clone(value),
+                None => Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
+            },
+            kept: self.kept.clone(),
             slot_ids: slots.iter().map(|s| s.id.clone()).collect(),
             slot_names: slots
                 .iter()

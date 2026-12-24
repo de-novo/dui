@@ -25,6 +25,7 @@ svgtypes = "0.16.2"
 # that nothing calls, 1.5 MB of the desktop binary.
 image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
 data-url = "0.3.2"
+flate2 = "1.1.11"
 smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }
 dui-layout = { path = "../../crates/dui-layout" }
