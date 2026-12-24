@@ -101,7 +101,7 @@
       "overline": ["overline"],
       "leading": ["leading"],
       "trailing": ["trailing"],
-      "mark": ["mark", "check"],
+      "mark": ["mark"],
       "arrow": ["open", "closed"],
       "state-layer": ["hover", "press", "focus"]
     },
