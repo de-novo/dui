@@ -1,5 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
-> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移。本译文尚未同步。
+> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移，以及 material3 轮播的抛掷（`CarouselDefaults`，由关键线决定的 `snapPositions`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 的“关于”与应用选择对话框、树的展开图片、在 Linux 上运行 Flutter 宿主的方法、检查日期与时间对话框中所输入文本的规则（`entered`），以及新的 GTK 与 Flutter 比较数字。本译文尚未同步。
 > 2026-12-24：英文版新增了随滚动移动的 Compose 栏（`compose-moved-bars.v1.json`）、用指示按钮和菜单显示放不下的项目的 Compose 行（`compose-overflow.v1.json`）、在自己的窗口中显示的 Compose 对话框、面板和菜单（`compose-windows.v1.json`）的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了以 `result` 接收应用代码所生成内容的规则（`flutter-builders.v1.json`、`compose-lazy-items.v1.json`、`compose-texts.v1.json`、`gtk-model-lists.v1.json`）。本译文尚未同步。
