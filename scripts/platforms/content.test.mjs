@@ -334,11 +334,13 @@ test("every published icon name has a drawing", () => {
 test("no two tables say something about the same argument", () => {
   const { platforms: base } = read("rules/input/content.v1.json");
   // The tables are joined by platform, section, class and argument: a value at that place, or one
-  // before it that is no table, comes from one file only.
+  // before it that is no table, comes from one file only. A section that is a list has the entries
+  // of all files.
   const isTable = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const said = new Map();
   const add = (platforms, table) => {
     const claim = (value, place) => {
+      if (place.length === 2 && Array.isArray(value)) return;
       const isJoined = isTable(value) && place.length < 4;
       const key = place.join(" ");
       assert.ok(!said.has(key) || (isJoined && said.get(key)), `${table}: ${key}`);
