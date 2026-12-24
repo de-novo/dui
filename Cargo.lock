@@ -395,6 +395,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-native-map"
+version = "0.2.1"
+dependencies = [
+ "dui-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dui-ports"
 version = "0.2.1"
 dependencies = [
