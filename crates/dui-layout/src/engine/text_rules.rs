@@ -1367,8 +1367,8 @@ pub(super) enum Share {
     Part(f64),
     /// By the ascent and the descent.
     Proportional,
-    /// As `Part`, or by the ascent and the descent without a number, and then what the line has
-    /// above and below its baseline is rounded (`fontMetricsRounding: line`).
+    /// As `Part`, or by the ascent and the descent without a number, and then the line and what it
+    /// has above its baseline are rounded (`fontMetricsRounding: line`).
     Whole(Option<f64>),
 }
 
@@ -1421,10 +1421,8 @@ pub(super) fn leading(ascent: f64, descent: f64, line_height: f64, share: Share)
                 || by_ascent(ascent, descent, leading),
                 |part| leading * part,
             );
-            return (
-                (ascent + above).round(),
-                (descent + leading - above).round(),
-            );
+            let above = (ascent + above).round();
+            return (above, line_height.round() - above);
         }
     };
     (ascent + above, descent + leading - above)
@@ -1684,6 +1682,9 @@ mod tests {
             (12.0, 17.16, (13.0, 4.0)),
             (14.0, 20.0, (15.0, 5.0)),
             (16.0, 24.0, (17.0, 7.0)),
+            // The recorded lines are 20 and 28 high, not the sum of two rounded sides.
+            (13.0, 19.5, (14.0, 6.0)),
+            (22.0, 27.94, (21.0, 7.0)),
         ] {
             assert_eq!(roboto(size, height, whole.leading_share), line);
         }
