@@ -127,7 +127,7 @@
       "label": ["label"]
     },
     "chip": {
-      "label": ["label", "content"],
+      "label": ["label", "content", {"name": "avatar", "looks": ["flutter"], "only": ["fontSize", "lineHeight"]}, {"name": "icon", "looks": ["flutter"], "only": ["fontSize", "lineHeight"]}, {"name": "check", "looks": ["flutter"], "only": ["fontSize", "lineHeight"]}, {"name": "trailing-icon", "looks": ["flutter"], "only": ["fontSize", "lineHeight"]}, {"name": "remove", "looks": ["flutter"], "only": ["fontSize", "lineHeight"]}],
       "icon": ["icon"],
       "avatar": ["avatar"],
       "trailing-icon": ["trailing-icon", "remove"],

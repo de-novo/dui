@@ -47,6 +47,9 @@ pub(super) struct Place {
     /// The property that takes a value in the place of another one: the fill of a mark that is a
     /// ring is the color of its line.
     pub takes: BTreeMap<P, String>,
+    /// The properties that reach this place, such as the size of the text that a box beside it is as
+    /// high as. None means every one.
+    pub only: Vec<P>,
     /// The part of the control in this place, which is a control itself, or of each control in it.
     pub gives: Option<String>,
 }
@@ -70,6 +73,8 @@ struct Rule {
     slots: Vec<String>,
     #[serde(default)]
     takes: BTreeMap<P, String>,
+    #[serde(default)]
+    only: Vec<P>,
     gives: Option<String>,
 }
 
@@ -86,9 +91,16 @@ impl From<Written> for Place {
                 conditions: rule.conditions,
                 slots: rule.slots,
                 takes: rule.takes,
+                only: rule.only,
                 gives: rule.gives,
             },
         }
+    }
+}
+
+impl Place {
+    fn is_for(&self, property: P) -> bool {
+        self.only.is_empty() || self.only.contains(&property)
     }
 }
 
@@ -217,10 +229,10 @@ impl Scene<'_> {
             }
             for declaration in style {
                 let property = declaration.property;
-                if !found
-                    .iter()
-                    .any(|(place, one)| place.takes.contains_key(&property) || takes(one, property))
-                {
+                if !found.iter().any(|(place, one)| {
+                    place.is_for(property)
+                        && (place.takes.contains_key(&property) || takes(one, property))
+                }) {
                     open.push(format!(
                         "The look has no way to give the {part} of a {kind} another {}",
                         name_of(property)
@@ -251,7 +263,8 @@ impl Scene<'_> {
                 {
                     continue;
                 }
-                for declaration in &said.style {
+                let style_here = said.style.iter().filter(|one| place.is_for(one.property));
+                for declaration in style_here {
                     if let Some(short) = place.takes.get(&declaration.property) {
                         for side in sides(short)? {
                             found.push(StyleDeclaration {

@@ -463,3 +463,36 @@ fn a_radio_button_of_flutter_is_smaller_than_that_of_the_material_look() {
     assert_eq!(sides("flutter"), [18.0, 9.0]);
     assert_eq!(sides("material3"), [20.0, 10.0]);
 }
+
+/// The boxes beside the label of a chip are as wide and as high as its lines, also when the app
+/// gives the label another size.
+#[test]
+fn the_boxes_beside_the_label_of_a_chip_have_the_size_of_its_lines() {
+    let chip = |parts: Value| {
+        let control = json!({ "kind": "chip", "look": "flutter", "state": ["selected"],
+            "variant": "filter", "parts": parts });
+        let model = drawn(control, &["label"]);
+        let check = part(root(&model), "check").clone();
+        let is_a_line = |property| matches!(value(&check, property), V::Length { value: 1.0, unit } if *unit == LengthUnit::Lh);
+        assert!(
+            is_a_line(P::Width) && is_a_line(P::Height),
+            "{:?}",
+            check.style
+        );
+        let lines = check
+            .style
+            .iter()
+            .rfind(|one| one.property == P::LineHeight);
+        match lines.map(|one| &one.value) {
+            Some(V::Length { value, .. }) => *value,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(chip(json!([])), 20.0);
+    let large = said(
+        "label",
+        &[],
+        json!([dp("fontSize", 28.0), color("color", "#ff0000")]),
+    );
+    assert_eq!(chip(json!([large])), 40.0);
+}

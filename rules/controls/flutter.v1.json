@@ -5468,10 +5468,12 @@
             "name": "avatar",
             "only": ["slot:avatar"],
             "style": {
+              "width": "1lh",
+              "height": "1lh",
+              "minWidth": 16,
+              "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "alignSelf": "stretch",
-              "aspectRatio": 1,
               "overflow": "hidden",
               "color": "$primary"
             },
@@ -5498,16 +5500,19 @@
                 ],
                 "glyph": "chipCheck"
               }
-            ]
+            ],
+            "type": "labelLarge"
           },
           {
             "name": "icon",
             "only": ["slot:icon"],
             "style": {
+              "width": "1lh",
+              "height": "1lh",
+              "minWidth": 16,
+              "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "alignSelf": "stretch",
-              "aspectRatio": 1,
               "overflow": "hidden",
               "color": "$primary"
             },
@@ -5534,14 +5539,17 @@
                 ],
                 "glyph": "chipCheck"
               }
-            ]
+            ],
+            "type": "labelLarge"
           },
           {
             "name": "check",
             "only": ["selected", "!slot:avatar|icon"],
             "style": {
-              "alignSelf": "stretch",
-              "aspectRatio": 1,
+              "width": "1lh",
+              "height": "1lh",
+              "minWidth": 16,
+              "minHeight": 16,
               "color": "$onSecondaryContainer"
             },
             "when": [
@@ -5550,7 +5558,8 @@
               {"if": ["variant:input"], "style": {"color": "$primary"}},
               {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
             ],
-            "glyph": "chipCheck"
+            "glyph": "chipCheck",
+            "type": "labelLarge"
           },
           {
             "name": "content",
@@ -5568,32 +5577,38 @@
             "name": "trailing-icon",
             "only": ["slot:trailing-icon"],
             "style": {
+              "width": "1lh",
+              "height": "1lh",
+              "minWidth": 16,
+              "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "alignSelf": "stretch",
-              "aspectRatio": 1,
               "overflow": "hidden"
             },
             "parts": [
               {"name": "own", "slot": "trailing-icon"},
               {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
-            ]
+            ],
+            "type": "labelLarge"
           },
           {
             "name": "remove",
             "only": ["is:removable=1", "!slot:trailing-icon"],
             "style": {
+              "width": "1lh",
+              "height": "1lh",
+              "minWidth": 16,
+              "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "alignSelf": "stretch",
-              "aspectRatio": 1,
               "overflow": "hidden"
             },
             "parts": [
               {"name": "cross", "only": ["!variant:raw"], "style": {"square": 18}, "glyph": "close"},
               {"name": "cross", "only": ["variant:raw"], "style": {"square": 18}, "glyph": "cancel"},
               {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
-            ]
+            ],
+            "type": "labelLarge"
           }
         ]
       }
