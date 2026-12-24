@@ -11,6 +11,7 @@
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
+    "flutterIcon": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart: the icon theme of a theme without one of its own is kDefaultIconDarkColor in a light theme and kDefaultIconLightColor in a dark one",
     "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
@@ -49,6 +50,7 @@
   "colors": {
     "tooltipFill": {"light": "#616161e6", "dark": "#ffffffe6", "source": "flutterTooltip"},
     "tooltipText": {"light": "#ffffff", "dark": "#000000", "source": "flutterTooltip"},
+    "icon": {"light": "#000000dd", "dark": "#ffffff", "source": "flutterIcon"},
     "hintColor": {
       "light": "#00000099",
       "dark": "#ffffff99",
@@ -175,6 +177,7 @@
     "sliderSmallTip": {"viewBox": "0 0 16 8", "d": "M0 0H16L8 8Z", "source": "flutterRangeSlider"}
   },
   "controls": {
+    "theme-icon": {"source": "flutterIcon", "root": {"name": "icon", "style": {"color": "$icon"}}},
     "switch": {
       "source": "flutterSwitch",
       "root": {
@@ -7990,11 +7993,12 @@
                       }
                     ],
                     "parts": [
-                      {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                      {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
+                      {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                      {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                      {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
                       {
                         "name": "pencil",
-                        "only": ["has:editing"],
+                        "only": ["!slot:own-icon", "has:editing"],
                         "style": {"square": 18},
                         "glyph": "pencil"
                       }
@@ -8012,7 +8016,29 @@
                         "glyph": "stepError"
                       },
                       {
+                        "name": "own-sign",
+                        "only": ["slot:own-icon"],
+                        "type": "bodyMedium",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "top": 1.608,
+                          "height": 20.785,
+                          "direction": "column",
+                          "alignItems": "center",
+                          "color": "#ffffff",
+                          "fontSize": 12
+                        },
+                        "parts": [
+                          {"name": "above", "style": {"grow": 9}},
+                          {"name": "own-icon", "slot": "own-icon"},
+                          {"name": "below", "style": {"grow": 1}}
+                        ]
+                      },
+                      {
                         "name": "sign",
+                        "only": ["!slot:own-icon"],
                         "type": "bodyMedium",
                         "style": {
                           "position": "absolute",
@@ -8176,9 +8202,10 @@
                   }
                 ],
                 "parts": [
-                  {"name": "number", "only": ["!checked", "!has:editing"], "slot": "number"},
-                  {"name": "check", "only": ["checked"], "style": {"square": 18}, "glyph": "check"},
-                  {"name": "pencil", "only": ["has:editing"], "style": {"square": 18}, "glyph": "pencil"}
+                  {"name": "own-icon", "only": ["slot:own-icon"], "slot": "own-icon"},
+                  {"name": "number", "only": ["!slot:own-icon", "!checked", "!has:editing"], "slot": "number"},
+                  {"name": "check", "only": ["!slot:own-icon", "checked"], "style": {"square": 18}, "glyph": "check"},
+                  {"name": "pencil", "only": ["!slot:own-icon", "has:editing"], "style": {"square": 18}, "glyph": "pencil"}
                 ]
               },
               {
@@ -8189,7 +8216,29 @@
                 "parts": [
                   {"name": "triangle", "style": {"position": "absolute", "inset": 0}, "glyph": "stepError"},
                   {
+                    "name": "own-sign",
+                    "only": ["slot:own-icon"],
+                    "type": "bodyMedium",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 1.608,
+                      "height": 20.785,
+                      "direction": "column",
+                      "alignItems": "center",
+                      "color": "#ffffff",
+                      "fontSize": 12
+                    },
+                    "parts": [
+                      {"name": "above", "style": {"grow": 9}},
+                      {"name": "own-icon", "slot": "own-icon"},
+                      {"name": "below", "style": {"grow": 1}}
+                    ]
+                  },
+                  {
                     "name": "sign",
+                    "only": ["!slot:own-icon"],
                     "type": "bodyMedium",
                     "style": {
                       "position": "absolute",

@@ -2,6 +2,7 @@
 // adds, after that entry's own rules, the colors Compose's `…Defaults` answer in each state,
 // so that they win. A kind `material3` does not describe is built from the measurements alone.
 // Kinds not listed here come from `material3` unchanged.
+import { navigationBar } from "./app-bars.mjs";
 import { button, buttonGroup, splitButton, splitLeading, splitTrailing } from "./buttons.mjs";
 import { datePicker } from "./dates.mjs";
 import { answer, described, extend, part } from "./entries.mjs";
@@ -10,7 +11,7 @@ import { floatingButton, floatingMenu, floatingMenuItem } from "./floating-butto
 import { DISC, iconButton } from "./icon-buttons.mjs";
 import { listRow } from "./lists.mjs";
 import { menu, menuGroup, menuItem, menuLabel, menuSeparator } from "./menus.mjs";
-import { navigationBar, rail, railItem, tabBar, tabBarItem } from "./navigation.mjs";
+import { rail, railItem, tabBar, tabBarItem } from "./navigation.mjs";
 import { dialog, scrim, tooltip } from "./overlays.mjs";
 import { carousel, paneDivider } from "./panes.mjs";
 import { progressBar, progressRing, progressShapes, refreshIndicator } from "./progress.mjs";
@@ -65,9 +66,9 @@ export const glyphs = (facts) => ({ composeCheck: CHECK, composeDisc: DISC, comp
 
 /// The text styles Compose uses and `material3` does not have.
 export const texts = (facts) => {
-  const headline = facts.cases["navigation-bar.two-rows-compose"].parts.labels[0].text;
+  const [headline, large] = ["two-rows", "large-flexible"].map((variant) => facts.cases[`navigation-bar.${variant}-compose`].parts.labels[0].text);
   const display = described(facts, "time-input-compose", (one) => one.text === "09").style;
-  return Object.fromEntries(Object.entries({ headlineMedium: headline, displayMedium: display }).map(([name, style]) => [name, { style, source: "measured" }]));
+  return Object.fromEntries(Object.entries({ headlineMedium: headline, displaySmall: large, displayMedium: display }).map(([name, style]) => [name, { style, source: "measured" }]));
 };
 
 /// The box at its drawn size, and a disabled, checked box that keeps the color of the enabled

@@ -2103,6 +2103,34 @@
       ]
     },
     {
+      "input": "Android/R.attr.scrollX",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "constant",
+          "constant": "hidden"
+        },
+        {
+          "property": "initialScrollOffsetX",
+          "kind": "dimension"
+        }
+      ]
+    },
+    {
+      "input": "Android/R.attr.scrollY",
+      "writes": [
+        {
+          "property": "overflowY",
+          "kind": "constant",
+          "constant": "hidden"
+        },
+        {
+          "property": "initialScrollOffsetY",
+          "kind": "dimension"
+        }
+      ]
+    },
+    {
       "input": "Android/R.attr.scrollbarSize",
       "property": "scrollbarThickness",
       "kind": "dimension"
@@ -15270,6 +15298,25 @@
       "input": "Flutter/widgets.RotatedBox.quarterTurns",
       "property": "layoutQuarterTurns",
       "kind": "quarterTurns"
+    },
+    {
+      "input": "Flutter/widgets.ScrollController.initialScrollOffset",
+      "writes": [
+        {
+          "by": {
+            "input": "Flutter/widgets.ScrollView.scrollDirection",
+            "cases": {
+              "horizontal": {
+                "property": "initialScrollOffsetX"
+              },
+              "vertical": {
+                "property": "initialScrollOffsetY"
+              }
+            }
+          },
+          "kind": "dp"
+        }
+      ]
     },
     {
       "input": "Flutter/widgets.ScrollView.clipBehavior",

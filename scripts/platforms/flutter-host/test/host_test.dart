@@ -148,7 +148,7 @@ void main() {
           }
           final box = spec.raised ? surfaceOf(whole) : whole;
           frame = {'width': number(box.size.width), 'height': number(box.size.height)};
-          labels = texts(box).map((rect) => {'frame': rect}).toList();
+          labels = [for (final (:frame, :text) in texts(box)) {'frame': frame, 'text': ?text}];
           final boundary = picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final name = '$id-${dark ? 'dark' : 'light'}';
           for (final scale in scales) {

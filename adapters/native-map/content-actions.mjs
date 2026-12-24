@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { annotatedTextActions } from "./annotated-texts.mjs";
 import { barOfTabsActions } from "./bar-of-tabs.mjs";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
@@ -23,6 +24,7 @@ import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { stepsActions } from "./steps.mjs";
+import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
@@ -33,7 +35,7 @@ import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
-import { selects } from "./text-selection.mjs";
+import { selects, selectsTexts } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 import { hiddenTextActions } from "./hidden-text.mjs";
 import { movedContentActions } from "./moved-content.mjs";
@@ -126,6 +128,7 @@ export const ACTIONS = {
   panes,
   outline,
   selects,
+  selectsTexts,
   grid,
   windowTabs,
   hosted,
@@ -147,6 +150,12 @@ export const ACTIONS = {
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
   },
+  // What code of the app makes of the content, which shows in its place.
+  replaces(found, value) {
+    const items = list(value);
+    if (!items) return false;
+    found.children = items;
+  },
   // A text whose lines the widget may run together, with a sign where each of them ended.
   paragraph(found, value, { rule, given }) {
     if (!isText(value)) return false;
@@ -154,11 +163,14 @@ export const ACTIONS = {
   },
   // Content over the screen or next to the widget, in a control of its own when `draws` says so.
   overlay(found, value, { rule }) {
-    const items = value === null ? [] : list(value);
-    if (!items) return false;
+    const all = value === null ? [] : list(value);
+    if (!all) return false;
+    // Nothing below an entry that covers the place shows.
+    const items = all.slice(Math.max(0, all.findLastIndex((item) => rule.covers && item.arguments?.[rule.covers] === true)));
     if (!items.length) return;
     const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
-    found.children.push(overlay(rule.overlay, held));
+    // Entries that each fill the place lie over each other (`each`).
+    found.children.push(...(rule.each ? held.map((item) => overlay(rule.overlay, [item])) : [overlay(rule.overlay, held)]));
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // A view that fills the widget behind all that it shows.
@@ -336,6 +348,8 @@ export const ACTIONS = {
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...treeActions,
+  ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
   // goes by the name of the class.
@@ -416,6 +430,7 @@ export const ACTIONS = {
     // An entry that is an object, not a widget, shows one of its arguments.
     const said = rule.words ? items.map((item) => (isNode(item) ? speaker.complete(item, rule.words) : item)) : items;
     const shown = rule.entry ? said.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
+    if (shown.length) addMark(found, rule.mark);
     for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
     // The one entry of another sort, such as the one that deletes, by its place.
     for (const [number, [argument, sort]] of Object.entries(rule.numbered ?? {})) {

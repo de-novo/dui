@@ -1,6 +1,7 @@
 // What a scroll position, the size of a viewport or a share of it decides about a part of a
 // scroll view. The lengths of the running view are facts of its surroundings.
 import { Missing } from "./missing-fact.mjs";
+import { lengthValue, modelFact } from "./model-facts.mjs";
 
 const dp = { unit: "dp" };
 const round = (value) => Number(value.toFixed(6)) + 0;
@@ -25,6 +26,18 @@ const cornersOf = (value) =>
   });
 
 export const scrollRules = {
+  /** How far a view of Compose is scrolled, in pixels of the screen. A row that begins at the
+   * right counts from there, and the model from the left. */
+  scrollStart({ rule, read: facts, facts: all, around, like }) {
+    const offset = numberOf(facts.at(-1).value, nameOf(facts));
+    const axes = rule.axes.filter(({ path }) => all.some((fact) => fact.path === path));
+    if (!axes.length) throw new Missing(`${facts[0].path} moves the content of a scroll view, and the facts do not include one`);
+    if (offset === 0) return {};
+    const [{ property, direction }] = axes;
+    if (direction && around(direction, "whether the content begins at the left") === "rtl") throw new Missing("The content begins at the right, and the facts do not include its width");
+    return { gives: [modelFact(like, property, lengthValue(offset / read(around, rule.density, "the pixels of the screen in one dp"), "dp"))] };
+  },
+
   /** The zero offset of a viewport lies a share of its size away from its start. */
   zeroOffset({ rule, read: facts, given, near, take, around, like }) {
     const share = numberOf(given(nameOf(facts)), "anchor");

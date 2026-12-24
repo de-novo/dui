@@ -1,0 +1,305 @@
+{
+  "description": "The views of Compose that show in a window of their own (own-windows.mjs). `views`: where each stands (`over`), what dims the page (`scrim`, with the argument that has its color, or the `token` of the theme for it), the argument that opens it (`while`) and its distances from the edges of the window (`margins`), and whether it is `asWide` as its anchor, or the argument with its state, and what it is in the page while it is closed (`page`), unless the app `hides` it. `states`: the names in a state object, what it holds `now` and what it began with, the values for a closed, a half and a whole view, whether it is `visible`, and what leaves the half one out. `scaffolds`: the arguments with the sheet of a page, what its sheet takes of them (`gives`) and how much of it looks out. `scrims`: a drawer that lies over the page. `buttonOrder`: the buttons of a dialog from its start to its end. `anchor`: the name that the place of a menu refers to. `callsOf`: what the calls of a state object leave it at.",
+  "sources": [
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ModalBottomSheet.kt",
+      "facts": "the sheet shows itself when it comes into the page, half open unless the state skips that; the scrim is behind it"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheet.kt",
+      "facts": "half open, a sheet higher than half of the screen shows as much of itself as that; a lower one shows whole"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheetScaffold.kt",
+      "facts": "partially expanded, the sheet looks out by its peek height, 56 dp by default, and it is at least that high"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt",
+      "facts": "an open modal drawer has a scrim of the color `scrim` at 32% over the page, as a modal sheet and a modal rail have"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt",
+      "facts": "a collapsed modal rail is a rail of the page, or nothing with hideOnCollapse; an expanded one stands over the page, which keeps the place of the collapsed one with only its header"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/MenuPosition.kt",
+      "facts": "a menu is under the start of the layout around it, or its end when it has no room there, and over it when there is none below; it keeps 48 dp to the upper and lower edge of the window and 8 dp to its sides"
+    },
+    {
+      "platform": "compose",
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt",
+      "facts": "the buttons run against the direction of the text, so the confirming one stands last in a row and first when they stand below each other"
+    },
+    {
+      "platform": "android",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/themes_material.xml",
+      "facts": "`backgroundDimAmount` is 0.6: the window of a dialog dims the page by 60%"
+    }
+  ],
+  "inputs": {
+    "Compose": [
+      {
+        "verdict": "converted",
+        "where": "the place of the sheet over the screen",
+        "note": "by the value that the state holds; how far it is while it moves is a motion",
+        "inputs": [
+          "*.SheetState.expand",
+          "*.SheetState.partialExpand",
+          "*.SheetState.isVisible",
+          "*.SheetState.hasExpandedState",
+          "*.SheetState.hasPartiallyExpandedState",
+          "*.rememberModalBottomSheetState",
+          "*.rememberStandardBottomSheetState",
+          "*.rememberBottomSheetState",
+          "*.BottomSheetScaffoldState.bottomSheetState"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "the wide rail, or the modal one over the screen",
+        "inputs": [
+          "*.WideNavigationRailState.expand",
+          "*.WideNavigationRailState.collapse",
+          "*.WideNavigationRailState.toggle",
+          "*.rememberWideNavigationRailState"
+        ]
+      }
+    ]
+  },
+  "platforms": {
+    "compose": {
+      "windows": {
+        "anchor": "--menu-anchor",
+        "views": {
+          "AlertDialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "BasicAlertDialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "DatePickerDialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "Dialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "TimePickerDialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "VibrantTimePickerDialog": {
+            "over": "center",
+            "scrim": {
+              "opacity": 0.6
+            }
+          },
+          "ModalBottomSheet": {
+            "over": "bottom",
+            "scrim": {
+              "argument": "scrimColor",
+              "token": "scrim",
+              "opacity": 0.32
+            },
+            "state": "sheetState",
+            "states": "sheet"
+          },
+          "DropdownMenu": {
+            "while": "expanded",
+            "margins": {
+              "Top": 48,
+              "Bottom": 48,
+              "Left": 8,
+              "Right": 8
+            }
+          },
+          "DropdownMenuPopup": {
+            "while": "expanded",
+            "margins": {
+              "Top": 48,
+              "Bottom": 48,
+              "Left": 8,
+              "Right": 8
+            }
+          },
+          "ExposedDropdownMenu": {
+            "while": "expanded",
+            "margins": {
+              "Top": 48,
+              "Bottom": 48,
+              "Left": 8,
+              "Right": 8
+            },
+            "asWide": true
+          },
+          "ModalWideNavigationRail": {
+            "over": "start",
+            "scrim": {
+              "token": "scrim",
+              "opacity": 0.32
+            },
+            "state": "state",
+            "states": "rail",
+            "page": {
+              "type": "WideNavigationRail",
+              "hides": "hideOnCollapse",
+              "content": "content"
+            }
+          }
+        },
+        "states": {
+          "sheet": {
+            "now": "currentValue",
+            "begin": "initialValue",
+            "closed": "Hidden",
+            "half": "PartiallyExpanded",
+            "whole": "Expanded",
+            "skips": "skipPartiallyExpanded",
+            "among": "enabledValues",
+            "visible": "isVisible"
+          },
+          "drawer": {
+            "now": "currentValue",
+            "begin": "initialValue",
+            "closed": "Closed",
+            "whole": "Open"
+          },
+          "rail": {
+            "now": "currentValue",
+            "begin": "initialValue",
+            "closed": "Collapsed",
+            "whole": "Expanded"
+          }
+        },
+        "scaffolds": {
+          "BottomSheetScaffold": {
+            "content": "sheetContent",
+            "holder": "scaffoldState",
+            "state": "bottomSheetState",
+            "states": "sheet",
+            "peek": "sheetPeekHeight",
+            "usual": 56,
+            "type": "BottomSheet",
+            "gives": {
+              "sheetDragHandle": "dragHandle",
+              "sheetContainerColor": "containerColor",
+              "sheetContentColor": "contentColor",
+              "sheetShape": "shape"
+            }
+          }
+        },
+        "scrims": {
+          "ModalNavigationDrawer": {
+            "content": "content",
+            "state": "drawerState",
+            "states": "drawer",
+            "scrim": {
+              "argument": "scrimColor",
+              "token": "scrim",
+              "opacity": 0.32
+            }
+          }
+        },
+        "buttonOrder": {
+          "AlertDialog": [
+            "dismissButton",
+            "confirmButton"
+          ]
+        }
+      },
+      "callsOf": [
+        {
+          "classes": [
+            "SheetState",
+            "rememberModalBottomSheetState",
+            "rememberStandardBottomSheetState",
+            "rememberBottomSheetState"
+          ],
+          "calls": {
+            "expand": {
+              "sets": {
+                "currentValue": "SheetValue.Expanded"
+              }
+            },
+            "partialExpand": {
+              "sets": {
+                "currentValue": "SheetValue.PartiallyExpanded"
+              }
+            },
+            "hide": {
+              "sets": {
+                "currentValue": "SheetValue.Hidden"
+              }
+            }
+          }
+        },
+        {
+          "classes": [
+            "DrawerState",
+            "rememberDrawerState"
+          ],
+          "calls": {
+            "open": {
+              "sets": {
+                "currentValue": "DrawerValue.Open"
+              }
+            },
+            "close": {
+              "sets": {
+                "currentValue": "DrawerValue.Closed"
+              }
+            }
+          }
+        },
+        {
+          "classes": [
+            "WideNavigationRailState",
+            "rememberWideNavigationRailState"
+          ],
+          "calls": {
+            "expand": {
+              "sets": {
+                "currentValue": "WideNavigationRailValue.Expanded"
+              }
+            },
+            "collapse": {
+              "sets": {
+                "currentValue": "WideNavigationRailValue.Collapsed"
+              }
+            },
+            "toggle": {
+              "flips": {
+                "currentValue": {
+                  "from": "initialValue",
+                  "between": [
+                    "WideNavigationRailValue.Collapsed",
+                    "WideNavigationRailValue.Expanded"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

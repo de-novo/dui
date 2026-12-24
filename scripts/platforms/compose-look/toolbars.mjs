@@ -1,5 +1,6 @@
 // The floating toolbars of the `compose` look: a round bar of tools, in a row or a column, and
 // the floating action button beside it, which covers the bar while the toolbar is collapsed.
+import { bottomBar } from "./app-bars.mjs";
 import { answer, extend, frame, size } from "./entries.mjs";
 
 const AXES = {
@@ -42,10 +43,11 @@ function beside(facts) {
 
 export function toolbar(entry, facts, tokens) {
   return extend(entry, (one) => {
+    bottomBar(one.root, facts, tokens);
     const docked = one.root.parts;
     docked.forEach((part) => (part.only = [`!${FLOATING}`, ...(part.only ?? [])]));
     one.root.parts = [...docked, ...Object.keys(AXES).map((variant) => bar(facts, tokens, variant)), beside(facts)];
-    const reset = { minHeight: 0, width: "fit", padding: 0, background: "#00000000" };
+    const reset = { minHeight: 0, width: "fit", padding: 0, paddingTop: 0, paddingStart: 0, paddingEnd: 0, background: "#00000000" };
     for (const [variant, { along, across, from, direction }] of Object.entries(AXES)) {
       const id = `toolbar.${variant}-compose-fab-expanded`;
       const [second, fab] = [frame(facts, id, "second"), frame(facts, id, "fab")];

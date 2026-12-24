@@ -142,10 +142,15 @@ const lookOf = (looks) => {
   return { colors: colorPairs(looks), scheme: schemes.size === 1 ? [...schemes][0] : undefined };
 };
 
-/** The colors at a place, and the scheme when the themes there have only one. */
-function looksAt({ looks = [], beside }, name) {
+/** The member of a theme that says what its icons look like (icon-theme.mjs). */
+const ICONS = "iconTheme";
+
+/** The colors at a place, the scheme when the themes there have only one, and what the theme says
+ * about icons. */
+function looksAt({ looks = [], beside, theme }, name) {
   if (!looks.length && !beside) return {};
-  return { theme: { ...lookOf(looks), ...(beside ? { beside: { look: name, ...lookOf(beside.looks) } } : {}) } };
+  const icons = given(theme, ICONS);
+  return { theme: { ...lookOf(looks), ...(icons ? { icons } : {}), ...(beside ? { beside: { look: name, ...lookOf(beside.looks) } } : {}) } };
 }
 
 /** A widget tree in which every widget has the arguments that its themes decide, and as `theme`

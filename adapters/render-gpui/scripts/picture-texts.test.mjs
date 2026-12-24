@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compareTexts } from "./picture-texts.mjs";
+import { compareTexts, textPlaces } from "./picture-texts.mjs";
 
 const [WHITE, BLACK, GREY, BLUE] = [[255, 255, 255], [0, 0, 0], [190, 190, 190], [0, 0, 255]];
 
@@ -102,4 +102,16 @@ test("the place of a text follows the pixels a picture has for a point", () => {
   const halved = { ...one, parts: { labels: [{ frame: Object.fromEntries(Object.entries(label).map(([name, value]) => [name, value / 2])) }] } };
   const at = (scale, margin) => compareTexts(halved, model("Save"), [picture(WHITE), picture(WHITE, word(BLACK))], { margin, scale });
   assert.deepEqual(reasons(at(2, 2)), ["not drawn"]);
+});
+
+test("a place has the words of the host only where the host says what it shows there", () => {
+  const frame = { x: 0, y: 0, width: 20, height: 10 };
+  const places = (parts, given = {}, scenes = {}) => textPlaces({ parts, scenes, ...given }, 0).map(({ text, isSaid }) => [text, isSaid]);
+  assert.deepEqual(places({ labels: [{ text: "One", frame }] }), [["One", true]]);
+  // The only text in the only place, but not two texts in some order.
+  assert.deepEqual(places({ labels: [{ frame }] }, { content: ["One"] }), [["One", true]]);
+  assert.deepEqual(places({ labels: [{ frame }, { frame }] }, { content: ["One", "Two"] }), [["One", false], ["Two", false]]);
+  // What a screen reader says, and the ink of a mark.
+  assert.deepEqual(places({ labels: [], described: [{ text: "Sunday, June 1", frame }] }), [["Sunday, June 1", false]]);
+  assert.deepEqual(places({}, {}, { light: { measured: { "words.label": frame } } }), [["words.label", false]]);
 });
