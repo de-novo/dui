@@ -83,10 +83,11 @@ const faded = (value, share) => {
 
 /** The declarations as the part takes them: a paint of the whole control is the fill of the part.
  * An input that gives another `property` is a color, and how it is mixed with the ink of the part
- * is no part of that. */
-function dressed(style, { property, share }) {
+ * is no part of that. `without` names a property that something else of the control decides. */
+function dressed(style, { property, share, without }) {
   const isColor = ({ value }) => value.kind === "color";
-  return (property ? style.filter(isColor) : style).map((one) => {
+  const kept = style.filter((one) => (!property || isColor(one)) && one.property !== without);
+  return kept.map((one) => {
     const named =
       property || PAINTS.includes(one.property)
         ? { ...one, property: property ?? "background" }
@@ -159,9 +160,14 @@ function readParts(
         : parts.filter(({ on }) => told || on);
     for (const one of written) {
       const usual = levelOf(own(platforms, platform), fact.path, one.state);
-      for (const { to, while: when, state = one.state, level = usual, property } of told ?? [
-        { to: own(rules.names ?? {}, one.on) },
-      ]) {
+      for (const {
+        to,
+        while: when,
+        state = one.state,
+        level = usual,
+        property,
+        without,
+      } of told ?? [{ to: own(rules.names ?? {}, one.on) }]) {
         const waits = waitsFor(state || undefined, states);
         const parts = to?.map(targetOf);
         if (parts && !parts.some(({ part }) => isWanted(part))) {
@@ -185,7 +191,7 @@ function readParts(
         for (const { part, share, only } of parts) {
           if (!isWanted(part)) continue;
           if (only && isIcon(part) !== (only === "icon")) continue;
-          const said = dressed(one.style ?? [], { property, share });
+          const said = dressed(one.style ?? [], { property, share, without });
           if (said.length) found.push({ level, index, part, state: waits, style: said });
         }
       }

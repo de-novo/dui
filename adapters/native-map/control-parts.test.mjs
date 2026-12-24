@@ -85,6 +85,43 @@ test("a list row hands the colors of its switch to the switch", () => {
   assert.deepEqual(said(inner), ["track background #ff0000ff"]);
 });
 
+test("a chosen list tile takes the color for that alone, and one that is off takes none", () => {
+  const colors = (states, ...inputs) =>
+    last(built("ListTile", { leading: icon, title: "A", ...states }, ...inputs));
+  const given = [
+    ["ListTile.selectedColor", RED],
+    ["ListTile.iconColor", BLUE],
+    ["ListTile.textColor", BLUE],
+  ];
+  assert.deepEqual(colors({}, ...given), {
+    title: "#0000ffff",
+    "supporting-text": "#0000ffff",
+    leading: "#0000ffff",
+    trailing: "#0000ffff",
+    arrow: "#0000ffff",
+  });
+  assert.deepEqual(colors({ selected: true }, ...given), {
+    title: "#ff0000ff",
+    "supporting-text": "#ff0000ff",
+    leading: "#ff0000ff",
+    trailing: "#ff0000ff",
+  });
+  assert.deepEqual(colors({ enabled: false }, ...given), {});
+  // The theme comes after both inputs of the tile.
+  assert.equal(
+    colors({ selected: true }, given[0], ["ListTileThemeData.selectedColor", BLUE]).title,
+    "#ff0000ff",
+  );
+});
+
+test("a chosen list tile keeps the size of its title style, and not the color", () => {
+  const style = { color: { value: RED }, fontSize: { value: 20, unit: "dp" } };
+  const title = (states) =>
+    said(built("ListTile", { title: "A", ...states }, ["ListTile.titleTextStyle", style]));
+  assert.deepEqual(title({}), ["title color #ff0000ff fontSize 20"]);
+  assert.deepEqual(title({ selected: true }), ["title fontSize 20"]);
+});
+
 test("a color of icons does not reach a text in the same place", () => {
   const row = (leading) =>
     Object.keys(last(built("ListTile", { leading, title: "A" }, ["ListTile.iconColor", RED])));
