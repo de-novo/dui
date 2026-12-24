@@ -1516,7 +1516,7 @@
                   "flexBasis": 0,
                   "shrink": 1,
                   "minWidth": 0,
-                  "color": "$tint"
+                  "paddingEnd": 16, "color": "$tint"
                 },
                 "parts": [
                   {
@@ -2855,7 +2855,7 @@
                   "overflow": "hidden",
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
-                  "lensMagnification": 1.0625,
+                  "lensMagnification": 1.119,
                   "wheelOffAxis": -0.273
                 },
                 "when": [{"if": ["!slot:second"], "style": {"wheelOffAxis": -0.25}}],
@@ -2920,7 +2920,7 @@
                   "overflow": "hidden",
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
-                  "lensMagnification": 1.0625,
+                  "lensMagnification": 1.119,
                   "wheelOffAxis": 0.151
                 },
                 "when": [
@@ -2992,7 +2992,7 @@
                   "overflow": "hidden",
                   "wheelCurvature": 1.07,
                   "wheelCompactness": 1.25,
-                  "lensMagnification": 1.0625,
+                  "lensMagnification": 1.119,
                   "wheelOffAxis": 0.568
                 },
                 "when": [{"if": ["!slot:hour"], "style": {"wheelOffAxis": 0.448}}],
