@@ -311,7 +311,7 @@ fn solve_sizes(
     available: Size<AvailableSpace>,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
-    builder.prepare_containment(pass.ids)?;
+    builder.prepare_containment(pass.ids, root)?;
     builder.prepare_size_containment(root)?;
     table::prepare(builder)?;
     content_rows::apply(builder)?;

@@ -784,57 +784,77 @@ fn a_box_that_is_no_query_container_takes_the_width_of_its_contents() {
     assert_eq!(box_by_id(&tree, "outer").height, 0.0);
 }
 
-/// Chrome 161: a query container with a hidden note for screen readers, `position: absolute;
-/// width: 1px; height: 1px; margin: -1px` and no insets, beside a block of 30 px. The note
-/// stays where it is written, so the container is laid out apart from its contents.
+/// Chrome 161: a query container 12 px down and 20 px in, with a padding of 2 px, that holds a
+/// block of 30 px and then a box of 1 px out of the flow. Without insets that box stays where it
+/// is written. A fixed one with insets counts from the viewport, here 500 px on each side.
 #[test]
-fn a_query_container_holds_a_positioned_box_without_insets() {
-    let note = |position: &str, inset: bool| {
+fn a_query_container_holds_boxes_out_of_the_flow() {
+    let insets = |start, top, end, bottom| {
+        [
+            (P::Left, start),
+            (P::Top, top),
+            (P::Right, end),
+            (P::Bottom, bottom),
+        ]
+        .into_iter()
+        .filter_map(|(side, value): (_, Option<f64>)| Some((side, px(value?))))
+        .collect::<Vec<_>>()
+    };
+    let near = insets(Some(4.0), Some(3.0), None, None);
+    let far = insets(None, None, Some(4.0), Some(3.0));
+    for (position, inset, place) in [
+        ("absolute", Vec::new(), Some((22.0, 44.0))),
+        ("fixed", Vec::new(), Some((22.0, 44.0))),
+        ("fixed", near.clone(), Some((4.0, 3.0))),
+        ("fixed", far, Some((495.0, 496.0))),
+        ("absolute", near, None),
+    ] {
+        let block = |id: &str, height| {
+            styled(
+                element(id, "div", Vec::new()),
+                vec![(P::Height, px(height))],
+            )
+        };
         let mut style = vec![
             (P::Position, keyword(position)),
             (P::Width, px(1.0)),
             (P::Height, px(1.0)),
-            (P::MarginTop, px(-1.0)),
-            (P::MarginStart, px(-1.0)),
         ];
-        if inset {
-            style.push((P::Top, px(0.0)));
-        }
-        styled(element("note", "div", Vec::new()), style)
-    };
-    let tree = |position: &str, inset: bool| {
-        let block = styled(
-            element("block", "div", Vec::new()),
-            vec![(P::Height, px(30.0))],
+        style.extend(inset);
+        let note = styled(element("note", "div", Vec::new()), style);
+        let mut edges = vec![
+            (P::ContainerType, keyword("inline-size")),
+            (P::MarginStart, px(20.0)),
+        ];
+        edges.extend(
+            [
+                P::PaddingTop,
+                P::PaddingBottom,
+                P::PaddingStart,
+                P::PaddingEnd,
+            ]
+            .map(|side| (side, px(2.0))),
         );
-        let container = styled(
-            element(
-                "container",
-                "div",
-                vec![
-                    sm::Node::Element(block),
-                    sm::Node::Element(note(position, inset)),
-                ],
-            ),
-            vec![(P::ContainerType, keyword("inline-size"))],
-        );
-        let root = styled(
-            element("root", "div", vec![sm::Node::Element(container)]),
+        let children = vec![
+            sm::Node::Element(block("block", 30.0)),
+            sm::Node::Element(note),
+        ];
+        let container = styled(element("container", "div", children), edges);
+        let children = vec![
+            sm::Node::Element(block("above", 12.0)),
+            sm::Node::Element(container),
+        ];
+        let page = styled(
+            element("page", "div", children),
             vec![(P::Width, px(240.0)), (P::Position, keyword("relative"))],
         );
-        layout_test_tree(root)
-    };
-    let open = |tree: &BoxTree| {
-        box_by_id(tree, "container")
-            .unresolved
-            .iter()
-            .any(|reason| reason.starts_with("containerType:"))
-    };
-    for position in ["absolute", "fixed"] {
-        let held = tree(position, false);
-        assert!(!open(&held), "{:?}", box_by_id(&held, "container"));
-        assert_eq!(rect(&held, "container"), (0.0, 0.0, 240.0, 30.0));
-        assert_eq!(rect(&held, "note"), (-1.0, 29.0, 1.0, 1.0));
-        assert!(open(&tree(position, true)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(page)]));
+        let container = box_by_id(&tree, "container");
+        let open = (container.unresolved.iter()).any(|one| one.starts_with("containerType:"));
+        assert_eq!(open, place.is_none(), "{position} {container:?}");
+        if let Some((x, y)) = place {
+            assert_eq!(rect(&tree, "container"), (20.0, 12.0, 220.0, 34.0));
+            assert_eq!(rect(&tree, "note"), (x, y, 1.0, 1.0), "{position}");
+        }
     }
 }

@@ -5,9 +5,12 @@
 //! contents at the allocated width. Records still point to the original model
 //! parent, so detached layout does not create a box in the returned tree.
 
+mod escaping;
 mod inline_size;
 
 pub(super) use inline_size::UNSUPPORTED as INLINE_SIZE_UNSUPPORTED;
+
+use escaping::independent;
 
 use super::{
     box_style::BoxContainment,
@@ -21,9 +24,7 @@ use super::{
 use crate::measure::TextStyle;
 use taffy::{
     AvailableSpace, NodeId,
-    prelude::{
-        BoxSizing, Dimension, Display, LengthPercentage, Position, Rect, Size, Style, TaffyTree,
-    },
+    prelude::{BoxSizing, Dimension, Display, LengthPercentage, Position, Rect, Size, Style},
 };
 
 /// Why the contents of a size-contained box cannot be laid out apart from it.
@@ -48,60 +49,6 @@ pub(super) struct Boundary {
 pub(super) struct SizeBoundary {
     outer: NodeId,
     inner: NodeId,
-}
-
-/// Whether a box out of the flow has the same size and place in any containing block:
-/// no inset ties it to one (CSS 2.1 §10.3.7 and §10.6.4 leave it at its static position), and
-/// no size or edge is a share of one.
-fn placed_without_containing_block(style: &Style) -> bool {
-    use taffy::style::{ExpandedDimension, ExpandedLengthPercentageAuto, LengthPercentageAuto};
-
-    let fixed = |value: Dimension| matches!(value.expand(), ExpandedDimension::Length(_));
-    let edge_fixed = |edge: LengthPercentageAuto| {
-        matches!(
-            edge.expand(),
-            ExpandedLengthPercentageAuto::Length(_) | ExpandedLengthPercentageAuto::Auto
-        )
-    };
-    let edges = |rect: Rect<LengthPercentageAuto>| [rect.left, rect.right, rect.top, rect.bottom];
-    let padding = style.padding;
-    matches!(style.position, Position::Absolute | Position::Fixed)
-        && edges(style.inset).into_iter().all(|inset| inset.is_auto())
-        && fixed(style.size.width)
-        && fixed(style.size.height)
-        && [
-            style.min_size.width,
-            style.min_size.height,
-            style.max_size.width,
-            style.max_size.height,
-        ]
-        .into_iter()
-        .all(edge_fixed)
-        && edges(style.margin).into_iter().all(edge_fixed)
-        && [padding.left, padding.right, padding.top, padding.bottom]
-            .into_iter()
-            .all(|edge| fixed_length(edge).is_some())
-}
-
-// An escaping positioned box must keep its original containing block, which a detached
-// layout cannot supply.
-fn independent(
-    tree: &TaffyTree<LeafContext>,
-    node: NodeId,
-    positioned: bool,
-) -> Result<bool, LayoutError> {
-    for child in tree.children(node)? {
-        let style = tree.style(child)?;
-        let position = style.position;
-        let outside =
-            position == Position::Fixed || (position == Position::Absolute && !positioned);
-        if (outside && !placed_without_containing_block(style))
-            || !independent(tree, child, positioned || position.is_positioned())?
-        {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }
 
 /// Whether the box scrolls, whose scroll extent comes from the contents in it.
@@ -219,7 +166,6 @@ impl Builder<'_> {
             let tracks = style.display == Display::Grid
                 && !(style.grid_template_rows.is_empty() && style.grid_template_columns.is_empty());
             let partly_given = size.width.is_some() != size.height.is_some();
-            let children = self.tree.children(outer)?;
             let reason = if outer == root {
                 Some("the outermost box of a layout pass has no parent to size it")
             } else if tracks && partly_given {
@@ -238,6 +184,9 @@ impl Builder<'_> {
                 }
                 continue;
             }
+            self.lift_viewport_boxes(outer, root)?;
+            let children = self.tree.children(outer)?;
+            self.mark_apart(outer);
             self.tree.set_children(outer, &[])?;
             let inner = self.tree.new_with_children(style.clone(), &children)?;
             if tracks && size.width.is_none() {
