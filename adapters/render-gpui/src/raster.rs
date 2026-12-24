@@ -392,6 +392,9 @@ pub(crate) fn cached_image(
                     .image()
                     .map(|image| (image, raster.bounds(), raster.pixels.len()))
             });
+            if crate::turns::stopped() {
+                return Some(None);
+            }
             CACHE.with(|cache| {
                 let mut cache = cache.borrow_mut();
                 let pixels = built.as_ref().and_then(Option::as_ref).map_or(0, |e| e.2);

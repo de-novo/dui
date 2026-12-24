@@ -5,8 +5,11 @@
 //! The way to that step is a trail: the place in each list of steps that is open, and in
 //! between what the groups on the way answered. Every run must find the same lists and ask the
 //! same groups in the same order.
+//!
+//! A step that takes longer than a frame has can stop in the middle: it keeps what it made so
+//! far, asks to be [`again`] and paints nothing of use. The next run paints it anew.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use web_time::Instant;
 
 /// How far the runs of a card have come.
@@ -38,6 +41,9 @@ impl Run {
 
 thread_local! {
     static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
+    /// When the time of the step that is being painted is up.
+    static UNTIL: Cell<Option<Instant>> = const { Cell::new(None) };
+    static AGAIN: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Paints the parts of a list, one after the other: `paint` gets the number of each.
@@ -93,12 +99,34 @@ fn turn() -> Turn {
     })
 }
 
-/// Runs `paint`, whose own steps belong to the step it paints.
-fn alone<R>(paint: impl FnOnce() -> R) -> R {
+/// Runs `paint`, whose own steps belong to the step it paints. `None` when it stopped in the
+/// middle; what it painted is gone then.
+fn alone(paint: impl FnOnce() -> bool) -> Option<bool> {
     let run = RUN.take();
-    let result = paint();
+    let outer = UNTIL.replace(run.as_ref().map(|run| run.until));
+    let painted = crate::pen::or_nothing(|| {
+        let result = paint();
+        (!AGAIN.take()).then_some(result)
+    });
+    UNTIL.set(outer);
     RUN.set(run);
-    result
+    painted
+}
+
+/// Whether a step has to stop when it can.
+pub(crate) fn late() -> bool {
+    UNTIL.get().is_some_and(|until| Instant::now() >= until)
+}
+
+/// The step stops in the middle and is painted again in the next run. It has to get further
+/// each time.
+pub(crate) fn again() {
+    AGAIN.set(true);
+}
+
+/// Whether the step stopped, so that nothing it makes is to be kept.
+pub(crate) fn stopped() -> bool {
+    AGAIN.get()
 }
 
 /// Paints a step when its turn has come.
@@ -115,18 +143,17 @@ pub(crate) fn group(paint: impl FnOnce() -> bool) -> bool {
     match turn() {
         Turn::Free => paint(),
         Turn::Now => {
-            let t0 = std::time::Instant::now();
-            let slow = std::env::var_os("SLOWSTEP").is_some();
-            if slow {
-                crate::pen::span::report();
-            }
             let painted = alone(paint);
-            let ms = t0.elapsed().as_secs_f64() * 1e3;
-            if slow && ms > 10.0 {
-                eprintln!("STEP {ms:.1} | {}", crate::pen::span::report());
-            }
-            RUN.with_borrow_mut(|run| run.as_mut().map(|run| run.follow(painted.into())));
-            painted
+            RUN.with_borrow_mut(|run| {
+                run.as_mut().map(|run| match painted {
+                    Some(painted) => run.follow(painted.into()),
+                    None => {
+                        run.over = true;
+                        0
+                    }
+                })
+            });
+            painted.unwrap_or(true)
         }
         Turn::Done(painted) => painted,
         Turn::Later => true,
@@ -190,6 +217,28 @@ mod tests {
         assert_eq!((painted.as_str(), runs), ("abcddebcbcf", 9));
         // No run looks at the parts that are done, only at the open one and the next.
         assert!(asked <= 2 * runs, "{asked}");
+    }
+
+    #[test]
+    fn a_step_that_stops_is_painted_again() {
+        let mut progress = Progress::default();
+        let (mut made, mut painted, mut runs) = (0, 0, 1);
+        while !run(&mut progress, Instant::now(), || {
+            step(|| {
+                made += 1;
+                while made < 3 {
+                    if late() {
+                        return again();
+                    }
+                    made += 1;
+                }
+                painted += 1;
+            });
+        }) {
+            runs += 1;
+        }
+        assert_eq!((made, painted, runs), (3, 1, 3));
+        assert!(!late(), "nothing has to stop outside of a run");
     }
 
     #[test]

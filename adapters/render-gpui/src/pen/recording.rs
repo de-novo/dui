@@ -97,6 +97,16 @@ pub(super) fn keep(call: impl FnOnce() -> Call) {
     recording(|recorder| recorder.calls.push(call()));
 }
 
+/// Runs `paint`, and forgets what it recorded when it gives `None`.
+pub(crate) fn or_nothing<R>(paint: impl FnOnce() -> Option<R>) -> Option<R> {
+    let before = recording(|recorder| recorder.calls.len());
+    let result = paint();
+    if let (None, Some(before)) = (&result, before) {
+        recording(|recorder| recorder.calls.truncate(before));
+    }
+    result
+}
+
 /// The part that shows in the recording, or `None` when nothing is recorded.
 pub(super) fn recorded_mask() -> Option<Area> {
     recording(|recorder| recorder.masks.last().copied()).flatten()

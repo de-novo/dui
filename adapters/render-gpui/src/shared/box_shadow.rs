@@ -388,6 +388,15 @@ struct Blurred {
     deviation: f32,
 }
 
+/// Whether two stretches of rows hold the same ones.
+fn same_rows(a: &[Option<Arc<[f32]>>], b: &[Option<Arc<[f32]>>]) -> bool {
+    let same = |(a, b): (&Option<Arc<[f32]>>, &Option<Arc<[f32]>>)| match (a, b) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+        (a, b) => a.is_none() && b.is_none(),
+    };
+    a.len() == b.len() && a.iter().zip(b).all(same)
+}
+
 /// The rows of a mask are blurred this many device rows apart.
 const ROWS: i32 = 2;
 
@@ -447,7 +456,19 @@ impl Blurred {
             })
             .collect();
         let mut out = vec![0.0; raster.pixels.len()];
-        for (row, line) in out.chunks_exact_mut(columns).enumerate() {
+        let around = |row: usize| {
+            let from = row * ROWS as usize;
+            &rows[from..rows.len().min(from + weights.len())]
+        };
+        for row in 0..raster.height as usize {
+            // Between its corners a box has the same rows, and so has its shadow.
+            let alike = row > 0 && same_rows(around(row), around(row - 1));
+            let (before, rest) = out.split_at_mut(row * columns);
+            let line = &mut rest[..columns];
+            if alike {
+                line.copy_from_slice(&before[(row - 1) * columns..]);
+                continue;
+            }
             for (weight, source) in weights.iter().zip(&rows[row * ROWS as usize..]) {
                 if *weight <= 0.0 {
                     continue;

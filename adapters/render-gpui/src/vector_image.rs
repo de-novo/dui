@@ -165,21 +165,26 @@ impl Vector {
         self.natural
     }
 
+    /// Whether a part of the drawing may need what lies far outside of it.
+    pub(crate) fn has_filters(&self) -> bool {
+        !self.tree.filters().is_empty()
+    }
+
     /// The part `[left, top, columns, rows]` of an inline drawing on `whole` pixels, `unit` of
-    /// which are one CSS px. It is a part of the page, so without a `viewBox` it keeps its
-    /// size in a larger box.
+    /// which are one CSS px, as straight-alpha BGRA bytes. It is a part of the page, so without
+    /// a `viewBox` it keeps its size in a larger box.
     pub(crate) fn drawing(
         &self,
         whole: (u32, u32),
         [left, top, columns, rows]: [u32; 4],
         unit: f32,
-    ) -> Option<Arc<gpui::RenderImage>> {
+    ) -> Option<Vec<u8>> {
         let transform = match self.view {
             Some(_) => self.fitted(whole.0, whole.1),
             None => Transform::from_scale(unit, unit),
         };
         let transform = transform.post_translate(-(left as f32), -(top as f32));
-        sprite(columns, rows, self.draw(columns, rows, transform)?)
+        self.draw(columns, rows, transform)
     }
 
     /// The image at `columns` by `rows` pixels as an atlas sprite.
@@ -252,7 +257,8 @@ fn cut(pixmap: Pixmap, columns: u32, rows: u32) -> Vec<u8> {
     data
 }
 
-fn sprite(columns: u32, rows: u32, pixels: Vec<u8>) -> Option<Arc<gpui::RenderImage>> {
+/// An atlas sprite of straight-alpha BGRA bytes.
+pub(crate) fn sprite(columns: u32, rows: u32, pixels: Vec<u8>) -> Option<Arc<gpui::RenderImage>> {
     Some(crate::render_image(image::RgbaImage::from_raw(
         columns, rows, pixels,
     )?))

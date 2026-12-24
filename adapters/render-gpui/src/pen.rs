@@ -10,7 +10,7 @@ mod sources;
 pub(crate) mod span;
 
 pub(crate) use outline::{Path, PathBuilder};
-pub(crate) use recording::{Place, Recording};
+pub(crate) use recording::{Place, Recording, or_nothing};
 
 use gpui::{
     Background, Bounds, BoxShadow, ContentMask, Corners, Hsla, PaintQuad, Pixels, Point,

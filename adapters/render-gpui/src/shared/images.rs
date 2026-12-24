@@ -294,15 +294,7 @@ mod tests {
             let image = Vector::read(svg.as_bytes())
                 .and_then(|svg| svg.drawing((64, 32), [0, 0, 64, 32], 1.))
                 .expect("visible SVG text");
-            assert!(
-                image
-                    .as_bytes(0)
-                    .expect("pixels")
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .any(|pixel| pixel[3] > 0)
-            );
+            assert!(image.as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 0));
         }
     }
 
