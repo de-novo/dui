@@ -869,7 +869,9 @@ The dialogs that GTK builds itself follow from their properties. An about dialog
 
 A font chooser (`font-picker`) shows the installed fonts from the chosen one on, a line of text and the size on a slider and in a field. Which fonts are installed is a fact of the machine: the state gives their names as `fonts`, and without them the look says in `open` that the rows are missing. The size comes from the font that the app names.
 
-A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
+A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`gestures.mjs`](../../scripts/platforms/gtk-look/gestures.mjs)), and `open` says so. Those pictures stay `different`.
+
+A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 
 GTK's GPU renderers put the baseline of a text on the nearest whole pixel. Only the Cairo renderer, which the host uses, puts it on quarters of a pixel, so some texts of the pictures stand up to half a pixel from where a screen shows them.
 
