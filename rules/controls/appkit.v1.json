@@ -31,6 +31,7 @@
     "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
     "level": "https://developer.apple.com/documentation/appkit/nslevelindicator",
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
+    "form": "https://developer.apple.com/documentation/swiftui/form",
     "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
     "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
     "segmented": "https://developer.apple.com/documentation/appkit/nssegmentedcontrol",
@@ -878,6 +879,21 @@
     "formBottomInnerDisabled": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formCard": {
+      "light": "#f7f7f7",
+      "dark": "#252525",
+      "source": "measured"
+    },
+    "formFooter": {
+      "light": "#808080",
+      "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "formLine": {
+      "light": "#ebebeb",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "formSide": {
@@ -11958,6 +11974,107 @@
         ]
       }
     },
+    "form": {
+      "source": "form",
+      "hands": [
+        "number:sections"
+      ],
+      "root": {
+        "name": "form",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "alignItems": "start",
+          "gap": 6,
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "has:titled"
+            ],
+            "style": {
+              "display": "grid",
+              "width": "fill",
+              "alignItems": "center",
+              "alignContent": "center",
+              "gridTemplateColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  "auto",
+                  {
+                    "fr": 1
+                  }
+                ]
+              },
+              "columnGap": 8
+            }
+          },
+          {
+            "if": [
+              "variant:grouped"
+            ],
+            "style": {
+              "width": "fill",
+              "alignItems": "stretch",
+              "paddingX": 20,
+              "paddingY": 20
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "sections",
+            "only": [
+              "variant:grouped"
+            ],
+            "style": {
+              "direction": "column",
+              "alignItems": "stretch",
+              "gap": 10
+            },
+            "slot": "content"
+          },
+          {
+            "name": "row",
+            "only": [
+              "!variant:grouped"
+            ],
+            "repeat": "slot:content",
+            "style": {
+              "minWidth": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "has:titled",
+                  "!odd"
+                ],
+                "style": {
+                  "justifySelf": "end"
+                }
+              },
+              {
+                "if": [
+                  "has:titled",
+                  "odd"
+                ],
+                "style": {
+                  "direction": "column",
+                  "alignItems": "stretch"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "item",
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "gauge": {
       "source": "level",
       "defaults": {
@@ -13985,6 +14102,17 @@
             "style": {
               "color": "$sidebarListChosenInkInactive"
             }
+          },
+          {
+            "if": [
+              "has:sections"
+            ],
+            "style": {
+              "minHeight": 0,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "paddingY": 10
+            }
           }
         ],
         "parts": [
@@ -14021,17 +14149,34 @@
               "whiteSpace": "nowrap",
               "position": "relative"
             },
-            "slot": "content"
+            "slot": "content",
+            "when": [
+              {
+                "if": [
+                  "has:sections"
+                ],
+                "style": {
+                  "grow": 1,
+                  "minWidth": 0,
+                  "direction": "column",
+                  "alignItems": "stretch"
+                }
+              }
+            ]
           }
         ]
-      }
+      },
+      "hands": [
+        "number:sections"
+      ]
     },
     "list-section": {
       "source": "section",
       "hands": [
         "variant:inset",
         "focused",
-        "inactive"
+        "inactive",
+        "number:sections"
       ],
       "plain": [
         "inset"
@@ -14044,11 +14189,90 @@
         },
         "parts": [
           {
+            "name": "card-section",
+            "source": "measured",
+            "only": [
+              "has:sections"
+            ],
+            "style": {
+              "direction": "column",
+              "gap": 10
+            },
+            "parts": [
+              {
+                "name": "card-title",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "paddingX": 10,
+                  "fontWeight": 600
+                },
+                "slot": "title",
+                "only": [
+                  "slot:title"
+                ]
+              },
+              {
+                "name": "card",
+                "style": {
+                  "direction": "column",
+                  "borderRadius": 11,
+                  "background": "$formCard"
+                },
+                "parts": [
+                  {
+                    "name": "card-row",
+                    "repeat": "slot:content",
+                    "style": {
+                      "direction": "column",
+                      "paddingX": 10
+                    },
+                    "parts": [
+                      {
+                        "name": "card-line",
+                        "only": [
+                          "!first"
+                        ],
+                        "style": {
+                          "height": 1,
+                          "background": "$formLine"
+                        }
+                      },
+                      {
+                        "name": "card-item",
+                        "style": {
+                          "direction": "column"
+                        },
+                        "slot": "item"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "card-footer",
+                "style": {
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.272727
+                  },
+                  "paddingX": 10,
+                  "fontSize": 11,
+                  "color": "$formFooter"
+                },
+                "slot": "footer",
+                "only": [
+                  "slot:footer"
+                ]
+              }
+            ]
+          },
+          {
             "name": "above",
             "source": "measured",
             "only": [
               "has:first",
-              "variant:sidebar"
+              "variant:sidebar",
+              "!has:sections"
             ],
             "style": {
               "height": 10
@@ -14058,7 +14282,8 @@
             "name": "header",
             "source": "measured",
             "only": [
-              "slot:title"
+              "slot:title",
+              "!has:sections"
             ],
             "style": {
               "lineHeight": {
@@ -14637,13 +14862,17 @@
                   }
                 ]
               }
+            ],
+            "only": [
+              "!has:sections"
             ]
           },
           {
             "name": "footer",
             "source": "measured",
             "only": [
-              "slot:footer"
+              "slot:footer",
+              "!has:sections"
             ],
             "style": {
               "lineHeight": {
@@ -16707,9 +16936,34 @@
               "height": 22,
               "fontSize": 11
             }
+          },
+          {
+            "if": [
+              "has:sections"
+            ],
+            "style": {
+              "width": "fill",
+              "height": "auto",
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "none",
+              "justifyContent": "spaceBetween"
+            }
           }
         ],
         "parts": [
+          {
+            "name": "row-title",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "placeholder",
+            "only": [
+              "has:sections"
+            ]
+          },
           {
             "name": "text",
             "style": {
@@ -16786,7 +17040,10 @@
                 }
               }
             ],
-            "slot": "placeholder"
+            "slot": "placeholder",
+            "only": [
+              "!has:sections"
+            ]
           },
           {
             "name": "content",
@@ -29674,6 +29931,16 @@
             "style": {
               "gap": 8
             }
+          },
+          {
+            "if": [
+              "has:sections"
+            ],
+            "style": {
+              "width": "fill",
+              "justifyContent": "spaceBetween",
+              "height": 16.5
+            }
           }
         ],
         "parts": [
@@ -33369,9 +33636,34 @@
               "borderRadius": 0,
               "boxShadow": "none"
             }
+          },
+          {
+            "if": [
+              "has:sections"
+            ],
+            "style": {
+              "width": "fill",
+              "height": "auto",
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "boxShadow": "none",
+              "justifyContent": "spaceBetween"
+            }
           }
         ],
         "parts": [
+          {
+            "name": "row-title",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "placeholder",
+            "only": [
+              "has:sections"
+            ]
+          },
           {
             "name": "text",
             "style": {
@@ -33421,7 +33713,8 @@
             ],
             "slot": "placeholder",
             "only": [
-              "!variant:form"
+              "!variant:form",
+              "!has:sections"
             ]
           },
           {

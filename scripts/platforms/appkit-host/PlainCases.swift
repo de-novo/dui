@@ -7,7 +7,7 @@ private let picture = Image(nsImage: blockImage(16))
 private let icon: Facts = ["block": ["width": 16, "height": 16, "color": "#008080"]]
 private let wifi = Toggle("Wifi", isOn: .constant(true))
 private let sound = Toggle("Sound", isOn: .constant(false))
-private func box(_ label: String, isOn: Bool) -> Facts { ["kind": "checkbox", "state": isOn ? ["checked"] : [], "slots": ["label": [label]]] }
+private func box(_ label: String, isOn: Bool) -> Facts { ["kind": "checkbox", "variant": "swiftui", "state": isOn ? ["checked"] : [], "slots": ["label": [label]]] }
 private let boxes: Facts = ["content": [box("Wifi", isOn: true), box("Sound", isOn: false)]]
 /// A section of a grouped form, whose rows write a box as a small switch.
 private func section(_ rows: [Any], _ others: Facts = [:]) -> Facts {
@@ -55,12 +55,12 @@ private func label(_ part: String?, _ given: Facts, _ view: some View) -> Hosted
 
 /// The title of a field beside it.
 private func fieldParts(_ view: NSView) -> [String: Probe] {
-  ["title": .text(NSRect(x: 0, y: 20, width: 38, height: 18), "Name"), "field": .segments(48)]
+  ["title": .text(NSRect(x: 0, y: 20, width: 38, height: 18), "Name"), "field": .extent(200, 29)]
 }
 /// The cards of two sections, one under the other, the title of the first and the footer of the last.
 private func sectionParts(_ view: NSView) -> [String: Probe] {
   [
-    "cards": .runs(x: 150, top: 2, bottom: 160), "title": .text(NSRect(x: 26, y: 18, width: 60, height: 22), "Net"),
+    "firstCard": .extent(150, 60), "secondCard": .extent(150, 110), "title": .text(NSRect(x: 26, y: 18, width: 60, height: 22), "Net"),
     "footer": .text(NSRect(x: 26, y: 134, width: 60, height: 22), "Loud"),
   ]
 }

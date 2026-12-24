@@ -30,6 +30,7 @@ import { drawer } from "./drawer.mjs";
 import { expander } from "./disclosure.mjs";
 import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
+import { cardField, form } from "./swiftui-forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
@@ -60,6 +61,7 @@ export const CONTROLS = {
   "browser-column": browserColumn,
   "browser-row": browserRow,
   "find-bar": findBar,
+  form,
   gauge,
   "group-box": groupBox,
   "icon-label": iconLabel,
@@ -72,7 +74,7 @@ export const CONTROLS = {
   "menu-separator": menuSeparator,
   "navigation-bar": navigationBar,
   page,
-  "password-field": passwordField,
+  "password-field": (facts) => cardField(passwordField(facts)),
   "path-control": pathControl,
   "path-item": pathItem,
   popover,
@@ -108,7 +110,7 @@ export const CONTROLS = {
   "table-column": tableColumn,
   "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
   "text-area": textArea,
-  "text-field": (facts) => withSuggestions(formEntry(conditionField(textField(facts)), facts), facts),
+  "text-field": (facts) => cardField(withSuggestions(formEntry(conditionField(textField(facts)), facts), facts)),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
