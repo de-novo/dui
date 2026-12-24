@@ -73,7 +73,7 @@ fn ink(
         dilation: 0,
     };
     let bounds = system.glyph_raster_bounds(&picture).ok()?;
-    if !bounds.is_zero() {
+    if !bounds.is_empty() {
         // The text system keeps a measured picture until it is taken.
         system.rasterize_glyph(&picture, bounds).ok()?;
     }

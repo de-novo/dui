@@ -3665,11 +3665,17 @@
                 "when": [
                   {
                     "if": [
+                      "!variant:outlined"
+                    ],
+                    "style": {"paddingTop": 1}
+                  },
+                  {
+                    "if": [
                       "!variant:outlined",
                       "!slot:label"
                     ],
                     "style": {
-                      "paddingTop": 14
+                      "paddingTop": 15
                     }
                   },
                   {
@@ -3681,6 +3687,7 @@
                       "!is:label-minimized=1"
                     ],
                     "style": {
+                      "paddingTop": 0,
                       "paddingBottom": 1.5
                     }
                   },
@@ -7909,11 +7916,15 @@
                 ],
                 "when": [
                   {
+                    "if": ["!variant:outlined"],
+                    "style": {"paddingTop": 1}
+                  },
+                  {
                     "if": [
                       "!variant:outlined",
                       "!slot:label"
                     ],
-                    "style": {"paddingTop": 14}
+                    "style": {"paddingTop": 15}
                   },
                   {
                     "if": [
@@ -7924,6 +7935,7 @@
                       "!is:label-minimized=1"
                     ],
                     "style": {
+                      "paddingTop": 0,
                       "paddingBottom": 1.5
                     }
                   },
