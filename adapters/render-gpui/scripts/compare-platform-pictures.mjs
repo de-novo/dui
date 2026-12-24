@@ -53,6 +53,7 @@ import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { compareHeights } from "./picture-heights.mts";
+import { casesLeftOut, reportLeftOut } from "./picture-left-out.mts";
 import { reportStrict, strictVerdict } from "./picture-rules.mts";
 import { isAnotherText, lostTexts, movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { faintFill, solidDifference } from "./picture-solids.mts";
@@ -635,14 +636,17 @@ function compare(job, limit) {
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
+const pictureOf = (id, scene) => path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
+const chosen = Object.entries(measured.cases).filter(([id]) => !filters || filters.some((part) => id.includes(part)));
+const scenesOf = (id) => SCENES.filter((scene) => fs.existsSync(pictureOf(id, scene)));
+const leftOut = casesLeftOut(chosen, { isDrawn: drawn, isCompared: host.compared, scenesOf });
 const jobs = [];
 fs.rmSync(out, { recursive: true, force: true });
 for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
-for (const [id, one] of Object.entries(measured.cases)) {
-  if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
-  for (const scene of SCENES) {
-    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
-    if (!fs.existsSync(picture)) continue;
+for (const [id, one] of chosen) {
+  if (!drawn(one) || !host.compared(one)) continue;
+  for (const scene of scenesOf(id)) {
+    const picture = pictureOf(id, scene);
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
@@ -720,6 +724,7 @@ const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdi
 for (const line of [...reportMoved(rows, look), ...reportWider(rows, look), ...reportStrict(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
+for (const line of reportLeftOut(leftOut, look)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
