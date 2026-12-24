@@ -6,6 +6,7 @@
 > 2026-12-24: 영어판의 `leadingDistribution`, `textScale`(숫자), `lineHeightMode`(`between`), `selectionHighlightHeight` 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 `text-point`와 `text-pixel` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `edgeConstraint`에 `last-baseline`, 규칙이 정한 폭에서 높이를 다시 재는 규칙, 자식에 맞춰 커지는 부모가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 가려진 글자의 폭 규칙과 `contentPrivacy`, 마지막 줄을 채우는 `truncationPosition: end-filled`, 스타일 `controlSize`가 플랫폼 컨트롤의 크기가 되는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 표에, 앱 테마의 색을 룩의 토큰 이름으로 적는 `colors`와 그 색을 채우는 변환기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.

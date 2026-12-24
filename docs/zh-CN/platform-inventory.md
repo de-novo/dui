@@ -5,6 +5,7 @@
 > 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
 > 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
+> 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。

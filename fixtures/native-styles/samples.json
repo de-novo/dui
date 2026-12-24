@@ -51088,6 +51088,209 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
+  "value": {
+   "format": "V:|-6-[title(20)]",
+   "opts": [],
+   "metrics": {},
+   "views": {
+    "title": "self"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6, height = 20\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+  "value": {
+   "view1": "self",
+   "attr1": "trailing",
+   "relation": "equal",
+   "view2": "superview",
+   "attr2": "trailing",
+   "multiplier": 1,
+   "c": -8
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"end = parent.end - 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSLayoutDimension.constraint(equalToConstant:)",
   "value": {
    "c": {
@@ -51148,6 +51351,46 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualToConstant:)",
   "value": {
    "c": {
@@ -51202,6 +51445,46 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start\""
     }
    ]
   ],
@@ -51304,6 +51587,132 @@
     {
      "kind": "keyword",
      "value": "below"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start + 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start + 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start + 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start + 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start >= parent.start + 8\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
+  "value": {
+   "self": "leadingAnchor",
+   "anchor": {
+    "item": "superview",
+    "attribute": "leadingAnchor"
+   },
+   "multiplier": 1
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start <= parent.start + 8\""
     }
    ]
   ],
@@ -55561,6 +55970,64 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
+  "value": {
+   "trackingConstraints": [
+    {
+     "firstItem": "self",
+     "firstAttribute": "top",
+     "relation": "equal",
+     "secondItem": "superview",
+     "secondAttribute": "top",
+     "constant": {
+      "value": 6,
+      "unit": "dp"
+     }
+    }
+   ],
+   "edge": "top"
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+  "value": {
+   "trackingConstraints": [
+    {
+     "firstItem": "self",
+     "firstAttribute": "top",
+     "relation": "equal",
+     "secondItem": "superview",
+     "secondAttribute": "top",
+     "constant": {
+      "value": 6,
+      "unit": "dp"
+     }
+    }
+   ],
+   "edge": "bottom"
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UITraitCollection.layoutDirection",
   "value": "leftToRight",
   "style": [
@@ -55583,6 +56050,58 @@
     {
      "kind": "keyword",
      "value": "\"en\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.addConstraint(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.addConstraints(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
     }
    ]
   ],
@@ -55707,6 +56226,55 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIView.autoresizingMask",
+  "with": [
+   [
+    "iOS/UIKit.UIView.frame",
+    {
+     "x": {
+      "value": 4,
+      "unit": "dp"
+     },
+     "y": {
+      "value": 6,
+      "unit": "dp"
+     },
+     "width": {
+      "value": 40,
+      "unit": "dp"
+     },
+     "height": {
+      "value": 20,
+      "unit": "dp"
+     }
+    }
+   ]
+  ],
+  "container": {
+   "width": {
+    "value": 100,
+    "unit": "dp"
+   },
+   "height": {
+    "value": 80,
+    "unit": "dp"
+   }
+  },
+  "value": [
+   "flexibleWidth"
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"left = 4, width = parent.width - 60, top = 6, height = 20\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIView.backgroundColor",
   "value": [
    0,
@@ -55741,6 +56309,32 @@
     {
      "kind": "keyword",
      "value": "clip"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.constraints",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
     }
    ]
   ],
@@ -57063,6 +57657,32 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSGridCell.customPlacementConstraints",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSGridCell.xPlacement",
   "value": "leading",
   "style": [
@@ -58130,6 +58750,58 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.addConstraint(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.addConstraints(_:)",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSView.alignmentRectInsets",
   "value": {
    "top": {
@@ -58248,6 +58920,55 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.autoresizingMask",
+  "with": [
+   [
+    "macOS/AppKit.NSView.frame",
+    {
+     "x": {
+      "value": 4,
+      "unit": "dp"
+     },
+     "y": {
+      "value": 6,
+      "unit": "dp"
+     },
+     "width": {
+      "value": 40,
+      "unit": "dp"
+     },
+     "height": {
+      "value": 20,
+      "unit": "dp"
+     }
+    }
+   ]
+  ],
+  "container": {
+   "width": {
+    "value": 100,
+    "unit": "dp"
+   },
+   "height": {
+    "value": 80,
+    "unit": "dp"
+   }
+  },
+  "value": [
+   "width"
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"left = 4, width = parent.width - 60, top = 6, height = 20\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSView.clipsToBounds",
   "value": true,
   "style": [
@@ -58263,6 +58984,32 @@
     {
      "kind": "keyword",
      "value": "clip"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.constraints",
+  "value": [
+   {
+    "firstItem": "self",
+    "firstAttribute": "top",
+    "relation": "equal",
+    "secondItem": "superview",
+    "secondAttribute": "top",
+    "constant": {
+     "value": 6,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = parent.top + 6\""
     }
    ]
   ],
@@ -58431,6 +59178,40 @@
      "kind": "length",
      "value": 8,
      "unit": "px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CALayer.constraints",
+  "container": {
+   "width": {
+    "value": 100,
+    "unit": "dp"
+   },
+   "height": {
+    "value": 80,
+    "unit": "dp"
+   }
+  },
+  "value": [
+   {
+    "attribute": "minX",
+    "sourceName": "superlayer",
+    "sourceAttribute": "minX",
+    "offset": {
+     "value": 5,
+     "unit": "dp"
+    }
+   }
+  ],
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"left = parent.left + 5, width = 0, top = 0, height = 0\""
     }
    ]
   ],

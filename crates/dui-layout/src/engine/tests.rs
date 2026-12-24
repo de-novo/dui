@@ -17,6 +17,7 @@ mod atomic_percentage_layout;
 mod box_rules_layout;
 mod box_sizes_layout;
 mod clone_edges_layout;
+mod constraint_passes_layout;
 mod container_unit_layout;
 mod containment_layout;
 mod decoration_area_layout;

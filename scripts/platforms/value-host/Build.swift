@@ -2,6 +2,8 @@
 import UIKit
 
 struct Node: Decodable {
+  /// The name that constraints of the views beside it use.
+  let id: String?
   let view: String
   let facts: [Fact]
   let text: String?
@@ -9,6 +11,8 @@ struct Node: Decodable {
   let symbol: Symbol?
   let control: Control?
   let children: [Node]?
+  /// The size that the view has while its children are added, before it gets its own.
+  let designed: [Double]?
 }
 
 /// A picture of SF Symbols, as filled as its value says.
@@ -23,15 +27,26 @@ struct Control: Decodable {
   let variant: String?
 }
 
-/// `[input, value, unit]`.
+/// `[input, value, unit, { id, of }]`, the last two only as far as they are given.
 struct Fact: Decodable {
   let input: String
   let value: Any
+  /// The name of a constraint, or of the one that the fact sets a member of.
+  let id: String?
+  let of: String?
+
+  init(input: String, value: Any, id: String?, of: String?) {
+    (self.input, self.value, self.id, self.of) = (input, value, id, of)
+  }
 
   init(from decoder: Decoder) throws {
     var list = try decoder.unkeyedContainer()
     input = try list.decode(String.self)
     value = try list.decode(Value.self).any
+    _ = try? list.decodeNil()
+    let more = list.isAtEnd ? nil : (try? list.decode(Value.self))?.any as? [String: Any]
+    id = more?["id"] as? String
+    of = more?["of"] as? String
   }
 }
 
@@ -78,11 +93,15 @@ func viewOf(_ node: Node) throws -> UIView {
   }
   if node.view == "SwiftUI" { return try swiftView(node) }
   if let symbol = node.symbol { return try symbolView(node, symbol) }
-  if let text = node.text { return try textView(node, text) }
+  if let text = node.text { return try textView(node.unconstrained, text) }
+  if node.view == "UIImageView", let picture = node.picture { return try imageView(node.unconstrained, picture) }
   guard let type = NSClassFromString(node.view) as? UIView.Type else { throw HostError("no view \(node.view)") }
   let view = type.init()
-  try set(node.facts, on: view)
-  for child in node.children ?? [] { view.addSubview(try viewOf(child)) }
+  try set(node.unconstrained.facts, on: view)
+  let frame = view.frame
+  if let size = node.designed { view.frame.size = CGSize(width: size[0], height: size[1]) }
+  try addChildren(of: node, to: view)
+  if node.designed != nil { view.frame = frame }
   return view
 }
 

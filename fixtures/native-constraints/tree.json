@@ -1,0 +1,809 @@
+{
+ "note": "Views with the constraints and the later settings that a source writes, and the model that the reader makes of them. crates/dui-layout lays the model out.",
+ "tree": {
+  "platform": "iOS",
+  "location": {
+   "file": "Page.swift",
+   "line": 1,
+   "column": 1,
+   "start": 0,
+   "end": 1
+  },
+  "type": "UIKit.UIView",
+  "id": "page",
+  "facts": [
+   {
+    "platform": "iOS",
+    "path": "UIKit.UIView.backgroundColor",
+    "value": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.backgroundColor",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.UIView.frame",
+    "value": {
+     "x": {
+      "value": 0,
+      "unit": "dp"
+     },
+     "y": {
+      "value": 0,
+      "unit": "dp"
+     },
+     "width": {
+      "value": 320,
+      "unit": "dp"
+     },
+     "height": {
+      "value": 200,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+    "value": {
+     "self": {
+      "value": {
+       "item": "#title",
+       "attribute": "leadingAnchor"
+      }
+     },
+     "anchor": {
+      "value": {
+       "item": "self",
+       "attribute": "leadingAnchor"
+      }
+     },
+     "c": {
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+    "value": {
+     "self": {
+      "value": {
+       "item": "#title",
+       "attribute": "trailingAnchor"
+      }
+     },
+     "anchor": {
+      "value": {
+       "item": "self",
+       "attribute": "trailingAnchor"
+      }
+     },
+     "c": {
+      "value": -16,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+    "value": {
+     "self": {
+      "value": {
+       "item": "#title",
+       "attribute": "topAnchor"
+      }
+     },
+     "anchor": {
+      "value": {
+       "item": "self",
+       "attribute": "topAnchor"
+      }
+     },
+     "c": {
+      "value": 12,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+    "value": {
+     "self": {
+      "value": {
+       "item": "#bar",
+       "attribute": "leadingAnchor"
+      }
+     },
+     "anchor": {
+      "value": {
+       "item": "#title",
+       "attribute": "leadingAnchor"
+      }
+     },
+     "c": {
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+    "value": {
+     "self": {
+      "value": {
+       "item": "#bar",
+       "attribute": "topAnchor"
+      }
+     },
+     "anchor": {
+      "value": {
+       "item": "#title",
+       "attribute": "bottomAnchor"
+      }
+     },
+     "c": {
+      "value": 8,
+      "unit": "dp"
+     }
+    },
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    },
+    "id": "space"
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutConstraint.constant",
+    "value": 20,
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutConstraint.constant",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    },
+    "of": "height"
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutConstraint.constant",
+    "value": 14,
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutConstraint.constant",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    },
+    "of": "space"
+   },
+   {
+    "platform": "iOS",
+    "path": "UIKit.NSLayoutConstraint.isActive",
+    "value": false,
+    "direction": "ltr",
+    "from": {
+     "syntax": "inline",
+     "text": "NSLayoutConstraint.isActive",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    },
+    "of": "wide"
+   }
+  ],
+  "children": [
+   {
+    "type": "UIKit.UIView",
+    "id": "title",
+    "facts": [
+     {
+      "platform": "iOS",
+      "path": "UIKit.UIView.backgroundColor",
+      "value": [
+       0,
+       96,
+       224,
+       255
+      ],
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "UIView.backgroundColor",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "platform": "iOS",
+      "path": "UIKit.NSLayoutDimension.constraint(equalToConstant:)",
+      "value": {
+       "self": {
+        "value": {
+         "item": "self",
+         "attribute": "heightAnchor"
+        }
+       },
+       "c": {
+        "value": 44,
+        "unit": "dp"
+       }
+      },
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      },
+      "id": "height"
+     }
+    ]
+   },
+   {
+    "type": "UIKit.UIView",
+    "id": "bar",
+    "facts": [
+     {
+      "platform": "iOS",
+      "path": "UIKit.UIView.backgroundColor",
+      "value": [
+       216,
+       48,
+       40,
+       255
+      ],
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "UIView.backgroundColor",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "platform": "iOS",
+      "path": "UIKit.NSLayoutDimension.constraint(equalToConstant:)",
+      "value": {
+       "self": {
+        "value": {
+         "item": "self",
+         "attribute": "heightAnchor"
+        }
+       },
+       "c": {
+        "value": 24,
+        "unit": "dp"
+       }
+      },
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "platform": "iOS",
+      "path": "UIKit.NSLayoutDimension.constraint(equalToConstant:)",
+      "value": {
+       "self": {
+        "value": {
+         "item": "self",
+         "attribute": "widthAnchor"
+        }
+       },
+       "c": {
+        "value": 40,
+        "unit": "dp"
+       }
+      },
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "platform": "iOS",
+      "path": "UIKit.NSLayoutDimension.constraint(equalToConstant:)",
+      "value": {
+       "self": {
+        "value": {
+         "item": "self",
+         "attribute": "widthAnchor"
+        }
+       },
+       "c": {
+        "value": 300,
+        "unit": "dp"
+       }
+      },
+      "direction": "ltr",
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      },
+      "id": "wide"
+     }
+    ]
+   }
+  ]
+ },
+ "model": {
+  "kind": "element",
+  "id": "page",
+  "tag": "UIKit.UIView",
+  "location": {
+   "file": "Page.swift",
+   "line": 1,
+   "column": 1,
+   "start": 0,
+   "end": 1
+  },
+  "style": [
+   {
+    "property": "background",
+    "value": {
+     "kind": "color",
+     "value": "#ffffffff"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.backgroundColor",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "position",
+    "value": {
+     "kind": "keyword",
+     "value": "absolute"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "left",
+    "value": {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "top",
+    "value": {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "width",
+    "value": {
+     "kind": "length",
+     "value": 320,
+     "unit": "dp"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "height",
+    "value": {
+     "kind": "length",
+     "value": 200,
+     "unit": "dp"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   },
+   {
+    "property": "boxSizing",
+    "value": {
+     "kind": "keyword",
+     "value": "border-box"
+    },
+    "from": {
+     "syntax": "inline",
+     "text": "UIView.frame",
+     "location": {
+      "file": "Page.swift",
+      "line": 1,
+      "column": 1,
+      "start": 0,
+      "end": 1
+     }
+    }
+   }
+  ],
+  "children": [
+   {
+    "kind": "element",
+    "id": "page.0",
+    "tag": "UIKit.UIView",
+    "location": {
+     "file": "Page.swift",
+     "line": 1,
+     "column": 1,
+     "start": 0,
+     "end": 1
+    },
+    "style": [
+     {
+      "property": "boxSizing",
+      "value": {
+       "kind": "keyword",
+       "value": "border-box"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "background",
+      "value": {
+       "kind": "color",
+       "value": "#0060e0ff"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "UIView.backgroundColor",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "height",
+      "value": {
+       "kind": "length",
+       "value": 20,
+       "unit": "dp"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "edgeConstraint",
+      "value": {
+       "kind": "keyword",
+       "value": "\"start = parent.start + 16, end = parent.end - 16, top = parent.top + 12\""
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "element",
+    "id": "page.1",
+    "tag": "UIKit.UIView",
+    "location": {
+     "file": "Page.swift",
+     "line": 1,
+     "column": 1,
+     "start": 0,
+     "end": 1
+    },
+    "style": [
+     {
+      "property": "boxSizing",
+      "value": {
+       "kind": "keyword",
+       "value": "border-box"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "background",
+      "value": {
+       "kind": "color",
+       "value": "#d83028ff"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "UIView.backgroundColor",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "height",
+      "value": {
+       "kind": "length",
+       "value": 24,
+       "unit": "dp"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "width",
+      "value": {
+       "kind": "length",
+       "value": 40,
+       "unit": "dp"
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutDimension.constraint(equalToConstant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     },
+     {
+      "property": "edgeConstraint",
+      "value": {
+       "kind": "keyword",
+       "value": "\"start = #page.0.start, top = #page.0.bottom + 14\""
+      },
+      "from": {
+       "syntax": "inline",
+       "text": "NSLayoutAnchor.constraint(equalTo:constant:)",
+       "location": {
+        "file": "Page.swift",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

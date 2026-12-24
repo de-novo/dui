@@ -13,6 +13,15 @@ const effect = (type, part, color) => ({
   bias: { value: 0.2, with: [named("macOS", `SwiftUICore.${type}.color`, color)] },
 })[part];
 
+const SUPERVIEW = { width: dp(100), height: dp(80) };
+const PINNED = { firstItem: "self", firstAttribute: "top", relation: "equal", secondItem: "superview", secondAttribute: "top", constant: dp(6) };
+const CONSTRAINT_LISTS = {
+  list: plain([PINNED]),
+  near: plain({ trackingConstraints: [PINNED], edge: "bottom" }),
+  away: plain({ trackingConstraints: [PINNED], edge: "top" }),
+  format: plain({ format: "V:|-6-[title(20)]", opts: [], metrics: {}, views: { title: "self" } }),
+};
+
 /** Sample facts by value kind, given the entry or the write that names the kind. */
 export const OPEN_SAMPLES = {
   ...OPEN_ANDROID_SAMPLES,
@@ -47,6 +56,18 @@ export const OPEN_SAMPLES = {
     with: [named("Flutter", "widgets.RawScrollbar.scrollbarOrientation", "right")],
   }),
   siblingEdges: () => plain({ id: "title", margins: { left: 0, right: 0, start: 0, end: 0, top: 0, bottom: 0 } }),
+  autoresizing: ({ input }) => {
+    const [platform, view, part] = input.startsWith("iOS") ? ["iOS", "UIKit.UIView", "flexibleWidth"] : ["macOS", "AppKit.NSView", "width"];
+    return { value: [part], container: SUPERVIEW, with: [named(platform, `${view}.frame`, { x: dp(4), y: dp(6), width: dp(40), height: dp(20) })] };
+  },
+  layerConstraints: () => ({ value: [{ attribute: "minX", sourceName: "superlayer", sourceAttribute: "minX", offset: dp(5) }], container: SUPERVIEW }),
+  viewConstraints: ({ part, spacing }) =>
+    CONSTRAINT_LISTS[part] ??
+    plain(
+      part === "relation"
+        ? { view1: "self", attr1: "trailing", relation: "equal", view2: "superview", attr2: "trailing", multiplier: 1, c: -8 }
+        : { self: "leadingAnchor", anchor: { item: "superview", attribute: "leadingAnchor" }, ...(spacing ? { multiplier: 1 } : {}) },
+    ),
   indicatorInsets: () => ({ ...plain({ top: dp(4), left: dp(6), bottom: dp(8), right: dp(6) }), direction: "ltr" }),
 };
 

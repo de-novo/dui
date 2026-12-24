@@ -6,6 +6,7 @@
 > 2026-12-24：英文版更新了 `leadingDistribution`、`textScale`（数字）、`lineHeightMode`（`between`）和 `selectionHighlightHeight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
 > 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
+> 2026-12-24：英文版的 `edgeConstraint` 新增 `last-baseline`、按规则给定的宽度重新测量高度，以及随子元素增长的父元素。本译文尚未同步。
 > 2026-12-24：英文版新增了遮盖文字的宽度规则与 `contentPrivacy`、填满最后一行的 `truncationPosition: end-filled`，以及样式 `controlSize` 成为平台控件尺寸的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
 > 2026-12-24：英文版的平台控件表新增了 `colors`（按外观的令牌名记录应用主题的颜色）以及填写这些颜色的转换器说明。此译文尚未同步。

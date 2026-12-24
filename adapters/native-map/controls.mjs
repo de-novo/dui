@@ -3,6 +3,7 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
 import { tintAt } from "./app-tint.mjs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
@@ -321,9 +322,12 @@ export function controlScreen(root, convert) {
     node.look = read?.control.look ?? parent.look;
     node.shownAs = read?.control.kind;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -347,6 +351,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
+    withModelNames(children, names);
     if (children.length) element.children = children;
     const selected = own.selected ?? rest.selected;
     const reason = selected && selectIn(screen, element, selected);
@@ -362,5 +367,5 @@ export function controlScreen(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return { node: build(ready, root.id ?? "root", root), ...screen };
+  return { node: build(withOwnConstraints(ready), root.id ?? "root", root), ...screen };
 }

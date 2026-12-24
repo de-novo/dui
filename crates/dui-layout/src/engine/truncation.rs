@@ -187,10 +187,13 @@ pub(super) fn parts(
         } else {
             of_line().max().map_or(first, |last| last + 1)
         };
-        // Nothing shows the spaces at the end of a line.
+        // Spaces at the end of a line are not shown, or hang after it (CSS Text 3 §4.1.3).
+        let unseen = |token: &InlineToken| {
+            token.collapsible_space() || token.pre_wrap_space() || token.stays() || token.hard_break
+        };
         let end = tokens[..end]
             .iter()
-            .rposition(|token| !token.collapsible_space() && !token.stays() && !token.hard_break)
+            .rposition(|token| !unseen(token))
             .map_or(first, |last| last + 1);
         parts.push(Part {
             tokens: first..end.max(first),

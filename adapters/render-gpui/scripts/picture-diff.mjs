@@ -84,3 +84,14 @@ export function reportSkipped(rows) {
   const lines = touched.map(({ id, scene, skipped }) => `past the window's end: ${id} (${scene}) ${skipped} px`);
   return [...lines, `${touched.length} pictures with differing pixels past the window's end, not counted`];
 }
+
+/// Names the pictures of the cases that show a known difference, and those whose difference is
+/// gone, which the list of known differences must lose.
+export function reportGaps(rows) {
+  const known = rows.filter((row) => row.gap);
+  const lines = known.map(({ id, scene, verdict, pixels, gap }) => (verdict === "equal" ? `known difference is gone: ${id} (${scene})` : `known difference of ${gap.of}: ${id} (${scene}) ${verdict}, ${pixels} px: ${gap.what}`));
+  return known.length ? [...lines, `${known.length} pictures show a known difference, counted as what they are`] : [];
+}
+
+/// Whether a picture that has to show a known difference is equal.
+export const gapsGone = (rows) => rows.some(({ gap, verdict }) => gap && verdict === "equal");
