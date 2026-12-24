@@ -26,7 +26,9 @@ pub(super) fn mark_added_elements(
             props.insert(ADDED_IN.into(), literal(Value::String(place)));
         }
     }
-    for child in root["children"].as_array_mut().into_iter().flatten() {
+    // An index would write a `children` into a text, which has none.
+    let children = root.get_mut("children").and_then(Value::as_array_mut);
+    for child in children.into_iter().flatten() {
         mark_added_elements(child, shipped, added);
     }
 }
@@ -54,7 +56,9 @@ mod tests {
                 "data-dui-execution-xpath": {"kind": "literal", "value": path},
                 (ADDED_IN): {"kind": "literal", "value": "forged"}}})
         };
-        let mut root = element("/main[1]", &[element("/main[1]/p[1]", &[])]);
+        let text = json!({"kind": "text", "value": "a"});
+        let added = element("/main[1]/p[1]", std::slice::from_ref(&text));
+        let mut root = element("/main[1]", &[added]);
         let main = json!({"location": {"file": "index.html", "line": 12, "column": 3}});
         let shipped = BTreeMap::from([("/main[1]".to_owned(), &main)]);
         mark_added_elements(
@@ -67,5 +71,6 @@ mod tests {
             root["children"][0]["props"][ADDED_IN]["value"],
             "index.html:12:3"
         );
+        assert_eq!(root["children"][0]["children"][0], text);
     }
 }
