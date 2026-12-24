@@ -9,6 +9,8 @@ private struct ScrubberCase {
   var isBacked = false
   var isTouched = false
   var hasArrows = false
+  /// How many items fill the strip, which sets how wide each is.
+  var visible: Int? = nil
 }
 
 private let area = NSRect(x: 0, y: 0, width: 200, height: 30)
@@ -33,7 +35,7 @@ private func scrubber(_ one: ScrubberCase) -> NSScrubber {
   let view = NSScrubber(frame: area)
   let layout = NSScrubberFlowLayout()
   (layout.itemSize, layout.itemSpacing) = (item, spacing)
-  view.scrubberLayout = layout
+  view.scrubberLayout = one.visible.map(NSScrubberProportionalLayout.init(numberOfVisibleItems:)) ?? layout
   view.dataSource = Items.shared
   view.selectionOverlayStyle = one.outlined ? .outlineOverlay : nil
   view.selectionBackgroundStyle = one.filled ? .roundedBackground : nil
@@ -53,7 +55,8 @@ private func scrubber(_ one: ScrubberCase) -> NSScrubber {
 /// The place of each item, from the scrubber's top left: after the arrow button, if there is one.
 private func places(_ one: ScrubberCase) -> [NSRect] {
   let start: CGFloat = one.hasArrows ? arrowWidth : 0
-  return titles.indices.map { NSRect(x: start + CGFloat($0) * (item.width + spacing), y: 0, width: item.width, height: item.height) }
+  let (width, gap) = one.visible.map { (area.width / CGFloat($0), 0) } ?? (item.width, spacing)
+  return titles.indices.map { NSRect(x: start + CGFloat($0) * (width + gap), y: 0, width: width, height: item.height) }
 }
 
 /// The rings of the chosen item, one inside the other, and the round corner of the strip: both
@@ -77,7 +80,7 @@ private func probes(_ one: ScrubberCase) -> [String: Probe] {
 
 private func given(_ one: ScrubberCase) -> Facts {
   let items = titles.enumerated().map { at, title in
-    ["kind": "carousel-item", "given": ["width": item.width], "state": at == one.chosen ? ["selected"] : [], "slots": ["content": [title]]] as Facts
+    ["kind": "carousel-item", "given": ["width": places(one)[at].width], "state": at == one.chosen ? ["selected"] : [], "slots": ["content": [title]]] as Facts
   }
   return ["content": items].merging(one.isBacked ? ["background": [["cover": "#008080"]]] : [:]) { $1 }
 }
@@ -85,9 +88,10 @@ private func given(_ one: ScrubberCase) -> Facts {
 let scrubberSpecs: [Spec] = [
   ScrubberCase(), ScrubberCase(name: "chosen", chosen: 1), ScrubberCase(name: "filled", chosen: 1, filled: true), ScrubberCase(name: "touched", isTouched: true),
   ScrubberCase(chosen: 1, outlined: true), ScrubberCase(name: "backed", chosen: 1, outlined: true, isBacked: true), ScrubberCase(name: "arrows", chosen: 1, outlined: true, hasArrows: true),
+  ScrubberCase(name: "proportional", visible: 2), ScrubberCase(name: "proportional", chosen: 0, outlined: true, visible: 3),
 ].map { one in
   Spec(
     kind: "carousel", variant: one.outlined ? "outlined" : nil, source: "NSScrubber", part: one.name, probes: { _ in probes(one) }, given: given(one),
-    counts: ["gap": spacing].merging(one.hasArrows ? ["arrows": 1] : [:]) { $1 }, words: { _ in places(one).prefix(one.hasArrows ? 2 : 3).map { $0.insetBy(dx: 6, dy: 4) } },
-    unshown: one.hasArrows ? 1 : 0, stage: { stagedLayers(scrubber(one), in: $0) }, make: { NSView() })
+    counts: ["gap": one.visible == nil ? spacing : 0].merging(one.hasArrows ? ["arrows": 1] : [:]) { $1 }, words: { _ in places(one).prefix(one.hasArrows ? 2 : one.visible ?? 3).map { $0.insetBy(dx: 6, dy: 4) } },
+    unshown: one.hasArrows || one.visible == 2 ? 1 : 0, stage: { stagedLayers(scrubber(one), in: $0) }, make: { NSView() })
 }

@@ -164,8 +164,20 @@ private func popoverProbes(_ edge: NSRectEdge) -> (NSView) -> [String: Probe] {
   }
 }
 
-let popoverSpecs: [Spec] = edges.map { name, edge in
+private func popover(_ name: String?, _ edge: NSRectEdge) -> Spec {
   Spec(
     kind: "popover", variant: name, source: "NSPopover", probes: popoverProbes(edge), given: ["content": [clear]],
     stage: { openPopover(NSView(frame: NSRect(x: 0, y: 0, width: 160, height: 80)), edge: edge, in: $0) }, make: { NSView() })
 }
+
+/// The content reaches under the arrow, which cuts it as it cuts the body.
+private func filledPopover(_ name: String?, _ edge: NSRectEdge) -> Spec {
+  let isLying = edge == .minX || edge == .maxX
+  let size = NSSize(width: isLying ? 173 : 160, height: isLying ? 80 : 93)
+  return Spec(
+    kind: "popover", variant: name, source: "NSPopover.hasFullSizeContent", part: "filled",
+    given: ["content": [["block": ["width": size.width, "height": size.height, "color": "#008080"]] as Facts]], counts: ["full-size": 1],
+    stage: { openPopover(blockView(size.width, size.height), edge: edge, isFull: true, in: $0) }, make: { NSView() })
+}
+
+let popoverSpecs: [Spec] = edges.map(popover) + edges.map(filledPopover)
