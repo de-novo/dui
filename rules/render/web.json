@@ -57591,6 +57591,29 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=unresolved"
     },
     {
+      "cell": "style.activityOffset=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.activityOffset=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.activityOffset=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.activityOffset=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.activity.json#style.activityOffset=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.activityOffset=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

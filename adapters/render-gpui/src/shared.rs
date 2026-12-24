@@ -140,7 +140,6 @@ pub(crate) use placed::{enter_transform, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
 pub(crate) use rounded_rows::RoundedRows;
-pub(crate) use support::animated_progress;
 pub(crate) use support::{casts_shadow, paints_property, support};
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;

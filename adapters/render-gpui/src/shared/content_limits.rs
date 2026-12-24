@@ -8,7 +8,6 @@ use serde_json::Value;
 
 const DOCUMENT_REASON: &str =
     "the document inside the element is not drawn; only its box, background and border are";
-const MARQUEE_REASON: &str = "the text moves; it is drawn where it stands without motion";
 
 /// The issue for a node whose content is not drawn, or not as the browser draws it.
 pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
@@ -29,7 +28,6 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
         }
         "object" if names_document("data") => ("embeddedDocument", DOCUMENT_REASON),
         "embed" if names_document("src") => ("embeddedDocument", DOCUMENT_REASON),
-        "marquee" => ("motion", MARQUEE_REASON),
         _ => return None,
     };
     Some(RenderIssue {
@@ -115,8 +113,6 @@ mod tests {
             "props": {"srcdoc": text("<p>x")}});
         assert!(issue(&read).is_none());
         assert_eq!(frame(json!({})), None);
-        let marquee = issue(&json!({"kind": "element", "tag": "marquee"}));
-        assert_eq!(marquee.expect("motion").property, "motion");
     }
 
     #[test]

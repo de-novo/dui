@@ -1367,4 +1367,7 @@ pub enum StyleProperty {
     /// Whether the letter spacing beside the first and the last letter of a line counts
     /// (Android: a line of n letters has n - 1 of them).
     LetterSpacingEdges,
+    /// How far the block of a progress bar without a value is on its way along the bar, from 0
+    /// at the start to 1 at the end. An animation moves it.
+    ActivityOffset,
 }

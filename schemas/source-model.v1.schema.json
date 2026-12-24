@@ -3470,7 +3470,8 @@
         "decorationArea",
         "shrinkOrder",
         "fontMetricsRounding",
-        "letterSpacingEdges"
+        "letterSpacingEdges",
+        "activityOffset"
       ]
     },
     "length": {
@@ -6453,6 +6454,11 @@
         "durationMs": {
           "type": "number",
           "minimum": 0
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "In place of `durationMs`: how fast the box goes from the first to the last value of a `transform` track, in px per second. Layout gives the way."
         },
         "iterations": {
           "anyOf": [

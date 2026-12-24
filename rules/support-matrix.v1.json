@@ -41067,6 +41067,48 @@
         }
       },
       "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "activityOffset",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
     }
   ],
   "nonStyleCells": [
@@ -42830,8 +42872,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 14,
-    "modelProperties": 543,
-    "modelPropertiesWithoutRendererSupport": 73,
+    "modelProperties": 544,
+    "modelPropertiesWithoutRendererSupport": 74,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42839,7 +42881,7 @@
       },
       "gpui": {
         "supported": 6761,
-        "total": 8841
+        "total": 8845
       },
       "gtk": {
         "supported": 448,
@@ -42859,7 +42901,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8841
+        "total": 8845
       }
     },
     "unmappedChromeProperties": 134

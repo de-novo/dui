@@ -146,6 +146,14 @@ pub struct AnimationTiming {
         serialize_with = "optional_number"
     )]
     pub duration_ms: Option<f64>,
+    /// How fast the box goes from the first to the last value of a `transform` track, in px per
+    /// second, for a way that only layout knows. Layout then gives the duration.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub speed: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub iterations: Option<AnimationIterations>,
     #[serde(

@@ -256,6 +256,11 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
+      "the block of a progress bar without a value follows the clock of the page, and no property puts it at a place",
+    properties: ["activityOffset"],
+  },
+  {
+    reason:
       "-webkit-font-smoothing changes the glyphs only in macOS Chrome, so the Linux capture cannot show it",
     properties: ["glyphSmoothing"],
   },
