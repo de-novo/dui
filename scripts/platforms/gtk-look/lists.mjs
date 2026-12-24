@@ -138,8 +138,9 @@ function expanderPlace(facts, padding) {
 }
 
 /// The room of a cell above and below its text, as `tree-two-paragraphs` shows it. A bar fills
-/// the whole height.
+/// the whole height. A wheel stands in the middle of its cell with less room (`tree-spinner-0`).
 const CELL_ROOM = 2;
+const WHEEL_ROOM = 1;
 
 /// A row of a tree. `padding` is that of a cell, `rows` the rules of its colors, and `ink` the opacity of the arrow.
 export function treeItem(facts, { padding = treeHeader(facts).padding, rows = rowColors(facts), ink = DISABLED } = {}) {
@@ -147,7 +148,7 @@ export function treeItem(facts, { padding = treeHeader(facts).padding, rows = ro
   const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: ink }), only: conditions });
   const arrows = [chevron("open", "down", ["expanded"]), chevron("closed", "right", ["!expanded", "has:children"])];
   const cell = { alignItems: "center", minWidth: 0, paddingX: padding };
-  const place = { name: "place", style: { width, height, marginStart: { times: "depth", by: indent } }, parts: arrows, when: [{ if: ["has:flat"], style: { width: 0 } }] };
+  const place = { name: "place", style: { width, height, marginStart: { times: "depth", by: indent } }, parts: arrows, when: [{ if: ["has:flat"], style: { width: 0, height: 0 } }] };
   return {
     ...look({
       name: "item",
@@ -157,9 +158,9 @@ export function treeItem(facts, { padding = treeHeader(facts).padding, rows = ro
           name: "row",
           type: "body",
           style: { minHeight: height, width: "fill" },
-          when: rows,
+          when: [...rows, { if: ["has:flat"], style: { minHeight: 0 } }],
           parts: [
-            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }], slot: "item" }] },
+            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, when: [{ if: ["item:progress-bar"], style: { alignItems: "stretch" } }], repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }, { if: ["item:progress-ring"], style: { justifyContent: "center", paddingY: WHEEL_ROOM } }], slot: "item" }] },
             { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginEnd: 4 }, slot: "icon" }, text("label"), text("title")] },
           ],
         },

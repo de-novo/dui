@@ -1360,11 +1360,10 @@ fn an_inside_marker_starts_a_right_to_left_line_at_the_right() {
     let tree = layout_test_tree(item);
     let node = box_by_id(&tree, "item");
     let marker = &node.children[0];
-    // The text is 26px wide and the marker 13.2px. Its number is on the right.
-    assert!(
-        (marker.x + marker.width - 100.0).abs() < 1e-6,
-        "{marker:#?}"
-    );
+    // The text is 26px wide and the marker 13.2px, in whole units of 1/64px on its line. Its
+    // number is on the right.
+    let after = 100.0 - marker.x - marker.width;
+    assert!((0.0..1.0 / 64.0).contains(&after), "{marker:#?}");
     assert!((node.text_lines[0].x + 26.0 - marker.x).abs() < 1e-6);
     let number = marker
         .text_lines
@@ -2850,5 +2849,25 @@ fn marks_over_a_first_line_use_the_free_space_of_the_block_before() {
         ));
         let node = box_by_id(&tree, "d");
         assert_eq!(node.height, height, "{line_height} {before} {own}");
+    }
+}
+
+#[test]
+fn a_box_that_fits_several_texts_exactly_shows_no_ellipsis() {
+    let cut = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    for align in ["left", "right", "center"] {
+        for texts in [
+            "ab<b>cd</b>ef<i>gh</i>",
+            "short<b>er</b> one<i>s</i>",
+            "a<b>bc</b>d",
+        ] {
+            let tree = page(&format!(
+                "<div id='d' style='float:left;{cut};text-align:{align}'>{texts}</div>"
+            ));
+            let node = box_by_id(&tree, "d");
+            let shown: String = node.text_lines.iter().map(|line| &*line.text).collect();
+            assert!(!shown.contains('\u{2026}'), "{align} {shown}");
+            assert!(node.inline_ellipses.is_empty(), "{align} {texts}");
+        }
     }
 }

@@ -29,6 +29,8 @@
 // - `animatedVector`: the animators of an Android animated vector run on the nodes of its vector
 //   (motion-vectors.mjs), and `animatedSelector`: an Android animated selector runs the transition
 //   between the items its view changes between (motion-selectors.mjs);
+// - `route`: the page of a Flutter page route that is pushed, or the page below it, moves by the
+//   transition its route and theme choose (motion-routes.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
 //   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
@@ -56,6 +58,7 @@ import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
 import { selectorMotion } from "./motion-selectors.mjs";
+import { routeMotion } from "./motion-routes.mjs";
 import { vectorMotion } from "./motion-vectors.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
 import { scrolled } from "./motion-scrolls.mjs";
@@ -407,7 +410,7 @@ const popupTransition = (fact, options) => popupTransitionMotion(fact, { animate
 
 const windowMove = (fact, options) => windowMoveMotion(fact, { effect: (inner) => effect(inner, options) });
 
-const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion, animatedVector: (fact, options) => vectorMotion(fact, options, animate), animatedSelector: (fact, options) => selectorMotion(fact, options, animate) };
+const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion, animatedVector: (fact, options) => vectorMotion(fact, options, animate), animatedSelector: (fact, options) => selectorMotion(fact, options, animate), route: (fact, options) => routeMotion(fact, options, widget) };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

@@ -2,14 +2,13 @@
 
 use super::{
     blur_style, border_image, box_extras, box_shadow, box_shape, clip_path, content_limits,
-    control_value, corner_shape, edge_cutout, font_values, foreground, gap_rule, group,
-    image_content, image_slice, invisible_marks, layout_placed, line_rules, line_style,
-    marker_image, native_paint, platform_effects,
+    corner_shape, edge_cutout, font_values, foreground, gap_rule, group, image_content,
+    image_slice, invisible_marks, layout_placed, line_rules, line_style, marker_image,
+    native_paint, platform_effects,
     style_values::{Values, keyword},
     surface_light, symbol_image, text_background, tick_marks,
 };
 use crate::RenderEnv;
-use serde_json::Value;
 
 /// Whether the shared painter draws a property whose support depends on the assets or on
 /// other values, and why not. `None` for the properties `paints_property` decides.
@@ -206,6 +205,8 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         // last, but the `::backdrop` box behind them is not drawn.
         "topLayer" => keyword(values, property) != Some("auto"),
         "overflowClipBox" | "overflowClipMargin" | "overflowClipRadius" | "topLayerScope" => true,
+        // `control_value` reads it for a progress bar without a value; nothing else has one.
+        "activityOffset" => true,
         "wrap" => matches!(
             keyword(values, property),
             Some("wrap" | "nowrap" | "wrap-reverse" | "balance" | "balance-reverse")
@@ -246,13 +247,6 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
 /// Whether the box casts a shadow or has one inside.
 pub(crate) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
-}
-
-/// Whether a node is a progress bar without a value in its native look, which moves.
-pub(crate) fn animated_progress(node: &Value, values: &Values) -> bool {
-    node.get("tag").and_then(Value::as_str) == Some("progress")
-        && control_value::native(node, values)
-        && node.pointer("/props/value").is_none()
 }
 
 #[cfg(test)]

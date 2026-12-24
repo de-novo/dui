@@ -3,6 +3,8 @@
 // next one and hides the lines beside it; a row places and colors its content.
 import { row } from "./containers.mjs";
 import { round } from "./facts.mjs";
+import { ICONS_HANDED, background, badge, bands } from "./list-rows.mjs";
+import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";
 
 /// SwiftUI's own styles; a list that names none is inset.
@@ -90,18 +92,25 @@ function chosen(facts) {
 }
 
 /// The line under a row, a header or a footer.
-function line(facts, name, probe, only) {
+function line(facts, name, probe, only, when = []) {
   const sides = byStyle((id) => (id === STYLES.sidebar ? {} : lineSides(facts, id, probe)));
   return {
     name,
     source: "measured",
     only: ["!variant:sidebar", ...only],
     style: { position: "absolute", bottom: 0, height: 1, ...sides.style, background: "$listLine" },
-    when: sides.when.filter((one) => !one.if.includes(SIDEBAR[0])),
+    when: [...sides.when.filter((one) => !one.if.includes(SIDEBAR[0])), ...when],
   };
 }
 
-const UNCHOSEN = ["!item:selected", "!next:selected"];
+/// The line under a row, which the app can move or take away, and a chosen row beside it hides.
+function rowLine(facts, name, only) {
+  const from = byStyle((id) => (id === STYLES.sidebar ? {} : { left: { times: "item:line-start", dp: 1, plus: lineSides(facts, id, "line").left } }));
+  const to = byStyle((id) => (id === STYLES.sidebar ? {} : { right: "auto", width: { times: "item:line-end", dp: 1 } }));
+  const moved = (number, { style, when }) => [{ if: [`item:has:${number}`], style }, ...when.filter((one) => !one.if.includes(SIDEBAR[0])).map((one) => ({ if: [`item:has:${number}`, ...one.if], style: one.style }))];
+  const beside = ["!item:selected", "!next:selected", "!item:has:no-line-below", "!next:has:no-line-above", "!has:striped"];
+  return line(facts, name, "line", [...only, ...beside], [...moved("line-start", from), ...moved("line-end", to)]);
+}
 
 /// The header of the first section floats at the top edge, over a darker line of two halves.
 function floating(facts) {
@@ -128,6 +137,7 @@ export function list(facts) {
   const gap = byStyle((id) => ({ marginTop: places(facts, id).gap }));
   const sections = "item:list-section";
   const { border } = places(facts, STYLES.bordered);
+  const { band, rest } = bands(facts, facts.probe("list-one", "chosen").x, places(facts, STYLES.inset).row);
   const only = (conditions, { style, when }) => [{ if: conditions, style }, ...when.map((one) => ({ if: [...conditions, ...one.if], style: one.style }))];
   return {
     source: "list",
@@ -149,11 +159,13 @@ export function list(facts) {
           style: { position: "relative", direction: "column", width: "fill" },
           when: [...only(["first", `!${sections}`], top), ...only(["!first", sections], gap), ...only(["previous:list-section", `!${sections}`], gap)],
           parts: [
+            band,
             ...chosen(facts),
-            line(facts, "line", "line", [`!${sections}`, "!last", ...UNCHOSEN]),
+            rowLine(facts, "line", [`!${sections}`, "!last"]),
             { name: "item", style: { position: "relative", direction: "column" }, slot: "item" },
           ],
         },
+        rest,
       ],
     },
   };
@@ -185,35 +197,38 @@ export function listSection(facts) {
   const first = (conditions, { style, when }) => [{ if: conditions, style }, ...when.map((one) => ({ if: [...conditions, ...one.if], style: one.style }))];
   return {
     source: "section",
-    hands: HANDS,
+    hands: [...HANDS, CARDS_HANDED],
     plain: ["inset"],
     root: {
       name: "section",
       style: { direction: "column", width: "fill" },
       parts: [
-        { name: "above", source: "measured", only: ["has:first", ...SIDEBAR], style: { height: places(facts, STYLES.sidebar).above } },
-        heading(facts, "header", "title", {}, [line(facts, "line", "headerLine", ["!has:first"]), ...floating(facts)]),
-        {
-          name: "rows",
-          source: "measured",
-          style: { direction: "column" },
-          when: [...first(["has:first", "slot:title"], under), ...first(["has:first", "!slot:title", "!variant:sidebar"], top)],
-          parts: [
-            {
-              name: "place",
-              repeat: "slot:content",
-              style: { position: "relative", direction: "column", width: "fill" },
-              parts: [
-                ...chosen(facts),
-                line(facts, "line", "line", ["!last", ...UNCHOSEN]),
-                line(facts, "line-end", "line", ["last", "!has:last", ...UNCHOSEN]),
-                line(facts, "line-end", "line", ["last", "has:last", "slot:footer", ...UNCHOSEN]),
-                { name: "item", style: { position: "relative", direction: "column" }, slot: "item" },
-              ],
-            },
-          ],
-        },
-        heading(facts, "footer", "footer", { display: "none" }, [line(facts, "line", "headerLine", ["!has:last"])]),
+        cardSection(facts),
+        ...[
+          { name: "above", source: "measured", only: ["has:first", ...SIDEBAR], style: { height: places(facts, STYLES.sidebar).above } },
+          heading(facts, "header", "title", {}, [line(facts, "line", "headerLine", ["!has:first"]), ...floating(facts)]),
+          {
+            name: "rows",
+            source: "measured",
+            style: { direction: "column" },
+            when: [...first(["has:first", "slot:title"], under), ...first(["has:first", "!slot:title", "!variant:sidebar"], top)],
+            parts: [
+              {
+                name: "place",
+                repeat: "slot:content",
+                style: { position: "relative", direction: "column", width: "fill" },
+                parts: [
+                  ...chosen(facts),
+                  rowLine(facts, "line", ["!last"]),
+                  rowLine(facts, "line-end", ["last", "!has:last"]),
+                  rowLine(facts, "line-end", ["last", "has:last", "slot:footer"]),
+                  { name: "item", style: { position: "relative", direction: "column" }, slot: "item" },
+                ],
+              },
+            ],
+          },
+          heading(facts, "footer", "footer", { display: "none" }, [line(facts, "line", "headerLine", ["!has:last"])]),
+        ].map((part) => ({ ...part, only: [...(part.only ?? []), `!${IN_CARD}`] })),
       ],
     },
   };
@@ -251,5 +266,8 @@ export function listRow(facts) {
     { if: [...SIDEBAR, "selected", "focused", "inactive"], style: { color: "$sidebarListChosenInkInactive" } },
   ];
   selection.only.push(`!${inList}`);
-  return { ...base, root: { ...base.root, when, parts: [selection, content] } };
+  when.push(cardRow(facts));
+  const filled = { if: ["slot:badge"], style: { grow: 1, minWidth: 0 } };
+  const parts = [background, selection, { ...content, when: [inCardRow, filled] }, badge(facts)];
+  return { ...base, hands: [...(base.hands ?? []), CARDS_HANDED, ...ICONS_HANDED], root: { ...base.root, when, parts } };
 }

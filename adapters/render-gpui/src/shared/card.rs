@@ -152,7 +152,7 @@ impl SharedPaintContext {
     }
 
     /// The tree as painted: the initial scroll offsets and sticky positions of layout, then the
-    /// viewer's scrolling from there (`viewer_scroll`), without the boxes their placement hides.
+    /// viewer's scrolling from there (`viewer_scroll`), without the boxes that are hidden.
     pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
         fn shift(
             context: &SharedPaintContext,
@@ -187,7 +187,7 @@ impl SharedPaintContext {
         // The initial scroll offsets and sticky positions of layout come first; a viewer
         // scroll moves the content from there.
         let mut projected = dui_layout::scrolled(root);
-        crate::placement_visibility::drop_hidden(&mut projected);
+        super::hidden_boxes::drop_hidden(&mut projected, &self.styles);
         let mut offsets = self.scroll_x.borrow_mut();
         if !offsets.is_empty() {
             shift(self, &mut projected, &mut offsets, 0.);

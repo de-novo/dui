@@ -26,6 +26,8 @@ export class Facts {
     this.cases = measured.cases;
     /// The host's system colors as it read them, by name.
     this.colors = measured.colors;
+    /// How much wider the platform sets each letter of a font size, where it does.
+    this.spacing = measured.system?.spacing ?? {};
     this.system = system;
     /// Colors read from pictures, by token, as the table's `colors` entries.
     this.tokens = {};
@@ -105,6 +107,14 @@ export class Facts {
       this.add(`${token}Inactive`, inactive);
       this.inactive[token] = `${token}Inactive`;
     }
+    return `$${token}`;
+  }
+
+  /// A color token of its own name from the light and dark pictures of a case, whether a color of the
+  /// system looks like it or not: for a color that parts of the look name themselves.
+  named(token, id, name, field) {
+    const [light, dark] = ["light", "dark"].map((scheme) => this.probe(id, name, scheme)).map((value) => (field ? value[field] : value));
+    this.add(token, { light, dark, source: "measured" });
     return `$${token}`;
   }
 

@@ -97,17 +97,22 @@ Map<String, Object> buttonStyle(ButtonStyleButton button, BuildContext context, 
 
 /// Where the widget draws text, from its frame's top left: each paragraph it lays out, a
 /// hint and a placeholder included, and the text one can edit.
-List<Map<String, Object>> texts(RenderBox control) {
-  final found = <Map<String, Object>>[];
+List<({Map<String, Object> frame, String? text})> texts(RenderBox control) {
+  final found = <({Map<String, Object> frame, String? text})>[];
   void visit(RenderObject child) {
     if (child is RenderBox && (child is RenderParagraph || child is RenderEditable) && child.hasSize) {
       final origin = child.localToGlobal(Offset.zero, ancestor: control);
-      found.add({
-        'x': number(origin.dx),
-        'y': number(origin.dy),
-        'width': number(child.size.width),
-        'height': number(child.size.height),
-      });
+      final words = (child is RenderParagraph ? child.text : (child as RenderEditable).text)?.toPlainText();
+      found.add((
+        frame: {
+          'x': number(origin.dx),
+          'y': number(origin.dy),
+          'width': number(child.size.width),
+          'height': number(child.size.height),
+        },
+        // An icon is a letter of its font, from the area of Unicode that has no letters of its own.
+        text: words == null || words.runes.any((rune) => rune >= 0xE000 && rune <= 0xF8FF || rune >= 0xF0000) ? null : words,
+      ));
     }
     child.visitChildren(visit);
   }

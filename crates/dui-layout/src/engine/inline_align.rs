@@ -492,13 +492,7 @@ pub(super) fn resolve(items: &mut [InlineItem], tokens: &mut [InlineToken]) {
         (item.rise, item.group) = (place.rise, place.group);
         item.around.clone_from(&place.around);
     }
-    if let Some(rule) = tokens
-        .first()
-        .and_then(|token| token.fit.as_ref())
-        .map(|plan| plan.rule())
-    {
-        super::text_fit::plan(Some(rule), items, tokens);
-    }
+    super::text_fit::place_again(items, tokens);
     for token in tokens {
         let atomic = token.atomic;
         if let (Some(replaced), Some(index)) = (&mut token.replaced, atomic) {

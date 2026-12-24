@@ -229,7 +229,7 @@ val specs: List<Spec> = listOf(
     ),
 ) + groupedButtonSpecs + floatingButtonSpecs + toolbarSpecs + searchSpecs +
     listSpecs + navigationSpecs + sliderSpecs + progressSpecs +
-    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs
+    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + textMenuSpecs + overlaySpecs + pageSpecs + appBarSpecs
 
 /// Three selected letters: a state keeps its selection until the field loses the focus.
 private fun selectedField() = Spec(

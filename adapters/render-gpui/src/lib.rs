@@ -40,7 +40,6 @@ mod nearest;
 mod page_fonts;
 mod paint_order;
 mod placement_limits;
-mod placement_visibility;
 mod raster;
 mod settled;
 mod shared;
@@ -136,8 +135,8 @@ pub(crate) use report::{
 };
 pub(crate) use shadow_list::parse_box_shadow;
 pub use shared::{
-    GlyphCoverage, LayoutEvidenceBox, SharedLayout, SharedPaintContext, flatten_boxes,
-    flatten_layout_evidence, layout_shared, render_shared_tree, report_layout,
+    GlyphCoverage, LayoutEvidenceBox, PaintedText, SharedLayout, SharedPaintContext, flatten_boxes,
+    flatten_layout_evidence, layout_shared, painted_texts, render_shared_tree, report_layout,
     shared_component_paint_context, shared_paint_context,
 };
 #[cfg(test)]

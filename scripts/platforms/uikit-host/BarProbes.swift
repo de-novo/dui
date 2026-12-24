@@ -27,7 +27,10 @@ func glassBarProbes(_ view: UIView) -> [String: Probe] {
   for (at, frame) in pictureFrames(in: view).enumerated() { probes["icon.\(at)"] = .color(CGPoint(x: frame.midX, y: frame.midY)) }
   for (label, frame) in labelViews(in: view) where label.alpha > 0 {
     guard let text = label.text, frame.width > 0 else { continue }
-    probes["ink.\(text)"] = .markOnFill(frame.insetBy(dx: -1, dy: 0))
+    // A bar with a large title keeps the small one too, hidden: the second goes by its size. The
+    // words of a disabled button are only a few steps from the glass.
+    let name = probes["ink.\(text)"] == nil ? "ink.\(text)" : "ink.\(text).\(Int(label.font.pointSize))"
+    probes[name] = .markOnFill(frame.insetBy(dx: -1, dy: 0), least: 6)
     if text == "3" || text == "New" { badge(frame, &probes) }
     if text == "Title" { probes["menu"] = .faint(CGPoint(x: frame.maxX + 12, y: frame.midY)); probes["arrow"] = .markOnFill(CGRect(x: frame.maxX + 11.5, y: frame.midY - 4, width: 12, height: 9)) }
   }

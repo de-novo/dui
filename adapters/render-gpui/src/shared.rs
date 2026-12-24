@@ -59,6 +59,7 @@ mod generic_family;
 mod glyph_baseline;
 mod glyph_ink;
 mod group;
+mod hidden_boxes;
 mod image_content;
 mod image_loads;
 mod image_paint;
@@ -84,6 +85,7 @@ mod node_styles;
 mod outline_shadow;
 mod paint_tree;
 pub(crate) mod paint_units;
+mod painted_texts;
 mod painter;
 mod particles;
 mod pixel_snapping;
@@ -136,11 +138,11 @@ pub use layout::{
 };
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;
+pub use painted_texts::{PaintedText, painted_texts};
 pub(crate) use placed::{enter_transform, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
 pub(crate) use rounded_rows::RoundedRows;
-pub(crate) use support::animated_progress;
 pub(crate) use support::{casts_shadow, paints_property, support};
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;

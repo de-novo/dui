@@ -3,6 +3,9 @@
 // color, `marks` and `words` the ink in a rect ([x, y, width, height]). `texts.fixed` are the words
 // that iOS writes itself; everything else is what the case gives to the control.
 
+import { KNOBS } from "./ios-knob-places.mjs";
+import { SHEET_PLACES } from "./ios-sheet-places.mjs";
+
 /// The sheet of text formats stands 8 points from the sides and from the bottom of the screen.
 const formats = (height) => ({ x: 8, y: 866 - height, width: 386, height });
 const FORMAT = { kind: "text-format-panel", frame: formats(270), window: [1, 1] };
@@ -192,4 +195,6 @@ export const PANELS = {
     points: { action: [80, 238], second: [80, 300], page: [201, 40] }, words: { action: [140, 227, 130, 24], second: [110, 289, 190, 26] },
   }),
   "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
+  ...SHEET_PLACES,
+  ...KNOBS,
 };

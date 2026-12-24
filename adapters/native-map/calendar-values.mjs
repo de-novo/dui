@@ -13,8 +13,9 @@ import {
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
 import { dateWheels } from "./date-wheels.mjs";
+import { enteredFacts, enteredTexts } from "./entered-dates.mjs";
 import { dayNumbers, dialNumbers, inDigits } from "./number-digits.mjs";
-import { placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
+import { numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -142,10 +143,13 @@ function fieldsOf({ of, format, fields }, values, locale) {
   }));
 }
 
+/** The format of a text, which can be another one where the app has the words of a language. */
+const usualFormat = (rule, { words }) => (words?.isTranslated && rule.translated) || rule.format;
+
 function textOf(rule, values, locale) {
   if (rule.dated) return joined(rule, values, locale);
   const { of, join, capital } = rule;
-  const usual = (values.words?.isTranslated && rule.translated) || rule.format;
+  const usual = usualFormat(rule, values);
   const date = own(values, of === "start" ? "selected" : of);
   const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
@@ -280,6 +284,20 @@ function ownDigits(rule, { words, is24Hour }, { slots, numbers }) {
   return { ...(rule.grid && dayNumbers(numbers.days, zero)), ...clock, ...(numbers.hour !== undefined && dialNumbers(is24Hour, zero)) };
 }
 
+/** What is left of the entered texts after the check, in the short form that the field writes. */
+function checkedEntries(rule, values, locale) {
+  const format = rule.texts?.text && usualFormat(rule.texts.text, values);
+  return enteredFacts(rule.entered, values, format && new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" }));
+}
+
+/** The facts of a control with those of its entered texts. A field that stands alone (`fails`)
+ * has a state for a text that does not pass. */
+const withEntries = (found, { slots, numbers }, { fails }) => ({
+  ...found,
+  slots: { ...found.slots, ...slots },
+  ...(fails ? { states: [fails] } : { numbers: { ...found.numbers, ...numbers } }),
+});
+
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
  * A mode can be another kind of control. `undefined` when the control has no such format or a needed value is missing. */
@@ -294,6 +312,11 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   if (given.week)
     Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
   if (!rule) return;
+  // Texts that a hand entered. Those that pass the check close the dialog, and nothing is left.
+  const isChecked = rule.entered && values.entered;
+  const entered = isChecked && checkedEntries(rule, values, locale);
+  if (isChecked && !entered) return;
+  Object.assign(values, entered?.values);
   const selected = values.selected;
   // A calendar without a chosen date opens at today, or at the end of its range nearest to it.
   const { today, first, last } = values;
@@ -308,7 +331,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (written === undefined) continue;
     found.slots[slot] = [written].flat();
     if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
+    if (text.isSelected && !entered) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
   }
   if (rule.grid && shown)
     Object.assign(
@@ -359,6 +382,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     parts.push(wheelsOf(rule.wheels, { ...values, selected: chosen }, locale));
     if (rule.order && locale !== LOCALE) Object.assign(found.numbers, placesOf(rule.order, locale));
   }
+  if (rule.numbers) parts.push(numbersAround(rule.numbers, values));
   if (rule.timer && values.seconds !== undefined)
     parts.push(
       rule.wheels
@@ -371,7 +395,8 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (variant) found.variant = variant;
   }
   Object.assign(found.slots, ownDigits(rule, values, found));
-  return found;
+  if (rule.entered === "time" && values.isEmpty) for (const name of ["hour", "minute"]) delete found.slots[name];
+  return entered ? withEntries(found, entered, rule) : found;
 }
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
@@ -384,6 +409,7 @@ const allDates = (values, zone) => {
   return read.includes(undefined) ? undefined : read;
 };
 const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
+const textOrNone = (value) => (value === null || typeof value === "string" ? value : undefined);
 /** A week of the year, by its number and the year it counts in. */
 function weekFields(value) {
   if (value === null) return null;
@@ -408,6 +434,9 @@ const READ = {
   minute: whole,
   firstYear: whole,
   lastYear: wholeOrNone,
+  // The numbers of a wheel that has no date.
+  count: whole,
+  chosen: whole,
   minuteStep: step,
   secondStep: step,
   // 1 is Sunday, as the calendars of Java and Foundation count.
@@ -432,10 +461,18 @@ const READ = {
       : lastName(value),
   choice: lastName,
   interval: secondsOf,
+  // What a hand entered in the fields, the application's own messages for it, and whether the
+  // fields start empty.
+  entered: enteredTexts,
+  formatError: textOrNone,
+  outsideError: textOrNone,
+  orderError: textOrNone,
+  timeError: textOrNone,
+  isEmpty: (value) => (typeof value === "boolean" ? value : undefined),
   columns: (value) => lastName(value),
   locale: localeOf,
   // What the app's language writes itself: `periods`, `today`, `weekdays`, `wheels`, `timer`, `clock`, `unset`,
-  // the forms of its `dates` and the first digit of its numbers (`zero`).
+  // the forms of its `dates`, its `errors` for entered texts and the first digit of its numbers (`zero`).
   words: (value) => value,
   weekLocale: localeOf,
   zone: (value) => (typeof value === "string" ? value : undefined),

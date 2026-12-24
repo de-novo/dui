@@ -19,6 +19,7 @@
 // A value that the app's theme decides is never guessed. The caller supplies the theme with
 // `values`, and `sdkTheme()` returns the theme that the SDK applies when an app sets none.
 import { nativeBundles } from "./native-inputs.mjs";
+import { inEveryState } from "./state-values.mjs";
 import { problem, problemOf } from "./value-types.mjs";
 import android from "../../rules/input/native-values/android.v1.json" with { type: "json" };
 
@@ -370,6 +371,7 @@ const canonical = (fact) => ({ ...fact, path: canonicalPath(fact.platform, fact.
 export function resolveNamedValues(facts, theme = {}) {
   return facts
     .map(canonical)
+    .map(inEveryState)
     .flatMap((fact) => (platforms.has(fact.platform) ? selected(fact) : [fact]))
     .map((fact) => {
       if (!platforms.has(fact.platform)) return fact;

@@ -139,7 +139,8 @@ export function segment(facts) {
     name: "segment",
     type: "body",
     style: { alignItems: "center", justifyContent: "center", height: frame.height - 2 * EDGE, ...inside(box(facts, "button", { edge: "$line", fill: "$raised" })), color: "$text" },
-    when: states(facts).map((rule) => ({ if: selected(rule.if), style: inside(rule.style) })),
+    // The line around the group and the one between two buttons belong to the group.
+    when: [...states(facts).map((rule) => ({ if: selected(rule.if), style: inside(rule.style) })), { if: ["slot:label"], style: { minWidth: facts.node("segmented-control", "button").width - 2 * EDGE } }],
     parts: [
       {
         name: "words",

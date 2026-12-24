@@ -64,10 +64,17 @@ function controlOf({ kind, variant, size, states = [], state = states, numbers, 
   return { kind: "element", id, tag: "Control", location, control, ...(given ? { style: givenStyle(given) } : {}), ...(children.length ? { children } : {}) };
 }
 
-/// One piece: a text, a place with pieces of its own, a block (`block` or `box`, in the content
-/// color or one of its own), the space that takes what is left, a box over the whole room, or
-/// a control. `onSurface` is the content color of the window by its scheme.
+/// A piece that the app put at a place of its own, by its left and its top.
+function putAt({ at: [left, top], ...piece }, id, parent, onSurface) {
+  const style = [declare("position", keyword("absolute")), declare("left", px(left)), declare("top", px(top))];
+  return { kind: "element", id, tag: "div", location, style, children: [pieceOf(piece, `${id}.0`, parent, onSurface)] };
+}
+
+/// One piece: a text, a piece `at` a place, a place with pieces of its own, a block (`block` or
+/// `box`, in the content color, one of its own, or that of the app's icon theme when it is `themed`),
+/// the space that takes what is left, a box over the whole room, or a control. `onSurface` is the content color of the window by its scheme.
 function pieceOf(piece, id, parent, onSurface) {
+  if (piece.at) return putAt(piece, id, parent, onSurface);
   if (piece.opacity) return fadedOf(piece, id);
   if (piece.holds) return placeOf(piece.holds, piece.width, id, parent, onSurface);
   if (piece.text !== undefined && piece.width) return placeOf([piece.text], piece.width, id, parent, onSurface);
@@ -76,6 +83,7 @@ function pieceOf(piece, id, parent, onSurface) {
   if (piece.cover) return coverOf(piece.cover === true ? onSurface[parent.scheme] : piece.cover, id);
   const block = piece.block ?? piece.box;
   if (block?.color && block.color !== "ink") return boxOf(block, id);
+  if (piece.themed) return { ...blockOf(block, id), control: { kind: "theme-icon", look: parent.look, scheme: parent.scheme } };
   return block ? blockOf(block.color ? [block.width, block.height] : block, id) : controlOf(piece, id, parent, onSurface);
 }
 

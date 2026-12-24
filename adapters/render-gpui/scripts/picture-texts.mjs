@@ -153,14 +153,16 @@ const wordsOf = ({ color: _color, ...words } = {}) => words;
 const textsOf = (one) => [wordsOf(one.texts), one.content, one.slots, one.given?.slots].flatMap((source) => Object.values(source ?? {})).flatMap(givenTexts);
 
 /** Every place of a text with what it is called: by the host, else by the only text the control
- * was given, else by its number. */
+ * was given, else by its number. `isSaid`: the name is the text that the host shows there, and
+ * not what a screen reader says or a guess from the order of the texts. */
 export function textPlaces(one, margin, scale = 1) {
   const given = textsOf(one).filter(Boolean);
-  const frames = namedFrames(one, margin, scale);
-  const described = describedTexts(one).map(({ text, frame }) => ({ name: text, frame: inPixels(frame, margin, scale) }));
+  const frames = namedFrames(one, margin, scale).map((place) => ({ ...place, isSaid: place.name !== undefined && !place.frame.tight }));
+  const described = describedTexts(one).map(({ text, frame }) => ({ name: text, frame: inPixels(frame, margin, scale), isSaid: false }));
   const places = [...frames, ...described];
   const only = places.length === given.length ? given : [];
-  return places.map(({ name, frame }, at) => ({ text: name ?? only[at] ?? `#${at}`, frame }));
+  const isAlone = places.length === 1 && given.length === 1;
+  return places.map(({ name, frame, isSaid }, at) => ({ text: name ?? only[at] ?? `#${at}`, frame, isSaid: isSaid || (isAlone && name === undefined) }));
 }
 
 /** Every text of a model node. */

@@ -143,6 +143,7 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::TextEmphasisMark,
         P::TextEmphasisPosition,
         P::TruncationPosition,
+        P::OverlongLineAlign,
         P::FirstBaselineOffset,
         P::LastBaselineOffset,
         P::BidiMode,

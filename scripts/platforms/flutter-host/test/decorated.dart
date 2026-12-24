@@ -174,6 +174,15 @@ final List<Spec> decoratedSpecs = [
   Spec(
     kind: 'progress-ring',
     look: Look.cupertino,
+    name: 'still',
+    source: 'CupertinoActivityIndicator(animating: false)',
+    states: const [[]],
+    numbers: const {'still': 1},
+    build: (_) => const CupertinoActivityIndicator(animating: false),
+  ),
+  Spec(
+    kind: 'progress-ring',
+    look: Look.cupertino,
     source: 'CupertinoActivityIndicator.partiallyRevealed',
     states: const [[]],
     numbers: const {'value': 0.5},

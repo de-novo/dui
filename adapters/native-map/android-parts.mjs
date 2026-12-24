@@ -166,6 +166,16 @@ export const androidPartRules = {
     return { gives: [like(rule.gives, Math.min(Math.max(wanted, half), list - half) - half, { ...dp, on: "fastScroll/text" })] };
   },
 
+  /** The track of the handle for fast scrolling: as long as the list, or shorter by half a handle
+   * at each end, where the middle of the handle stops. */
+  fastScrollTrack({ rule, given, around, like }) {
+    const place = given("thumbPosition");
+    if (place === "inside") return {};
+    if (place !== "midpoint") throw new Missing("The place of the handle is not one of midpoint and inside");
+    const half = numberOf(around(rule.thumb, "the size of the handle")?.height, "height") / 2;
+    return { gives: rule.gives.map((path) => like(path, half, { ...dp, on: "fastScroll/track" })) };
+  },
+
   /** Rows above or below the items of a list, with the room for a line but without the line. */
   plainRows({ rule, read, facts, like }) {
     if (read.at(-1).value !== false) return {};

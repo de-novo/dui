@@ -109,7 +109,8 @@ func texts(_ view: NSView) -> Facts {
     texts["title"] = button.title
   }
   if let field = view as? NSTextField {
-    if !field.stringValue.isEmpty { texts["string"] = field.stringValue }
+    // The words of a token field are its tokens.
+    if !field.stringValue.isEmpty, !(field is NSTokenField) { texts["string"] = field.stringValue }
     if let placeholder = field.placeholderString, !placeholder.isEmpty {
       texts["placeholder"] = placeholder
     }

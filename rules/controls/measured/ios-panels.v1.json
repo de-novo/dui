@@ -5881,6 +5881,1880 @@
      }
     }
    }
+  },
+  "sheet-large": {
+   "source": "UISheetPresentationController.Detent.large()",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    },
+    "sheet": {
+     "x": 201,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#ffffff",
+      "sheet": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#1c1c1e",
+      "sheet": "#1c1c1e"
+     }
+    }
+   }
+  },
+  "sheet-large-grabber": {
+   "source": "UISheetPresentationController.prefersGrabberVisible",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "grabber": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#ffffff",
+      "grabber": {
+       "x": 183,
+       "y": 67,
+       "width": 36,
+       "height": 5,
+       "area": 171.7928,
+       "leftY": 69.4903,
+       "rightY": 69.4903,
+       "topX": 201.0185,
+       "bottomX": 201.0207,
+       "color": "#c4c4c6"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#1c1c1e",
+      "grabber": {
+       "x": 183,
+       "y": 67,
+       "width": 36,
+       "height": 5,
+       "area": 172.7658,
+       "leftY": 69.4946,
+       "rightY": 69.4966,
+       "topX": 201.1047,
+       "bottomX": 201.1082,
+       "color": "#616168"
+      }
+     }
+    }
+   }
+  },
+  "sheet-medium": {
+   "source": "UISheetPresentationController.Detent.medium()",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    },
+    "sheet": {
+     "x": 201,
+     "y": 640
+    },
+    "rim.0": {
+     "x": 201,
+     "y": 865.83
+    },
+    "rim.1": {
+     "x": 201,
+     "y": 865.5
+    },
+    "rim.2": {
+     "x": 201,
+     "y": 865.17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc",
+      "sheet": "#ececec",
+      "rim.0": "#fcfcfc",
+      "rim.1": "#f8f8f8",
+      "rim.2": "#f2f2f2"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000",
+      "sheet": "#1e1e1e",
+      "rim.0": "#494949",
+      "rim.1": "#3c3c3c",
+      "rim.2": "#2e2e2e"
+     }
+    }
+   }
+  },
+  "sheet-height": {
+   "source": "UISheetPresentationController.Detent.custom(identifier:resolver:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "height": 300
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000"
+     }
+    }
+   }
+  },
+  "sheet-fraction": {
+   "source": "UISheetPresentationController.Detent.custom(identifier:resolver:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.25
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000"
+     }
+    }
+   }
+  },
+  "sheet-grabber": {
+   "source": "UISheetPresentationController.prefersGrabberVisible",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56,
+    "grabber": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc",
+      "grabber": {
+       "x": 183.6667,
+       "y": 419.6667,
+       "width": 34.6667,
+       "height": 5,
+       "area": 161.3056,
+       "leftY": 422.227,
+       "rightY": 422.2248,
+       "topX": 200.9625,
+       "bottomX": 200.9724,
+       "color": "#b0b0b4"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000",
+      "grabber": {
+       "x": 183.6667,
+       "y": 419.6667,
+       "width": 34.6667,
+       "height": 5,
+       "area": 165.6066,
+       "leftY": 422.2285,
+       "rightY": 422.2285,
+       "topX": 201.0171,
+       "bottomX": 201.0163,
+       "color": "#646468"
+      }
+     }
+    }
+   }
+  },
+  "sheet-filled": {
+   "source": "UIViewController.view",
+   "states": [],
+   "kind": "bottom-sheet",
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56,
+    "grabber": 1
+   },
+   "slots": {
+    "background": [
+     {
+      "cover": "#3366ff"
+     }
+    ],
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc",
+      "grabber": {
+       "x": 183.6667,
+       "y": 419.6667,
+       "width": 34.6667,
+       "height": 5,
+       "area": 164.8607,
+       "leftY": 422.2259,
+       "rightY": 422.2236,
+       "topX": 200.9294,
+       "bottomX": 200.9244,
+       "color": "#7aadff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000",
+      "grabber": {
+       "x": 183.6667,
+       "y": 419.6667,
+       "width": 34.6667,
+       "height": 5,
+       "area": 164.8607,
+       "leftY": 422.2259,
+       "rightY": 422.2236,
+       "topX": 200.9294,
+       "bottomX": 200.9244,
+       "color": "#7aadff"
+      }
+     }
+    }
+   }
+  },
+  "sheet-corner": {
+   "source": "UISheetPresentationController.preferredCornerRadius",
+   "states": [],
+   "kind": "bottom-sheet",
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56,
+    "corner": 10
+   },
+   "slots": {
+    "background": [
+     {
+      "cover": "#3366ff"
+     }
+    ],
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000"
+     }
+    }
+   }
+  },
+  "sheet-undimmed": {
+   "source": "UISheetPresentationController.largestUndimmedDetentIdentifier",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "at": [
+       40,
+       60
+      ],
+      "block": {
+       "color": "#000000",
+       "width": 20,
+       "height": 20
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "full": 1,
+    "fraction": 0.56,
+    "undimmed": 1
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    },
+    "sheet": {
+     "x": 201,
+     "y": 640
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#ffffff",
+      "sheet": "#fcfcfc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "scrim": "#000000",
+      "sheet": "#1e1e1e"
+     }
+    }
+   }
+  },
+  "sheet-swiftui": {
+   "source": "SwiftUI.View.sheet(isPresented:onDismiss:content:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    },
+    "sheet": {
+     "x": 201,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#f3f4f2",
+      "sheet": "#f3f4f2"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#141912",
+      "sheet": "#141912"
+     }
+    }
+   }
+  },
+  "sheet-swiftui-medium": {
+   "source": "SwiftUI.PresentationDetent.medium",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "fraction": 0.56
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    },
+    "sheet": {
+     "x": 201,
+     "y": 800
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc",
+      "sheet": "#ececec"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#858585",
+      "sheet": "#3d3d3d"
+     }
+    }
+   }
+  },
+  "sheet-swiftui-fraction": {
+   "source": "SwiftUI.PresentationDetent.fraction(_:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "fraction": 0.25
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#858585"
+     }
+    }
+   }
+  },
+  "sheet-swiftui-height": {
+   "source": "SwiftUI.PresentationDetent.height(_:)",
+   "states": [],
+   "kind": "bottom-sheet",
+   "slots": {
+    "content": [
+     {
+      "block": {
+       "color": "#000000",
+       "width": 120,
+       "height": 80
+      }
+     }
+    ]
+   },
+   "numbers": {
+    "height": 300
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 874
+    }
+   },
+   "points": {
+    "scrim": {
+     "x": 201,
+     "y": 100
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#ffffff",
+     "measured": {
+      "scrim": "#858585"
+     }
+    }
+   }
+  },
+  "alert": {
+   "source": "UIAlertController",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "variant": "cancel",
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "OK"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "height": 20.333,
+       "x": 30,
+       "width": 260,
+       "y": 22
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "x": 30,
+       "y": 49.667,
+       "height": 18,
+       "width": 260
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "OK",
+      "frame": {
+       "width": 24,
+       "y": 102,
+       "height": 20.333,
+       "x": 222
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "height": 20.333,
+       "y": 102,
+       "width": 54,
+       "x": 59
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 152
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 160,
+     "y": 10
+    },
+    "button": {
+     "x": 30,
+     "y": 112
+    },
+    "rim.0": {
+     "x": 160,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 160,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 160,
+     "y": 0.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#efefee",
+      "button": "#d2d2d1",
+      "rim.0": "#fbfbfb",
+      "rim.1": "#f7f7f7",
+      "rim.2": "#f3f3f2",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2232,
+       "leftY": 27.2615,
+       "rightY": 33.5722,
+       "topX": 42.6573,
+       "bottomX": 59.1899,
+       "color": "#000000"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.3333,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.7803,
+       "leftY": 58.7145,
+       "rightY": 59.8477,
+       "topX": 36.5571,
+       "bottomX": 78.7578,
+       "color": "#6c6c6b"
+      },
+      "words.cancel": {
+       "x": 60,
+       "y": 105.6667,
+       "width": 52,
+       "height": 13,
+       "area": 223.0317,
+       "leftY": 112.3445,
+       "rightY": 112.057,
+       "topX": 110.9516,
+       "bottomX": 79.1295,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#111111",
+      "button": "#2b2b2b",
+      "rim.0": "#2d2d2d",
+      "rim.1": "#252525",
+      "rim.2": "#1e1e1e",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2665,
+       "leftY": 27.2622,
+       "rightY": 33.5707,
+       "topX": 42.6576,
+       "bottomX": 59.1805,
+       "color": "#f3f3f3"
+      },
+      "words.message": {
+       "x": 31.3333,
+       "y": 53.3333,
+       "width": 59.6667,
+       "height": 13.6667,
+       "area": 212.5229,
+       "leftY": 58.7142,
+       "rightY": 59.8487,
+       "topX": 36.5522,
+       "bottomX": 78.7543,
+       "color": "#a0a0a0"
+      },
+      "words.cancel": {
+       "x": 60,
+       "y": 105.6667,
+       "width": 52,
+       "height": 13,
+       "area": 223.0231,
+       "leftY": 112.3453,
+       "rightY": 112.0565,
+       "topX": 110.952,
+       "bottomX": 79.1391,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "alert-destructive": {
+   "source": "UIAlertAction.Style.destructive",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "variant": "cancel",
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "width": 260,
+       "height": 20.333,
+       "x": 30,
+       "y": 22
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "y": 49.667,
+       "x": 30,
+       "width": 260,
+       "height": 18
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "Delete",
+      "frame": {
+       "width": 50.667,
+       "x": 208.667,
+       "y": 102,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "y": 102,
+       "height": 20.333,
+       "x": 59,
+       "width": 54
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 152
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "words.delete": {
+       "x": 210,
+       "y": 105.6667,
+       "width": 49,
+       "height": 13,
+       "area": 231.1876,
+       "leftY": 112.3439,
+       "rightY": 113.8672,
+       "topX": 232.2856,
+       "bottomX": 240.3114,
+       "color": "#ff383c"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "words.delete": {
+       "x": 210,
+       "y": 105.6667,
+       "width": 49,
+       "height": 13,
+       "area": 231.1918,
+       "leftY": 112.3441,
+       "rightY": 113.8621,
+       "topX": 232.2854,
+       "bottomX": 240.3054,
+       "color": "#ff4245"
+      }
+     }
+    }
+   }
+  },
+  "alert-preferred": {
+   "source": "UIAlertController.preferredAction",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "variant": "cancel",
+      "slots": {
+       "label": [
+        "Cancel"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "preferred",
+      "slots": {
+       "label": [
+        "OK"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "y": 22,
+       "height": 20.333,
+       "width": 260,
+       "x": 30
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "width": 260,
+       "height": 18,
+       "x": 30,
+       "y": 49.667
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "OK",
+      "frame": {
+       "width": 24.333,
+       "x": 222,
+       "y": 102,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Cancel",
+      "frame": {
+       "x": 59,
+       "width": 54,
+       "y": 102,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 152
+    }
+   },
+   "points": {
+    "preferred": {
+     "x": 180,
+     "y": 112
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "preferred": "#0080f7",
+      "words.ok": {
+       "x": 223,
+       "y": 106,
+       "width": 23,
+       "height": 12.6667,
+       "area": 122.4436,
+       "leftY": 112.3413,
+       "rightY": 118.1667,
+       "topX": 228.6307,
+       "bottomX": 228.6352,
+       "color": "#ffffff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "preferred": "#099aff",
+      "words.ok": {
+       "x": 223,
+       "y": 106,
+       "width": 23,
+       "height": 12.6667,
+       "area": 122.4422,
+       "leftY": 112.3414,
+       "rightY": 118.1667,
+       "topX": 228.6307,
+       "bottomX": 228.635,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "alert-many": {
+   "source": "UIAlertController",
+   "states": [],
+   "kind": "alert-dialog",
+   "margin": 40,
+   "slots": {
+    "title": [
+     "Title"
+    ],
+    "text": [
+     "Message"
+    ],
+    "actions": [
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      }
+     },
+     {
+      "kind": "dialog-action",
+      "variant": "destructive",
+      "slots": {
+       "label": [
+        "Delete"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Title",
+      "frame": {
+       "height": 20.333,
+       "x": 30,
+       "width": 260,
+       "y": 22
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Message",
+      "frame": {
+       "height": 18,
+       "width": 260,
+       "x": 30,
+       "y": 49.667
+      },
+      "font": {
+       "pointSize": 15,
+       "drawn": "regular"
+      }
+     },
+     {
+      "text": "One",
+      "frame": {
+       "width": 32.333,
+       "x": 144,
+       "height": 20.333,
+       "y": 102
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Two",
+      "frame": {
+       "width": 32.333,
+       "y": 158,
+       "x": 144,
+       "height": 20.333
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     },
+     {
+      "text": "Delete",
+      "frame": {
+       "height": 20.333,
+       "y": 214,
+       "x": 134.667,
+       "width": 50.667
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "medium"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 320,
+     "height": 264
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "knob-slider": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "slider",
+   "margin": 8,
+   "numbers": {
+    "minimum": 0,
+    "maximum": 1,
+    "value": 0.3
+   },
+   "stands": "slider",
+   "geometry": {
+    "frame": {
+     "width": 160,
+     "height": 34
+    }
+   },
+   "points": {
+    "thumb": {
+     "x": 55,
+     "y": 17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "thumb": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "thumb": "#ffffff"
+     }
+    }
+   }
+  },
+  "knob-slider-disabled": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [
+    "disabled"
+   ],
+   "kind": "slider",
+   "margin": 8,
+   "numbers": {
+    "minimum": 0,
+    "maximum": 1,
+    "value": 0.3
+   },
+   "stands": "slider-disabled",
+   "geometry": {
+    "frame": {
+     "width": 160,
+     "height": 34
+    }
+   },
+   "points": {
+    "thumb": {
+     "x": 55,
+     "y": 17
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "thumb": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "thumb": "#808080"
+     }
+    }
+   }
+  },
+  "knob-switch-checked": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [
+    "checked"
+   ],
+   "kind": "switch",
+   "margin": 8,
+   "stands": "switch-checked",
+   "geometry": {
+    "frame": {
+     "width": 63,
+     "height": 28
+    }
+   },
+   "points": {
+    "knob": {
+     "x": 42,
+     "y": 14
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    }
+   }
+  },
+  "knob-switch": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "switch",
+   "margin": 8,
+   "stands": "switch",
+   "geometry": {
+    "frame": {
+     "width": 63,
+     "height": 28
+    }
+   },
+   "points": {
+    "knob": {
+     "x": 21,
+     "y": 14
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    }
+   }
+  },
+  "knob-switch-checked-disabled": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [
+    "checked",
+    "disabled"
+   ],
+   "kind": "switch",
+   "margin": 8,
+   "stands": "switch-checked-disabled",
+   "geometry": {
+    "frame": {
+     "width": 63,
+     "height": 28
+    }
+   },
+   "points": {
+    "knob": {
+     "x": 42,
+     "y": 14
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "knob": "#808080"
+     }
+    }
+   }
+  },
+  "knob-switch-disabled": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [
+    "disabled"
+   ],
+   "kind": "switch",
+   "margin": 8,
+   "stands": "switch-disabled",
+   "geometry": {
+    "frame": {
+     "width": 63,
+     "height": 28
+    }
+   },
+   "points": {
+    "knob": {
+     "x": 21,
+     "y": 14
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "knob": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "knob": "#808080"
+     }
+    }
+   }
+  },
+  "knob-segments": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "segmented-control",
+   "margin": 8,
+   "texts": {
+    "segments": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "numbers": {
+    "index": 0
+   },
+   "stands": "segmented-control",
+   "geometry": {
+    "frame": {
+     "width": 165,
+     "height": 32
+    }
+   },
+   "points": {
+    "selected": {
+     "x": 12,
+     "y": 5
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "selected": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "selected": "#5a5a5f"
+     }
+    }
+   }
+  },
+  "knob-segments-disabled": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [
+    "disabled"
+   ],
+   "kind": "segmented-control",
+   "margin": 8,
+   "texts": {
+    "segments": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "numbers": {
+    "index": 0
+   },
+   "stands": "segmented-control-disabled",
+   "geometry": {
+    "frame": {
+     "width": 165,
+     "height": 32
+    }
+   },
+   "points": {
+    "selected": {
+     "x": 12,
+     "y": 5
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "selected": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "selected": "#2d2d30"
+     }
+    }
+   }
+  },
+  "knob-segments-selected-off": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "segmented-control",
+   "margin": 8,
+   "slots": {
+    "content": [
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      },
+      "numbers": {
+       "off": 1
+      },
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      },
+      "numbers": {}
+     },
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      },
+      "numbers": {}
+     }
+    ]
+   },
+   "stands": "segmented-control.selected-disabled",
+   "geometry": {
+    "frame": {
+     "width": 165,
+     "height": 32
+    }
+   },
+   "points": {
+    "selected": {
+     "x": 12,
+     "y": 5
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "selected": "#eeeeef"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "selected": "#1c1c1f"
+     }
+    }
+   }
+  },
+  "knob-segments-part-off": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "segmented-control",
+   "margin": 8,
+   "slots": {
+    "content": [
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "One"
+       ]
+      },
+      "numbers": {},
+      "state": [
+       "selected"
+      ]
+     },
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "Two"
+       ]
+      },
+      "numbers": {
+       "off": 1
+      }
+     },
+     {
+      "kind": "segment",
+      "slots": {
+       "label": [
+        "Three"
+       ]
+      },
+      "numbers": {}
+     }
+    ]
+   },
+   "stands": "segmented-control.part-disabled",
+   "geometry": {
+    "frame": {
+     "width": 165,
+     "height": 32
+    }
+   },
+   "points": {
+    "selected": {
+     "x": 12,
+     "y": 5
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "selected": "#ffffff"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "selected": "#5a5a5f"
+     }
+    }
+   }
+  },
+  "knob-button-glass": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "button",
+   "variant": "glass",
+   "size": "medium",
+   "margin": 8,
+   "slots": {
+    "label": [
+     "Button"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 75,
+     "height": 34
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#fcfcfc",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "knob-button-prominent-glass": {
+   "source": "UISlider, UISwitch, UISegmentedControl",
+   "states": [],
+   "kind": "button",
+   "variant": "prominent-glass",
+   "size": "medium",
+   "margin": 8,
+   "slots": {
+    "label": [
+     "Button"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 75,
+     "height": 34
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#fefefe",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
   }
  }
 }

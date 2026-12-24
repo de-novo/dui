@@ -15,7 +15,7 @@ import { buildLook } from "./android-material-look/table.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
-import { table as uikitTable } from "./uikit-look.mjs";
+import { measuredFiles as uikitFiles, table as uikitTable } from "./uikit-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
@@ -87,7 +87,7 @@ test("the compose look is what its generator writes from the Compose host's meas
 });
 
 test("the uikit look is what its generator writes from the UIKit host's measurements", () => {
-  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"), read("rules/controls/measured/ios-panels.v1.json"), read("rules/controls/measured/uikit-tints.v1.json"));
+  const generated = uikitTable(uikitFiles());
   assert.deepEqual(read("rules/controls/uikit.v1.json"), generated);
   // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
   // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
@@ -444,4 +444,18 @@ test("a word that the table of a control does not list is reported", () => {
   assert.equal(banner("BannerLocation.topEnd").control.variant, "top-end");
   assert.deepEqual(banner("BannerLocation.middle").unresolved, ["location"]);
   assert.deepEqual(banner("topEnd").unresolved, []);
+});
+
+test("a look names only colors and pictures that it or the look it extends has", () => {
+  const chain = (name) => (name ? [looks[name], ...chain(looks[name].extends)] : []);
+  const known = (name, field) => new Set(chain(name).flatMap((look) => Object.keys(look[field] ?? {})));
+  for (const [name, { controls, glyphs }] of Object.entries(looks)) {
+    const text = JSON.stringify(controls);
+    const [colors, drawings] = [known(name, "colors"), known(name, "glyphs")];
+    const lacking = [...text.matchAll(/\$([A-Za-z]\w*)/g)].filter(([, color]) => !colors.has(color)).map(([, color]) => color);
+    assert.deepEqual([...new Set(lacking)], [], `${name}: colors`);
+    const undrawn = [...text.matchAll(/"glyph":"([^"{]+)"/g)].filter(([, glyph]) => !drawings.has(glyph)).map(([, glyph]) => glyph);
+    assert.deepEqual([...new Set(undrawn)], [], `${name}: pictures`);
+    for (const [glyph, { viewBox }] of Object.entries(glyphs ?? {})) assert.equal(typeof viewBox, "string", `${name}: ${glyph}`);
+  }
 });

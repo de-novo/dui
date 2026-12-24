@@ -74,6 +74,8 @@ func parts(_ view: UIView) -> Facts {
     return ["labels": labels(in: control)]
   case let area as UITextView:
     return textAreaFacts(area)
+  case let cell as UICollectionViewListCell:
+    return listCellFacts(cell)
   case let list as HostedList:
     return ["places": list.places.mapValues { $0.map(rect) }]
   default:
@@ -119,6 +121,11 @@ let colorNames: [(String, UIColor)] = [
   ("secondarySystemBackground", .secondarySystemBackground), ("systemFill", .systemFill),
   ("secondarySystemFill", .secondarySystemFill), ("tertiarySystemFill", .tertiarySystemFill),
   ("quaternarySystemFill", .quaternarySystemFill), ("systemGray", .systemGray),
+  ("systemRed", .systemRed), ("systemGreen", .systemGreen), ("systemGray2", .systemGray2),
+  ("systemGray3", .systemGray3), ("systemGray4", .systemGray4), ("systemGray5", .systemGray5),
+  ("systemGray6", .systemGray6), ("quaternaryLabel", .quaternaryLabel), ("opaqueSeparator", .opaqueSeparator),
+  ("tertiarySystemBackground", .tertiarySystemBackground), ("systemGroupedBackground", .systemGroupedBackground),
+  ("secondarySystemGroupedBackground", .secondarySystemGroupedBackground),
 ]
 
 func colors() -> Facts {

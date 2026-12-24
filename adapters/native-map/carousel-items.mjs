@@ -46,17 +46,40 @@ function weightedItems({ weights, least, offset, viewport, isWhole }) {
   return left > NEAR ? [...items, [first + weights.length, Math.max(left, shrunk)]] : items;
 }
 
+/** How many items lie before the first place of a carousel that rests at the item that its
+ * controller names: `initialItem` is the one in the largest place, `leadingItem` the first on screen. */
+function itemsBefore({ initialItem, leadingItem }, weights, isWhole) {
+  const largest = weights ? weights.indexOf(Math.max(...weights)) : 0;
+  if (leadingItem === undefined) return Math.max(0, initialItem - (isWhole ? 0 : largest));
+  if (!isWhole || !largest) return leadingItem;
+  if (leadingItem === 0) throw new Missing("The first item leads at several scroll positions, and the facts do not include how far the carousel is scrolled");
+  return leadingItem + largest;
+}
+
 export const carouselRules = {
   carouselItems({ rule, given, near, around, like }) {
     const read = (name, what) => numberOf(around(name, what), name);
-    const [viewport, offset] = [read(rule.viewport, "the size of the viewport"), read(rule.offset, "how far the carousel is scrolled")];
-    const weights = given("flexWeights");
+    const viewport = read(rule.viewport, "the size of the viewport");
+    const weights = given("flexWeights")?.map((weight) => numberOf(weight, "flexWeights"));
+    const isWhole = given("consumeMaxWeight") !== false;
+    const named = { initialItem: given("initialItem"), leadingItem: given("leadingItem") };
+    // Where it is scrolled to counts more than the item it began with.
+    const offsetFor = (length) => {
+      try {
+        return read(rule.offset, "how far the carousel is scrolled");
+      } catch (error) {
+        if (named.initialItem === undefined && named.leadingItem === undefined) throw error;
+        return itemsBefore(named, weights, isWhole) * length;
+      }
+    };
     const least = numberOf(given("shrinkExtent") ?? 0, "shrinkExtent");
     const most = near("itemExtent");
     if (!weights && most === undefined) throw new Missing("It shrinks the items of the carousel, and the facts do not include itemExtent or flexWeights");
+    const length = weights ? (viewport * weights[0]) / sum(weights) : Math.min(numberOf(most, "itemExtent"), viewport);
+    const offset = offsetFor(length);
     const items = weights
-      ? weightedItems({ weights: weights.map((weight) => numberOf(weight, "flexWeights")), least, offset, viewport, isWhole: given("consumeMaxWeight") !== false })
-      : evenItems({ most: Math.min(numberOf(most, "itemExtent"), viewport), least, offset, viewport });
+      ? weightedItems({ weights, least, offset, viewport, isWhole })
+      : evenItems({ most: length, least, offset, viewport });
     const isDown = near("scrollDirection") === "vertical";
     const empty = sum(items.filter(([index]) => index < 0).map(([, length]) => length));
     const room = { [isDown ? "top" : "start"]: { value: round(empty), unit: "dp" } };

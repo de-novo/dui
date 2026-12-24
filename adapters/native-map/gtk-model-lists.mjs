@@ -1,0 +1,154 @@
+// The rows of the lists of GTK that show a model: a list, a grid and a table take a view for each
+// row from a factory, and the older views read the columns of a table of values. A factory runs
+// code of the app or builds a template, so its `result` has the view of each row on show.
+// `modelLists` of rules/input/content names the classes.
+import { returned } from "./callback-results.mjs";
+import { modelRows } from "./gtk-models.mjs";
+
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const known = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
+const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
+const without = (given, names) => Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
+const inStates = (states) => (states.length ? { gives: { states } } : {});
+
+/** The node with these rows after its header, or with the reason why it has none. */
+const filled = (node, taken, { rows = [], unknown }) => ({ ...node, arguments: without(node.arguments, taken), children: [...(node.children ?? []), ...rows], ...(unknown && { unknown }) });
+
+/** What the factory made for each row. A list without a factory shows empty rows. */
+function viewsOf(factory, count) {
+  if (factory === undefined || factory === null) return { views: Array(count ?? 0).fill(undefined) };
+  const views = returned(factory);
+  if (!Array.isArray(views)) return { unknown: `What the code in factory of ${factory.type ?? "the list"} returns is not known` };
+  if (count !== undefined && views.length !== count) return { unknown: `The factory made ${views.length} views for ${count} rows` };
+  return { views };
+}
+
+/** What a list item or a header holds: a view alone stands for its child. */
+const heldBy = (view, holder) => (isNode(view) && view.type === holder ? { ...view.arguments } : { child: view });
+
+/** The rows of a list, a grid or a table: `cells` has what each factory made for each row. */
+function shownRows(rules, { model }, factories) {
+  const { rows, unknown } = model === undefined || model === null ? {} : modelRows(rules.models, model);
+  // A factory says how many rows there are, also when the model does not.
+  const made = factories.map((factory) => viewsOf(factory, rows?.length));
+  const reason = made.find((one) => one.unknown)?.unknown ?? (made.length && !made.some(({ views }) => views.length) ? unknown : undefined);
+  if (reason) return { unknown: reason };
+  const count = Math.max(0, ...made.map(({ views }) => views.length));
+  return { rows: Array.from({ length: count }, (_, at) => ({ ...rows?.[at], cells: made.map(({ views }) => views[at]) })) };
+}
+
+const does = {
+  /** A row, or a cell of a grid, for each view of the factory. Where a section begins, the view
+   * of the factory for headers stands before it. */
+  items(node, { row }, rules) {
+    const { model, factory, "header-factory": headers } = node.arguments;
+    const { rows, unknown } = shownRows(rules, { model }, [factory]);
+    if (unknown) return filled(node, ["model", "factory", "header-factory"], { unknown });
+    // Where the titles of the sections of a grid stand between its cells is not measured.
+    if (headers && row === "grid-cell") return filled(node, ["model", "factory", "header-factory"], { unknown: "The titles of the sections of a grid are not converted" });
+    const titles = returned(headers);
+    const starts = rows.map(({ starts }, at) => starts || at === 0);
+    const wrong = headers && (!Array.isArray(titles) || titles.length !== starts.filter(Boolean).length);
+    let section = 0;
+    const items = rows.flatMap(({ cells: [view], selected }, at) => {
+      const held = heldBy(view, "GtkListItem");
+      const one = { type: "GtkListItem", control: { kind: row }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) };
+      if (!headers || wrong || !starts[at]) return [one];
+      const { child } = heldBy(titles[section++], "GtkListHeader");
+      return [{ type: "GtkListHeader", children: [child].filter((inside) => inside !== undefined) }, one];
+    });
+    return filled(node, ["model", "factory", "header-factory"], { rows: items, unknown: wrong ? "What the code in header-factory of the list returns is not known" : undefined });
+  },
+
+  /** A row with the titles of the columns, and one with a cell of each column for each row. */
+  table(node, { row }, rules) {
+    const { model, columns, "header-factory": headers, sorter } = node.arguments;
+    if (!Array.isArray(columns)) return node;
+    const shown = columns.map(({ arguments: given = {} }) => given).filter(({ visible }) => visible !== false);
+    const { rows = [], unknown } = shownRows(rules, { model }, shown.map(({ factory }) => factory ?? null));
+    const kept = shown.flatMap(({ expand }, at) => (expand === true ? [] : [at]));
+    const numbers = kept.length === shown.length ? {} : { numbers: Object.fromEntries(kept.map((at, place) => [place ? `kept-${place + 1}` : "kept", at])) };
+    const line = (cells, { variant, states = [] }) => ({ type: variant ? "GtkColumnViewTitle" : "GtkColumnViewRow", control: { kind: row, ...(variant && { variant }), ...numbers }, ...inStates(states), children: cells.map((cell) => cell ?? "") });
+    const title = line(shown.map(({ title }) => title ?? ""), { variant: "header" });
+    const lines = rows.map(({ cells, selected }) => {
+      const held = cells.map((cell) => heldBy(cell, "GtkColumnViewCell"));
+      return line(held.map(({ child }) => child), { states: (selected ?? held.some((one) => one.selected)) ? ["selected"] : [] });
+    });
+    const sorted = own(sorter?.arguments, "primary-sort-column") ? "The header of a table has no arrow for the column it is sorted by" : undefined;
+    const sections = headers ? "The titles of the sections of a table are not converted" : undefined;
+    return filled(node, ["model", "columns", "header-factory", "sorter"], { rows: [title, ...lines], unknown: unknown ?? sections ?? sorted });
+  },
+
+  /** The rows of a table of values, those of an open row below it. The renderers of a column take
+   * their `attributes` from the columns of the table. */
+  tree(node, { row }, rules) {
+    const { model, columns, "expander-column": expander } = node.arguments;
+    if (model === undefined || model === null) return node;
+    const { rows, unknown } = modelRows(rules.models, model);
+    const shown = (columns ?? []).filter(({ arguments: given = {} }) => given.visible !== false);
+    const titles = shown.map((one) => ({ ...one, arguments: without(one.arguments ?? {}, ["cells"]) }));
+    const at = Math.max(0, shown.findIndex(({ arguments: given = {} }) => given.title !== undefined && given.title === (expander?.arguments?.title ?? expander)));
+    // A list of rows leaves no room before them for the arrow of a tree.
+    const isFlat = model.type !== "GtkTreeStore" && !rows?.some(({ value }) => value.children?.length);
+    const rowOf = (depth) => ({ value: { values, children = [], expanded, selected } }) => {
+      const cells = shown.flatMap(({ arguments: { cells = [] } = {} }) => (cells.length === 1 ? cells.map((cell) => cellOf(cell, values)) : [{ type: "GtkTreeViewCell", declares: [["direction", { kind: "keyword", value: "row" }]], children: cells.map((cell) => cellOf(cell, values)) }]));
+      const states = [...(expanded ? ["expanded"] : []), ...(selected ? ["selected"] : [])];
+      const numbers = { ...(children.length && { children: 1 }), ...(isFlat && { flat: 1 }), expander: at, ...(depth && { depth }) };
+      return { type: "GtkTreeViewRow", control: { kind: row, numbers }, ...inStates(states), slots: { cells }, children: expanded ? children.map((value) => rowOf(depth + 1)({ value })) : [] };
+    };
+    const items = rows?.map(rowOf(0));
+    const next = filled(node, ["model", "expander-column"], { rows: items, unknown });
+    return { ...next, arguments: { ...next.arguments, ...(columns && { columns: titles }) } };
+  },
+
+  /** A cell with the picture and the text of two columns of the table of values. */
+  icons(node, { row }, rules) {
+    const { model, "text-column": text = -1, "markup-column": markup = -1, "pixbuf-column": picture = -1 } = node.arguments;
+    if (model === undefined || model === null) return node;
+    const { rows, unknown } = modelRows(rules.models, model);
+    const taken = ["model", "text-column", "markup-column", "pixbuf-column"];
+    if (unknown) return filled(node, taken, { unknown });
+    const words = (values) => (markup >= 0 ? [{ type: "GtkLabel", arguments: { label: values[markup], "use-markup": true } }] : text >= 0 ? [values[text]] : []);
+    const items = rows.map(({ value: { values, selected } }) => ({
+      type: "GtkIconViewItem",
+      control: { kind: row },
+      ...inStates(selected ? ["selected"] : []),
+      slots: known({ icon: picture >= 0 ? [{ type: "GtkPicture", arguments: { pixbuf: values[picture] } }] : undefined, title: words(values).length ? words(values) : undefined }),
+    }));
+    return filled(node, taken, { rows: items });
+  },
+
+  /** The row of a table of values that is chosen, through the renderers of the control, or as the
+   * text of an entry. */
+  chosen(node, _, rules) {
+    const { model, active = -1, "active-id": id, "id-column": ids = -1, "has-entry": hasEntry, "entry-text-column": text = -1, "displayed-row": path, cells = [] } = node.arguments;
+    if (model === undefined || model === null) return node;
+    const { rows, unknown } = modelRows(rules.models, model);
+    const taken = ["model", "active", "active-id", "id-column", "entry-text-column", "displayed-row", "cells"];
+    if (unknown) return filled(node, taken, { unknown });
+    const named = id === undefined || id === null || ids < 0 ? -1 : rows.findIndex(({ value }) => value.values[ids] === id);
+    const values = rows[path ?? (named >= 0 ? named : active)]?.value.values;
+    if (!values) return filled(node, taken, {});
+    return filled(node, taken, { rows: hasEntry && text >= 0 ? [values[text]] : cells.map((cell) => cellOf(cell, values)) });
+  },
+
+  /** The rows of a model as a plain list, for a control that chooses one by itself. */
+  plain(node, _, rules) {
+    const { model } = node.arguments;
+    if (model === undefined || model === null || Array.isArray(model)) return node;
+    const { rows, unknown } = modelRows(rules.models, model);
+    if (unknown) return filled(node, ["model"], { unknown });
+    return { ...node, arguments: { ...node.arguments, model: rows.map(({ value }) => value) } };
+  },
+};
+
+/** A renderer with the values that its attributes take from one row. */
+function cellOf({ attributes = {}, ...cell }, values) {
+  return { ...cell, arguments: { ...cell.arguments, ...Object.fromEntries(Object.entries(attributes).map(([name, column]) => [name, values[column]])) } };
+}
+
+/** The list with the rows of its model. */
+export function withModelRows(rules, node) {
+  const list = own(rules?.lists, node.type);
+  return list && node.arguments ? does[list.does](node, list, rules) : node;
+}

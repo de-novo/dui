@@ -187,6 +187,7 @@
     }
   },
   "controls": {
+    "theme-icon": {"source": "theme", "root": {"name": "icon", "style": {"color": "$tint"}}},
     "action-sheet": {
       "source": "sheet",
       "open": [
@@ -1714,7 +1715,7 @@
     },
     "progress-ring": {
       "source": "activity",
-      "open": [{"if": ["!has:value"], "what": "The turning of the ticks is motion; its first frame is drawn"}],
+      "open": [{"if": ["!has:value", "!has:still"], "what": "The turning of the ticks is motion; its first frame is drawn"}],
       "root": {
         "name": "ring",
         "style": {"square": 20},

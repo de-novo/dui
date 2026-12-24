@@ -117,6 +117,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TextEmphasisMark
                 | P::TextEmphasisPosition
                 | P::TruncationPosition
+                | P::OverlongLineAlign
                 | P::FirstBaselineOffset
                 | P::LastBaselineOffset
                 | P::BidiMode

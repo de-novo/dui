@@ -5,6 +5,7 @@
 //
 // https://api.flutter.dev/flutter/material/Stepper-class.html
 import { isDeepStrictEqual } from "node:util";
+import { returned } from "./callback-results.mjs";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 const isStep = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -21,6 +22,9 @@ function buttonsOf({ controlsBuilder: own, onStepContinue, onStepCancel }, speak
   };
 }
 
+/** What stands in the circle of a step. */
+const numberOf = (index, icons = []) => (icons[index] == null ? { number: [String(index + 1)] } : { "own-icon": [icons[index]] });
+
 function put(found, { numbers, slots }) {
   Object.assign(found.numbers, numbers);
   for (const [slot, items] of Object.entries(slots)) (found.slots[slot] ??= []).push(...items);
@@ -30,6 +34,12 @@ export const stepsActions = {
   steps(found, value, { given, speaker }) {
     const open = given.currentStep ?? 0;
     if (!Array.isArray(value) || !value.every(isStep) || !Number.isInteger(open)) return false;
+    // The icons that code of the app returned for the steps; `null` leaves a step its own.
+    const icons = given.stepIconBuilder == null ? [] : returned(given.stepIconBuilder);
+    if (icons === undefined) {
+      found.unresolved.push("stepIconBuilder");
+      found.uncalled.push("stepIconBuilder");
+    }
     const isLying = lastName(given.type) === "horizontal";
     const argumentsOf = (step) => step?.arguments ?? {};
     const isLabelled = value.some((step) => argumentsOf(step).label != null);
@@ -44,7 +54,7 @@ export const stepsActions = {
         "after-active": argumentsOf(value[index - 1]).isActive === true,
         open: isOpen,
       });
-      const place = { numbers: { ...numbers, ...(isOpen ? buttons.numbers : {}) }, slots: { number: [String(index + 1)], ...(isOpen ? buttons.slots : {}) } };
+      const place = { numbers: { ...numbers, ...(isOpen ? buttons.numbers : {}) }, slots: { ...numberOf(index, icons), ...(isOpen ? buttons.slots : {}) } };
       const { content, ...header } = argumentsOf(step);
       return { ...step, arguments: { ...(isOpen ? { content } : {}), ...header, place } };
     });

@@ -518,21 +518,24 @@ mod tests {
     /// host recorded it (`vector-argb` in fixtures/native-motion/android.json): 245 71 148 237.
     #[test]
     fn a_gamma_raises_the_channels_before_they_blend() {
-        let android = Some(ColorBlend {
+        let android = ColorBlend {
             space: FillInterpolation {
                 space: FillColorSpace::Srgb,
                 hue: None,
             },
             separate_alpha: true,
             gamma: Some(2.2),
-        });
-        assert_eq!(mix("#2196f3", "#ff572240", 0.05, android), "#4794edf5");
+        };
+        assert_eq!(
+            mix("#2196f3", "#ff572240", 0.05, Some(android)),
+            "#4794edf5"
+        );
         let lab = ColorBlend {
             space: FillInterpolation {
                 space: FillColorSpace::Lab,
                 hue: None,
             },
-            ..android.expect("a blend")
+            ..android
         };
         assert_eq!(blend([0.0; 4], [1.0; 4], 0.5, Some(lab)), None);
     }

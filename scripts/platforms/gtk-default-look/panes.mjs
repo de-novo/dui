@@ -23,6 +23,14 @@ export function titleBar(facts) {
   facts.shown(id, { "column.fill.2": "$headerLow", line: "$headerLine" });
   facts.shown(id, { fill: "$window", line: "$dimLine" }, { inactive: true });
   const end = { alignItems: "center", grow: 1, flexBasis: 0, gap: 6 };
+  // The buttons of the window reach the end of the bar, over its padding.
+  const [closing, close, cross] = [facts.size("title-bar-close"), facts.node("window-controls", "button"), facts.node("title-bar-close", "image")];
+  const beyond = closing.width - cross.x - (cross.width + close.width) / 2 - first.x;
+  const trailing = {
+    name: "trailing",
+    style: { alignItems: "center", gap: 6 },
+    parts: [{ name: "one", repeat: "slot:trailing", when: [{ if: ["item:window-controls", "last"], style: { marginEnd: beyond } }], slot: "item" }],
+  };
   return look({
     name: "bar",
     style: { alignItems: "center", height: frame.height, width: "fill", paddingX: first.x, gap: 6, ...graded("header"), borderBottom: EDGE, borderBottomColor: "$headerLine", color: facts.ink(id, "label", "$text") },
@@ -39,7 +47,7 @@ export function titleBar(facts) {
           { name: "content", slot: "content" },
         ],
       },
-      { name: "end", style: { ...end, justifyContent: "end" }, parts: slots("trailing", "actions") },
+      { name: "end", style: { ...end, justifyContent: "end" }, parts: [trailing, ...slots("actions")] },
     ],
   });
 }
