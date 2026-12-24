@@ -4917,18 +4917,11 @@
      ]
     },
     {
-     "reason": "not-visual",
-     "needs": "it is the priority the constraint solver gives a constraint; the resulting size arrives as the element's own facts",
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
      "inputs": [
       "UIKit.NSLayoutConstraint.isActive",
-      "UIKit.NSLayoutConstraint.priority",
-      "UIKit.UILayoutPriority.defaultHigh",
-      "UIKit.UILayoutPriority.defaultLow",
-      "UIKit.UILayoutPriority.dragThatCanResizeScene",
-      "UIKit.UILayoutPriority.dragThatCannotResizeScene",
-      "UIKit.UILayoutPriority.fittingSizeLevel",
-      "UIKit.UILayoutPriority.required",
-      "UIKit.UILayoutPriority.sceneSizeStayPut"
+      "UIKit.NSLayoutConstraint.priority"
      ]
     },
     {
@@ -5193,91 +5186,6 @@
     },
     {
      "reason": "context",
-     "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
-     "inputs": [
-      "UIKit.NSLayoutAnchor.constraint(equalTo:)",
-      "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
-      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
-      "UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
-      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
-      "UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllBottom",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllCenterX",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllCenterY",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllFirstBaseline",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLastBaseline",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLeading",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllLeft",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllRight",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllTop",
-      "UIKit.NSLayoutConstraint.FormatOptions.alignAllTrailing",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionLeadingToTrailing",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionLeftToRight",
-      "UIKit.NSLayoutConstraint.FormatOptions.directionRightToLeft",
-      "UIKit.NSLayoutConstraint.FormatOptions.spacingBaselineToBaseline",
-      "UIKit.NSLayoutConstraint.constant",
-      "UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
-      "UIKit.NSLayoutConstraint.firstAnchor",
-      "UIKit.NSLayoutConstraint.firstAttribute",
-      "UIKit.NSLayoutConstraint.firstItem",
-      "UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
-      "UIKit.NSLayoutConstraint.multiplier",
-      "UIKit.NSLayoutConstraint.relation",
-      "UIKit.NSLayoutConstraint.secondAnchor",
-      "UIKit.NSLayoutConstraint.secondAttribute",
-      "UIKit.NSLayoutConstraint.secondItem",
-      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
-      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
-      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
-      "UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
-      "UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
-      "UIKit.UICollectionViewListCell.separatorLayoutGuide",
-      "UIKit.UILayoutGuide.bottomAnchor",
-      "UIKit.UILayoutGuide.centerXAnchor",
-      "UIKit.UILayoutGuide.centerYAnchor",
-      "UIKit.UILayoutGuide.heightAnchor",
-      "UIKit.UILayoutGuide.leadingAnchor",
-      "UIKit.UILayoutGuide.leftAnchor",
-      "UIKit.UILayoutGuide.rightAnchor",
-      "UIKit.UILayoutGuide.topAnchor",
-      "UIKit.UILayoutGuide.trailingAnchor",
-      "UIKit.UILayoutGuide.widthAnchor",
-      "UIKit.UILayoutGuideAspectFitting.aspectRatio",
-      "UIKit.UILayoutSupport.bottomAnchor",
-      "UIKit.UILayoutSupport.heightAnchor",
-      "UIKit.UILayoutSupport.topAnchor",
-      "UIKit.UITrackingLayoutGuide.constraints(activeWhenAwayFrom:)",
-      "UIKit.UITrackingLayoutGuide.constraints(activeWhenNearEdge:)",
-      "UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
-      "UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
-      "UIKit.UIView.addConstraint(_:)",
-      "UIKit.UIView.addConstraints(_:)",
-      "UIKit.UIView.autoresizingMask",
-      "UIKit.UIView.bottomAnchor",
-      "UIKit.UIView.centerXAnchor",
-      "UIKit.UIView.centerYAnchor",
-      "UIKit.UIView.constraints",
-      "UIKit.UIView.firstBaselineAnchor",
-      "UIKit.UIView.heightAnchor",
-      "UIKit.UIView.lastBaselineAnchor",
-      "UIKit.UIView.leadingAnchor",
-      "UIKit.UIView.leftAnchor",
-      "UIKit.UIView.rightAnchor",
-      "UIKit.UIView.topAnchor",
-      "UIKit.UIView.trailingAnchor",
-      "UIKit.UIView.widthAnchor",
-      "UIKit.UIViewInvalidating.constraints"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "UIKit.UIMenuController.setTargetRect(_:in:)",
@@ -5461,6 +5369,57 @@
      "needs": "the properties the dictionary names",
      "inputs": [
       "QuartzCore.CAEmitterCell.style"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+     "inputs": [
+      "UIKit.NSLayoutConstraint.constant",
+      "UIKit.NSLayoutConstraint.firstAnchor",
+      "UIKit.NSLayoutConstraint.firstAttribute",
+      "UIKit.NSLayoutConstraint.firstItem",
+      "UIKit.NSLayoutConstraint.multiplier",
+      "UIKit.NSLayoutConstraint.relation",
+      "UIKit.NSLayoutConstraint.secondAnchor",
+      "UIKit.NSLayoutConstraint.secondAttribute",
+      "UIKit.NSLayoutConstraint.secondItem"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+     "inputs": [
+      "UIKit.UITrackingLayoutGuide.constraints(activeWhenAwayFrom:)",
+      "UIKit.UITrackingLayoutGuide.constraints(activeWhenNearEdge:)"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it names the part of a view that is computed again when a property changes",
+     "inputs": [
+      "UIKit.UIViewInvalidating.constraints"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the content of the row that its separator starts and ends at",
+     "inputs": [
+      "UIKit.UICollectionViewListCell.separatorLayoutGuide"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the shape of the screen, whose rounded corners and camera the fitted guide keeps clear of",
+     "inputs": [
+      "UIKit.UILayoutGuideAspectFitting.aspectRatio"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the distance between baselines on an iPhone, which UIKit under Mac Catalyst ignores",
+     "inputs": [
+      "UIKit.NSLayoutConstraint.FormatOptions.spacingBaselineToBaseline"
      ]
     }
    ]
@@ -8321,8 +8280,8 @@
      ]
     },
     {
-     "reason": "not-visual",
-     "needs": "it is the priority the constraint solver gives a constraint; the resulting size arrives as the element's own facts",
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
      "inputs": [
       "AppKit.NSLayoutConstraint.priority"
      ]
@@ -8469,54 +8428,6 @@
     },
     {
      "reason": "context",
-     "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
-     "inputs": [
-      "AppKit.NSGridCell.customPlacementConstraints",
-      "AppKit.NSLayoutConstraint.constant",
-      "AppKit.NSLayoutConstraint.firstAnchor",
-      "AppKit.NSLayoutConstraint.firstAttribute",
-      "AppKit.NSLayoutConstraint.firstItem",
-      "AppKit.NSLayoutConstraint.multiplier",
-      "AppKit.NSLayoutConstraint.relation",
-      "AppKit.NSLayoutConstraint.secondAnchor",
-      "AppKit.NSLayoutConstraint.secondAttribute",
-      "AppKit.NSLayoutConstraint.secondItem",
-      "AppKit.NSLayoutGuide.bottomAnchor",
-      "AppKit.NSLayoutGuide.centerXAnchor",
-      "AppKit.NSLayoutGuide.centerYAnchor",
-      "AppKit.NSLayoutGuide.frame",
-      "AppKit.NSLayoutGuide.heightAnchor",
-      "AppKit.NSLayoutGuide.leadingAnchor",
-      "AppKit.NSLayoutGuide.leftAnchor",
-      "AppKit.NSLayoutGuide.rightAnchor",
-      "AppKit.NSLayoutGuide.topAnchor",
-      "AppKit.NSLayoutGuide.trailingAnchor",
-      "AppKit.NSLayoutGuide.widthAnchor",
-      "AppKit.NSView.autoresizingMask",
-      "AppKit.NSView.bottomAnchor",
-      "AppKit.NSView.centerXAnchor",
-      "AppKit.NSView.centerYAnchor",
-      "AppKit.NSView.constraints",
-      "AppKit.NSView.firstBaselineAnchor",
-      "AppKit.NSView.heightAnchor",
-      "AppKit.NSView.lastBaselineAnchor",
-      "AppKit.NSView.leadingAnchor",
-      "AppKit.NSView.leftAnchor",
-      "AppKit.NSView.rightAnchor",
-      "AppKit.NSView.topAnchor",
-      "AppKit.NSView.trailingAnchor",
-      "AppKit.NSView.widthAnchor",
-      "AppKit.NSViewInvalidating.constraints",
-      "QuartzCore.CAConstraint.attribute",
-      "QuartzCore.CAConstraint.offset",
-      "QuartzCore.CAConstraint.scale",
-      "QuartzCore.CAConstraint.sourceAttribute",
-      "QuartzCore.CAConstraint.sourceName",
-      "QuartzCore.CALayer.constraints"
-     ]
-    },
-    {
-     "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "AppKit.NSPopover.positioningRect"
@@ -8638,6 +8549,46 @@
      "needs": "iOS/UIKit.NSParagraphStyle.textLists",
      "inputs": [
       "AppKit.NSTextList.ordered"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+     "inputs": [
+      "AppKit.NSLayoutConstraint.constant",
+      "AppKit.NSLayoutConstraint.firstAnchor",
+      "AppKit.NSLayoutConstraint.firstAttribute",
+      "AppKit.NSLayoutConstraint.firstItem",
+      "AppKit.NSLayoutConstraint.multiplier",
+      "AppKit.NSLayoutConstraint.relation",
+      "AppKit.NSLayoutConstraint.secondAnchor",
+      "AppKit.NSLayoutConstraint.secondAttribute",
+      "AppKit.NSLayoutConstraint.secondItem"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "macOS/QuartzCore.CALayer.constraints",
+     "inputs": [
+      "QuartzCore.CAConstraint.attribute",
+      "QuartzCore.CAConstraint.offset",
+      "QuartzCore.CAConstraint.scale",
+      "QuartzCore.CAConstraint.sourceAttribute",
+      "QuartzCore.CAConstraint.sourceName"
+     ]
+    },
+    {
+     "reason": "layout-result",
+     "needs": "the box of the guide after layout",
+     "inputs": [
+      "AppKit.NSLayoutGuide.frame"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it names the part of a view that is computed again when a property changes",
+     "inputs": [
+      "AppKit.NSViewInvalidating.constraints"
      ]
     }
    ]

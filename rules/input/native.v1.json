@@ -28084,6 +28084,66 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "format"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "relation"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(equalToConstant:)",
       "writes": [
         {
@@ -28127,6 +28187,18 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualToConstant:)",
       "writes": [
         {
@@ -28168,6 +28240,18 @@
       "required": [
         "self"
       ]
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
     },
     {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualToConstant:)",
@@ -28232,6 +28316,48 @@
         "true": "below",
         "false": "none"
       }
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<=",
+      "spacing": true
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
@@ -30479,6 +30605,18 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "away"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "near"
+    },
+    {
       "input": "iOS/UIKit.UITraitCollection.layoutDirection",
       "property": "writingDirection",
       "kind": "keyword",
@@ -30491,6 +30629,18 @@
       "input": "iOS/UIKit.UITraitCollection.typesettingLanguage",
       "property": "contentLanguage",
       "kind": "quotedText"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraint(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraints(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "iOS/UIKit.UIView.alignmentRectInsets",
@@ -30534,6 +30684,11 @@
       ],
       "kind": "layerFrame",
       "part": "anchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.autoresizingMask",
+      "property": "edgeConstraint",
+      "kind": "autoresizing"
     },
     {
       "input": "iOS/UIKit.UIView.backgroundColor",
@@ -30580,6 +30735,12 @@
           }
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIView.constraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "iOS/UIKit.UIView.contentMode",
@@ -30911,6 +31072,13 @@
             "any": [
               "horizontal"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         },
         {
@@ -30922,6 +31090,13 @@
             "any": [
               "vertical"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         }
       ],
@@ -30942,6 +31117,13 @@
             "any": [
               "horizontal"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         },
         {
@@ -30953,6 +31135,13 @@
             "any": [
               "vertical"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         }
       ],
@@ -31570,6 +31759,12 @@
       "values": {
         "null": "none"
       }
+    },
+    {
+      "input": "macOS/AppKit.NSGridCell.customPlacementConstraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "macOS/AppKit.NSGridCell.xPlacement",
@@ -32362,6 +32557,11 @@
       "kind": "opacity"
     },
     {
+      "input": "macOS/AppKit.NSView.autoresizingMask",
+      "property": "edgeConstraint",
+      "kind": "autoresizing"
+    },
+    {
       "input": "macOS/AppKit.NSView.bounds",
       "property": "width",
       "also": [
@@ -32391,6 +32591,12 @@
           }
         }
       ]
+    },
+    {
+      "input": "macOS/AppKit.NSView.constraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "macOS/AppKit.NSView.frame",
@@ -32489,6 +32695,11 @@
       "input": "macOS/QuartzCore.CALayer.backgroundFilters",
       "property": "backdropBlur",
       "kind": "backdropBlur"
+    },
+    {
+      "input": "macOS/QuartzCore.CALayer.constraints",
+      "property": "edgeConstraint",
+      "kind": "layerConstraints"
     },
     {
       "input": "macOS/QuartzCore.CALayer.contentsCenter",

@@ -163,6 +163,33 @@ Native input files have three more fields. `families` says that every member of 
 - Other modifiers wrap the view before them. The converter joins them when one element can express the order, and reports the rest as needing a wrapper node.
 - `rotation3DEffect` turns the view around its anchor, moves it back by `anchorZ` and looks at it from a distance of the longer side of the view divided by `perspective` (1 unless given, and 0 for no perspective). Marks on a turned view lie within 0.6 pixels of those that `ImageRenderer` of macOS 26.5 draws ([`transform-order.test.mjs`](../../scripts/platforms/transform-order.test.mjs)). Each modifier draws a flat picture, so a second turn right after the first starts from a flattened one. A `ShapeStyle` with a `blendMode` draws the same pixels as the view with that mode; as a background it leaves the content on it unblended, and stays unresolved because that needs an element of its own.
 
+#### Auto Layout
+
+A constraint between two views becomes one rule of [`edgeConstraint`](source-model.md) on the element that carries the fact; the rules of one view join into one list. The inputs are the calls that make a constraint: the `constraint(…)` functions of `NSLayoutAnchor` and `NSLayoutDimension`, the system spacing ones of the axis anchors, and `NSLayoutConstraint.init(item:attribute:…)`. The value holds their arguments:
+
+```json
+{"platform": "iOS", "path": "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)", "value": {
+  "self": {"value": "topAnchor"},
+  "anchor": {"value": {"item": "#title", "attribute": "bottomAnchor"}},
+  "c": {"value": 8, "unit": "dp"}, "priority": {"value": "defaultHigh"}}}
+```
+
+An `item` is `self`, `superview` or `#id` of another child of the same view, which only the reader of the whole tree knows. `priority` and `isActive` are what the source sets on the constraint afterwards. `guide` with `insets` names a layout guide of the item, such as `safeAreaLayoutGuide`: a guide without known insets leaves the constraint unresolved. A constraint that names the element second is turned around.
+
+An anchor or a constraint may also be a named value, such as `{"api": "UIKit.UIView.topAnchor", "args": {"self": {"value": "superview"}}}`, inside the list of `addConstraints(_:)`, `constraints` or `NSGridCell.customPlacementConstraints`. `constraints(withVisualFormat:options:metrics:views:)` is read as the constraints that the format stands for. Such lists stand on the view around the ones they move: `withOwnConstraints` of [`auto-layout-tree.mjs`](../../adapters/native-map/auto-layout-tree.mjs) hands each child of a tree its own part. The lists of a `UITrackingLayoutGuide` hold for a docked or hidden keyboard, which is near the bottom edge alone.
+
+`autoresizingMask` and the constraints of a `CALayer` become rules of `edgeConstraint` as well. They start from the frame of the element, and a mask needs `container`: the `width` and `height` that the superview had when the frame was set.
+
+Measured with UIKit under Mac Catalyst and AppKit on macOS 26.5.2:
+
+- The parts of an axis that a mask lets change share the growth of the superview in proportion to their lengths. A view at the start edge between two flexible margins jumps to the end edge at the first change, which no rule says, so it stays unresolved.
+- In a visual format, `-` is 8 points between two views. Before the edge of the superview it is its layout margin in UIKit and 20 points in AppKit. `spacingBaselineToBaseline` changes nothing under Mac Catalyst, against its documentation, so a format with it stays unresolved.
+- Mac Catalyst puts the origin of a frame on a whole point also at two pixels for a point, and rounds only the size to device pixels. This is a trait of the measuring host, not a rule of dui.
+- The system spacing is 8 points, and 20 from the edge of a superview in AppKit. Between baselines it follows the fonts, so it stays unresolved.
+- `UISwitch`, `UIStepper`, `UIActivityIndicatorView`, `UIDatePicker`, `UIColorWell`, `NSSwitch` and `NSStepper` hug their size at 750 on both axes. Sliders, segmented controls, progress bars, page controls and bars do so vertically, as do the text fields, pop-up buttons, date pickers and tables of AppKit. Every other view hugs at 250. The converter writes these as `contentHuggingX` and `contentHuggingY` unless a fact sets them.
+
+The cases `constraint-…` of `scripts/platforms/value-cases` compare the pictures of UIKit with dui.
+
 ### Android and Compose values
 
 [`native-values/android.v1.json`](../../rules/input/native-values/android.v1.json) lists the constants, constructors and default values of the Android SDK and the androidx Compose libraries, read from the SDK resources and the androidx source archives. A fact may name one of them in any value position:
