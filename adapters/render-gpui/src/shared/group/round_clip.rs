@@ -27,7 +27,7 @@ use crate::{
         style_values::{Rect, frame, number},
     },
 };
-use gpui::{App, Bounds, ContentMask, Pixels, Point, RenderImage, Window, point, px};
+use gpui::{App, Bounds, Pixels, Point, RenderImage, Window, point, px};
 use std::{fmt::Write as _, sync::Arc};
 
 /// The most device pixels along a side of a corner drawn on the CPU.

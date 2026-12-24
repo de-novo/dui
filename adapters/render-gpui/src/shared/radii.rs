@@ -196,7 +196,7 @@ pub(super) fn contour_point(x: f32, y: f32) -> Point<Pixels> {
 }
 
 fn rounded_rectangle_contour(
-    builder: &mut gpui::PathBuilder,
+    builder: &mut crate::pen::PathBuilder,
     rect: Bounds<Pixels>,
     radii: EllipticalRadii,
 ) {

@@ -3,7 +3,7 @@
 use super::{Area, Path, glyphs};
 use gpui::{
     Background, Bounds, BoxShadow, ContentMask, Corners, Hsla, LineLayout, PaintQuad, Pixels,
-    Point, RenderImage, Transform, Window, point, px,
+    Point, RenderImage, Transform, Window, point,
 };
 use std::{cell::RefCell, sync::Arc};
 
@@ -174,7 +174,7 @@ impl Call {
             Self::Shadow(shadow) => size_of_val(&**shadow),
             Self::Line(line, ..) => {
                 let runs = line.runs.iter();
-                runs.map(|run| size_of_val(run) + size_of_val(run.glyphs.as_slice()))
+                runs.map(|run| size_of_val(run) + run.glyphs.iter().map(size_of_val).sum::<usize>())
                     .sum::<usize>()
                     + size_of::<LineLayout>()
             }
@@ -278,7 +278,7 @@ fn paint_shadow(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::size;
+    use gpui::{px, size};
 
     fn area(x: f32, y: f32, side: f32) -> Area {
         Bounds::new(point(px(x), px(y)), size(px(side), px(side)))

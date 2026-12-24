@@ -21,7 +21,7 @@ use super::{
     style_values::{Rect, Values, color_value, keyword, length_px_value},
 };
 use crate::{RValue, raster::Raster};
-use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, RenderImage, Window, point, px};
+use gpui::{Bounds, Corners, Hsla, Pixels, RenderImage, Window, point, px};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
 mod corners;

@@ -15,7 +15,7 @@ use super::{
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
 use dui_layout::BoxNode;
-use gpui::{Bounds, ContentMask, Edges, Window, point, px, size};
+use gpui::{Bounds, Edges, Window, point, px, size};
 use sm::{ClipShape, ClipShapeReferenceBox as Reference};
 
 type Point = (f64, f64);

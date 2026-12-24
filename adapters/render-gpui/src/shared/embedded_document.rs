@@ -3,7 +3,7 @@
 use super::{painter::SharedPainter, style_values::frame};
 use crate::{ArchiveFiles, Card, RenderEnv, RenderReport, card_env};
 use dui_layout::BoxNode;
-use gpui::{App, Bounds, ContentMask, Pixels, Window, WindowTextSystem, point, px, size};
+use gpui::{App, Bounds, Pixels, Window, WindowTextSystem, point, px, size};
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 

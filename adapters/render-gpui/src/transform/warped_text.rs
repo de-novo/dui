@@ -12,8 +12,7 @@ use crate::glyph_tone::Tone;
 use crate::raster;
 use crate::warp_raster::{self, Extent, Region, Sampling};
 use gpui::{
-    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, TextAlign, Window, point, px,
-    size,
+    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, Window, point, px, size,
 };
 use std::{borrow::Cow, fmt::Write, sync::Arc};
 
@@ -198,7 +197,7 @@ fn upright_line(
     let down = |value: f64| (moved.y + k * value) as f32;
     let baseline = crate::shared::on_device_row(down(placed.baseline), device);
     let left = across(placed.left);
-    let mut paint = |window: &mut Window| {
+    let paint = |window: &mut Window| {
         let drawn =
             stretch == 1.0 && coverage_line(line, (left, baseline), k as f32, color, window, cx);
         if !drawn {

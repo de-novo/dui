@@ -7,7 +7,7 @@ use super::{Warp, active, current, mask_rect};
 use crate::warp_raster;
 use crate::warp_raster::{Extent, Layer, Region, Sampling};
 use dui_layout::transform::Homography;
-use gpui::{Bounds, ContentMask, Corners, Pixels, RenderImage, Window, point, px};
+use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;

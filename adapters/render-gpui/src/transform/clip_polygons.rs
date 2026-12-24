@@ -6,7 +6,7 @@ use super::{
 };
 use crate::warp_raster;
 use dui_layout::transform::Homography;
-use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, Point, Window, point, px};
+use gpui::{Bounds, Corners, Hsla, Pixels, Point, Window, point, px};
 
 /// A clip polygon in the coordinates of another plane, given that plane's inverse. `None`
 /// when nothing on that plane is inside it.

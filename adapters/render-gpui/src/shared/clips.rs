@@ -10,7 +10,7 @@ use super::{
     style_values::{HAIR, Rect, Values, edges, frame, keyword, length_px_value},
 };
 use dui_layout::{BoxNode, PixelSnapping};
-use gpui::{Bounds, ContentMask, Edges, Pixels, Window, point, px};
+use gpui::{Bounds, Edges, Pixels, Window, point, px};
 
 /// The clip edge of a box with `clip` overflow.
 fn clip_edge(node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {

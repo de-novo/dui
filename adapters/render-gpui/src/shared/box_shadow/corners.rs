@@ -6,7 +6,7 @@
 
 use super::{Blurred, Caster, Masked, corners, inside, rounded, shadow_edges};
 use crate::shared::style_values::Rect;
-use gpui::{Bounds, ContentMask, Window, point, px, size};
+use gpui::{Bounds, Window, point, px, size};
 
 /// Whether the corners of the box have edge pixels to share. The straight sides have none
 /// when they lie on device pixels.
