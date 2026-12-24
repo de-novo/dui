@@ -60,7 +60,8 @@ export function tabStrip() {
 
 export function tab(facts) {
   const line = facts.run("tab-strip", "column", "$accent");
-  const words = (name) => text(name, undefined, { maxWidth: 180 });
+  // The name of a tab is a view of its own, whose line starts at its edge.
+  const words = (name) => text(name, undefined, { maxWidth: 180, textAlign: "start" });
   return look({
     name: "tab",
     type: "button",

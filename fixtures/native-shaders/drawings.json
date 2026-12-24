@@ -1,0 +1,903 @@
+{
+  "width": 84,
+  "height": 40,
+  "cases": {
+    "color": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-8bf2283d591d6d706d754544f10670cfc920331b094f837dad3e8cdeee2c0455.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "color",
+                  "function": "duotone",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "color",
+                      "color": "#1a004dff"
+                    },
+                    {
+                      "kind": "color",
+                      "color": "#ffe699ff"
+                    }
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "8bf2283d591d6d706d754544f10670cfc920331b094f837dad3e8cdeee2c0455"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ],
+      "replacesElement": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 40
+      }
+    },
+    "grouped": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-87b81d5610df82c1e0de61cf897d3222de4064dd02464105d09906bfcfd8a1ae.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "color",
+                  "function": "duotone",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "color",
+                      "color": "#1a004dff"
+                    },
+                    {
+                      "kind": "color",
+                      "color": "#ffe699ff"
+                    }
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "bc8687920e361dd0ea20349bb8b21bb0bcd838a223794947017aed62843cb709"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "87b81d5610df82c1e0de61cf897d3222de4064dd02464105d09906bfcfd8a1ae"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ],
+      "replacesElement": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 40
+      }
+    },
+    "distortion": {
+      "source": "swiftui-graphics-context",
+      "width": 96,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-c1ebd5be30197127e4dbd00f8a01bf4233860f682450650b828edc0d98e5b933.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "distortion",
+                  "function": "wave",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        0.25
+                      ]
+                    },
+                    {
+                      "kind": "float",
+                      "values": [
+                        6,
+                        14
+                      ]
+                    }
+                  ],
+                  "maxSampleOffset": [
+                    6,
+                    0
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "timeMs": 250,
+              "sha256": "c1ebd5be30197127e4dbd00f8a01bf4233860f682450650b828edc0d98e5b933"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 96,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ],
+      "replacesElement": {
+        "x": -6,
+        "y": 0,
+        "width": 84,
+        "height": 40
+      }
+    },
+    "layer": {
+      "source": "swiftui-graphics-context",
+      "width": 90,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-437c0f0d3d275023fe796e9783b9c9fd8b506edd5b9b9cba13428a3f53c1b117.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "layer",
+                  "function": "split",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        3
+                      ]
+                    },
+                    {
+                      "kind": "boundingRect"
+                    }
+                  ],
+                  "maxSampleOffset": [
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "437c0f0d3d275023fe796e9783b9c9fd8b506edd5b9b9cba13428a3f53c1b117"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 90,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ],
+      "replacesElement": {
+        "x": -3,
+        "y": 0,
+        "width": 84,
+        "height": 40
+      }
+    },
+    "chain": {
+      "source": "swiftui-graphics-context",
+      "width": 96,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-95f338c3db773fefd41a7e53c573433d7757c232e32dd0b724480829d561d02d.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "color",
+                  "function": "duotone",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "color",
+                      "color": "#1a004dff"
+                    },
+                    {
+                      "kind": "color",
+                      "color": "#ffe699ff"
+                    }
+                  ]
+                },
+                {
+                  "effect": "distortion",
+                  "function": "wave",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        0.25
+                      ]
+                    },
+                    {
+                      "kind": "float",
+                      "values": [
+                        6,
+                        14
+                      ]
+                    }
+                  ],
+                  "maxSampleOffset": [
+                    6,
+                    0
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "timeMs": 250,
+              "sha256": "95f338c3db773fefd41a7e53c573433d7757c232e32dd0b724480829d561d02d"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 96,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ],
+      "replacesElement": {
+        "x": -6,
+        "y": 0,
+        "width": 84,
+        "height": 40
+      }
+    },
+    "canvas-color": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-8bf2283d591d6d706d754544f10670cfc920331b094f837dad3e8cdeee2c0455.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "color",
+                  "function": "duotone",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "color",
+                      "color": "#1a004dff"
+                    },
+                    {
+                      "kind": "color",
+                      "color": "#ffe699ff"
+                    }
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "8bf2283d591d6d706d754544f10670cfc920331b094f837dad3e8cdeee2c0455"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "canvas-color-layer": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-87b81d5610df82c1e0de61cf897d3222de4064dd02464105d09906bfcfd8a1ae.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "color",
+                  "function": "duotone",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "color",
+                      "color": "#1a004dff"
+                    },
+                    {
+                      "kind": "color",
+                      "color": "#ffe699ff"
+                    }
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "bc8687920e361dd0ea20349bb8b21bb0bcd838a223794947017aed62843cb709"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "87b81d5610df82c1e0de61cf897d3222de4064dd02464105d09906bfcfd8a1ae"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "canvas-layer": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-6fa39b3c00466f5d0f59177ae9eee02fcae656224ebc6285e1babac21dd8f6f3.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "layer",
+                  "function": "split",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        3
+                      ]
+                    },
+                    {
+                      "kind": "float",
+                      "values": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  ],
+                  "maxSampleOffset": [
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "6fa39b3c00466f5d0f59177ae9eee02fcae656224ebc6285e1babac21dd8f6f3"
+            }
+          },
+          "x": -3,
+          "y": 0,
+          "width": 90,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "canvas-distortion": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-c1ebd5be30197127e4dbd00f8a01bf4233860f682450650b828edc0d98e5b933.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "distortion",
+                  "function": "wave",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        0.25
+                      ]
+                    },
+                    {
+                      "kind": "float",
+                      "values": [
+                        6,
+                        14
+                      ]
+                    }
+                  ],
+                  "maxSampleOffset": [
+                    6,
+                    0
+                  ]
+                }
+              ],
+              "contentSha256": [
+                "6fe10b55e62b154320a1114bf3f72bc8243034c342e06a471be826d7476de39c",
+                "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb",
+                "cf694dd2406d9f57027563dd0bf7d4fbe6edbd1320e5a33063a4f4694ccc0ee1"
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "timeMs": 250,
+              "sha256": "c1ebd5be30197127e4dbd00f8a01bf4233860f682450650b828edc0d98e5b933"
+            }
+          },
+          "x": -6,
+          "y": 0,
+          "width": 96,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "canvas-paint": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-3c70d05ef2c166db8f74b715a842c471f891504996aed4f9c6d4aab652df9cc5.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "paint",
+                  "function": "stamp",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        20,
+                        10,
+                        42,
+                        20
+                      ]
+                    },
+                    {
+                      "kind": "image",
+                      "sha256": "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb"
+                    }
+                  ]
+                }
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "3c70d05ef2c166db8f74b715a842c471f891504996aed4f9c6d4aab652df9cc5"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "image": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "paint",
+                  "function": "stamp",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "boundingRect"
+                    },
+                    {
+                      "kind": "image",
+                      "sha256": "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb"
+                    }
+                  ]
+                }
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "d21306d30b012b2453958abf6b0c369831d4342981e342471d7be8d14a0db4cb"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "dithered": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-c0ef7c0161039028765d8c81c012156b59264851b648b6ca41874109cd0ba836.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "paint",
+                  "function": "slope",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "boundingRect"
+                    }
+                  ],
+                  "dithersColor": true
+                }
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "c0ef7c0161039028765d8c81c012156b59264851b648b6ca41874109cd0ba836"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    },
+    "paint": {
+      "source": "swiftui-graphics-context",
+      "width": 84,
+      "height": 40,
+      "commands": [
+        {
+          "op": "image",
+          "image": {
+            "kind": "asset",
+            "asset": "asset-145be01054371b6d112882296419668085666c15befd92297af10e634761e8d7.png",
+            "execution": {
+              "host": "SwiftUI ImageRenderer",
+              "tools": [
+                {
+                  "name": "macOS",
+                  "version": "26.5.2 (25F84)"
+                },
+                {
+                  "name": "metal",
+                  "version": "Apple metal version 32023.883 (metalfe-32023.883)"
+                },
+                {
+                  "name": "shader-host",
+                  "version": "584061e5f1c2732e"
+                }
+              ],
+              "appPlatform": "macOS",
+              "programs": [
+                {
+                  "effect": "paint",
+                  "function": "checks",
+                  "librarySha256": "381b20485e382fa4cc6253a79d3ea6bb6818ba565b3110b4a486ea85cb06f6ed",
+                  "arguments": [
+                    {
+                      "kind": "float",
+                      "values": [
+                        7
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "width": 84,
+              "height": 40,
+              "scale": 2,
+              "sha256": "145be01054371b6d112882296419668085666c15befd92297af10e634761e8d7"
+            }
+          },
+          "x": 0,
+          "y": 0,
+          "width": 84,
+          "height": 40,
+          "opacity": 1,
+          "blend": "source-over"
+        }
+      ]
+    }
+  }
+}

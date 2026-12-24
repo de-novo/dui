@@ -27,6 +27,22 @@ const S = "iOS/SwiftUICore.";
 const U = "iOS/UIKit.";
 const LAYER = "QuartzCore.CALayer.";
 
+test("a foreground layer color matrix takes the paint it is for", () => {
+  const half = { r1: 0.5, g2: 0.5, b3: 0.5, a4: 1 };
+  const on = (name, marked) => {
+    const value = { matrix: { value: half }, ...(marked === undefined ? {} : { marked: { value: marked } }) };
+    const { style, unresolvedStyle = [] } = convertElement([
+      fact(`macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.${name}`, value),
+    ]);
+    return [style.map(({ value: { operations: [first] } }) => first.values.filter((_, at) => at % 6 === 0)), unresolvedStyle.length];
+  };
+  const taken = [[[0.5, 0.5, 0.5, 1]], 0];
+  assert.deepEqual([on("foreground", true), on("background", false)], [taken, taken]);
+  assert.deepEqual([on("foreground", false), on("background", true)], [[[], 0], [[], 0]]);
+  // Whether the app marked the paint is a fact of the app and not guessed.
+  assert.deepEqual([on("foreground"), on("background")], [[[], 1], [[], 1]]);
+});
+
 test("SwiftUI color effects give the pixels that ImageRenderer draws", () => {
   // Measured on macOS 26 with sRGB (51, 128, 204): what each effect gives, of 255.
   const pixel = [51, 128, 204, 255];

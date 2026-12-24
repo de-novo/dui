@@ -43,6 +43,7 @@ fn out_of_range_values_are_found_with_their_pointer() {
         height: 10.0,
         commands,
         color_space: DrawColorSpace::Srgb,
+        replaces_element: None,
     };
     assert_eq!(
         drawing(vec![fill(paint("#000000ff", 1.0))]).first_invalid(),

@@ -5,6 +5,7 @@ import type { Json } from "../cells.js";
 import { clipShapeCss, scalarCss, type View } from "../fixturelib.js";
 import {
   SMALL_LENGTHS,
+  smallLength,
   cssValue,
   div,
   el,
@@ -87,6 +88,24 @@ const LEVELS: [height: number, key: [number, number], ambient: [number, number, 
 ];
 
 /**
+ * CSS pixels per unit of the elevation units whose length is fixed in the cell's scene: `pt`
+ * is 4/3 px (CSS Values 4 §6.2), `rem` the root's initial `medium` font size of 16px, `em` the
+ * scene's 20px font, `dp` one CSS pixel and `sp` one CSS pixel times the font scale 1.5 every
+ * cell renders at. The other font units depend on the font's metrics and the screen units on
+ * the view, so the reference has no level for them.
+ */
+const ELEVATION_PX: Record<string, number> = { px: 1, dp: 1, sp: 1.5, pt: 4 / 3, rem: 16, em: 20 };
+
+/**
+ * The cell amount of an elevation unit: level 6, with the contrast twice as long at level 12.
+ * A unit without a fixed length keeps the shared small length.
+ */
+function elevationAmount(unit: string): number {
+  const factor = ELEVATION_PX[unit];
+  return factor === undefined ? smallLength(unit) : 6 / factor;
+}
+
+/**
  * The shadows of the box's elevation level from the levels' light. CSS has no shadow of a
  * light source (`elevationLight: window` or `overhead`), whose band fades by a falloff of its
  * own rather than a blur, so a box under one gets no shadow of this row.
@@ -95,8 +114,9 @@ function elevationCss(values: Record<string, Json>): string[] {
   const light = values.elevationLight;
   if (light && !(light.kind === "keyword" && light.value === "levels")) return [];
   const own = values.elevation;
-  if (own?.kind !== "length" || !["px", "dp"].includes(own.unit)) return [];
-  const level = LEVELS.find(([height]) => height === Number(own.value));
+  const factor = own?.kind === "length" ? ELEVATION_PX[own.unit] : undefined;
+  if (factor === undefined) return [];
+  const level = LEVELS.find(([height]) => Math.abs(height - Number(own.value) * factor) < 1e-3);
   if (!level) return [];
   const color = (property: string) =>
     values[property]?.kind === "color" ? String(values[property].value) : "#000000";
@@ -114,7 +134,8 @@ function raisedRows(): Record<string, CellRow> {
     elevation: row({
       value: "6px",
       contrast: "1px",
-      ...SMALL_LENGTHS,
+      lengthAmount: elevationAmount,
+      lengthContrast: (amount) => amount * 2,
       scene: raised({}),
       css: (_input, _view, values) => elevationCss(values),
       mapping,

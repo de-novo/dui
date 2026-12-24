@@ -5,7 +5,7 @@
 // in plain words. A cell whose value Chrome cannot draw is proven instead by a picture of a
 // platform host that uses the value (platform-proofs.mjs), when there is one.
 
-import { cellFindings } from "./platform-proofs.mjs";
+import { cellFindings, isProof } from "./platform-proofs.mjs";
 
 /** The picture name of a cell, as compare-chrome-pictures.mjs names the cell's model. */
 export function pictureName(cell) {
@@ -33,20 +33,23 @@ function unsupported(cell, reason, detail) {
 /** The row of a cell Chrome cannot draw: proven by a host picture, or why none proves it. */
 function hostProven(cell, detail, proofs) {
   const findings = cellFindings(proofs, cell);
-  const proof = findings.find(({ finding }) => finding.startsWith("shown in "));
+  const proof = findings.find(({ finding }) => isProof(finding));
   if (!proof) {
     const said = findings.map(({ host, finding }) => `${host} host: ${finding}`).join("; ");
     return unsupported(cell, "no-official-renderer-proof", `${detail}; ${said || "no host picture uses it"}`);
   }
-  const picture = proof.finding.slice("shown in ".length);
-  const { source, options } = proofs.hosts[proof.host];
+  const shown = proof.finding.startsWith("shown in ");
+  const picture = shown ? proof.finding.slice("shown in ".length) : proof.finding.slice("same picture as the proven ".length).split(" with ")[0];
+  const { host, source, options } = proofs.hosts[proof.host];
   return {
     cell,
     status: "supported",
-    mapping: `dui paints the cell's model as the ${proof.host} host's toolkit draws it`,
-    fixture: `rules/controls/measured/${proof.host}.v1.json`,
-    check: ["node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host", proof.host, ...options, "--filter", picture.split(" ")[0]].join(" "),
-    detail: `${source}: dui's picture of ${picture} is equal to the host's, and drawing it without the value changes it`,
+    mapping: `dui paints the cell's model as the ${host} host's toolkit draws it`,
+    fixture: `rules/controls/measured/${host}.v1.json`,
+    check: ["node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host", host, ...options, "--filter", picture.split(" ")[0]].join(" "),
+    detail: shown
+      ? `${source}: dui's picture of ${picture} is equal to the host's, and drawing it without the value changes it`
+      : `${source}: ${proof.finding}, whose picture is equal to the host's`,
   };
 }
 

@@ -13,6 +13,8 @@
 //
 // These rules stay within 0.0025 of the radius of every measured outline.
 
+import { sixDecimals } from "./rounding.mjs";
+
 /** The superellipse's exponent by the length of a whole side of equal corners, in radii. */
 const EXPONENTS = [
   [2, 2],
@@ -197,5 +199,11 @@ export function superellipseSegments({ left, top, right, bottom }, radii) {
         y: to[1],
       });
   }
-  return [...segments, { kind: "close" }];
+  const rounded = segments.map(({ kind, ...at }) => ({
+    kind,
+    ...Object.fromEntries(
+      Object.entries(at).map(([name, value]) => [name, sixDecimals(value)]),
+    ),
+  }));
+  return [...rounded, { kind: "close" }];
 }

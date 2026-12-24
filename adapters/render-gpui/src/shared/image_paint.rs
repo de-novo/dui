@@ -7,6 +7,7 @@ use super::{
     inline_drawing, native_paint,
     painter::SharedPainter,
     radii::{EllipticalRadii, circular_radii, contour_point, elliptical_radii, inset},
+    replaced_element,
     style_values::{Rect, Values, edges, frame, keyword, length_px_value},
     symbol_image,
 };
@@ -73,6 +74,9 @@ pub(super) fn paint_image_node(
     opacity: f32,
     (window, cx): (&mut Window, &App),
 ) {
+    if replaced_element::paint(painter, (node, model_node), opacity, (window, cx)) {
+        return;
+    }
     if native_paint::redacted(values) {
         let (padding, radii) = inset(frame(node), EllipticalRadii::default(), edges(node.border));
         let (area, _) = inset(padding, radii, edges(node.padding));

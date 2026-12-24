@@ -20,6 +20,10 @@ pub enum PixelSnapping {
     Round,
     /// As `Auto`, but an edge halfway between two device pixels goes to the nearer one.
     HalfDown,
+    /// As `Auto`, but a text starts at the whole point before its place, on both axes.
+    TextPoint,
+    /// As `Auto`, but a text starts at the next device pixel across and at the one before down.
+    TextPixel,
     /// Edges stay between the device pixels and cover them in part.
     None,
 }
@@ -29,6 +33,8 @@ impl PixelSnapping {
         match value {
             Some("round") => Self::Round,
             Some("half-down") => Self::HalfDown,
+            Some("text-point") => Self::TextPoint,
+            Some("text-pixel") => Self::TextPixel,
             Some("none") => Self::None,
             Some(_) | None => Self::Auto,
         }

@@ -61287,5 +61287,103 @@
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.background",
+  "value": {
+   "matrix": {
+    "value": {
+     "r1": 0.5
+    }
+   },
+   "marked": {
+    "value": false
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.foreground",
+  "value": {
+   "matrix": {
+    "value": {
+     "r1": 0.5
+    }
+   },
+   "marked": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
  }
 ]

@@ -68,7 +68,7 @@ impl Sheet<'_> {
         }
         match image {
             sm::DrawImageSource::Drawing { drawing, .. } => Some((drawing.width, drawing.height)),
-            sm::DrawImageSource::Asset { asset } => {
+            sm::DrawImageSource::Asset { asset, .. } => {
                 Some(self.tools.pictures.asset(asset, 1.0)?.natural)
             }
             sm::DrawImageSource::Element { element } => self.tools.pictures.element_size(element),
@@ -145,7 +145,7 @@ impl Sheet<'_> {
                 let raster = draw(drawing, density, tools)?;
                 Some(self.of_raster(raster, (drawing.width, drawing.height)))
             }
-            sm::DrawImageSource::Asset { asset } => {
+            sm::DrawImageSource::Asset { asset, .. } => {
                 let bitmap = self.tools.pictures.asset(asset, scale)?;
                 Some(Picture::from_bgra(
                     &bitmap.bytes,

@@ -2,7 +2,11 @@
   "schemaVersion": 1,
   "look": "adwaita",
   "system": "GTK 4.24.1 with libadwaita 1.10.0",
-  "base": {"fontFamily": "\"Adwaita Sans\", \"Cantarell\""},
+  "base": {
+    "fontFamily": "\"Adwaita Sans\", \"Cantarell\"",
+    "pixelSnapping": "text-point",
+    "textWidthRounding": "whole"
+  },
   "sources": {
     "measured": "rules/controls/measured/gtk.v1.json (scripts/platforms/gtk-host)",
     "drawn": "scripts/platforms/gtk-look/glyphs.mjs: plain geometry at the ends and strokes the host measured; no icon is copied",
@@ -345,6 +349,7 @@
               {
                 "name": "title",
                 "type": "heading",
+                "style": {"minHeight": 25},
                 "slot": "title"
               },
               {
@@ -2595,6 +2600,7 @@
               {
                 "name": "title",
                 "type": "heading",
+                "style": {"minHeight": 25},
                 "slot": "title"
               },
               {"name": "text", "type": "body", "slot": "text"},
@@ -7796,7 +7802,8 @@
               "display": "table-cell",
               "verticalAlign": "middle",
               "paddingX": 6,
-              "grow": 1
+              "grow": 1,
+              "pixelSnapping": "auto"
             },
             "when": [
               {"if": ["current:kept"], "style": {"grow": 0}},

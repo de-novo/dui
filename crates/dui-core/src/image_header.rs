@@ -42,6 +42,12 @@ pub fn jpeg_orientation(bytes: &[u8]) -> u16 {
     jpeg_exif(bytes).and_then(exif_orientation).unwrap_or(1)
 }
 
+/// The orientation an Exif block (a TIFF header and its directories) states, 1 when it
+/// states none: for a picture whose decoder hands over its Exif block, as WebP's does.
+pub fn exif_block_orientation(exif: &[u8]) -> u16 {
+    exif_orientation(exif).unwrap_or(1)
+}
+
 /// The Exif orientation of a PNG image, 1 when it states none.
 pub fn png_orientation(bytes: &[u8]) -> u16 {
     png_exif(bytes).and_then(exif_orientation).unwrap_or(1)

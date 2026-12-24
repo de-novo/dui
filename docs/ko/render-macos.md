@@ -84,6 +84,12 @@ python3 adapters/render-macos/tools/check_cells.py --renderer swiftui
 python3 adapters/render-macos/tools/check_cells.py --renderer appkit
 ```
 
+보조 정렬(secondary alignment) 엔드투엔드 실캡처 증명 및 부정 진단 테스트 실행(네이티브 SwiftUI, 네이티브 AppKit, 공유 `dui-layout` SwiftUI, 공유 `dui-layout` AppKit):
+
+```sh
+python3 adapters/render-macos/tools/test_secondary_alignment.py
+```
+
 생성된 열 파일을 공통 목록과 열 계약에 대해 검증:
 
 ```sh
@@ -115,3 +121,17 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 기하 정보는 어댑터의 이전 공유 frame engine이 아니라 프레임워크 layout API가 생성합니다. SwiftUI는 `HStack(spacing:)`, `VStack(spacing:)`, `ZStack`, `.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`, `.padding`, alignment, 그리고 relative-position offset에 `.offset`을 사용합니다. AppKit은 실제 `NSView`의 `NSLayoutConstraint`와 anchor 관계를 사용하며 spacing, padding, margin, size, relative-offset constant를 포함하고 layer-backed drawing을 사용합니다. 공유 어댑터 코드는 모델을 decode하고 `rem`, `em`, viewport unit, `sp`, percentage, `clamp` 같은 scalar unit만 숫자로 해석한 뒤 그 숫자를 네이티브 API에 전달합니다. capture host는 `DuiMacModel/Layout.swift`를 호출하지 않습니다.
 
 현재 supported 셀에 대해 주장하는 custom adapter frame layout 예외는 없습니다. 이후 값에 네이티브 대응 API가 없다면 mapping이 그 없는 API를 명시해야 하며, 그렇지 않으면 그 셀은 unsupported로 유지합니다.
+
+## 보조 정렬
+
+`DuiSwiftUIRenderer`와 `DuiAppKitRenderer`는 두 렌더링 경로 모두에서 `justifyItems`(`start`, `center`, `end`, `stretch`), `justifySelf`(`auto`, `start`, `center`, `end`, `stretch`), `alignSelf`(`auto`, `start`, `center`, `end`, `stretch`), `alignContent`(`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`)를 지원합니다.
+
+- **공유 `dui-layout` 경로**(`SharedLayoutView`, `SwiftUISharedLayoutView`): 미리 계산된 `dui-layout` 박스를 재레이아웃 없이 그대로 그리며, `unresolved` 및 `unrenderable` 보조 정렬 진단을 `DuiDiagnosticStore` / `diagnosticsOutput`으로 전달하고 박스 기하를 바꾸지 않은 채 주황색 점선 윤곽선(`#d97706`)을 표시합니다.
+- **네이티브 SwiftUI 경로**(`SwiftUINativeModelView`, `DuiFlexLayout`): 그리드 셀의 `justifyItems`/`justifySelf` 인라인 정렬과 `alignItems`/`alignSelf` 교차축 배치, 플렉스 자식의 `alignSelf` 교차축 배치, 줄바꿈 플렉스 컨테이너의 `alignContent` 줄 분배(`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`)를 적용합니다.
+- **네이티브 AppKit 경로**(`AppKitNativeModelView`, `DuiFlexContainerView`): 그리드의 `justifyItems`/`justifySelf`/`alignSelf`에 `NSGridView` 셀 `xPlacement`/`yPlacement` 및 Auto Layout 제약을 적용하고, `DuiFlexContainerView`에서 플렉스 교차축 `alignSelf`와 줄바꿈 `alignContent` 분배를 처리합니다.
+
+지원하지 않는 값은 추측하거나 조용히 근사하지 않습니다.
+
+- `baseline`은 `rules/render/macos-swiftui.json`과 `rules/render/macos-appkit.json`에서 `platform-lacks` 사유의 `unsupported`로 기록되며 명시적 `unrenderable` 진단을 출력합니다.
+- 알 수 없는 키워드와 적용 불가한 네이티브 컨테이너(예: 비그리드 컨테이너의 `justifyItems`/`justifySelf` 또는 플렉스가 아닌 컨테이너의 `alignContent`)는 명시적 `unrenderable` 진단과 주황색 점선 폴백 윤곽선을 표시합니다.
+- `unresolved` 선언은 규칙 열에서 `placeholder-only`로 유지되며 레이아웃 기하를 바꾸지 않고 명시적 `unresolved` 진단을 출력합니다.

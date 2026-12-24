@@ -134,7 +134,8 @@ private final class DuiElementView: DuiBoxView {
             content.topAnchor.constraint(equalTo: contentGuide.topAnchor),
         ]
         let bottom = content.bottomAnchor.constraint(equalTo: contentGuide.bottomAnchor)
-        bottom.priority = contentDrivenHeight ? .defaultHigh : NSLayoutConstraint.Priority(250)
+        let fillExplicitHeight = !contentDrivenHeight && (content is DuiFlexContainerView || content is NSGridView)
+        bottom.priority = (contentDrivenHeight || fillExplicitHeight) ? .defaultHigh : NSLayoutConstraint.Priority(250)
         constraints.append(bottom)
         NSLayoutConstraint.activate(constraints)
     }
@@ -333,6 +334,7 @@ private final class DuiFlexContainerView: NSView {
     var align = "stretch"
     var alignContent = "stretch"
     var children: [Child] = []
+    private var stretchedConstraints: [NSLayoutConstraint] = []
 
     override var isFlipped: Bool { true }
 
@@ -374,57 +376,85 @@ private final class DuiFlexContainerView: NSView {
     }
 
     private func layoutChildren(in size: CGSize) {
+        NSLayoutConstraint.deactivate(stretchedConstraints)
+        stretchedConstraints.removeAll()
         let horizontal = self.horizontal
         let availableMain = horizontal ? size.width : size.height
         let availableCross = horizontal ? size.height : size.width
-        var cursor: CGFloat = 0
-        var lineCount = 0
-        var naturalCross: CGFloat = 0
-        var probeMain: CGFloat = 0
-        var probeCross: CGFloat = 0
+        typealias Margins = (mainStart: CGFloat, mainEnd: CGFloat, crossStart: CGFloat, crossEnd: CGFloat)
+        typealias LineItem = (child: Child, size: CGSize, margins: Margins, main: CGFloat)
+        struct Line {
+            var items: [LineItem]
+            var cross: CGFloat
+        }
+
+        var lines: [Line] = []
+        var currentItems: [LineItem] = []
+        var currentMain: CGFloat = 0
+        var currentCross: CGFloat = 0
+
         for child in children {
-            let measured = measure(child, crossLimit: availableCross)
+            var measured = measure(child, crossLimit: availableCross)
             let m = margins(child.style)
-            let main = horizontal ? measured.width : measured.height
-            let needed = main + m.mainStart + m.mainEnd + (probeCross == 0 ? 0 : gap)
-            if wrapping, probeCross > 0, probeMain + needed > availableMain {
-                lineCount += 1
-                naturalCross += probeCross + (lineCount > 1 ? crossGap : 0)
-                probeMain = main + m.mainStart + m.mainEnd
-                probeCross = (horizontal ? measured.height : measured.width) + m.crossStart + m.crossEnd
-            } else {
-                probeMain += needed
-                probeCross = max(probeCross, (horizontal ? measured.height : measured.width) + m.crossStart + m.crossEnd)
+            var main = horizontal ? measured.width : measured.height
+            if let basis = number(child.style, "flexBasis") {
+                main = basis
+                if horizontal { measured.width = basis } else { measured.height = basis }
             }
+            let needed = main + m.mainStart + m.mainEnd + (currentItems.isEmpty ? 0 : gap)
+            if wrapping, !currentItems.isEmpty, currentMain + needed > availableMain {
+                lines.append(Line(items: currentItems, cross: currentCross))
+                currentItems = []
+                currentMain = 0
+                currentCross = 0
+            }
+            let step = main + m.mainStart + m.mainEnd + (currentItems.isEmpty ? 0 : gap)
+            currentItems.append((child, measured, m, main))
+            currentMain += step
+            currentCross = max(currentCross, (horizontal ? measured.height : measured.width) + m.crossStart + m.crossEnd)
         }
-        if probeCross > 0 {
-            lineCount += 1
-            naturalCross += probeCross + (lineCount > 1 ? crossGap : 0)
+        if !currentItems.isEmpty {
+            lines.append(Line(items: currentItems, cross: currentCross))
         }
+        guard !lines.isEmpty else { return }
+
+        let naturalCross = lines.reduce(CGFloat(0)) { $0 + $1.cross } + crossGap * CGFloat(max(0, lines.count - 1))
         let freeCross = max(0, availableCross - naturalCross)
         var lineCross: CGFloat = 0
         var distributedCrossGap = crossGap
-        if wrapping, lineCount > 1, freeCross > 0 {
+        var lineCrossSizes = lines.map(\.cross)
+        if !wrapping, lines.count == 1, availableCross > 0 {
+            lineCrossSizes[0] = max(lines[0].cross, availableCross)
+        } else if freeCross > 0 {
             switch alignContent {
-            case "center": lineCross = freeCross / 2
-            case "end": lineCross = freeCross
-            case "spaceBetween": distributedCrossGap += freeCross / CGFloat(lineCount - 1)
+            case "center":
+                lineCross = freeCross / 2
+            case "end":
+                lineCross = freeCross
+            case "stretch":
+                let extra = freeCross / CGFloat(lines.count)
+                lineCrossSizes = lineCrossSizes.map { $0 + extra }
+            case "spaceBetween":
+                if lines.count > 1 {
+                    distributedCrossGap += freeCross / CGFloat(lines.count - 1)
+                }
             case "spaceAround":
-                distributedCrossGap += freeCross / CGFloat(lineCount)
-                lineCross = distributedCrossGap / 2
+                let extra = freeCross / CGFloat(lines.count)
+                distributedCrossGap += extra
+                lineCross = extra / 2
             case "spaceEvenly":
-                distributedCrossGap += freeCross / CGFloat(lineCount + 1)
-                lineCross = distributedCrossGap
-            default: break
+                let extra = freeCross / CGFloat(lines.count + 1)
+                distributedCrossGap += extra
+                lineCross = extra
+            default:
+                break
             }
         }
-        var lineCrossMax: CGFloat = 0
-        var lineMain: CGFloat = 0
-        var lineItems: [(child: Child, size: CGSize, margins: (mainStart: CGFloat, mainEnd: CGFloat, crossStart: CGFloat, crossEnd: CGFloat), main: CGFloat)] = []
 
-        func flushLine() {
-            guard !lineItems.isEmpty else { return }
-            let used = lineItems.reduce(0) { $0 + $1.main + $1.margins.mainStart + $1.margins.mainEnd } + gap * CGFloat(max(0, lineItems.count - 1))
+        for (lineIndex, line) in lines.enumerated() {
+            var lineItems = line.items
+            let lineCrossLimit = lineCrossSizes[lineIndex]
+            let used = lineItems.reduce(CGFloat(0)) { $0 + $1.main + $1.margins.mainStart + $1.margins.mainEnd } + gap * CGFloat(max(0, lineItems.count - 1))
             var free = max(0, availableMain - used)
             let growTotal = lineItems.reduce(CGFloat(0)) { $0 + max(0, CGFloat($1.child.style.number("grow", default: 0))) }
             if growTotal > 0, free > 0 {
@@ -443,9 +473,20 @@ private final class DuiFlexContainerView: NSView {
             switch justify {
             case "center": start = free / 2
             case "end": start = free
-            case "spaceBetween": if lineItems.count > 1 { itemGap += free / CGFloat(lineItems.count - 1) }
-            case "spaceAround": if !lineItems.isEmpty { itemGap += free / CGFloat(lineItems.count); start = itemGap / 2 }
-            case "spaceEvenly": if !lineItems.isEmpty { itemGap += free / CGFloat(lineItems.count + 1); start = itemGap }
+            case "spaceBetween":
+                if lineItems.count > 1 { itemGap += free / CGFloat(lineItems.count - 1) }
+            case "spaceAround":
+                if !lineItems.isEmpty {
+                    let extra = free / CGFloat(lineItems.count)
+                    itemGap += extra
+                    start = extra / 2
+                }
+            case "spaceEvenly":
+                if !lineItems.isEmpty {
+                    let extra = free / CGFloat(lineItems.count + 1)
+                    itemGap += extra
+                    start = extra
+                }
             default: break
             }
             var mainCursor = start
@@ -453,45 +494,43 @@ private final class DuiFlexContainerView: NSView {
                 var childSize = item.size
                 if horizontal { childSize.width = item.main } else { childSize.height = item.main }
                 var crossPos = lineCross + item.margins.crossStart
-                let crossLimit = max(0, min(availableCross, lineCrossMax) - item.margins.crossStart - item.margins.crossEnd)
+                let availableItemCross = max(0, lineCrossLimit - item.margins.crossStart - item.margins.crossEnd)
                 let selfAlign = item.child.style.keyword("alignSelf", default: "auto")
                 let effectiveAlign = selfAlign == "auto" ? align : selfAlign
+                let hasExplicitCross = horizontal ? item.child.style.has("height") : item.child.style.has("width")
                 switch effectiveAlign {
-                case "center": crossPos = lineCross + max(0, (lineCrossMax - (horizontal ? childSize.height : childSize.width)) / 2)
-                case "end": crossPos = lineCross + max(0, lineCrossMax - (horizontal ? childSize.height : childSize.width) - item.margins.crossEnd)
+                case "center":
+                    crossPos = lineCross + max(0, (lineCrossLimit - (horizontal ? childSize.height : childSize.width)) / 2)
+                case "end":
+                    crossPos = lineCross + max(0, lineCrossLimit - (horizontal ? childSize.height : childSize.width) - item.margins.crossEnd)
                 case "stretch":
-                    if horizontal { childSize.height = crossLimit } else { childSize.width = crossLimit }
-                default: break
+                    if !hasExplicitCross {
+                        if horizontal {
+                            childSize.height = availableItemCross
+                            let constraint = item.child.view.heightAnchor.constraint(equalToConstant: availableItemCross)
+                            constraint.priority = NSLayoutConstraint.Priority(999)
+                            constraint.isActive = true
+                            stretchedConstraints.append(constraint)
+                        } else {
+                            childSize.width = availableItemCross
+                            let constraint = item.child.view.widthAnchor.constraint(equalToConstant: availableItemCross)
+                            constraint.priority = NSLayoutConstraint.Priority(999)
+                            constraint.isActive = true
+                            stretchedConstraints.append(constraint)
+                        }
+                    }
+                default:
+                    break
                 }
                 let x = horizontal ? mainCursor + item.margins.mainStart : crossPos
                 let y = horizontal ? crossPos : mainCursor + item.margins.mainStart
-                item.child.view.frame = CGRect(x: x, y: y, width: childSize.width, height: childSize.height)
+                item.child.view.frame = CGRect(x: x, y: y, width: max(0, childSize.width), height: max(0, childSize.height))
+                item.child.view.layoutSubtreeIfNeeded()
+                item.child.view.frame = CGRect(x: x, y: y, width: max(0, childSize.width), height: max(0, childSize.height))
                 mainCursor += item.main + item.margins.mainStart + item.margins.mainEnd + itemGap
             }
-            lineCross += lineCrossMax + distributedCrossGap
-            cursor = max(cursor, mainCursor - itemGap)
-            lineItems = []
-            lineCrossMax = 0
-            lineMain = 0
+            lineCross += lineCrossLimit + distributedCrossGap
         }
-
-        for child in children {
-            let crossLimit = horizontal ? availableCross : availableCross
-            var size = measure(child, crossLimit: crossLimit)
-            let m = margins(child.style)
-            var main = horizontal ? size.width : size.height
-            let needed = main + m.mainStart + m.mainEnd + (lineItems.isEmpty ? 0 : gap)
-            if wrapping, !lineItems.isEmpty, lineMain + needed > availableMain { flushLine() }
-            if let basis = number(child.style, "flexBasis") {
-                main = basis
-                if horizontal { size.width = basis } else { size.height = basis }
-            }
-            lineItems.append((child, size, m, main))
-            lineMain += needed
-            cursor += needed
-            lineCrossMax = max(lineCrossMax, (horizontal ? size.height : size.width) + m.crossStart + m.crossEnd)
-        }
-        flushLine()
     }
 
     private func measuredSize(width: CGFloat?) -> NSSize {
@@ -519,15 +558,24 @@ public final class AppKitNativeModelView: NSView {
     private let environment: RenderEnvironment
     private let unresolvedLabels: Bool
     private let frameStore: DuiMacFrameStore?
+    private let diagnosticsStore: DuiDiagnosticStore?
     private let resolver: NativeStyleResolver
     private let documentParent: NativeResolvedStyle
     private var frameViews: [String: NSView] = [:]
+    public private(set) var diagnosticIssues: [String: [String]] = [:]
 
-    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiMacFrameStore? = nil) {
+    public init(
+        model: SourceModel,
+        environment: RenderEnvironment,
+        unresolvedLabels: Bool = true,
+        frameStore: DuiMacFrameStore? = nil,
+        diagnosticsStore: DuiDiagnosticStore? = nil
+    ) {
         self.model = model
         self.environment = environment
         self.unresolvedLabels = unresolvedLabels
         self.frameStore = frameStore
+        self.diagnosticsStore = diagnosticsStore
         let base = NativeStyleResolver(model: model, environment: environment)
         let initialRoot = base.documentStyle(model.documentStyle?.root)
         let rootSize = base.scalar(initialRoot.values["fontSize"], axis: .font, fontSize: 16, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) ?? 16
@@ -617,17 +665,17 @@ public final class AppKitNativeModelView: NSView {
 
     // MARK: Styles
 
-    private func styleForLayer(_ layer: LayerNode, parent: NativeResolvedStyle) -> NativeResolvedStyle {
-        annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer")
+    private func styleForLayer(_ layer: LayerNode, parent: NativeResolvedStyle, parentDirection: String? = nil) -> NativeResolvedStyle {
+        annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer", parentDirection: parentDirection)
     }
 
-    private func styleForElement(_ element: ElementNode, parent: NativeResolvedStyle) -> NativeResolvedStyle {
+    private func styleForElement(_ element: ElementNode, parent: NativeResolvedStyle, parentDirection: String? = nil) -> NativeResolvedStyle {
         let resolved = resolver.resolvedStyle(
             declarations: displayClassDeclarations(props: element.props) + element.style,
             unresolvedStyle: element.unresolvedStyle,
             parent: parent
         )
-        return annotateUnrenderable(style: nativeApplyUserAgentDefaults(style: resolved, tag: element.tag, role: element.role), tag: element.tag)
+        return annotateUnrenderable(style: nativeApplyUserAgentDefaults(style: resolved, tag: element.tag, role: element.role), tag: element.tag, parentDirection: parentDirection)
     }
 
     private func displayClassDeclarations(props: [String: Expr]) -> [StyleDeclaration] {
@@ -653,13 +701,20 @@ public final class AppKitNativeModelView: NSView {
         return []
     }
 
-    private func annotateUnrenderable(style input: NativeResolvedStyle, tag: String) -> NativeResolvedStyle {
+    private func annotateUnrenderable(style input: NativeResolvedStyle, tag: String, parentDirection: String? = nil) -> NativeResolvedStyle {
         var style = input
         func add(_ property: String, _ text: String, _ reason: String) {
             guard !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) else { return }
             style.issues.append(NativeRenderIssue(property: property, text: text, reason: reason, unrenderable: true))
         }
         style = nativeAnnotateDecorationDetailsUnsupported(style: style)
+        style = nativeAnnotateSecondaryAlignmentUnsupported(
+            style: style,
+            direction: layoutDirection(style),
+            parentDirection: parentDirection,
+            sharedLayout: false,
+            rendererName: "AppKit"
+        )
         let display = style.keyword("display", default: "block")
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "AppKit stack layout has no exact CSS \(display) layout")
@@ -667,19 +722,28 @@ public final class AppKitNativeModelView: NSView {
         if let direction = style.optionalKeyword("direction"), ["row-reverse", "column-reverse"].contains(direction) {
             add("direction", direction, "AppKit native stack has no reversed flex axis; use shared layout for exact order")
         }
-        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
-            add("grid", "grid placement", "NSGridView supports only fixed pixel column tracks in the native grid path")
+        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || (style.has("gridTemplateRows") && fixedGridRowTracks(style) == nil) {
+            add("grid", "grid placement", "NSGridView supports only fixed pixel grid tracks in the native grid path")
         }
         if style.keyword("position", default: "static") == "sticky" { add("position", "sticky", "AppKit has no document-scroll sticky positioning in a static capture") }
         for reason in DuiFillLayers.unsupportedReasons(style.values["fillLayers"]) {
             add("fillLayers", "layered fills", reason)
         }
-        if style.keyword("justifyItems", default: "") == "baseline" { add("justifyItems", "baseline", "NSGridView has no cross-cell first/last baseline placement") }
-        if ["baseline", "stretch"].contains(style.keyword("alignContent", default: "")) { add("alignContent", style.keyword("alignContent", default: ""), "AppKit custom flex line distribution cannot exact stretch or shared baselines") }
         if style.has("transform") { add("transform", "transform", "ordered CSS transform origins have no single native AppKit constraint equivalent") }
         if style.has("backdropBlur") { add("backdropBlur", "backdropBlur", "AppKit visual-effect materials do not expose exact per-element CSS blur radii") }
         if tag == "img" || tag == "image" || style.optionalKeyword("role") == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style
+    }
+
+    private func recordDiagnostics(nodeId: String, issues: [NativeRenderIssue]) {
+        let details = issues.map(\.detail)
+        guard !details.isEmpty else { return }
+        var existing = diagnosticIssues[nodeId] ?? []
+        for detail in details where !existing.contains(detail) {
+            existing.append(detail)
+        }
+        diagnosticIssues[nodeId] = existing
+        diagnosticsStore?.record(nodeId: nodeId, details: details)
     }
 
     private func inheritedOnly(_ parent: NativeResolvedStyle) -> NativeResolvedStyle {
@@ -688,17 +752,19 @@ public final class AppKitNativeModelView: NSView {
 
     // MARK: Nodes
 
-    private func nodeView(_ node: ModelNode, parent: NativeResolvedStyle, parentFontSize: Double) -> RenderedNode? {
+    private func nodeView(_ node: ModelNode, parent: NativeResolvedStyle, parentFontSize: Double, parentDirection: String? = nil) -> RenderedNode? {
         switch node {
         case .element(let element):
-            let style = styleForElement(element, parent: parent)
+            let style = styleForElement(element, parent: parent, parentDirection: parentDirection)
             guard style.keyword("display", default: "") != "none" else { return nil }
+            recordDiagnostics(nodeId: element.id, issues: style.issues)
             let view = elementView(element, style: style, parent: parent, parentFontSize: parentFontSize)
             register(element.id, view: view)
             return RenderedNode(id: element.id, view: view, style: style, intrinsic: false)
         case .layer(let layer):
-            let style = styleForLayer(layer, parent: parent)
+            let style = styleForLayer(layer, parent: parent, parentDirection: parentDirection)
             guard style.keyword("display", default: "") != "none" else { return nil }
+            recordDiagnostics(nodeId: layer.id, issues: style.issues)
             let view = elementView(id: layer.id, tag: "layer", props: [:], children: layer.children, style: style, parent: parent, parentFontSize: parentFontSize)
             register(layer.id, view: view)
             return RenderedNode(id: layer.id, view: view, style: style, intrinsic: false)
@@ -713,7 +779,7 @@ public final class AppKitNativeModelView: NSView {
             container.spacing = 0
             container.translatesAutoresizingMaskIntoConstraints = false
             for child in fragment.children {
-                if let rendered = nodeView(child, parent: parent, parentFontSize: parentFontSize) {
+                if let rendered = nodeView(child, parent: parent, parentFontSize: parentFontSize, parentDirection: parentDirection) {
                     container.addView(rendered.view, in: .top)
                 }
             }
@@ -724,6 +790,7 @@ public final class AppKitNativeModelView: NSView {
         case .unsupported(let unsupported):
             var style = NativeResolvedStyle()
             style.issues.append(NativeRenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
+            recordDiagnostics(nodeId: unsupported.id, issues: style.issues)
             let view = DuiPlaceholderView(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark")
             attachUnresolvedOverlay(to: view, style: style)
             return RenderedNode(id: unsupported.id, view: view, style: style, intrinsic: true)
@@ -735,10 +802,10 @@ public final class AppKitNativeModelView: NSView {
         view.setAccessibilityIdentifier(id)
     }
 
-    private func presentationStyle(_ node: ModelNode, parent: NativeResolvedStyle) -> NativeResolvedStyle {
+    private func presentationStyle(_ node: ModelNode, parent: NativeResolvedStyle, parentDirection: String? = nil) -> NativeResolvedStyle {
         switch node {
-        case .element(let element): return styleForElement(element, parent: parent)
-        case .layer(let layer): return styleForLayer(layer, parent: parent)
+        case .element(let element): return styleForElement(element, parent: parent, parentDirection: parentDirection)
+        case .layer(let layer): return styleForLayer(layer, parent: parent, parentDirection: parentDirection)
         default: return NativeResolvedStyle()
         }
     }
@@ -778,7 +845,8 @@ public final class AppKitNativeModelView: NSView {
                 register(option.id, view: zero)
             }
         }
-        let presentations = flowChildren.map { ($0, presentationStyle($0, parent: childParent)) }
+        var direction = layoutDirection(style)
+        let presentations = flowChildren.map { ($0, presentationStyle($0, parent: childParent, parentDirection: direction)) }
         let normal = presentations.filter { presentation in
             let position = presentation.1.keyword("position", default: "static")
             return position != "absolute" && position != "fixed"
@@ -788,9 +856,8 @@ public final class AppKitNativeModelView: NSView {
             return position == "absolute" || position == "fixed"
         }
         let renderedNormal = normal.compactMap { child -> RenderedNode? in
-            nodeView(child.0, parent: childParent, parentFontSize: fontSize)
+            nodeView(child.0, parent: childParent, parentFontSize: fontSize, parentDirection: direction)
         }
-        var direction = layoutDirection(style)
         var effectiveStyle = style
         if direction == "block", inlineOnlyChildren(normal.map(\.0), styles: normal.map(\.1)) {
             // HTML inline flow is the remaining non-native case. A horizontal stack is the
@@ -987,7 +1054,13 @@ public final class AppKitNativeModelView: NSView {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
-        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
+        // Native stacks share one cross-axis alignment. Only an effective
+        // child override needs independent placement on a single line.
+        let alignment = style.keyword("alignItems", default: "stretch")
+        if childStyles.contains(where: { child in
+            let own = child.keyword("alignSelf", default: "auto")
+            return own != "auto" && own != alignment && secondaryAlignSelfSupported.contains(own)
+        }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -1089,13 +1162,21 @@ public final class AppKitNativeModelView: NSView {
     }
 
     private func fixedGridTracks(_ style: NativeResolvedStyle) -> [CGFloat]? {
-        guard case .tracks(let tracks)? = style.values["gridTemplateColumns"], !tracks.isEmpty else { return nil }
-        var widths: [CGFloat] = []
+        fixedPixelTracks(style.values["gridTemplateColumns"])
+    }
+
+    private func fixedGridRowTracks(_ style: NativeResolvedStyle) -> [CGFloat]? {
+        fixedPixelTracks(style.values["gridTemplateRows"])
+    }
+
+    private func fixedPixelTracks(_ value: StyleValue?) -> [CGFloat]? {
+        guard case .tracks(let tracks)? = value, !tracks.isEmpty else { return nil }
+        var sizes: [CGFloat] = []
         for track in tracks {
             guard case .length(let length) = track, length.unit == "px" else { return nil }
-            widths.append(CGFloat(length.value))
+            sizes.append(CGFloat(length.value))
         }
-        return widths
+        return sizes
     }
 
     private func gridContainer(style: NativeResolvedStyle, children input: [RenderedNode], fontSize: Double) -> NSView {
@@ -1106,13 +1187,34 @@ public final class AppKitNativeModelView: NSView {
         grid.yPlacement = .top
         grid.rowSpacing = CGFloat(scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0)
         grid.columnSpacing = CGFloat(scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
-        let tracks = fixedGridTracks(style) ?? [0]
+        let explicitColumns = fixedGridTracks(style)
+        let explicitRows = fixedGridRowTracks(style)
+        let padding = edge(style, prefix: "padding", fontSize: fontSize)
+        let border = borderEdges(style, fontSize: fontSize)
+        let borderLeft = border.left?.width ?? 0
+        let borderRight = border.right?.width ?? 0
+        let borderTop = border.top?.width ?? 0
+        let borderBottom = border.bottom?.width ?? 0
+        let implicitColumnWidth: CGFloat? = explicitColumns == nil
+            ? scalar(style, "width", axis: .horizontal, fontSize: fontSize).map { CGFloat(max(0, $0 - padding.left - padding.right - borderLeft - borderRight)) }
+            : nil
+        let implicitRowHeight: CGFloat? = (explicitRows == nil && children.count == 1)
+            ? scalar(style, "height", axis: .vertical, fontSize: fontSize).map { CGFloat(max(0, $0 - padding.top - padding.bottom - borderTop - borderBottom)) }
+            : nil
+        let tracks = explicitColumns ?? [implicitColumnWidth ?? 0]
         let containerJustify = style.keyword("justifyItems", default: "stretch")
+        let containerAlign = style.keyword("alignItems", default: "stretch")
         var rowViews: [NSView] = []
         var rowChildren: [RenderedNode] = []
+        var rowIndex = 0
         func flushRow() {
             guard !rowViews.isEmpty else { return }
             let row = grid.addRow(with: rowViews)
+            let rowHeight: CGFloat? = explicitRows.flatMap { rowIndex < $0.count ? $0[rowIndex] : nil }
+                ?? (children.count == 1 ? implicitRowHeight : nil)
+            if let rowHeight, rowHeight > 0 {
+                row.height = rowHeight
+            }
             for (column, child) in rowChildren.enumerated() {
                 if tracks[column] > 0 { grid.column(at: column).width = tracks[column] }
                 let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
@@ -1120,12 +1222,20 @@ public final class AppKitNativeModelView: NSView {
                 row.bottomPadding = max(row.bottomPadding, CGFloat(margins.bottom))
                 let selfJustify = child.style.keyword("justifySelf", default: "auto")
                 let effectiveJustify = selfJustify == "auto" ? containerJustify : selfJustify
+                let selfAlign = child.style.keyword("alignSelf", default: "auto")
+                let effectiveAlign = selfAlign == "auto" ? containerAlign : selfAlign
                 let cell = row.cell(at: column)
                 cell.xPlacement = switch effectiveJustify {
                 case "center": .center
                 case "end": .trailing
                 case "stretch": .fill
                 default: .leading
+                }
+                cell.yPlacement = switch effectiveAlign {
+                case "center": .center
+                case "end": .bottom
+                case "stretch": .fill
+                default: .top
                 }
                 let widthValue = child.style.values["width"]
                 if case .length(let length)? = widthValue, length.unit == "percent" {
@@ -1136,8 +1246,18 @@ public final class AppKitNativeModelView: NSView {
                     child.view.widthAnchor.constraint(equalToConstant: tracks[column]).isActive = true
                 } else if tracks[column] > 0 {
                     child.view.widthAnchor.constraint(lessThanOrEqualToConstant: tracks[column]).isActive = true
+                } else if effectiveJustify == "stretch", !child.style.has("width") {
+                    let constraint = child.view.widthAnchor.constraint(equalTo: grid.widthAnchor)
+                    constraint.priority = NSLayoutConstraint.Priority(999)
+                    constraint.isActive = true
+                }
+                if let rowHeight, rowHeight > 0, effectiveAlign == "stretch", !child.style.has("height") {
+                    child.view.heightAnchor.constraint(equalToConstant: rowHeight).isActive = true
+                } else if let rowHeight, rowHeight > 0 {
+                    child.view.heightAnchor.constraint(lessThanOrEqualToConstant: rowHeight).isActive = true
                 }
             }
+            rowIndex += 1
             rowViews = []
             rowChildren = []
         }
@@ -1430,7 +1550,19 @@ public final class AppKitNativeModelView: NSView {
 }
 
 public enum DuiAppKitNativeRenderer {
-    @MainActor public static func makeView(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiMacFrameStore? = nil) -> NSView {
-        AppKitNativeModelView(model: model, environment: environment, unresolvedLabels: unresolvedLabels, frameStore: frameStore)
+    @MainActor public static func makeView(
+        model: SourceModel,
+        environment: RenderEnvironment,
+        unresolvedLabels: Bool = true,
+        frameStore: DuiMacFrameStore? = nil,
+        diagnosticsStore: DuiDiagnosticStore? = nil
+    ) -> NSView {
+        AppKitNativeModelView(
+            model: model,
+            environment: environment,
+            unresolvedLabels: unresolvedLabels,
+            frameStore: frameStore,
+            diagnosticsStore: diagnosticsStore
+        )
     }
 }

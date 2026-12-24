@@ -70,6 +70,32 @@ function equalAndPixel(hex: string): Json[] {
   ];
 }
 
+/** Cells of a length in percent where the property has no base for a percentage. */
+export const PERCENT_WITHOUT_BASE =
+  /^style\.(border(Top|Right|Bottom|Left)?Width|backdropBlur|shadow(X|Y|Blur|Spread)|elevation)=length:percent$/;
+
+/** A box whose declared value the adapter cannot draw: it shows the labelled placeholder. */
+function placeholderCell(cell: Cell, value: Json, scene: SceneNode): { model: Json; spec: Json } {
+  const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
+  const artifacts = sceneArtifacts(prepared, VIEWS[0]);
+  return {
+    model: artifacts.model,
+    spec: {
+      cell: cell.id,
+      input: prepared.input,
+      views: standardViews(
+        artifacts.model,
+        () => "",
+        "",
+        () => [
+          { type: "rectColor", color: "#d97706" },
+          { type: "rectColor", color: "#fff7ed" },
+        ],
+      ),
+    },
+  };
+}
+
 function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
   // For the outline properties the unresolved fixture carries the exact `auto` value
   // the cascade produces: the platform focus-ring appearance and accent color are
@@ -98,24 +124,7 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
     : cell.property === "textDecorationThickness"
       ? textScene([decl("textDecorationLine", keyword("underline"))])
       : boxScene();
-  const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
-  const artifacts = sceneArtifacts(prepared, VIEWS[0]);
-  return {
-    model: artifacts.model,
-    spec: {
-      cell: cell.id,
-      input: prepared.input,
-      views: standardViews(
-        artifacts.model,
-        () => "",
-        "",
-        () => [
-          { type: "rectColor", color: "#d97706" },
-          { type: "rectColor", color: "#fff7ed" },
-        ],
-      ),
-    },
-  };
+  return placeholderCell(cell, value, scene);
 }
 
 const TEXT_DECORATION_LONGHANDS = new Set([
@@ -597,6 +606,12 @@ function motionCell(cell: Cell): { model: Json; spec: Json } {
 export function buildSpecialCell(
   cell: Cell,
 ): { model: Json; spec: Json; mapping: string } | undefined {
+  if (PERCENT_WITHOUT_BASE.test(cell.id))
+    return {
+      ...placeholderCell(cell, { kind: "length", value: 30, unit: "percent" }, boxScene()),
+      mapping:
+        "adapter reports a percentage the property has no base for and draws a labelled placeholder",
+    };
   if (cell.group === "style" && cell.value?.kind === "unresolved") {
     return {
       ...unresolvedCell(cell),
