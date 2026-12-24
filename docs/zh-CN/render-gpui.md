@@ -73,7 +73,9 @@
 
 > 2026-12-22：英文版的已知实现缺口新增了所有线型的边框与轮廓、内阴影和角形状的支持及其限制。本译文尚未同步。
 
-> 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 472 个已有官方渲染器证明，4370 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+<!-- gpui-column:status:start -->
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8741 个单元中 5745 个已证明：其中 5737 个 dui 绘制其模型与 Chrome 相同，8 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；2455 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；541 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+<!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
@@ -204,13 +206,26 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 ## 当前单元结果
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **4842 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 472 个**、**unsupported 4370 个**。
+<!-- gpui-column:results:start -->
+清单与 Web column 相同：**8741 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
-| unsupported 原因 | 数量 |
+| 结果 | 单元 |
 |---|---:|
-| `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4311 |
-| **unsupported 合计** | **4370** |
+| 已证明：dui 绘制模型与 Chrome 相同 | 5737 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 8 |
+| 与 Chrome 的图片不同（`assertion-failed`） | 0 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 2262 |
+| 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 5 |
+| 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 188 |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 541 |
+| **合计** | **8741** |
+
+当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
+
+当与另一张图片相邻像素范围在某个颜色通道上相差超过 24 的像素不超过 8 个时，两张图片视为相同，因此不计抗锯齿。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`check-column.mjs` 不绘制，逐行与判定核对。
+
+没有单元的图片与 Chrome 的不同。
+<!-- gpui-column:results:end -->
 
 矢量检查为每个值绘制一个内联 SVG，并在与未设置该样式时结果不同的位置取色，例如各填充规则下的内部轮廓。`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 
@@ -230,44 +245,48 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 原生交互式地图查看器验证、展示证据及测量值（1440×920 与 390×844 下的 WebGPU 与 WebGL2）。 |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | 使用 `dui-core` parsing 和 validation 的 canonical fixture validator。 |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness 使用的 schema v1 smoke fixture。 |
-| [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | 生成的 per-cell source-model fixture 和 capture assertion。 |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | 基于 merged schema，通过 probe canonical `dui-core` style validator 生成 canonical cell inventory。 |
-| [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | 重新生成 per-cell fixture 和 assertion。 |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 inventory 和 proof report 重新生成 `rules/render/gpui.json`。 |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 `rules/render/schema.json` 验证 column，并检查缺失、重复或额外 cell。 |
+| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | GPUI column 的 render cell 清单：`rules/render/web.json` 中 Web column 的 id。 |
+| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 Web column、图片判定和平台宿主证明重新生成 `rules/render/gpui.json`。 |
+| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按判定重新计算每一行。 |
+| [`adapters/render-gpui/scripts/column-cells.mjs`](../../adapters/render-gpui/scripts/column-cells.mjs) | 生成每个单元的行，并用通俗的话写明原因。 |
+| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。 |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 已提交的每张单元图片的判定，以及比较所用的 Chrome 和选项。 |
+| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`compare-platform-pictures.mjs --proofs`）。 |
+| [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
+| [`adapters/render-gpui/scripts/update-docs.mjs`](../../adapters/render-gpui/scripts/update-docs.mjs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
 | [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 `dui-core` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
-| [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 在两个必需 viewport 尺寸下重新运行一个 cell proof。 |
-| [`adapters/render-gpui/scripts/run-cell-proof.mjs`](../../adapters/render-gpui/scripts/run-cell-proof.mjs) | 运行所有生成的 cell proof，并写入 `target/cell-proof/report.json`。 |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | 在 pixel 检查前，根据 shared-layout evidence 将紧凑 probe recipe 具体化。 |
 | [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | 已捕获 PNG 的 pixel assertion runner：检查 exact dimension 以及默认 channel tolerance ≤ 2 的 RGB sample/region。 |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI platform column：以 JSON 数据记录 renderer 环境和全部 cell 结果。 |
 
 ## 命令
 
+<!-- gpui-column:commands:start -->
 ```sh
-# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+# Build the tool that draws models without a window.
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target
+
+# Compare every cell model with Chrome and record the verdicts.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+
+# Compare some models again; the verdicts of the others are kept.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+
+# Regenerate and validate the GPUI column and these documents.
+node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+node adapters/render-gpui/scripts/update-docs.mjs --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
 node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-
-# Regenerate and validate the GPUI column.
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-
-# For a filtered run, keep existing results for cells outside the filter.
-node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
-node adapters/render-gpui/scripts/generate-column.mjs --merge
-node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -275,8 +294,9 @@ node adapters/render-gpui/scripts/capture.mjs \
   --width 390 --height 844 \
   --out adapters/render-gpui/target/basic-390x844.png
 ```
+<!-- gpui-column:commands:end -->
 
-证明输出文件是 `adapters/render-gpui/target/` 下的构建产物，不会提交。已提交的 fixture、断言、check 命令和 column 条目是可重复的证明输入。
+比较的图片是 `adapters/render-gpui/target/` 下的构建产物，不会提交。已提交的判定、check 命令和 column 条目是可重复的证明输入。
 
 ## shared layout 模式
 

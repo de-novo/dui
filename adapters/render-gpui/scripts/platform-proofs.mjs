@@ -120,10 +120,121 @@ export function writeHostProofs(host, entry, findings, file = proofsPath) {
   fs.writeFileSync(file, `${text.join("\n")}\n`);
 }
 
+/** Whether a finding proves its cell: an equal picture it shows in, or the same picture. */
+export const isProof = (finding) => finding.startsWith("shown in ") || finding.startsWith("same picture as the proven ");
+
 /** What the hosts say of one cell, in host order: `{ host, finding }`. */
 export function cellFindings(proofs, cell) {
   return Object.keys(proofs.hosts)
     .sort()
     .map((host) => ({ host, finding: proofs.cells[`${host} ${cell}`] }))
     .filter((one) => one.finding);
+}
+
+const VIEWPORT = {
+  width: ["vw", "svw", "lvw", "dvw", "cqw", "cqi"],
+  height: ["vh", "svh", "lvh", "dvh", "cqh", "cqb"],
+  min: ["vmin", "cqmin"],
+  max: ["vmax", "cqmax"],
+};
+
+/** The words a finding gives a value: `2 px`, `middle`. */
+export function valueWords(value) {
+  if (value?.kind === "length") return `${value.value} ${value.unit}`;
+  return value?.kind === "keyword" ? value.value : String(value?.kind);
+}
+
+/**
+ * The same length as `value` in `form`, where its meaning there is known without font
+ * metrics: `undefined` otherwise. `context` holds the element's font size, the root's and
+ * the screen the picture is drawn in.
+ */
+export function sameLength(value, form, { fontSize, rootFontSize, screen }) {
+  if (value?.kind !== "length" || !["px", "dp"].includes(value.unit)) return undefined;
+  const pixels = value.value;
+  const length = (amount, unit) => ({ kind: "length", value: amount, unit });
+  if (form === "clamp") return { kind: "clamp", min: length(pixels, "px"), preferred: length(pixels, "px"), max: length(pixels, "px") };
+  const unit = form.startsWith("length:") ? form.slice("length:".length) : undefined;
+  if (!unit) return undefined;
+  if (["px", "dp", "sp"].includes(unit)) return length(pixels, unit);
+  if (unit === "pt") return length(pixels * 0.75, unit);
+  if (unit === "rem" && rootFontSize) return length(pixels / rootFontSize, unit);
+  if (unit === "em" && fontSize) return length(pixels / fontSize, unit);
+  const side = Object.entries(VIEWPORT).find(([, units]) => units.includes(unit))?.[0];
+  if (!side) return undefined;
+  const extent = { width: screen.width, height: screen.height, min: Math.min(screen.width, screen.height), max: Math.max(screen.width, screen.height) }[side];
+  return length((pixels / extent) * 100, unit);
+}
+
+/** The font size of an element, from its parent's and its own declaration. */
+function fontSizeOf(node, inherited, rootFontSize) {
+  const value = node.style?.findLast((declaration) => declaration.property === "fontSize")?.value;
+  if (value?.kind !== "length") return inherited;
+  if (["px", "dp", "sp"].includes(value.unit)) return value.value;
+  if (value.unit === "em" && inherited) return value.value * inherited;
+  if (value.unit === "percent" && inherited) return (value.value / 100) * inherited;
+  if (value.unit === "rem" && rootFontSize) return value.value * rootFontSize;
+  return undefined;
+}
+
+const PROOF_TOKEN = "host#sameValue";
+
+/**
+ * A copy of an expanded model whose declarations of the proven cell are written in `form`
+ * with the same meaning, or `undefined` when one of them has no such writing. `inherit`
+ * moves the value to the parent; `token` names a token that resolves to it.
+ */
+export function rewrittenModel(model, proven, form, screen) {
+  const rootFontSize = model.documentStyle?.rootFontSize?.value;
+  let failed = false;
+  let found = 0;
+  let original;
+  const rewrite = (node, parent, inherited) => {
+    const fontSize = fontSizeOf(node, inherited, rootFontSize);
+    const copy = { ...node };
+    if (node.style) {
+      copy.style = node.style.map((declaration) => {
+        if (cellOf(declaration) !== proven) return declaration;
+        found += 1;
+        original ??= declaration.value;
+        if (form === "inherit") {
+          if (!parent) failed = true;
+          else parent.style = [...(parent.style ?? []), { ...declaration }];
+          return { ...declaration, value: { kind: "keyword", value: "inherit" } };
+        }
+        if (form === "token") return { ...declaration, value: { kind: "token", token: PROOF_TOKEN, resolved: declaration.value } };
+        const value = sameLength(declaration.value, form, { fontSize, rootFontSize, screen });
+        if (!value) failed = true;
+        return { ...declaration, value };
+      });
+    }
+    if (node.children) copy.children = node.children.map((child) => rewrite(child, copy, fontSize));
+    return copy;
+  };
+  const components = model.components.map((component) => ({ ...component, root: rewrite(component.root, undefined, rootFontSize) }));
+  if (failed || !found) return undefined;
+  const copy = { ...model, components };
+  if (form === "token") {
+    const location = components[0].location;
+    copy.tokens = [...(model.tokens ?? []), { id: PROOF_TOKEN, name: "sameValue", group: "other", value: original, syntax: "theme", location }];
+  }
+  return { model: copy, original };
+}
+
+/**
+ * The other forms of each proven cell's property to draw again: the wanted cells of that
+ * property in another unit, as clamp, as a token or inherited.
+ */
+export function sameValueTries(proven, wanted) {
+  const tries = [];
+  for (const [cell, picture] of proven) {
+    const [property, form] = [cell.slice(0, cell.indexOf("=")), cell.slice(cell.indexOf("=") + 1)];
+    for (const other of wanted) {
+      if (proven.has(other) || !other.startsWith(`${property}=`)) continue;
+      const otherForm = other.slice(property.length + 1);
+      const lengths = form.startsWith("length:") && (otherForm.startsWith("length:") || otherForm === "clamp");
+      if (lengths || otherForm === "token" || otherForm === "inherit") tries.push({ cell: other, form: otherForm, proven: cell, picture });
+    }
+  }
+  return tries;
 }

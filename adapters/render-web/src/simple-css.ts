@@ -157,6 +157,7 @@ export function simpleCss(
     dynamicRangeLimit: ["dynamic-range-limit", same],
     systemColorOverride: ["forced-color-adjust", same],
     accentColor: ["accent-color", same],
+    colorScheme: ["color-scheme", same],
     caretColor: ["caret-color", same],
     caretShape: ["caret-shape", same],
     textStrokeWidth: ["-webkit-text-stroke-width", same],
@@ -231,14 +232,17 @@ export function simpleCss(
       ? values.textFitMaximumSize
       : values.textFitMinimumSize;
     const plain = !limit || limit.value === "none" || !/^(grow|shrink)\b/.test(fit.value ?? "");
-    // The limit is a percentage of the font size; `1em` is that size (CSS Values 4 §6.1.1).
+    // The limit is a percentage of the font size; `1em` is that size (CSS Values 4 §6.1.1),
+    // and another length is that percentage by typed arithmetic (§10.9).
+    const length =
+      !plain && (limit.kind === "length" || limit.kind === "clamp") ? text(limit) : undefined;
     const share = plain
       ? ""
       : limit.unit === "percent"
         ? text(limit)
         : limit.unit === "em"
           ? `${Number(limit.value) * 100}%`
-          : undefined;
+          : length && `calc(100% * (${length} / 1em))`;
     out.push({
       property: "textFit",
       css: "text-fit",
