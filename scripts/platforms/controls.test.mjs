@@ -366,8 +366,8 @@ function* kindsIn(rule, look) {
     const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
     const isKind = ["kind", "kindWhen", "draws", "shows", "item"].includes(key) && names.every((name) => typeof name === "string");
     if (isKind) yield* names.map((name) => [inside, name]);
-    // The styles of the box around a window are values, not kinds.
-    else if (key !== "box") yield* kindsIn(value, inside);
+    // The styles of the box around a window are values, and a call gives arguments, not kinds.
+    else if (key !== "box" && key !== "gives") yield* kindsIn(value, inside);
   }
 }
 

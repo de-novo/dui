@@ -1142,6 +1142,19 @@
                   "display": "flex",
                   "width": 40
                 }
+              },
+              {
+                "if": [
+                  "is:resting=1"
+                ],
+                "style": {
+                  "display": "flex",
+                  "width": "auto",
+                  "grow": 0,
+                  "shrink": 0,
+                  "borderRadius": 0,
+                  "background": "transparent"
+                }
               }
             ]
           }
@@ -1154,6 +1167,14 @@
             "style": {
               "paddingX": 0,
               "gap": 8
+            }
+          },
+          {
+            "if": [
+              "is:resting=1"
+            ],
+            "style": {
+              "paddingX": 0
             }
           }
         ]
@@ -8139,6 +8160,18 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          },
+          {
+            "name": "tooltip",
+            "only": [
+              "slot:tooltip"
+            ],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
           }
         ]
       }
@@ -8160,18 +8193,6 @@
               {
                 "fr": 1
               }
-          },
-          {
-            "name": "tooltip",
-            "only": [
-              "slot:tooltip"
-            ],
-            "style": {
-              "inset": 0,
-              "alignItems": "center",
-              "justifyContent": "center"
-            },
-            "slot": "tooltip"
             ]
           },
           "paddingEnd": 1,
@@ -11321,6 +11342,19 @@
             ]
           },
           {
+            "name": "tooltip",
+            "only": [
+              "!variant:short|short-start|floating|floating-start",
+              "slot:tooltip"
+            ],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
+          },
+          {
             "name": "above",
             "only": [
               "variant:short"
@@ -11341,19 +11375,6 @@
                   "borderRadius": 9999,
                   "justifyContent": "center",
                   "width": 56,
-          {
-            "name": "tooltip",
-            "only": [
-              "!variant:short|short-start|floating|floating-start",
-              "slot:tooltip"
-            ],
-            "style": {
-              "inset": 0,
-              "alignItems": "center",
-              "justifyContent": "center"
-            },
-            "slot": "tooltip"
-          },
                   "height": 32
                 },
                 "when": [

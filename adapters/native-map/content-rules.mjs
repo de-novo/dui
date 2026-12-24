@@ -39,6 +39,7 @@ function tableOf(platform) {
     overflow: table.overflow ?? base.overflow,
     movedBars: table.movedBars ?? base.movedBars,
     drawers: table.drawers ?? base.drawers,
+    carousels: table.carousels ?? base.carousels,
     contentColors: table.contentColors ?? base.contentColors,
     animations: table.animations ?? base.animations,
     tabPages: table.tabPages ?? base.tabPages,
