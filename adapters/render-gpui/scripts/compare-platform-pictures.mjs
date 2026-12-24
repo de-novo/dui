@@ -231,7 +231,8 @@ HOSTS["gtk-styles"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
@@ -351,6 +352,13 @@ function controlNode(one, scene) {
   return element;
 }
 
+/// The letters that a field of the host has selected, as its case counts them.
+function selectedLetters({ numbers = {} }, { control }) {
+  if (!numbers.selecting) return undefined;
+  const [node] = control.slots.text;
+  return { start: { node, offset: numbers["selection-start"] }, end: { node, offset: numbers["selection-end"] } };
+}
+
 const sizedAs = ({ width, height }) => [declare("width", px(width)), declare("height", px(height))];
 
 /// A model of one case in one scene: the window background with the control at the margin.
@@ -389,7 +397,7 @@ function model(id, one, scene, width, height) {
     children: [room],
   };
   const environment = host.environment?.(one);
-  const textSelection = host.selection?.(one);
+  const textSelection = host.selection?.(one) ?? selectedLetters(one, element);
   return {
     schemaVersion: 1,
     ...(environment ? { environment } : {}),

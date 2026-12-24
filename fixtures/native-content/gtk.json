@@ -139,7 +139,7 @@
     {
       "widget": {"type":"GtkShortcutLabel","arguments":{"accelerator":"<Control><Shift>a"}},
       "proves": {"arguments/accelerator":["ShortcutLabel.accelerator"]},
-      "gives": {"tag":"GtkShortcutLabel","control":{"kind":"keyboard-shortcut-label","look":"adwaita"},"content":["Ctrl","Shift","A"]}
+      "gives": {"tag":"GtkShortcutLabel","control":{"kind":"keyboard-shortcut-label","look":"adwaita","numbers":{"word":0,"word-2":1}},"content":["Ctrl","Shift","A"]}
     },
     {
       "widget": {"type":"GtkShortcutLabel","arguments":{"disabled-text":"None"}},
@@ -149,7 +149,7 @@
     {
       "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Copy","accelerator":"<Control>c"}},
       "proves": {"arguments/accelerator":["ShortcutsShortcut.accelerator"]},
-      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita"},"slots":{"keys":["Ctrl","C"],"title":["Copy"]}}
+      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["Ctrl","C"],"title":["Copy"]}}
     },
     {
       "widget": {"type":"GtkScale","arguments":{"value":0.3,"fill-level":0.8}},
@@ -395,6 +395,61 @@
       "widget": {"type":"GtkPasswordEntry","arguments":{"text":"secret","show-peek-icon":true}},
       "proves": {"arguments/show-peek-icon":["PasswordEntry.show-peek-icon"]},
       "gives": {"tag":"GtkPasswordEntry","control":{"kind":"password-field","look":"adwaita"},"slots":{"text":["secret"]}}
+    },
+    {
+      "widget": {"type":"GtkComboBoxText","arguments":{"has-entry":true}},
+      "proves": {"arguments/has-entry":["ComboBox.has-entry"]},
+      "gives": {"tag":"GtkComboBoxText","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"entry":1}}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererCombo","arguments":{"text":"Tea","editing":true,"has-entry":false}},
+      "proves": {"arguments/has-entry":["CellRendererCombo.has-entry"]},
+      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"cell":1}},"slots":{"text":["Tea"]}}
+    },
+    {
+      "widget": {"type":"GtkSwitch","arguments":{"active":true},"environment":{"gtk-show-status-shapes":true}},
+      "proves": {"environment/gtk-show-status-shapes":["Settings.gtk-show-status-shapes"]},
+      "gives": {"tag":"GtkSwitch","control":{"kind":"switch","look":"adwaita","state":["checked"],"numbers":{"shapes":1}}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererText","arguments":{"text":"One\nTwo","single-paragraph-mode":true}},
+      "proves": {"arguments/single-paragraph-mode":["CellRendererText.single-paragraph-mode"]},
+      "gives": {"tag":"GtkCellRendererText","content":["One↵Two"]}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"Tea","has-frame":false}},
+      "proves": {"arguments/has-frame":["Entry.has-frame"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita","numbers":{"without-frame":1}},"slots":{"text":["Tea"]}}
+    },
+    {
+      "widget": {"type":"GtkListBox","arguments":{"show-separators":true}},
+      "proves": {"arguments/show-separators":["ListBox.show-separators"]},
+      "gives": {"tag":"GtkListBox","control":{"kind":"list","look":"adwaita","numbers":{"lines":1}}}
+    },
+    {
+      "widget": {"type":"GtkColumnView","arguments":{"show-row-separators":true,"show-column-separators":true}},
+      "proves": {"arguments/show-row-separators":["ColumnView.show-row-separators"],"arguments/show-column-separators":["ColumnView.show-column-separators"]},
+      "gives": {"tag":"GtkColumnView","control":{"kind":"table","look":"adwaita","numbers":{"row-lines":1,"column-lines":1}}}
+    },
+    {
+      "widget": {"type":"GtkPaned","arguments":{"start-child":{"type":"GtkLabel","arguments":{"label":"List"}},"end-child":{"type":"GtkLabel","arguments":{"label":"Page"}},"wide-handle":true,"orientation":"vertical"}},
+      "proves": {"arguments/wide-handle":["Paned.wide-handle"]},
+      "gives": {"tag":"GtkPaned","style":{"display":"flex","direction":"column"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["List"]},{"tag":"pane-divider","control":{"look":"adwaita","kind":"pane-divider","numbers":{"wide":1}}},{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Zoom","shortcut-type":"GTK_SHORTCUT_GESTURE_PINCH"}},
+      "proves": {"arguments/shortcut-type":["ShortcutsShortcut.shortcut-type"]},
+      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"gesture":1}},"slots":{"subtitle":["Two finger pinch"],"title":["Zoom"]}}
+    },
+    {
+      "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Zoom","subtitle":"With three fingers","shortcut-type":"GTK_SHORTCUT_GESTURE","icon":{"type":"GFileIcon","arguments":{"file":"zoom.svg"}}}},
+      "proves": {"arguments/icon":["ShortcutsShortcut.icon"]},
+      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"gesture":1}},"slots":{"icon":[{"tag":"GFileIcon","image":"zoom.svg"}],"subtitle":["With three fingers"],"title":["Zoom"]}}
+    },
+    {
+      "widget": {"type":"GtkShortcutsSection","arguments":{"max-height":4,"children":[{"type":"GtkShortcutsGroup","arguments":{"title":"Edit","children":[{"type":"GtkShortcutsShortcut","arguments":{"title":"Copy","accelerator":"<Control>c"}},{"type":"GtkShortcutsShortcut","arguments":{"title":"Paste","accelerator":"<Control>v"}}]}},{"type":"GtkShortcutsGroup","arguments":{"title":"View","children":[{"type":"GtkShortcutsShortcut","arguments":{"title":"Full screen","accelerator":"F11"}}]}}]}},
+      "proves": {"arguments/max-height":["ShortcutsSection.max-height"]},
+      "gives": {"tag":"GtkShortcutsSection","control":{"kind":"keyboard-shortcuts-section","look":"adwaita"},"content":[{"tag":"keyboard-shortcuts-column","control":{"look":"adwaita","kind":"keyboard-shortcuts-column"},"content":[{"tag":"GtkShortcutsGroup","control":{"kind":"keyboard-shortcuts-group","look":"adwaita"},"slots":{"title":["Edit"]},"content":[{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["Ctrl","C"],"title":["Copy"]}},{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["Ctrl","V"],"title":["Paste"]}}]}]},{"tag":"keyboard-shortcuts-column","control":{"look":"adwaita","kind":"keyboard-shortcuts-column"},"content":[{"tag":"GtkShortcutsGroup","control":{"kind":"keyboard-shortcuts-group","look":"adwaita"},"slots":{"title":["View"]},"content":[{"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita","numbers":{"word":0}},"slots":{"keys":["F11"],"title":["Full screen"]}}]}]}]}
     }
   ]
 }

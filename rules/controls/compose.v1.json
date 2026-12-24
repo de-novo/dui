@@ -12231,6 +12231,9 @@
                           }
                         ],
                         "slot": "text",
+                        "selection": {
+                          "background": "$primary/0.4"
+                        },
                         "style": {
                           "display": "inline"
                         }
@@ -12258,7 +12261,8 @@
                           }
                         ],
                         "only": [
-                          "focused"
+                          "focused",
+                          "!is:selecting=1"
                         ]
                       }
                     ]

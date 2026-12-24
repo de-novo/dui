@@ -16,6 +16,7 @@ import { composeDefaultRules } from "./compose-defaults.mjs";
 import { composeRules } from "./compose-places.mjs";
 import { flutterButtonRules } from "./flutter-buttons.mjs";
 import { flutterDefaultRules } from "./flutter-defaults.mjs";
+import { flutterTypographyRules } from "./flutter-typography.mjs";
 import { notchRules } from "./notched-shapes.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
@@ -30,7 +31,7 @@ import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...flutterButtonRules, ...flutterDefaultRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...notchRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const OPERATIONS = { ...androidParentRules, ...androidPartRules, ...androidWindowRules, ...barRules, ...callbackRules, ...carouselRules, ...composeDefaultRules, ...composeRules, ...directionRules, ...edgeRules, ...flutterButtonRules, ...flutterDefaultRules, ...flutterTypographyRules, ...gtkDesktopRules, ...gtkPlaceRules, ...gtkSizeRules, ...insetRules, ...limitRules, ...notchRules, ...pairRules, ...scrollRules, ...toolbarRules };
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);

@@ -12,6 +12,12 @@ const words = (facts) => [
   { name: "space", only: ["!slot:text|content|placeholder"], style: { grow: 1 } },
 ];
 
+/// A field that the app draws without a frame, such as one in a cell: its text alone.
+const frameless = (facts) => {
+  const [frame, word] = [facts.size("text-field-without-frame"), facts.node("text-field-without-frame", "text")];
+  return [{ if: ["has:without-frame"], style: { background: facts.paint("text-field-without-frame", "fill", "#00000000"), borderRadius: 0, minHeight: frame.height, paddingX: word.x } }];
+};
+
 function box(facts, parts, open) {
   const [frame, word] = [facts.size("text-field"), facts.node("text-field", "text")];
   const [icon, beside] = [facts.node("text-field-icons", "image"), facts.node("text-field-icons", "text")];
@@ -25,6 +31,7 @@ function box(facts, parts, open) {
         { if: ["error"], style: { background: facts.share("text-field-error", "fill", "errorText"), color: facts.ink("text-field-error", "text", "$errorText") } },
         { if: ["error", "focused"], style: ringInside("$errorText/0.5") },
         disabled,
+        ...frameless(facts),
       ],
       parts,
     },

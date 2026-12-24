@@ -1024,7 +1024,13 @@ A range of selected text becomes the `textSelection` of the screen's state ([`te
 
 - iOS shows a selection only while the field has the keyboard. It lies under the text, which keeps its color: the tint of the view with 0.2 of alpha in light mode and 0.35 in dark mode, and `#0054a6` where the application sets no tint. A handle in the tint stands at each end; no look draws the handles.
 - A text view of AppKit always shows its selection: `#b3d7ff` and in dark mode `#3f638b` (`selectedTextBackgroundColor`), and `#dcdcdc` and `#464646` while its window is not in use. In dark mode the selected text turns white, whatever color it has; in light mode it keeps its color.
-- A place without a length shows a text cursor. No look draws one, so these inputs stay open.
+- A place without a length shows a text cursor. The `compose` look draws one behind the text; no other look draws one, so these inputs stay open.
+
+`TextRange` of Compose and `TextSelection` of Flutter can run backwards, from where the user began. Measured with Compose Multiplatform 1.13.0 and Flutter 3.50.4:
+
+- A Compose field shows the selection of its state also without the focus, in the primary color with 0.4 of alpha. It drops the selection itself when it loses the focus.
+- A Flutter field shows it only with the focus (`FocusNode.hasFocus`): the primary color with 0.4 of alpha in Material, the tint with 0.2 in Cupertino.
+- With the focus Compose for desktop draws two handles too. They are not those of an Android device, so the case of the host has no focus.
 
 A list or a group of SwiftUI that reads rows from `children` shows each entry that has any as a closed group: [`outline-rows.mjs`](../../adapters/native-map/outline-rows.mjs) looks at the key path in the data of each row. A producer that knows which groups are open gives them as the `DisclosureGroup` that SwiftUI makes. Without the data of every row the argument stays open. macOS lists report it too, because the `appkit` look has no such row.
 
@@ -1039,6 +1045,8 @@ A `UITableViewController` hands `isEditing` to its table (UITableViewController.
 On macOS a `step` gives a SwiftUI slider a mark at every step, and the marks in `ticks` replace those. A step that does not end at the end of the range stays open.
 
 The states of a cell were compared with `updated(for:)` of the default backgrounds and contents under Mac Catalyst 26.5. A cell that a drop would go into looks as a selected one. `isPinned`, `isExpanded` and `cellDragState` change nothing. `isFocused`, `isSwiped` and `isReordering` change the ground of a row, which the look does not draw yet.
+
+A row that is swiped and the disc of a pull stand where their state says ([`moved-content.mjs`](../../adapters/native-map/moved-content.mjs)). `SwipeToDismissBox` of Compose always draws what is behind the row, and `progress` counts only between two different places. `PullToRefreshDefaults.IndicatorBox` stands at `distanceFraction` × `maxDistance` less its own 40 dp, and the edge above it cuts it.
 
 A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
 

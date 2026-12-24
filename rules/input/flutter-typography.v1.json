@@ -1,0 +1,133 @@
+{
+  "about": "The text styles of Flutter's `Typography`: font size, weight, letter spacing and line height of each style, for scripts like English and for those that are dense or tall. In the 2021 styles all scripts have the same.",
+  "sources": ["https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/typography.dart", "https://github.com/flutter/flutter/tree/master/packages/flutter_localizations/lib/src/l10n"],
+  "scripts": {"dense": ["bo", "hi", "ja", "km", "ko", "mr", "ta", "zh"], "tall": ["ar", "bn", "fa", "gu", "kn", "lo", "ml", "my", "ne", "or", "pa", "ps", "te", "th", "ug", "ur"]},
+  "fields": ["fontSize", "fontWeight", "letterSpacing", "height"],
+  "styles": {
+    "Typography.material2014": {
+      "englishLike": {
+        "displayLarge": [112, 100, null, null],
+        "displayMedium": [56, 400, null, null],
+        "displaySmall": [45, 400, null, null],
+        "headlineLarge": [40, 400, null, null],
+        "headlineMedium": [34, 400, null, null],
+        "headlineSmall": [24, 400, null, null],
+        "titleLarge": [20, 500, null, null],
+        "titleMedium": [16, 400, null, null],
+        "titleSmall": [14, 500, 0.1, null],
+        "labelLarge": [14, 500, null, null],
+        "labelMedium": [12, 400, null, null],
+        "labelSmall": [10, 400, 1.5, null],
+        "bodyLarge": [14, 500, null, null],
+        "bodyMedium": [14, 400, null, null],
+        "bodySmall": [12, 400, null, null]
+      },
+      "dense": {
+        "displayLarge": [112, 100, null, null],
+        "displayMedium": [56, 400, null, null],
+        "displaySmall": [45, 400, null, null],
+        "headlineLarge": [40, 400, null, null],
+        "headlineMedium": [34, 400, null, null],
+        "headlineSmall": [24, 400, null, null],
+        "titleLarge": [21, 500, null, null],
+        "titleMedium": [17, 400, null, null],
+        "titleSmall": [15, 500, null, null],
+        "labelLarge": [15, 500, null, null],
+        "labelMedium": [12, 400, null, null],
+        "labelSmall": [11, 400, null, null],
+        "bodyLarge": [15, 500, null, null],
+        "bodyMedium": [15, 400, null, null],
+        "bodySmall": [13, 400, null, null]
+      },
+      "tall": {
+        "displayLarge": [112, 400, null, null],
+        "displayMedium": [56, 400, null, null],
+        "displaySmall": [45, 400, null, null],
+        "headlineLarge": [40, 400, null, null],
+        "headlineMedium": [34, 400, null, null],
+        "headlineSmall": [24, 400, null, null],
+        "titleLarge": [21, 700, null, null],
+        "titleMedium": [17, 400, null, null],
+        "titleSmall": [15, 500, null, null],
+        "labelLarge": [15, 700, null, null],
+        "labelMedium": [12, 400, null, null],
+        "labelSmall": [11, 400, null, null],
+        "bodyLarge": [15, 700, null, null],
+        "bodyMedium": [15, 400, null, null],
+        "bodySmall": [13, 400, null, null]
+      }
+    },
+    "Typography.material2018": {
+      "englishLike": {
+        "displayLarge": [96, 300, -1.5, null],
+        "displayMedium": [60, 300, -0.5, null],
+        "displaySmall": [48, 400, 0, null],
+        "headlineLarge": [40, 400, 0.25, null],
+        "headlineMedium": [34, 400, 0.25, null],
+        "headlineSmall": [24, 400, 0, null],
+        "titleLarge": [20, 500, 0.15, null],
+        "titleMedium": [16, 400, 0.15, null],
+        "titleSmall": [14, 500, 0.1, null],
+        "labelLarge": [14, 500, 1.25, null],
+        "labelMedium": [11, 400, 1.5, null],
+        "labelSmall": [10, 400, 1.5, null],
+        "bodyLarge": [16, 400, 0.5, null],
+        "bodyMedium": [14, 400, 0.25, null],
+        "bodySmall": [12, 400, 0.4, null]
+      },
+      "dense": {
+        "displayLarge": [96, 100, null, null],
+        "displayMedium": [60, 100, null, null],
+        "displaySmall": [48, 400, null, null],
+        "headlineLarge": [40, 400, null, null],
+        "headlineMedium": [34, 400, null, null],
+        "headlineSmall": [24, 400, null, null],
+        "titleLarge": [21, 500, null, null],
+        "titleMedium": [17, 400, null, null],
+        "titleSmall": [15, 500, null, null],
+        "labelLarge": [15, 500, null, null],
+        "labelMedium": [12, 400, null, null],
+        "labelSmall": [11, 400, null, null],
+        "bodyLarge": [17, 400, null, null],
+        "bodyMedium": [15, 400, null, null],
+        "bodySmall": [13, 400, null, null]
+      },
+      "tall": {
+        "displayLarge": [96, 400, null, null],
+        "displayMedium": [60, 400, null, null],
+        "displaySmall": [48, 400, null, null],
+        "headlineLarge": [40, 400, null, null],
+        "headlineMedium": [34, 400, null, null],
+        "headlineSmall": [24, 400, null, null],
+        "titleLarge": [21, 700, null, null],
+        "titleMedium": [17, 400, null, null],
+        "titleSmall": [15, 500, null, null],
+        "labelLarge": [15, 700, null, null],
+        "labelMedium": [12, 400, null, null],
+        "labelSmall": [11, 400, null, null],
+        "bodyLarge": [17, 700, null, null],
+        "bodyMedium": [15, 400, null, null],
+        "bodySmall": [13, 400, null, null]
+      }
+    },
+    "Typography.material2021": {
+      "englishLike": {
+        "displayLarge": [57, 400, -0.25, 1.12],
+        "displayMedium": [45, 400, 0, 1.16],
+        "displaySmall": [36, 400, 0, 1.22],
+        "headlineLarge": [32, 400, 0, 1.25],
+        "headlineMedium": [28, 400, 0, 1.29],
+        "headlineSmall": [24, 400, 0, 1.33],
+        "titleLarge": [22, 400, 0, 1.27],
+        "titleMedium": [16, 500, 0.15, 1.5],
+        "titleSmall": [14, 500, 0.1, 1.43],
+        "labelLarge": [14, 500, 0.1, 1.43],
+        "labelMedium": [12, 500, 0.5, 1.33],
+        "labelSmall": [11, 500, 0.5, 1.45],
+        "bodyLarge": [16, 400, 0.5, 1.5],
+        "bodyMedium": [14, 400, 0.25, 1.43],
+        "bodySmall": [12, 400, 0.4, 1.33]
+      }
+    }
+  }
+}

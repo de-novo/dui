@@ -336,6 +336,22 @@ fn numbers_place_the_parts() {
     );
 }
 
+#[test]
+fn a_part_with_a_place_stands_there_among_its_siblings() {
+    let columns = |numbers: Value| {
+        let picker = json!({ "kind": "date-picker", "look": "cupertino", "numbers": numbers });
+        let element = drawn(picker, &["month", "day", "year"]);
+        let ids = root(&element).children.iter().map(Node::id);
+        ids.map(|id| id.rsplit(['-', '/']).next().unwrap_or_default().to_owned())
+            .collect::<Vec<_>>()
+    };
+    // The marks of the chosen row lie over the columns.
+    let usual = columns(json!({}));
+    assert_eq!(usual, ["month", "day", "year", "overlay"]);
+    let year_first = json!({ "year-at": 0, "month-at": 1, "day-at": 2 });
+    assert_eq!(columns(year_first), ["year", "month", "day", "overlay"]);
+}
+
 /// The ids of the parts whose own name is `name`, in the order they are drawn.
 fn named<'a>(element: &'a Element, name: &str, found: &mut Vec<&'a Element>) {
     for child in &element.children {
