@@ -1,7 +1,10 @@
 # dui 源码模型
 > 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
 > 2026-12-24：英文版的平台控件表新增了 `colors`（按外观的令牌名记录应用主题的颜色）以及填写这些颜色的转换器说明。此译文尚未同步。
+> 2026-12-24：英文版新增了由应用自行放置的文字（TextKit、`TextRenderer`）以及应用预先绘制的图片的 `pixelsPerUnit`。本译文尚未同步。
 > 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
+> 2026-12-24：英文版的 `pixelSnapping` 新增 `text-point` 和 `text-pixel` 两个值。本译文尚未同步。
+> 2026-12-24：英文版的 `wrapShape` 图片 alpha 现在也从 WebP（未旋转；动画取第一帧）和 GIF（透明逻辑画面上的第一帧）读取。本译文尚未同步。
 > 2026-12-24：英文版的 `wrapShape` 图片 alpha 新增 JPEG（整体不透明），并写明 GIF、WebP、SVG 图片没有 alpha 而被报告的原因。本译文尚未同步。
 > 2026-12-24：英文版说明 `embeddedContentSizing`（frame-sizing）不影响布局：Chrome 161 不会按此值调整框架大小。本译文尚未同步。
 > 2026-12-24：英文版的 `wrapShape` 新增由图片或渐变的 alpha 构成的 `image` 值，以及生产者写在 `asset` 引用上的 `alpha`。此译文尚未同步。
@@ -86,6 +89,7 @@
 > 2026-12-23：英文版新增了圆角的垂直半径属性 `borderTopLeftRadiusY`、`borderTopRightRadiusY`、`borderBottomRightRadiusY`、`borderBottomLeftRadiusY`。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-24：英文版的绘图（Drawings）新增了在三角形各顶点带颜色的填充 `mesh`，以及 SwiftUI 网格渐变的测量规则。本译文尚未同步。
+> 2026-12-24：英文版的绘图（Drawings）新增了运行应用着色器得到的图片（`execution`、`replacesElement`），以及用编译器的符号在应用代码中查找着色器调用的方法。本译文尚未同步。
 > 2026-12-23：英文版为字体面新增了 `order`、`settings`、`local()` 与 `tech()` 来源、字体集合文件（`ttc`、`otc`）和 `fontPaletteValues`。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了由路径计算出的路径（布尔组合、反向、裁剪、展平、描边轮廓、另一区域内外的线条）的绘制规则，以及矢量图像路径裁剪的规则。本译文尚未同步。

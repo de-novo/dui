@@ -19,8 +19,9 @@ import {
 
 /**
  * `text-fit`: the fit with the limit on the side the text changes to, which CSS takes as a
- * percentage of the font size; `1em` is that size. A limit CSS cannot write leaves the fit
- * without a declaration of this row.
+ * percentage of the font size; `1em` is that size. Another length is that percentage by
+ * typed arithmetic: `calc(100% * (length / 1em))` (CSS Values 4 §10.9). A limit CSS cannot
+ * write leaves the fit without a declaration of this row.
  */
 function textFitCss(values: Record<string, Json>, view: View): string[] {
   const fit = values.textFit;
@@ -29,14 +30,39 @@ function textFitCss(values: Record<string, Json>, view: View): string[] {
   const limit = word.startsWith("grow") ? values.textFitMaximumSize : values.textFitMinimumSize;
   if (!limit || limit.kind === "keyword" || word.startsWith("grow-shrink"))
     return [`text-fit: ${word}`];
-  if (limit.kind !== "length") return [];
+  if (limit.kind !== "length" && limit.kind !== "clamp") return [];
+  const css = cssValue(limit, view);
   const share =
     limit.unit === "percent"
-      ? cssValue(limit, view)
+      ? css
       : limit.unit === "em"
         ? `${Number(limit.value) * 100}%`
-        : undefined;
+        : css && `calc(100% * (${css} / 1em))`;
   return share ? [`text-fit: ${word} ${share}`] : [];
+}
+
+/**
+ * Limits in units of the screen that stay apart from their contrast in both views (390 and
+ * 1440 px wide). A shrinking limit holds the text back between the size that fits the line
+ * (about 6 px) and the font size (20 px): 2 such units hold it in the narrow view and their
+ * contrast in the wide one. A growing limit lies above the font size and below the size
+ * that fills the line; units of the screen not named keep their example.
+ */
+const SCREEN_SHRINK = 2;
+const SCREEN_GROW: Record<string, number> = { vmax: 2.5, cqmax: 2.5, vmin: 6, cqmin: 6 };
+
+/**
+ * A text-fit limit of `share` times the font size in `unit`, about: a glyph is about half
+ * an em wide and its capital about 0.7 em high.
+ */
+function fitAmount(unit: string, share: number): number | undefined {
+  if (/^([sld]?v|cq)/.test(unit)) return share < 1 ? SCREEN_SHRINK : SCREEN_GROW[unit];
+  if (unit === "percent") return share * 100;
+  if (["em", "rem", "ic", "ric", "lh", "rlh"].includes(unit)) return share;
+  if (["ch", "ex", "rch", "rex"].includes(unit)) return share * 2;
+  if (["cap", "rcap"].includes(unit)) return share * 1.4;
+  if (["px", "dp", "sp"].includes(unit)) return share * 16;
+  return unit === "pt" ? share * 12 : undefined;
 }
 
 /**
@@ -183,7 +209,7 @@ export function typesettingRows(): Record<string, CellRow> {
       {
         value: "150%",
         contrast: "120%",
-        lengthAmount: (unit) => (unit === "percent" ? 150 : unit === "em" ? 1.5 : undefined),
+        lengthAmount: (unit) => fitAmount(unit, 1.5),
         lengthContrast: (amount) => amount * 0.8,
         scene: fitted("grow", true),
         css: fitCss,
@@ -194,7 +220,7 @@ export function typesettingRows(): Record<string, CellRow> {
       {
         value: "80%",
         contrast: "50%",
-        lengthAmount: (unit) => (unit === "percent" ? 80 : unit === "em" ? 0.8 : undefined),
+        lengthAmount: (unit) => fitAmount(unit, 0.8),
         lengthContrast: (amount) => amount * 0.6,
         scene: fitted("shrink", false),
         css: fitCss,

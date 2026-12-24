@@ -1,8 +1,11 @@
 //! Replaces percentage expressions and percentage heights once their basis is proven.
 
-use super::bases::{
-    PercentageBasisAxis, independent_content_height, percentage_basis_axis,
-    percentage_containing_bases,
+use super::{
+    bases::{
+        PercentageBasisAxis, independent_content_height, percentage_basis_axis,
+        percentage_containing_bases,
+    },
+    flex_items::{flex_main_axis_item, hold_items_around, runs_along},
 };
 use crate::{
     engine::{
@@ -21,10 +24,10 @@ use crate::{
     style::length_expression_px,
 };
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use taffy::{
     AvailableSpace, NodeId,
-    prelude::{Dimension, Display, FlexDirection, Size},
+    prelude::{Dimension, Display, Size},
 };
 
 fn pending_flow_height(record: &Record) -> Option<&sm::LengthExpressionNode> {
@@ -79,17 +82,19 @@ pub(in crate::engine) fn resolve_flow_heights(
                 .map_err(|e| LayoutError(e.to_string()))
         };
         let parent_style = style_for(parent)?;
-        let indefinite_flex_main_size = parent_style.display == Display::Flex
-            && matches!(
-                parent_style.flex_direction,
-                FlexDirection::Column | FlexDirection::ColumnReverse
-            );
+        let indefinite_flex_main_size = runs_along(parent_style, true);
+        // An item of a column with a height has its own only after the layout, and the share
+        // would hold it at the height it asks for.
+        let negotiated = match parent.parent.map(|column| builder.tree.style(column)) {
+            Some(Ok(column)) => runs_along(column, true) && !column.size.height.is_auto(),
+            _ => false,
+        };
         // A flex/grid ancestor of the parent can stretch or flex the parent away from
         // its specified height. That does not make the specified input circular here:
         // the post-layout check below compares the parent's used content height with
         // this basis and retries with the calculation unresolved if flex negotiation
         // disproved it.
-        if parent_style.display == Display::Grid || indefinite_flex_main_size {
+        if parent_style.display == Display::Grid || indefinite_flex_main_size || negotiated {
             continue;
         }
         let Some(basis) = independent_content_height(parent, parent_style) else {
@@ -136,8 +141,31 @@ pub(in crate::engine) fn resolve_flow_heights(
     Ok(bases)
 }
 
+/// How many boxes with percentage expressions can stand in each other: each pass settles one.
+const MOST_PASSES: usize = 32;
+
 struct PercentageExpressionScan {
     updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+}
+
+/// Whether a property acts on the width of its box; the others act on the height.
+fn changes_width(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    !matches!(
+        property,
+        P::Height
+            | P::MinHeight
+            | P::MaxHeight
+            | P::Top
+            | P::Bottom
+            | P::PaddingTop
+            | P::PaddingBottom
+            | P::MarginTop
+            | P::MarginBottom
+            | P::BorderTopWidth
+            | P::BorderBottomWidth
+            | P::RowGap
+    )
 }
 
 fn scan_percentage_length_expressions(
@@ -152,6 +180,7 @@ fn scan_percentage_length_expressions(
         .map(|(index, record)| (u64::from(record.taffy), index))
         .collect();
     let mut updates = Vec::new();
+    let mut changing = BTreeSet::new();
     for (index, record) in builder.records.iter().enumerate() {
         if record.unresolved_values.is_empty() {
             continue;
@@ -185,9 +214,35 @@ fn scan_percentage_length_expressions(
             ) else {
                 continue;
             };
-            updates.push((record.taffy, *property, px, record.overrides));
+            changing.insert((index, changes_width(*property)));
+            updates.push((index, axis, (record.taffy, *property, px, record.overrides)));
         }
     }
+    // A percentage refers to the size its containing box ends up with, so a box waits for the
+    // boxes around it whose own size on that axis is about to change, and for those beside
+    // them that share a flex box with them.
+    let parent = |index: usize| {
+        let parent = builder.records[index].parent?;
+        indices.get(&u64::from(parent)).copied()
+    };
+    let changing_inside: BTreeSet<_> = changing
+        .iter()
+        .filter_map(|&(index, width)| Some((parent(index)?, width)))
+        .collect();
+    let unsettled = |above: usize, width: bool| {
+        changing.contains(&(above, width))
+            || flex_main_axis_item(builder, above, !width)
+                && parent(above).is_some_and(|flex| changing_inside.contains(&(flex, width)))
+    };
+    let updates = updates
+        .into_iter()
+        .filter(|(index, axis, _)| {
+            let width = matches!(axis, PercentageBasisAxis::Width);
+            !std::iter::successors(parent(*index), |&above| parent(above))
+                .any(|above| unsettled(above, width))
+        })
+        .map(|(_, _, update)| update)
+        .collect();
     Ok(PercentageExpressionScan { updates })
 }
 
@@ -196,6 +251,13 @@ fn apply_percentage_expression_scan(
     scan: PercentageExpressionScan,
 ) -> Result<usize, LayoutError> {
     let mut changed = Vec::new();
+    for (taffy, property, ..) in &scan.updates {
+        use sm::StyleProperty as P;
+        let height = matches!(property, P::Height | P::MinHeight | P::MaxHeight);
+        if height || changes_width(*property) {
+            hold_items_around(builder, *taffy, height)?;
+        }
+    }
     for (taffy, property, px, overrides) in scan.updates {
         let mut taffy_style = builder
             .tree
@@ -246,7 +308,7 @@ pub(in crate::engine) fn resolve_percentage_length_expressions(
     viewport: Size2,
     root_bases: RootPercentageBases,
 ) -> Result<(), LayoutError> {
-    for _ in 0..8 {
+    for _ in 0..MOST_PASSES {
         let scan = scan_percentage_length_expressions(builder, viewport, root_bases)?;
         if scan.updates.is_empty() {
             break;

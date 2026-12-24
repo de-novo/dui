@@ -37,6 +37,8 @@ test("the rules name each API once, with a known operation", () => {
     "image",
     "vectorImage",
     "textBox",
+    "glyphs",
+    "contentsFormat",
     "points",
     "particles",
     "vertices",

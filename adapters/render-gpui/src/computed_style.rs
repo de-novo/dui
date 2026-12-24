@@ -433,6 +433,8 @@ pub(crate) fn compute_style_in(
         })
         .unwrap_or(env.root_font_size);
     let mut shadow = None;
+    // The picture of such an element has its own paint in it.
+    let replaced = shared::replaced_element::replaces(node);
     let declarations = || {
         node.get("style")
             .and_then(Value::as_array)
@@ -440,6 +442,7 @@ pub(crate) fn compute_style_in(
             .flatten()
             .filter(|declaration| condition_applies(declaration.get("when"), env))
             .map(|declaration| (property_name(declaration), declaration))
+            .filter(move |(property, _)| !replaced || shared::replaced_element::applies(property))
     };
     // An `em` counts from the element's own font size, wherever that is declared. Only
     // the font size itself counts from the parent's.

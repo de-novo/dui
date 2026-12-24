@@ -113,7 +113,8 @@ pub use drawing::{
     DrawBlend, DrawColorSpace, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImagePaint,
     DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawMesh, DrawMeshGradient,
     DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop,
-    DrawStroke, DrawTextAlign, DrawTextBaseline, DrawTile, Drawing, DrawingSource,
+    DrawStroke, DrawTextAlign, DrawTextBaseline, DrawTile, Drawing, DrawingSource, ExecutedProgram,
+    ExecutionTool, PictureExecution, ProgramArgument, ProgramEffect, ReplacedElement,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,

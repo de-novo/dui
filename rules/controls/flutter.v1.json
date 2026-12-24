@@ -1648,7 +1648,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "color": "$onSurface"
                 },
@@ -1672,7 +1672,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "color": "$onSurface"
                 },
@@ -1703,7 +1703,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48
                 },
                 "when": [
@@ -1714,7 +1714,7 @@
                     "style": {
                       "marginStart": {
                         "times": "firstWeekday",
-                        "percent": 14.285
+                        "percent": 14.2857
                       }
                     }
                   }
@@ -2265,7 +2265,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": "14.285%",
+                      "width": "14.2857%",
                       "height": 42,
                       "color": "$onSurface"
                     },
@@ -2289,7 +2289,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": "14.285%",
+                      "width": "14.2857%",
                       "height": 42,
                       "color": "$onSurface"
                     },
@@ -2335,7 +2335,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 50,
                   "color": "$onSurface"
                 },
@@ -2347,7 +2347,7 @@
                     "style": {
                       "marginStart": {
                         "times": "firstWeekday",
-                        "percent": 14.285
+                        "percent": 14.2857
                       }
                     }
                   }

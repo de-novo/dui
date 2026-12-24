@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "Measured by scripts/platforms/swiftui-drawing.swift with ImageRenderer, macOS Version 26.5.2 (Build 25F84)",
+  "source": "Measured by scripts/platforms/swiftui-drawing.swift, macOS Version 26.5.2 (Build 25F84)",
   "measured": {
     "edge": 80,
     "edges": {

@@ -103,7 +103,8 @@ export function alertDialog(facts) {
           name: "texts",
           style: { direction: "column", alignItems: "center", paddingX: words.x, paddingBottom: words.height - detail.y - detail.height, gap: detail.y - title.y - title.height, textAlign: "center" },
           parts: [
-            { name: "title", type: "heading", slot: "title" },
+            // GTK gives a line of text a whole number of points.
+            { name: "title", type: "heading", style: { minHeight: title.height }, slot: "title" },
             { name: "text", type: "body", slot: "text" },
             { name: "content", type: "body", style: { direction: "column" }, slot: "content" },
           ],

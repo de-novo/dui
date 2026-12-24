@@ -62,7 +62,8 @@ const HEAD = "variant:header|tree-header";
 const sorted = (name, glyph) => ({ ...mark(name, glyph), only: [`current:${name}`] });
 
 /// A row of a column view. Each title has a line at its left and below it; the cells keep the
-/// place of the line between them empty.
+/// place of the line between them empty. GTK gives the columns whole points and ours share the
+/// width evenly, so a text stays where its cell says.
 export function tableRow(facts) {
   const [head, row, titles] = [facts.node("table", "header"), facts.node("table", "row"), facts.node("table", "button", 1)];
   const [first, second, cell] = [facts.label("table").frame, facts.label("table", 1).frame, facts.label("table", 2).frame];
@@ -87,7 +88,7 @@ export function tableRow(facts) {
     parts: [
       {
         name: "cell",
-        style: { display: "table-cell", verticalAlign: "middle", paddingX: cell.x, grow: 1 },
+        style: { display: "table-cell", verticalAlign: "middle", paddingX: cell.x, grow: 1, pixelSnapping: "auto" },
         when: [
           { if: ["current:kept"], style: { grow: 0 } },
           { if: ["!first"], style: { paddingStart: cell.x + edge } },

@@ -1030,6 +1030,7 @@
           "damping": "damping",
           "velocity": "initialVelocity",
           "mirrored": true,
+          "phaseWithoutMass": true,
           "defaults": {"duration": 0.5, "bounce": 0, "initialVelocity": 0},
           "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
         },
@@ -1128,6 +1129,7 @@
           "duration": "withDuration",
           "delay": "delay",
           "easing": "options",
+          "takesOver": "options",
           "flags": {"repeat": "repeat", "alternate": "autoreverse"},
           "defaults": {"delay": 0, "options": "UIView.AnimationOptions.curveEaseInOut"}
         },
@@ -1194,6 +1196,19 @@
           "same": "CASpringAnimation",
           "defaults": {"mass": 3, "stiffness": 1000, "damping": 500, "duration": 0.5, "fillMode": "both"}
         },
+        "UITextCursorDropPositionAnimator.animate": {
+          "same": "CASpringAnimation",
+          "defaults": {"mass": 1, "stiffness": 400, "damping": 35, "duration": 0.51, "fillMode": "both"}
+        },
+        "UIViewControllerTransitionCoordinator.animate": {
+          "kind": "beside",
+          "of": "transition",
+          "timings": {
+            "UINavigationController.pushViewController": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 438.64908, "damping": 41.88790, "initialVelocity": 8.77}},
+            "UINavigationController.popViewController": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 438.64908, "damping": 41.88790, "initialVelocity": 8.77}}
+          }
+        },
+        "UIViewControllerTransitionCoordinator.animateAlongsideTransition": {"same": "UIViewControllerTransitionCoordinator.animate"},
         "UIPercentDrivenInteractiveTransition": {
           "kind": "driven",
           "of": "animation",
@@ -1222,6 +1237,7 @@
           "kind": "tween",
           "unit": "s",
           "duration": "duration",
+          "takesOver": "setAnimationBeginsFromCurrentState",
           "delay": "delay",
           "easing": "curve",
           "count": "repeatCount",
@@ -1247,6 +1263,7 @@
           "easing": "$curve",
           "unit": "s",
           "duration": "withDuration",
+          "takesOver": "options",
           "delay": "delay",
           "frames": "keyframes",
           "framesUnit": "spans",
@@ -1666,6 +1683,7 @@
       },
       "widgets": {
         "CATiledLayer.fadeDuration": {"enter": {"type": "animation", "arguments": {"transition": "opacity", "animation": {"type": "linear", "arguments": {"duration": "$fadeDuration"}}}}, "defaults": {"fadeDuration": 0.25}},
+        "UIScrollView": {"bounce": true, "zooms": "UIScrollView.setZoomScale", "reads": ["bounce", "alwaysBounceHorizontal", "alwaysBounceVertical"], "defaults": {"bounces": true, "bouncesHorizontally": true, "bouncesVertically": true, "bouncesZoom": true, "minimumZoomScale": 1, "maximumZoomScale": 1}},
         "scrollIndicatorsFlash": {"mark": "scrollIndicator", "thumb": "thumbColor", "track": "trackColor", "durationMs": 1500, "shares": [[0, 0, [0.42, 0, 0.58, 1]], [0.333333, 1], [0.666667, 1, [0.42, 0, 0.58, 1]], [1, 0]], "defaults": {"trackColor": "#00000000"}},
         "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},
         "UIPageControlTimerProgress": {"progress": {"property": "width", "from": 8, "to": 26, "duration": "preferredDuration", "at": "currentProgress"}, "reads": ["isRunning"]},

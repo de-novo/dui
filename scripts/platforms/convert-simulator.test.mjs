@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { bodyPlaces } from "../../adapters/native-map/motion-bodies.mjs";
 import { convertMotion } from "./convert-motion.mjs";
-import { progressAt, shownAt } from "./play-motion.mjs";
+import { between, progressAt, shownAt } from "./play-motion.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../fixtures/native-motion/${name}.json`, import.meta.url), "utf8"));
-const { snaps, pages, flash, zooms, keyboard, tilts } = read("uikit-simulator");
+const { snaps, pages, flash, zooms, keyboard, tilts, bounces, sections, alongside, pinches } = read("uikit-simulator");
 const { rows: bars } = read("uikit-status-bar");
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 
@@ -23,13 +23,18 @@ function nearest(most, off) {
   return Math.min(...Array.from({ length: most * 4 + 1 }, (_, step) => off(step / 4)));
 }
 
-const SHAPES = [{}, { shape: "ellipse" }];
+/** The shapes of the items by UIKit's number: a box, an oval and a triangle. */
+const SHAPES = [
+  () => ({}),
+  () => ({ shape: "ellipse" }),
+  (x, y) => ({ path: [{ kind: "move", x: -x, y: -y }, { kind: "line", x, y }, { kind: "line", x: -x, y }, { kind: "close" }] }),
+];
 
 test("an item snaps to its point by four springs", () => {
   for (const { size: [width, height], move: [x, y], damping, turns, density, kind, places } of snaps) {
     const snap = { snapPoint: { x, y }, ...(damping === null ? {} : { damping }) };
     const behaviors = [{ type: "UISnapBehavior", arguments: snap }, { type: "UIDynamicItemBehavior", arguments: { allowsRotation: turns, density } }];
-    const found = bodyPlaces({ platform: "iOS", items: [{ center: { x: 0, y: 0 }, size: { width, height }, ...SHAPES[kind] }], behaviors }, places.at(-1)[0]);
+    const found = bodyPlaces({ platform: "iOS", items: [{ center: { x: 0, y: 0 }, size: { width, height }, ...SHAPES[kind](width / 2, height / 2) }], behaviors }, places.at(-1)[0]);
     for (const [step, ...expected] of places) {
       const [[across, down, angle]] = found[step - 1];
       [across, down, (angle * 180) / Math.PI].forEach((value, axis) => assert.ok(Math.abs(value - expected[axis]) < 0.03, `${JSON.stringify(snap)}, step ${step}: ${value}, not ${expected[axis]}`));
@@ -52,7 +57,7 @@ test("a page scrolls away for the next one, also in right-to-left text", () => {
         }),
       ));
     // A busy Mac draws a frame later than its time.
-    assert.ok(nearest(34, off) < (rightToLeft ? 20 : 1), `${way}: ${nearest(34, off)}`);
+    assert.ok(nearest(34, off) < 1, `${way}: ${nearest(34, off)}`);
   }
 });
 
@@ -109,5 +114,76 @@ test("the status bar fades as long as the animation around the change", () => {
     const opacity = (time) => (animations.length && duration ? shownAt(animations, time, { width: 1, height: 1 }).opacity : hides ? 0 : 1);
     const off = (late) => Math.max(...steps.map(([time, seen]) => Math.abs(opacity(Math.max(time * 1000 - late, 0)) - seen)));
     assert.ok(nearest(125, off) < 0.03, `${animation}, ${duration}: ${nearest(125, off)}`);
+  }
+});
+
+/** The only way that the content has moved, in points at a time. */
+function movedAt([{ timing, tracks: [track] }], axis, time) {
+  const [first, last, share] = between(track, timing, time);
+  const [from, to] = [first, last].map(({ value }) => value.operations[0].translate[axis].value);
+  return from + (to - from) * share;
+}
+
+/** UIKit puts the content at half points. */
+const HALF = 0.5;
+
+test("content past its edge follows the finger and comes back", () => {
+  const scroll = (impact, given = {}) => animationsOf({ motion: "widget", type: "UIScrollView", arguments: given, impact });
+  for (const { side, length, held, speed, back } of bounces) {
+    const axis = side === "top" ? "y" : "x";
+    for (const [pulled, past] of held) assert.ok(Math.abs(movedAt(scroll({ side, length, pulled: pulled / length, isHeld: true }), axis, 0) - past) <= HALF / 2 + 0.01);
+    // A fling is at the edge when UIKit takes over.
+    const pulled = back[0][1] > 0 ? back[0][1] / (0.55 * (1 - back[0][1] / length)) / length : 0;
+    const way = scroll({ side, length, pulled, velocity: speed });
+    const off = nearest(40, (late) => Math.max(...back.slice(1).map(([time, past]) => Math.abs(movedAt(way, axis, Math.max(time * 1000 - late, 0)) - past))));
+    assert.ok(off <= HALF, `${side}, ${speed} points a second: ${off}`);
+  }
+  const drag = { side: "top", length: 400, pulled: 0.2 };
+  for (const off of ["bounces", "bouncesVertically"]) assert.deepEqual(scroll(drag, { [off]: false }), []);
+  assert.equal(scroll(drag, { bouncesHorizontally: false }).length, 1);
+  for (const { bounce, ...switches } of sections) {
+    const across = { ...drag, side: "left" };
+    for (const fits of [false, true]) assert.equal(scroll({ ...across, fits }, { bounce }).length, scroll({ ...across, fits }, switches).length, bounce);
+  }
+  const [bottom] = scroll({ ...drag, side: "bottom" });
+  assert.ok(movedAt([bottom], "y", 0) < 0, "content past its end moves up");
+});
+
+/** The transitions of the system by the names in the fixture. */
+const TRANSITIONS = {
+  cover: "UIModalTransitionStyle.coverVertical",
+  "page sheet": "UIModalTransitionStyle.coverVertical",
+  "form sheet": "UIModalTransitionStyle.coverVertical",
+  dissolve: "UIModalTransitionStyle.crossDissolve",
+  flip: "UIModalTransitionStyle.flipHorizontal",
+  push: "UINavigationController.pushViewController",
+  pop: "UINavigationController.popViewController",
+  own: { type: "UIView.animate", arguments: { withDuration: 0.8, options: ["curveLinear"] } },
+};
+
+test("a view of the application moves beside a transition as the system does", () => {
+  for (const { name, steps } of alongside) {
+    const transition = TRANSITIONS[name.replace(/ (comes|goes)$/, "")];
+    const [animation] = animationsOf({ motion: "change", box: "position", spec: { type: "UIViewControllerTransitionCoordinator.animate", arguments: { transition } } });
+    // Its box went 100 points from 30 to 130; the end of a spring is a jump of what no one sees.
+    // The times are right to about a millisecond, in which the fastest goes half a point.
+    const off = (late) => Math.max(...steps.slice(0, -2).map(([time, shown]) => Math.abs(30 + 100 * progressAt(animation, Math.max(time * 1000 - late, 0)) - shown)));
+    assert.ok(nearest(90, off) < 0.6, `${name}: ${nearest(90, off)}`);
+  }
+});
+
+test("a pinch past the limits shows less and less of it and goes back into them", () => {
+  const [smallest, largest] = [0.8, 1.5];
+  for (const { to, held, shown, duration, bezier } of pinches) {
+    const zoomed = (pinch, given = {}) => animationsOf({ motion: "widget", type: "UIScrollView", arguments: { minimumZoomScale: smallest, maximumZoomScale: largest, ...given }, pinch });
+    const scales = ([{ tracks: [{ keyframes }] }]) => keyframes.map(({ value }) => value.operations[0].scale.x);
+    for (const [scale, zoom] of held) assert.ok(Math.abs(scales(zoomed({ scale, isHeld: true }))[0] - zoom) < 0.0002, `${scale}: ${zoom}`);
+    const [scale] = held.at(-1);
+    assert.ok(Math.abs(scales(zoomed({ scale }))[1] - to) < 1e-9);
+    // The way back is as long as from the zoom that shows as the fingers go.
+    const [{ timing }] = zoomed({ scale: to === largest ? largest / (2 - shown / largest) : smallest * (2 - smallest / shown) });
+    assert.ok(Math.abs(timing.durationMs - duration * 1000) < 2, `${shown} to ${to}: ${timing.durationMs}, not ${duration * 1000}`);
+    assert.deepEqual(timing.easing.points, bezier);
+    assert.equal(scales(zoomed({ scale, isHeld: true }, { bouncesZoom: false }))[0], to);
   }
 });

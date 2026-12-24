@@ -36,6 +36,19 @@ export function simpleCss(
     ].map((word) => [word, null]),
   );
   const same: Words = {};
+  // A quarter turn or a mirror shows the stored pixels, of which the page draws a turned copy
+  // (src/browser/image-turn.ts).
+  const storedPixels: Words = Object.fromEntries(
+    [
+      "rotate-90",
+      "rotate-180",
+      "rotate-270",
+      "flip",
+      "flip-rotate-90",
+      "flip-rotate-180",
+      "flip-rotate-270",
+    ].map((word) => [word, "none"]),
+  );
   // The SVG 1.1 names, which browsers know longer than those of CSS Inline 3 §4.2.3.
   const svgEdges: Words = { "text-bottom": "text-after-edge", "text-top": "text-before-edge" };
   const table: Record<string, [css: string, words: Words]> = {
@@ -153,10 +166,11 @@ export function simpleCss(
     masonryTolerance: ["fit-tolerance", same],
     blendMode: ["mix-blend-mode", nativeBlend],
     imageSampling: ["image-rendering", same],
-    imageOrientation: ["image-orientation", same],
+    imageOrientation: ["image-orientation", storedPixels],
     dynamicRangeLimit: ["dynamic-range-limit", same],
     systemColorOverride: ["forced-color-adjust", same],
     accentColor: ["accent-color", same],
+    colorScheme: ["color-scheme", same],
     caretColor: ["caret-color", same],
     caretShape: ["caret-shape", same],
     textStrokeWidth: ["-webkit-text-stroke-width", same],
@@ -231,14 +245,17 @@ export function simpleCss(
       ? values.textFitMaximumSize
       : values.textFitMinimumSize;
     const plain = !limit || limit.value === "none" || !/^(grow|shrink)\b/.test(fit.value ?? "");
-    // The limit is a percentage of the font size; `1em` is that size (CSS Values 4 §6.1.1).
+    // The limit is a percentage of the font size; `1em` is that size (CSS Values 4 §6.1.1),
+    // and another length is that percentage by typed arithmetic (§10.9).
+    const length =
+      !plain && (limit.kind === "length" || limit.kind === "clamp") ? text(limit) : undefined;
     const share = plain
       ? ""
       : limit.unit === "percent"
         ? text(limit)
         : limit.unit === "em"
           ? `${Number(limit.value) * 100}%`
-          : undefined;
+          : length && `calc(100% * (${length} / 1em))`;
     out.push({
       property: "textFit",
       css: "text-fit",

@@ -377,7 +377,7 @@
                     },
                     {
                       "property": "elevation",
-                      "value": {"kind":"length","value":0.6,"unit":"rem"},
+                      "value": {"kind":"length","value":0.75,"unit":"rem"},
                       "from": {
                         "syntax": "inline",
                         "text": "elevation: fixture",
@@ -386,7 +386,7 @@
                     },
                     {
                       "property": "elevation",
-                      "value": {"kind":"length","value":0.3,"unit":"rem"},
+                      "value": {"kind":"length","value":0.375,"unit":"rem"},
                       "from": {
                         "syntax": "inline",
                         "text": "elevation: fixture",
@@ -411,8 +411,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -435,8 +435,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -638,8 +638,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -662,8 +662,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -3135,8 +3135,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -3159,8 +3159,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -7187,7 +7187,7 @@
                     },
                     {
                       "property": "elevation",
-                      "value": {"kind":"length","value":9,"unit":"sp"},
+                      "value": {"kind":"length","value":8,"unit":"sp"},
                       "from": {
                         "syntax": "inline",
                         "text": "elevation: fixture",
@@ -7196,7 +7196,7 @@
                     },
                     {
                       "property": "elevation",
-                      "value": {"kind":"length","value":4.5,"unit":"sp"},
+                      "value": {"kind":"length","value":4,"unit":"sp"},
                       "from": {
                         "syntax": "inline",
                         "text": "elevation: fixture",
@@ -7221,8 +7221,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -7245,8 +7245,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; color: #111111; font-size: 20px\"></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); box-shadow: 0px 4px 8px 3px color-mix(in srgb, #000000 15%, transparent), 0px 1px 3px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ffffff; border-radius: 12px; box-shadow: 0px 8px 12px 6px color-mix(in srgb, #000000 15%, transparent), 0px 4px 4px 0px color-mix(in srgb, #000000 30%, transparent); color: #111111; font-size: 20px\"></div></div>",
             "actions": [],
             "assertions": [
               {

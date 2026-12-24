@@ -10,7 +10,8 @@
 //!   emphasized (measured on macOS 26.5), and `surfaceMaterial` has no such value, so nothing
 //!   is left to draw.
 //! - `contentVibrancy`: how content takes color from a material is not published.
-//! - `shaderEffect`: the shader is a program of the app, which the model does not carry.
+//! - `shaderEffect`: the shader is a program of the app, which the model does not carry. It is
+//!   drawn where a host ran it and wrote the picture (`replaced_element`).
 
 use super::{group, style_values::Values};
 use crate::RValue;
@@ -20,7 +21,7 @@ pub(super) const MATERIAL: &str =
 pub(super) const VIBRANCY: &str =
     "how content takes color from a system material is not published as a formula";
 pub(super) const SHADER: &str =
-    "a custom shader is a program of the app, which the model does not carry";
+    "a custom shader is a program of the app, and nobody ran it to give its picture";
 
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
 pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {

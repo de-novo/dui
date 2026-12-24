@@ -4,6 +4,7 @@
 //! conversion from model values to attribute text. Keeping it here means the painters
 //! cannot disagree about which styles they draw.
 
+use SvgStyle::{Attribute, Inert, Unsupported};
 use dui_core::source_model::{self as sm, StyleProperty as P, StyleValue as V};
 
 /// What one winning style means for an element of an inline vector drawing.
@@ -125,210 +126,300 @@ pub fn svg_style(
     value: &V,
     length_px: impl Fn(&sm::Length) -> Option<f64>,
 ) -> Option<SvgStyle> {
-    use SvgStyle::{Attribute, Inert, Unsupported};
-    let color = |name| match value {
-        V::Color { value, .. } => Attribute(name, value.clone()),
-        V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
-        _ => Unsupported("the vector color is unresolved"),
+    let declared = Declared {
+        tag,
+        value,
+        length_px: &length_px,
     };
-    let number = |name| match value {
-        V::Number { value } => Attribute(name, value.to_string()),
-        _ => Unsupported("the vector number is unresolved"),
-    };
-    let one_length = |value: &sm::Length| {
+    declared
+        .paint(property)
+        .or_else(|| declared.stroke(property))
+        .or_else(|| declared.text(property))
+        .or_else(|| declared.geometry(property))
+        .or_else(|| declared.filter(property))
+}
+
+const BASELINES: &[(&str, &str)] = &[
+    ("text-top", "text-before-edge"),
+    ("text-bottom", "text-after-edge"),
+];
+
+/// One declared value on one element, read as the attributes that need its kind.
+struct Declared<'a> {
+    tag: &'a str,
+    value: &'a V,
+    length_px: &'a dyn Fn(&sm::Length) -> Option<f64>,
+}
+
+impl Declared<'_> {
+    fn color(&self, name: &'static str) -> SvgStyle {
+        match self.value {
+            V::Color { value, .. } => Attribute(name, value.clone()),
+            V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
+            _ => Unsupported("the vector color is unresolved"),
+        }
+    }
+
+    fn number(&self, name: &'static str) -> SvgStyle {
+        match self.value {
+            V::Number { value } => Attribute(name, value.to_string()),
+            _ => Unsupported("the vector number is unresolved"),
+        }
+    }
+
+    fn length_text(&self, value: &sm::Length) -> Option<String> {
         if value.unit == sm::LengthUnit::Percent {
             Some(format!("{}%", value.value))
         } else {
-            length_px(value).map(|px| px.to_string())
+            (self.length_px)(value).map(|px| px.to_string())
         }
-    };
-    let length = |name| match value {
-        V::Length { value, unit } => one_length(&sm::Length {
-            value: *value,
-            unit: *unit,
-        })
-        .map_or(Unsupported("the vector length is unresolved"), |text| {
-            Attribute(name, text)
-        }),
-        V::Keyword { value } if value == "auto" => Attribute(name, value.clone()),
-        _ => Unsupported("the vector length is unresolved"),
-    };
-    // Model keywords that differ from the SVG spelling are listed; others are the same.
-    let keyword = |name, spelling: &[(&str, &str)]| match value {
-        V::Keyword { value } => Attribute(
-            name,
-            spelling
-                .iter()
-                .find(|(model, _)| model == value)
-                .map_or(value.as_str(), |(_, svg)| svg)
-                .to_owned(),
-        ),
-        _ => Unsupported("the vector keyword is unresolved"),
-    };
-    let reference = |name| match value {
-        V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
-        V::Keyword { value } if sm::element_reference_id(value).is_some() => {
-            Attribute(name, format!("url({value})"))
+    }
+
+    fn length(&self, name: &'static str) -> SvgStyle {
+        match self.value {
+            V::Length { value, unit } => self
+                .length_text(&sm::Length {
+                    value: *value,
+                    unit: *unit,
+                })
+                .map_or(Unsupported("the vector length is unresolved"), |text| {
+                    Attribute(name, text)
+                }),
+            V::Keyword { value } if value == "auto" => Attribute(name, value.clone()),
+            _ => Unsupported("the vector length is unresolved"),
         }
-        _ => Unsupported("the element reference is unresolved"),
-    };
-    let is_default = |default: &str| matches!(value, V::Keyword { value } if value == default);
-    let on = |tags: &[&str], style: SvgStyle| if tags.contains(&tag) { style } else { Inert };
-    const BASELINES: &[(&str, &str)] = &[
-        ("text-top", "text-before-edge"),
-        ("text-bottom", "text-after-edge"),
-    ];
-    Some(match property {
-        P::Color => color("color"),
-        P::FillPaint => color("fill"),
-        P::StrokePaint => color("stroke"),
-        P::Opacity => number("opacity"),
-        P::FillOpacity => number("fill-opacity"),
-        P::StrokeOpacity => number("stroke-opacity"),
-        P::StrokeWidth => length("stroke-width"),
-        P::StrokeDashOffset => length("stroke-dashoffset"),
-        P::StrokeMiterlimit => number("stroke-miterlimit"),
-        P::StrokeLineCap => keyword("stroke-linecap", &[]),
-        P::StrokeLineJoin => keyword("stroke-linejoin", &[]),
-        P::StrokeDashArray => {
-            if let V::DashPattern { dashes } = value {
-                dashes
-                    .iter()
-                    .map(|dash| dash.single().and_then(one_length))
-                    .collect::<Option<Vec<_>>>()
-                    .map_or(Unsupported("the dash pattern is unresolved"), |dashes| {
-                        Attribute("stroke-dasharray", dashes.join(" "))
-                    })
-            } else {
-                keyword("stroke-dasharray", &[])
-            }
-        }
-        P::FontSize => length("font-size"),
-        P::FontFamily => keyword("font-family", &[]),
-        P::FontStyle => keyword("font-style", &[]),
-        P::FontWeight => match value {
-            V::Keyword { value } => Attribute("font-weight", value.clone()),
-            _ => number("font-weight"),
-        },
-        P::LetterSpacing if is_default("normal") => Attribute("letter-spacing", "0".into()),
-        P::LetterSpacing => length("letter-spacing"),
-        P::WordSpacing if is_default("normal") => Attribute("word-spacing", "0".into()),
-        P::WordSpacing => length("word-spacing"),
-        P::FillRule => keyword("fill-rule", &[]),
-        P::ClipFillRule => keyword("clip-rule", &[]),
-        P::GradientStopColor => on(&["stop"], color("stop-color")),
-        P::GradientStopOpacity => on(&["stop"], number("stop-opacity")),
-        P::TextAnchor => keyword("text-anchor", &[]),
-        // SVG 2 §11.10.1: the inline base direction decides which side `start` and `end`
-        // anchor, and the order of bidirectional runs.
-        // Containers pass the direction on to their text, as the page passes it to the
-        // outermost drawing.
-        P::WritingDirection => on(
-            &[
-                "svg", "g", "a", "switch", "symbol", "text", "tspan", "textPath",
-            ],
-            keyword("direction", &[]),
-        ),
-        P::PaintOrder => keyword("paint-order", &[]),
-        P::EdgeRendering => keyword(
-            "shape-rendering",
-            &[
-                ("speed", "optimizeSpeed"),
-                ("crisp", "crispEdges"),
-                ("precise", "geometricPrecision"),
-            ],
-        ),
-        P::StrokeScaling if is_default("scaled") => Inert,
-        // SVG 2 §13.1: a fixed stroke is drawn in the host coordinate space.
-        P::StrokeScaling => Attribute("vector-effect", "non-scaling-stroke".into()),
-        P::DominantBaseline => keyword("dominant-baseline", BASELINES),
-        P::AlignmentBaseline => keyword("alignment-baseline", BASELINES),
-        P::MaskChannel => on(&["mask"], keyword("mask-type", &[])),
-        // SVG 1.1 §12.7.4; inherited, so containers pass it on to their gradients.
-        P::VectorColorInterpolation => keyword(
-            "color-interpolation",
-            &[("srgb", "sRGB"), ("linear-rgb", "linearRGB")],
-        ),
-        P::FilterColorSpace => match value {
+    }
+
+    /// Model keywords that differ from the SVG spelling are listed; others are the same.
+    fn keyword(&self, name: &'static str, spelling: &[(&str, &str)]) -> SvgStyle {
+        match self.value {
             V::Keyword { value } => Attribute(
-                "color-interpolation-filters",
-                if filters_in_linear_light(value) {
-                    "linearRGB"
-                } else {
-                    "sRGB"
-                }
-                .into(),
+                name,
+                spelling
+                    .iter()
+                    .find(|(model, _)| model == value)
+                    .map_or(value.as_str(), |(_, svg)| svg)
+                    .to_owned(),
             ),
-            _ => Unsupported("the filter color space is unresolved"),
-        },
-        P::FilterFloodColor => on(&["feFlood", "feDropShadow"], color("flood-color")),
-        P::FilterFloodOpacity => on(&["feFlood", "feDropShadow"], number("flood-opacity")),
-        P::FilterLightingColor => on(
-            &["feDiffuseLighting", "feSpecularLighting"],
-            color("lighting-color"),
-        ),
-        // Chrome moves a `use` instance by CSS `x` and `y`, but ignores its CSS size.
-        P::ShapeX if tag == "use" => length("x"),
-        P::ShapeY if tag == "use" => length("y"),
-        P::ShapeX => on(POSITIONED, length("x")),
-        P::ShapeY => on(POSITIONED, length("y")),
-        // SVG 2 §9: `auto` is 0 on a rectangle and the intrinsic size on an image.
-        P::Width | P::Height => {
-            let name = if property == P::Width {
-                "width"
-            } else {
-                "height"
-            };
-            match value {
-                V::Keyword { value } if value == "auto" => match tag {
-                    "rect" | "foreignObject" => Attribute(name, "0".into()),
-                    "image" => Unsupported("an automatic image size needs its intrinsic size"),
-                    _ => Inert,
-                },
-                _ if POSITIONED.contains(&tag) => length(name),
-                _ => Inert,
-            }
+            _ => Unsupported("the vector keyword is unresolved"),
         }
-        P::PathMarkerStart => on(MARKERS, reference("marker-start")),
-        P::PathMarkerMid => on(MARKERS, reference("marker-mid")),
-        P::PathMarkerEnd => on(MARKERS, reference("marker-end")),
-        // Chrome hides a `display: none` graphic or group but still draws a marker that is.
-        // A resource that is `display: none` is left out by the caller.
-        P::Display if tag == "marker" => Inert,
-        P::Display => match value {
-            V::Keyword { value } if value == "none" => Attribute("display", value.clone()),
-            V::Keyword { .. } => Attribute("display", "inline".into()),
-            _ => Unsupported("the vector display is unresolved"),
-        },
-        P::Visibility => match value {
-            V::Keyword { value } if matches!(value.as_str(), "visible" | "hidden" | "collapse") => {
-                Attribute("visibility", value.clone())
+    }
+
+    fn reference(&self, name: &'static str) -> SvgStyle {
+        match self.value {
+            V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
+            V::Keyword { value } if sm::element_reference_id(value).is_some() => {
+                Attribute(name, format!("url({value})"))
             }
-            _ => Unsupported("the vector visibility is unresolved"),
-        },
-        P::ShapeCenterX => on(&["circle", "ellipse"], length("cx")),
-        P::ShapeCenterY => on(&["circle", "ellipse"], length("cy")),
-        P::ShapeRadius => on(&["circle"], length("r")),
-        P::ShapeRadiusX => on(&["ellipse", "rect"], length("rx")),
-        P::ShapeRadiusY => on(&["ellipse", "rect"], length("ry")),
-        P::PathTrimStart if matches!(value, V::Number { value } if *value == 0.0) => Inert,
-        P::PathTrimEnd if matches!(value, V::Number { value } if *value == 1.0) => Inert,
-        P::PathTrimStart | P::PathTrimEnd => {
-            Unsupported("the SVG rasterizer cannot trim an outline by length")
+            _ => Unsupported("the element reference is unresolved"),
         }
-        P::PathData => on(&["path"], path_data(value)),
-        P::VectorViewBox => on(&["svg", "symbol", "marker", "pattern"], view_box(value)),
-        P::StrokeAlignment => stroke_alignment(value),
-        // The wave a stroke is drawn as has no SVG attribute; the serializer reads these
-        // two, in user units, and draws the wave itself.
-        P::StrokeWaveAmplitude if matches!(value, V::Length { value, .. } if *value == 0.0) => {
+    }
+
+    fn is_default(&self, default: &str) -> bool {
+        matches!(self.value, V::Keyword { value } if value == default)
+    }
+
+    fn on(&self, tags: &[&str], style: SvgStyle) -> SvgStyle {
+        if tags.contains(&self.tag) {
+            style
+        } else {
             Inert
         }
-        P::StrokeWaveLength if matches!(value, V::Length { value, .. } if *value == 0.0) => Inert,
-        P::StrokeWaveAmplitude => length("stroke-wave-amplitude"),
-        P::StrokeWaveLength => length("stroke-wave-length"),
-        _ => return None,
-    })
+    }
+
+    /// Paints, opacities, rules of filling and what is shown at all.
+    fn paint(&self, property: P) -> Option<SvgStyle> {
+        Some(match property {
+            P::Color => self.color("color"),
+            P::FillPaint => self.color("fill"),
+            P::StrokePaint => self.color("stroke"),
+            P::Opacity => self.number("opacity"),
+            P::FillOpacity => self.number("fill-opacity"),
+            P::StrokeOpacity => self.number("stroke-opacity"),
+            P::FillRule => self.keyword("fill-rule", &[]),
+            P::ClipFillRule => self.keyword("clip-rule", &[]),
+            P::GradientStopColor => self.on(&["stop"], self.color("stop-color")),
+            P::GradientStopOpacity => self.on(&["stop"], self.number("stop-opacity")),
+            P::PaintOrder => self.keyword("paint-order", &[]),
+            P::EdgeRendering => self.keyword(
+                "shape-rendering",
+                &[
+                    ("speed", "optimizeSpeed"),
+                    ("crisp", "crispEdges"),
+                    ("precise", "geometricPrecision"),
+                ],
+            ),
+            P::MaskChannel => self.on(&["mask"], self.keyword("mask-type", &[])),
+            // SVG 1.1 §12.7.4; inherited, so containers pass it on to their gradients.
+            P::VectorColorInterpolation => self.keyword(
+                "color-interpolation",
+                &[("srgb", "sRGB"), ("linear-rgb", "linearRGB")],
+            ),
+            // Chrome hides a `display: none` graphic or group but still draws a marker that is.
+            // A resource that is `display: none` is left out by the caller.
+            P::Display if self.tag == "marker" => Inert,
+            P::Display => match self.value {
+                V::Keyword { value } if value == "none" => Attribute("display", value.clone()),
+                V::Keyword { .. } => Attribute("display", "inline".into()),
+                _ => Unsupported("the vector display is unresolved"),
+            },
+            P::Visibility => match self.value {
+                V::Keyword { value }
+                    if matches!(value.as_str(), "visible" | "hidden" | "collapse") =>
+                {
+                    Attribute("visibility", value.clone())
+                }
+                _ => Unsupported("the vector visibility is unresolved"),
+            },
+            _ => return None,
+        })
+    }
+
+    /// Strokes, their markers and the parts of an outline they cover.
+    fn stroke(&self, property: P) -> Option<SvgStyle> {
+        Some(match property {
+            P::StrokeWidth => self.length("stroke-width"),
+            P::StrokeDashOffset => self.length("stroke-dashoffset"),
+            P::StrokeMiterlimit => self.number("stroke-miterlimit"),
+            P::StrokeLineCap => self.keyword("stroke-linecap", &[]),
+            P::StrokeLineJoin => self.keyword("stroke-linejoin", &[]),
+            P::StrokeDashArray => {
+                if let V::DashPattern { dashes } = self.value {
+                    dashes
+                        .iter()
+                        .map(|dash| dash.single().and_then(|length| self.length_text(length)))
+                        .collect::<Option<Vec<_>>>()
+                        .map_or(Unsupported("the dash pattern is unresolved"), |dashes| {
+                            Attribute("stroke-dasharray", dashes.join(" "))
+                        })
+                } else {
+                    self.keyword("stroke-dasharray", &[])
+                }
+            }
+            P::StrokeScaling if self.is_default("scaled") => Inert,
+            // SVG 2 §13.1: a fixed stroke is drawn in the host coordinate space.
+            P::StrokeScaling => Attribute("vector-effect", "non-scaling-stroke".into()),
+            P::PathMarkerStart => self.on(MARKERS, self.reference("marker-start")),
+            P::PathMarkerMid => self.on(MARKERS, self.reference("marker-mid")),
+            P::PathMarkerEnd => self.on(MARKERS, self.reference("marker-end")),
+            P::PathTrimStart if matches!(self.value, V::Number { value } if *value == 0.0) => Inert,
+            P::PathTrimEnd if matches!(self.value, V::Number { value } if *value == 1.0) => Inert,
+            P::PathTrimStart | P::PathTrimEnd => {
+                Unsupported("the SVG rasterizer cannot trim an outline by length")
+            }
+            P::StrokeAlignment => stroke_alignment(self.value),
+            // The wave a stroke is drawn as has no SVG attribute; the serializer reads these
+            // two, in user units, and draws the wave itself.
+            P::StrokeWaveAmplitude if matches!(self.value, V::Length { value, .. } if *value == 0.0) => {
+                Inert
+            }
+            P::StrokeWaveLength if matches!(self.value, V::Length { value, .. } if *value == 0.0) => {
+                Inert
+            }
+            P::StrokeWaveAmplitude => self.length("stroke-wave-amplitude"),
+            P::StrokeWaveLength => self.length("stroke-wave-length"),
+            _ => return None,
+        })
+    }
+
+    /// Fonts, spacing, direction and baselines of text.
+    fn text(&self, property: P) -> Option<SvgStyle> {
+        Some(match property {
+            P::FontSize => self.length("font-size"),
+            P::FontFamily => self.keyword("font-family", &[]),
+            P::FontStyle => self.keyword("font-style", &[]),
+            P::FontWeight => match self.value {
+                V::Keyword { value } => Attribute("font-weight", value.clone()),
+                _ => self.number("font-weight"),
+            },
+            P::LetterSpacing if self.is_default("normal") => {
+                Attribute("letter-spacing", "0".into())
+            }
+            P::LetterSpacing => self.length("letter-spacing"),
+            P::WordSpacing if self.is_default("normal") => Attribute("word-spacing", "0".into()),
+            P::WordSpacing => self.length("word-spacing"),
+            P::TextAnchor => self.keyword("text-anchor", &[]),
+            // SVG 2 §11.10.1: the inline base direction decides which side `start` and `end`
+            // anchor, and the order of bidirectional runs.
+            // Containers pass the direction on to their text, as the page passes it to the
+            // outermost drawing.
+            P::WritingDirection => self.on(
+                &[
+                    "svg", "g", "a", "switch", "symbol", "text", "tspan", "textPath",
+                ],
+                self.keyword("direction", &[]),
+            ),
+            P::DominantBaseline => self.keyword("dominant-baseline", BASELINES),
+            P::AlignmentBaseline => self.keyword("alignment-baseline", BASELINES),
+            _ => return None,
+        })
+    }
+
+    /// The place, size and outline of a shape.
+    fn geometry(&self, property: P) -> Option<SvgStyle> {
+        Some(match property {
+            // Chrome moves a `use` instance by CSS `x` and `y`, but ignores its CSS size.
+            P::ShapeX if self.tag == "use" => self.length("x"),
+            P::ShapeY if self.tag == "use" => self.length("y"),
+            P::ShapeX => self.on(POSITIONED, self.length("x")),
+            P::ShapeY => self.on(POSITIONED, self.length("y")),
+            // SVG 2 §9: `auto` is 0 on a rectangle and the intrinsic size on an image.
+            P::Width | P::Height => {
+                let name = if property == P::Width {
+                    "width"
+                } else {
+                    "height"
+                };
+                match self.value {
+                    V::Keyword { value } if value == "auto" => match self.tag {
+                        "rect" | "foreignObject" => Attribute(name, "0".into()),
+                        "image" => Unsupported("an automatic image size needs its intrinsic size"),
+                        _ => Inert,
+                    },
+                    _ if POSITIONED.contains(&self.tag) => self.length(name),
+                    _ => Inert,
+                }
+            }
+            P::ShapeCenterX => self.on(&["circle", "ellipse"], self.length("cx")),
+            P::ShapeCenterY => self.on(&["circle", "ellipse"], self.length("cy")),
+            P::ShapeRadius => self.on(&["circle"], self.length("r")),
+            P::ShapeRadiusX => self.on(&["ellipse", "rect"], self.length("rx")),
+            P::ShapeRadiusY => self.on(&["ellipse", "rect"], self.length("ry")),
+            P::PathData => self.on(&["path"], path_data(self.value)),
+            P::VectorViewBox => self.on(
+                &["svg", "symbol", "marker", "pattern"],
+                view_box(self.value),
+            ),
+            _ => return None,
+        })
+    }
+
+    /// The colors of filter primitives.
+    fn filter(&self, property: P) -> Option<SvgStyle> {
+        Some(match property {
+            P::FilterColorSpace => match self.value {
+                V::Keyword { value } => Attribute(
+                    "color-interpolation-filters",
+                    if filters_in_linear_light(value) {
+                        "linearRGB"
+                    } else {
+                        "sRGB"
+                    }
+                    .into(),
+                ),
+                _ => Unsupported("the filter color space is unresolved"),
+            },
+            P::FilterFloodColor => self.on(&["feFlood", "feDropShadow"], self.color("flood-color")),
+            P::FilterFloodOpacity => {
+                self.on(&["feFlood", "feDropShadow"], self.number("flood-opacity"))
+            }
+            P::FilterLightingColor => self.on(
+                &["feDiffuseLighting", "feSpecularLighting"],
+                self.color("lighting-color"),
+            ),
+            _ => return None,
+        })
+    }
 }
 
 /// The `d` attribute of a path from one `path()` shape, or no outline for `none`.
