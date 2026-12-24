@@ -182,16 +182,16 @@ pub(super) fn prepare(
     context.selection = Selection { boxes, styles };
 }
 
-/// The declarations of an element that style its selected text, without the highlight part
-/// of their conditions.
-fn highlight_declarations(node: &Value, env: &RenderEnv) -> Vec<Value> {
+/// The declarations of an element that style a `part` of its text (`selection` or
+/// `placeholder`), without the highlight part of their conditions.
+pub(super) fn declarations_for(node: &Value, part: &str, env: &RenderEnv) -> Vec<Value> {
     node.get("style")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|declaration| {
             let when = declaration.get("when")?.as_object()?;
-            if when.get("highlight").and_then(Value::as_str) != Some("selection") {
+            if when.get("highlight").and_then(Value::as_str) != Some(part) {
                 return None;
             }
             let mut rest = when.clone();
@@ -217,7 +217,7 @@ fn collect(
     let id = node.get("id").and_then(Value::as_str);
     let element = node.get("kind").and_then(Value::as_str) == Some("element");
     let own = if element {
-        highlight_declarations(node, env)
+        declarations_for(node, "selection", env)
     } else {
         Vec::new()
     };

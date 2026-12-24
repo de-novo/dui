@@ -53,6 +53,8 @@ pub struct SharedPaintContext {
     pub(super) style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
     /// The highlights of the selected text and their `::selection` styles.
     pub(super) selection: super::text_selection::Selection,
+    /// The styles of the placeholders ([`super::placeholder`]).
+    pub(super) placeholders: BTreeMap<String, super::style_values::Values>,
     /// The laid-out documents inside the frames.
     pub(crate) embedded: super::embedded_document::EmbeddedCards,
 }

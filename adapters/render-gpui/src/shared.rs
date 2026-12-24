@@ -90,6 +90,7 @@ mod painter;
 mod particles;
 mod pixel_snapping;
 mod placed;
+mod placeholder;
 mod platform_effects;
 mod popover_arrow;
 mod projected_layer;

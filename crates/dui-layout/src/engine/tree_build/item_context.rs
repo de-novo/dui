@@ -64,6 +64,35 @@ impl ItemContext {
         {
             item.flex_basis = Dimension::length(0.0);
         }
+        self.count_clipped_width(item);
+    }
+
+    /// A row asked for the width of its contents counts the width of an item, whatever its
+    /// basis (Flexbox §9.9.1), but the solver counts only the basis of an item whose overflow is
+    /// hidden. Such an item becomes a clipped one, with what hiding adds to that: no automatic
+    /// minimum, and a formatting context of its own.
+    fn count_clipped_width(self, item: &mut Style) {
+        let axes = [item.overflow.x, item.overflow.y];
+        if self != Self::FlexRow
+            || item.flex_basis.is_auto()
+            || length(item.size.width).is_none()
+            || !axes.contains(&Overflow::Hidden)
+            || axes.contains(&Overflow::Scroll)
+            || matches!(item.position, Position::Absolute | Position::Fixed)
+        {
+            return;
+        }
+        for axis in [&mut item.overflow.x, &mut item.overflow.y] {
+            if *axis == Overflow::Hidden {
+                *axis = Overflow::Clip;
+            }
+        }
+        if item.min_size.width.is_auto() {
+            item.min_size.width = LengthPercentageAuto::length(0.0);
+        }
+        if item.display == Display::Block {
+            item.display = Display::FlowRoot;
+        }
     }
 }
 

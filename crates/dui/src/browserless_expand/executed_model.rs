@@ -115,7 +115,7 @@ pub(super) fn model_with_executed_root(
     let is_fragment = static_document && matches!(selected.root, Node::Fragment(_));
     let is_whole_static_document = static_document && !is_fragment;
     let mut root = if is_fragment {
-        fragment_with_executed_body(&selected.root, tree, &mut converter)?
+        executed_body(&selected.root, tree, &mut converter)?
     } else {
         convert_with_shadow_roots(tree, &mut converter, false)?
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
@@ -182,22 +182,26 @@ fn mark_modal_dialog(root: &mut Value) {
     }
 }
 
-/// Keeps the fragment of the source and fills it with what the executed body shows.
-fn fragment_with_executed_body(
+/// The executed body in the place of a source that names only its contents. The body itself
+/// keeps its classes and styles: it may lay out its children, such as a column with the last
+/// one at the bottom. Without a body the source's fragment stays, empty.
+fn executed_body(
     fragment: &Node,
     tree: &Value,
     converter: &mut NodeConverter<'_>,
 ) -> Result<Value, String> {
-    let mut fragment = serde_json::to_value(fragment).map_err(|error| error.to_string())?;
     let tag = |node: &Value| node.get("tag").and_then(Value::as_str).map(str::to_owned);
     let body = child_nodes(Some(tree)).find(|child| tag(child).as_deref() == Some("body"));
-    let mut children = Vec::new();
-    for child in child_nodes(body)
-        .filter(|child| !matches!(tag(child).as_deref(), Some("script" | "template")))
-    {
-        children.extend(convert_with_shadow_roots(child, converter, false)?);
+    if let Some(mut body) = body.cloned() {
+        if let Some(children) = body.get_mut("children").and_then(Value::as_array_mut) {
+            children.retain(|child| !matches!(tag(child).as_deref(), Some("script" | "template")));
+        }
+        if let Some(body) = convert_with_shadow_roots(&body, converter, false)? {
+            return Ok(body);
+        }
     }
-    fragment["children"] = Value::Array(children);
+    let mut fragment = serde_json::to_value(fragment).map_err(|error| error.to_string())?;
+    fragment["children"] = Value::Array(Vec::new());
     Ok(fragment)
 }
 
@@ -469,10 +473,10 @@ mod tests {
         assert_eq!(converted.screens, model.screens);
         assert_eq!(converted.components.len(), 1);
         assert_eq!(converted.components[0].name, "Page detail");
-        let Node::Fragment(root) = &converted.components[0].root else {
-            panic!("expected static fragment")
+        let Node::Element(root) = &converted.components[0].root else {
+            panic!("expected the executed body")
         };
-        assert_eq!(root.id, "root-detail");
+        assert_eq!(root.tag, "body");
         assert_eq!(root.children.len(), 1);
         assert!(matches!(root.children[0], Node::Text(_)));
         assert_eq!(

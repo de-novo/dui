@@ -18,6 +18,13 @@ pub(super) fn image_extension(path: &str) -> Option<&'static str> {
     )
 }
 
+/// The type of an image by its bytes, as the extension its asset gets.
+pub(super) fn image_type(bytes: &[u8]) -> Option<&'static str> {
+    ["png", "jpg", "gif", "webp", "avif", "svg"]
+        .into_iter()
+        .find(|extension| image_magic_matches(extension, bytes))
+}
+
 pub(super) fn image_magic_matches(extension: &str, bytes: &[u8]) -> bool {
     match extension {
         "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),

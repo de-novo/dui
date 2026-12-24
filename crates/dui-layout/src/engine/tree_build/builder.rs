@@ -51,6 +51,9 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) inline_facts: LayoutFacts,
     pub(in crate::engine) boundaries: Vec<containment::Boundary>,
     pub(in crate::engine) contained: BTreeSet<String>,
+    /// Boxes with element children that a style contains on their inline axis, with the width
+    /// the contents count as.
+    pub(in crate::engine) inline_contained: BTreeMap<u64, f64>,
     /// The boxes with layout containment, by model id.
     pub(in crate::engine) layout_contained: BTreeSet<String>,
     /// Block containers with `marginTrim`, in tree order.
@@ -148,6 +151,7 @@ impl<'a> Builder<'a> {
             inline_facts: LayoutFacts::new(),
             boundaries: Vec::new(),
             contained: BTreeSet::new(),
+            inline_contained: BTreeMap::new(),
             layout_contained: BTreeSet::new(),
             margin_trims: Vec::new(),
             safe_area_ignores: BTreeMap::new(),

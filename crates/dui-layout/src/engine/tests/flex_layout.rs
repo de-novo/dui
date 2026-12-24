@@ -382,3 +382,35 @@ fn a_row_as_wide_as_its_content_counts_the_content_of_its_shares() {
         );
     }
 }
+
+/// Measured in Chrome 161: a row that is as wide as its contents counts the width of an item
+/// and not its basis, also when the item hides its overflow.
+#[test]
+fn a_shrunk_row_counts_the_width_of_an_item_that_hides_its_overflow() {
+    use sm::StyleProperty as P;
+    let widths = |overflow: &str, grow: f64| {
+        let mut content = element("content", "div", vec![]);
+        content.style.push(declaration(P::Width, px(50.0)));
+        let mut item = element("item", "div", vec![sm::Node::Element(content)]);
+        item.style.extend([
+            declaration(P::Width, px(184.0)),
+            declaration(P::FlexBasis, px(0.0)),
+            declaration(P::Grow, sm::StyleValue::Number { value: grow }),
+            declaration(P::OverflowX, keyword(overflow)),
+            declaration(P::OverflowY, keyword(overflow)),
+        ]);
+        let row = |id: &str, child: sm::Element| {
+            let mut row = element(id, "div", vec![sm::Node::Element(child)]);
+            row.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("row")),
+            ]);
+            row
+        };
+        let tree = layout_test_tree(row("root", row("shrunk", item)));
+        ["shrunk", "item"].map(|id| box_by_id(&tree, id).width)
+    };
+    assert_eq!(widths("visible", 1.0), [184.0, 184.0]);
+    assert_eq!(widths("hidden", 1.0), [184.0, 184.0]);
+    assert_eq!(widths("hidden", 0.0), [184.0, 0.0]);
+}
