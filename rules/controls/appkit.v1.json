@@ -2534,6 +2534,16 @@
       "dark": "#daecff",
       "source": "measured"
     },
+    "switchKnobOnDisabled": {
+      "light": "#ffffff",
+      "dark": "#dce4ec",
+      "source": "measured"
+    },
+    "switchKnobOnDisabledInactive": {
+      "light": "#ffffff",
+      "dark": "#e0e0e0",
+      "source": "measured"
+    },
     "switchKnobOnInactive": {
       "light": "#ffffff",
       "dark": "#e2e2e2",
@@ -10444,6 +10454,7 @@
                 ],
                 "style": {
                   "borderRadius": 0,
+                  "background": "#00000000",
                   "borderColor": "#00000000",
                   "boxShadow": "none"
                 }
@@ -10524,14 +10535,6 @@
                 ],
                 "style": {
                   "boxShadow": "inset 0px 0px 0px 1px $dateLine"
-                }
-              },
-              {
-                "if": [
-                  "has:borderless"
-                ],
-                "style": {
-                  "background": "#00000000"
                 }
               },
               {
@@ -36043,6 +36046,25 @@
                     ],
                     "style": {
                       "background": "$switchKnobOnInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "checked",
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$switchKnobOnDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "checked",
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$switchKnobOnDisabledInactive"
                     }
                   },
                   {

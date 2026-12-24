@@ -103,12 +103,11 @@ export function datePicker(facts) {
       ...aligned(facts, id, (size, { top }) => ({ marginTop: round(fieldBox(facts, id(size)).top - top) })),
       { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 2.5, paddingEnd: 2.5, ...own.regular } },
       ...own.entries.map((entry) => ({ if: [FIELD, ...entry.if], style: entry.style })),
-      { if: [LESS], style: { borderRadius: 0, borderColor: "#00000000", boxShadow: "none" } },
+      { if: [LESS], style: { borderRadius: 0, background: "#00000000", borderColor: "#00000000", boxShadow: "none" } },
       { if: [LESS, `!${FIELD}`], style: lined.regular },
       ...lined.entries.map((entry) => ({ if: [LESS, `!${FIELD}`, ...entry.if], style: entry.style })),
       { if: ["has:bordered"], style: { borderColor: line } },
       { if: ["has:bordered", FIELD], style: { boxShadow: `inset 0px 0px 0px 1px ${line}` } },
-      { if: ["has:borderless"], style: { background: "#00000000" } },
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
     parts: [

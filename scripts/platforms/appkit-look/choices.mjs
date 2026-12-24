@@ -186,6 +186,7 @@ function switchTrack(facts) {
                 background: facts.color("switchKnobOn", id("regular", "checked"), "knob", "color"),
               },
             },
+            { if: ["checked", "disabled"], style: { background: facts.color("switchKnobOnDisabled", id("regular", "checked", "disabled"), "knob", "color") } },
             ...knob.entries.map((entry) => ({
               if: [...entry.if, "checked"],
               style: { left: entry.style.checkedLeft ?? knob.regular.checkedLeft },
