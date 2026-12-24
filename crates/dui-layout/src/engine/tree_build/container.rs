@@ -237,7 +237,8 @@ impl Builder<'_> {
             split_scrollbar_unresolved(style.unresolved.clone());
         unresolved.extend(line_edge_reasons(&boxed));
         let containment = BoxContainment::of(style, self.env, boxed.font_size);
-        if containment.layout {
+        // The shapes of a drawing are no lines of the box around it either.
+        if containment.layout || element.tag == "svg" {
             self.layout_contained.insert(element.id.clone());
         }
         if let Some(trim) = margin_trim::Trim::of(&style.values) {
