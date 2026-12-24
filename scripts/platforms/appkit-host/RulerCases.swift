@@ -70,6 +70,7 @@ let rulerSpecs: [Spec] = [
   RulerCase(name: "marker-room", hasMarkers: true, says: { $0.reservedThicknessForMarkers = 24 }, counts: ["marker-room": 24]),
   RulerCase(name: "accessory-room", hasAccessory: true, says: { $0.reservedThicknessForAccessoryView = 30 }, counts: ["accessory-room": 30]),
   RulerCase(name: "origin", hasMarkers: true, says: { $0.originOffset = 20 }, counts: ["origin-offset": 20]),
+  RulerCase(name: "origin-far", says: { $0.originOffset = 160 }, counts: ["origin-offset": 160]),
   RulerCase(name: "origin-before", unit: .points, variant: "points", says: { $0.originOffset = -30 }, counts: ["origin-offset": -30]),
 ].map { one in
   Spec(

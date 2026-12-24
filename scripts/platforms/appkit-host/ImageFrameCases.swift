@@ -13,7 +13,7 @@ private func framed(_ style: NSImageView.FrameStyle, _ image: CGFloat) -> NSView
 
 /// The frame from its edge inwards, in the middle of its sides and at a corner, and the picture.
 private func probes(_ view: NSView) -> [String: Probe] {
-  var probes: [String: Probe] = ["picture": .extent(side / 2, side / 2), "fill": .color(8, 8), "corner": .fill(NSRect(x: 0, y: 0, width: 8, height: 8), background: (-4, -4))]
+  var probes: [String: Probe] = ["picture": .extent(side / 2, side / 2), "fill": .color(8, 8), "rim": .color(0.75, side / 2), "corner": .fill(NSRect(x: 0, y: 0, width: 8, height: 8), background: (-4, -4))]
   for at in 0..<6 {
     let place = CGFloat(at) + 0.25
     probes["top\(at)"] = .color(side / 2, place)

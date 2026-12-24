@@ -21,7 +21,8 @@ private struct TableCase {
 
 private let columnWidth: CGFloat = 80
 private let rows = [["Alpha", "1 KB"], ["Beta", "2 KB"], ["Gamma", "3 KB"]]
-private let long = "Beta and the rest"
+/// The side of the block in the second row of a table whose rows are as high as what they hold.
+private let tall: CGFloat = 40
 
 private final class Rows: NSObject, NSTableViewDataSource, NSTableViewDelegate {
   let groups: Set<Int>
@@ -42,17 +43,16 @@ private final class Rows: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     ])
     return cell
   }
-  /// A text of several lines that gives its cell its height.
+  /// A view that gives its cell its height: a block in the second row, a text elsewhere.
   private func filled(_ cell: NSTableCellView, _ column: Int, _ row: Int) -> NSView {
-    let label = NSTextField(wrappingLabelWithString: row == 1 && column == 0 ? long : rows[row][column])
-    label.isSelectable = false
-    label.translatesAutoresizingMaskIntoConstraints = false
-    cell.addSubview(label)
-    cell.textField = label
-    NSLayoutConstraint.activate([
-      label.leadingAnchor.constraint(equalTo: cell.leadingAnchor), label.trailingAnchor.constraint(equalTo: cell.trailingAnchor),
-      label.topAnchor.constraint(equalTo: cell.topAnchor), label.bottomAnchor.constraint(equalTo: cell.bottomAnchor),
-    ])
+    let isBlock = row == 1 && column == 0
+    let view = isBlock ? blockView(tall, tall).sized() : NSTextField(labelWithString: rows[row][column])
+    view.translatesAutoresizingMaskIntoConstraints = false
+    cell.addSubview(view)
+    let bottom = view.bottomAnchor.constraint(equalTo: cell.bottomAnchor)
+    // The text beside the block is not as high as it.
+    if row == 1 && !isBlock { bottom.priority = .defaultLow }
+    NSLayoutConstraint.activate([view.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2), view.topAnchor.constraint(equalTo: cell.topAnchor), bottom])
     return cell
   }
 }
@@ -177,6 +177,11 @@ private let styleNames: [NSTableView.Style: String] = [.plain: "plain", .fullWid
 
 private let rowSizes: [NSTableView.RowSizeStyle: String] = [.small: "small", .medium: "medium", .large: "large"]
 
+private func cells(_ row: [String], isGroup: Bool, hasBlock: Bool) -> [Facts] {
+  let shown = isGroup ? [row[0]] : row
+  return shown.enumerated().map { at, text in hasBlock && at == 0 ? ["holds": [block(tall, tall)], "width": columnWidth] : ["text": text, "width": columnWidth] }
+}
+
 private func given(_ one: TableCase) -> Facts {
   var slots: Facts = [
     "content": rows.enumerated().map { at, row in
@@ -184,7 +189,7 @@ private func given(_ one: TableCase) -> Facts {
       let size = one.rowSize.flatMap { rowSizes[$0] }
       return [
         "kind": "table-row", "size": size ?? "", "state": one.selected.contains(at) ? ["selected"] : [], "numbers": isGroup ? ["group": 1] : [:],
-        "slots": ["content": (isGroup ? [row[0]] : one.fitted && at == 1 ? [long, row[1]] : row).map { ["text": $0, "width": columnWidth] }],
+        "slots": ["content": cells(row, isGroup: isGroup, hasBlock: one.fitted && at == 1)],
       ] as Facts
     }
   ]

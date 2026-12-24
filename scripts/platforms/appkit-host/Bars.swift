@@ -116,7 +116,7 @@ func settle(_ window: NSWindow, _ view: NSView) {
 func stagedBar(_ window: NSWindow) -> Staged {
   let buttons: [NSView] = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
   let bar = buttons.first?.superview ?? titleBar(of: window)
-  let holders = bar.subviews.filter { !$0.isHidden && !buttons.contains($0) && holdsText($0) }
+  let holders = bar.subviews.filter { !$0.isHidden && !buttons.contains($0) && (holdsText($0) || holdsItems($0)) }
   let accessories = window.titlebarAccessoryViewControllers.filter { !$0.isHidden }.map(\.view)
   return Staged(window: window, frame: bar, layers: holders + accessories + buttons + separators(in: bar))
 }
@@ -133,6 +133,11 @@ private func separators(in view: NSView) -> [NSView] {
   if view.isHidden { return [] }
   if view.frame.height == 1 && view.subviews.isEmpty { return [view] }
   return view.subviews.flatMap(separators)
+}
+
+/// The items of a toolbar stand apart from the title in some styles of the bar.
+private func holdsItems(_ view: NSView) -> Bool {
+  view is NSButton || view.subviews.contains(where: holdsItems)
 }
 
 private func holdsText(_ view: NSView) -> Bool {

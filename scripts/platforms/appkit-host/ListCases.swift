@@ -65,13 +65,15 @@ private func stage(_ one: ListCase, _ scene: Scene) -> Staged {
   let size = NSSize(width: 220, height: one.sections ? 230 : 160)
   let view = NSHostingView(rootView: Page(one: one, selected: one.selected).frame(width: size.width, height: size.height))
   view.frame = NSRect(origin: .zero, size: size)
-  var staged = stagedLayers(view, in: scene)
-  if one.focused, let table = tableView(in: view) {
-    staged.window.makeFirstResponder(table)
-    settle(staged.window)
-    staged = Staged(window: staged.window, frame: view, layers: [view])
-  }
-  return staged
+  return focusedTable(stagedLayers(view, in: scene), view, one.focused)
+}
+
+/// The list after its table got the keyboard, when it shall have it.
+func focusedTable(_ staged: Staged, _ view: NSView, _ focused: Bool) -> Staged {
+  guard focused, let table = tableView(in: view) else { return staged }
+  staged.window.makeFirstResponder(table)
+  settle(staged.window)
+  return Staged(window: staged.window, frame: view, layers: [view])
 }
 
 /// The texts and what stands behind them. The first header floats at the top edge.
