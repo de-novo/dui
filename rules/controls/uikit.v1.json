@@ -14397,7 +14397,7 @@
                   {
                     "name": "item",
                     "style": {
-                      "width": 95,
+                      "width": 94,
                       "direction": "column"
                     },
                     "when": [
@@ -14406,7 +14406,7 @@
                           "!first"
                         ],
                         "style": {
-                          "marginStart": -9.75
+                          "marginStart": -8
                         }
                       }
                     ],

@@ -8652,7 +8652,19 @@
      "measured": {
       "selected": "#ebebeb",
       "chosen": "#007ef5",
-      "item": "#191919"
+      "item": "#191919",
+      "selected.end": {
+       "x": 140,
+       "y": 36,
+       "width": 21.6667,
+       "height": 2,
+       "area": 42.6296,
+       "leftY": 37,
+       "rightY": 36.4074,
+       "topX": 150.7506,
+       "bottomX": 150.5654,
+       "color": "#ebebeb"
+      }
      }
     },
     "dark": {
@@ -8660,7 +8672,19 @@
      "measured": {
       "selected": "#353535",
       "chosen": "#1bacff",
-      "item": "#f3f3f3"
+      "item": "#f3f3f3",
+      "selected.end": {
+       "x": 140,
+       "y": 36,
+       "width": 21.6667,
+       "height": 2,
+       "area": 42.6438,
+       "leftY": 37,
+       "rightY": 36.3952,
+       "topX": 150.7506,
+       "bottomX": 150.5693,
+       "color": "#353535"
+      }
      }
     }
    }

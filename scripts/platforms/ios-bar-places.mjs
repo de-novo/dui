@@ -23,7 +23,7 @@ const tabs = (numbers) => ({
 });
 
 export const BAR_PLACES = {
-  "tab-bar": { ...tabs(), points: { selected: [75, 31], chosen: [115, 24], item: [200, 24] } },
+  "tab-bar": { ...tabs(), points: { selected: [75, 31], chosen: [115, 24], item: [200, 24] }, marks: { "selected.end": [140, 36, 56, 2] } },
   "tab-bar-inline": tabs({ "inline-items": 1 }),
   "tab-bar-compact": tabs({ "compact-items": 1 }),
   "navigation-bar-opaque": bar({}, { numbers: { opaque: 1, line: 1 }, points: { line: [201, 54.17] } }),
