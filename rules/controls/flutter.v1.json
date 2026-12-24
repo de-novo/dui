@@ -5575,6 +5575,35 @@
         ]
       }
     },
+    "divider": {
+      "source": "flutterDivider",
+      "root": {
+        "name": "space",
+        "style": {"direction": "column", "justifyContent": "center"},
+        "when": [
+          {"if": ["!variant:vertical"], "style": {"height": 16, "width": "fill"}},
+          {"if": ["variant:vertical"], "style": {"direction": "row", "height": "fill", "width": 16}}
+        ],
+        "parts": [
+          {
+            "name": "line",
+            "style": {"background": "$outlineVariant"},
+            "when": [
+              {"if": ["!variant:vertical"], "style": {"height": 1}},
+              {"if": ["variant:vertical"], "style": {"width": 1}}
+            ]
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "flutterDivider",
+      "root": {
+        "name": "space",
+        "style": {"direction": "column", "justifyContent": "center", "height": 16, "width": "fill"},
+        "parts": [{"name": "line", "style": {"height": 1, "background": "$outlineVariant"}}]
+      }
+    },
     "checkbox": {
       "source": "flutterToggle",
       "defaults": {"density-horizontal": 0, "density-vertical": 0},

@@ -420,6 +420,21 @@ fn a_filled_control_of_flutter_has_no_edge_in_another_color() {
     }
 }
 
+/// A divider of Flutter is a line in the middle of its space.
+#[test]
+fn a_divider_of_flutter_stands_in_its_space() {
+    for (variant, along, across) in [
+        (None, P::Width, P::Height),
+        (Some("vertical"), P::Height, P::Width),
+    ] {
+        let control = json!({ "kind": "divider", "look": "flutter", "variant": variant });
+        let model = drawn(control, &[]);
+        assert_eq!(length(root(&model), across), 16.0);
+        assert!(matches!(value(root(&model), along), V::Keyword { value } if value == "fill"));
+        assert_eq!(length(part(root(&model), "line"), across), 1.0);
+    }
+}
+
 #[test]
 fn a_radio_button_of_flutter_is_smaller_than_that_of_the_material_look() {
     let sides = |look: &str| {
