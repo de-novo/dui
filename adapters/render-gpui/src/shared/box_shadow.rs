@@ -388,9 +388,12 @@ struct Blurred {
     deviation: f32,
 }
 
+/// The coverage along a row of a box, `None` above and below it.
+type Row = Option<Arc<[f32]>>;
+
 /// Whether two stretches of rows hold the same ones.
-fn same_rows(a: &[Option<Arc<[f32]>>], b: &[Option<Arc<[f32]>>]) -> bool {
-    let same = |(a, b): (&Option<Arc<[f32]>>, &Option<Arc<[f32]>>)| match (a, b) {
+fn same_rows(a: &[Row], b: &[Row]) -> bool {
+    let same = |(a, b): (&Row, &Row)| match (a, b) {
         (Some(a), Some(b)) => Arc::ptr_eq(a, b),
         (a, b) => a.is_none() && b.is_none(),
     };
@@ -428,7 +431,7 @@ impl Blurred {
         let start = -reach * ROWS;
         let edge = |row: i32| (raster.top as f32 + row as f32 / ROWS as f32) * pixel;
         let mut previous: Option<(_, Arc<[f32]>)> = None;
-        let rows: Vec<Option<Arc<[f32]>>> = (start..(raster.height + reach) * ROWS)
+        let rows: Vec<Row> = (start..(raster.height + reach) * ROWS)
             .map(|row| {
                 let extent = self.extent((edge(row) + edge(row + 1)) / 2.0)?;
                 if let Some((same, line)) = &previous

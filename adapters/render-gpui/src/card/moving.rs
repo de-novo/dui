@@ -78,7 +78,7 @@ struct Next {
 pub(super) struct Kept {
     /// The last one that got ready.
     picture: Option<Picture>,
-    next: Option<Next>,
+    next: Option<Box<Next>>,
     /// Where the card was in the frame before.
     last: Option<Place>,
 }
@@ -139,7 +139,7 @@ impl Picture {
 impl Kept {
     /// The picture in the making, if it still helps: one for this place, or for one that a
     /// moving card has just left.
-    fn take_next(&mut self, look: &Look, moves: bool) -> Option<Next> {
+    fn take_next(&mut self, look: &Look, moves: bool) -> Option<Box<Next>> {
         self.next.take().filter(|next| {
             let picture = &next.picture;
             picture.fits(look) && (moves || picture.way(look, moves) == Way::Same)
@@ -175,7 +175,14 @@ impl Card {
         let next = kept.take_next(&look, moves);
         if way(&kept.picture) == Way::Anew {
             if pace.take() {
-                match self.further(next, &look, pace, window, cx) {
+                let t0 = Instant::now();
+                let had = next.is_some();
+                let done = self.further(next, &look, pace, window, cx);
+                let ms = t0.elapsed().as_secs_f64() * 1e3;
+                if ms > 12.0 {
+                    eprintln!("FURTHER {ms:.1} had {had} zoom {zoom}");
+                }
+                match done {
                     Ok(picture) => kept.picture = Some(picture),
                     Err(next) => kept.next = Some(next),
                 }
@@ -188,7 +195,12 @@ impl Card {
             self.paint_canvas(origin, zoom, window);
             return Vec::new();
         };
+        let t0 = Instant::now();
         picture.recording.paint(look.place, window);
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        if ms > 3.0 {
+            eprintln!("REPLAY {ms:.1} {:?} zoom {zoom}", way(&kept.picture));
+        }
         picture.refused.clone()
     }
 
@@ -196,12 +208,12 @@ impl Card {
     /// several to paint.
     fn further(
         &self,
-        next: Option<Next>,
+        next: Option<Box<Next>>,
         look: &Look,
         pace: &Pace,
         window: &mut Window,
         cx: &mut App,
-    ) -> Result<Picture, Next> {
+    ) -> Result<Picture, Box<Next>> {
         let placed = next.is_none();
         let mut next = next.unwrap_or_else(|| self.begin(look, window));
         if placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over() {
@@ -210,28 +222,28 @@ impl Card {
         self.go_on(next, pace.until, window, cx)
     }
 
-    fn begin(&self, look: &Look, window: &Window) -> Next {
+    fn begin(&self, look: &Look, window: &Window) -> Box<Next> {
         let Place { origin, zoom } = look.place;
-        Next {
+        Box::new(Next {
             card: PlacedCard::new(self.screen(), (origin, zoom), window),
             progress: Progress::default(),
             picture: Picture::new(look, self.area(origin, zoom)),
-        }
+        })
     }
 
     /// Paints more of a picture, out of sight; the whole of it when it got ready.
     fn go_on(
         &self,
-        mut next: Next,
+        mut next: Box<Next>,
         until: Instant,
         window: &mut Window,
         cx: &mut App,
-    ) -> Result<Picture, Next> {
+    ) -> Result<Picture, Box<Next>> {
         let Next {
             card,
             progress,
             picture,
-        } = &mut next;
+        } = &mut *next;
         let Place { origin, zoom } = picture.recording.place;
         let recording = &mut picture.recording;
         let (ready, refused) = crate::raster::collect(|| {

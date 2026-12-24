@@ -175,7 +175,7 @@ fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
     })
 }
 
-fn placement<'a, S: Styles>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
+fn placement<S: Styles>(styles: &S, node: &BoxNode, item: bool) -> Placement {
     let effect = styles.effect(node);
     let Some(values) = styles.style(node) else {
         // An anonymous box: only what layout gives it, such as the place of a copy.
@@ -281,7 +281,7 @@ struct Entry<'a> {
 }
 
 /// Whether a box has fill layers or commands of a drawing painted over its content.
-fn has_foreground<'a, S: Styles>(styles: &S, node: &'a BoxNode) -> bool {
+fn has_foreground<S: Styles>(styles: &S, node: &BoxNode) -> bool {
     let layers = styles
         .style(node)
         .and_then(|values| values.get("foregroundLayers"));
