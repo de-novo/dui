@@ -10,7 +10,7 @@ import { changeRules, contentRule } from "../../adapters/native-map/content-rule
 import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
 import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
-import { placesOf } from "./look-places.mjs";
+import { placesOf, placesOfItems } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";
 import { differences, openReasons, shortForm } from "./model-facts.mjs";
@@ -38,16 +38,20 @@ function without(widget, path, other) {
   return copy;
 }
 
+// The control that draws a part of another one around it.
+const AROUND = { "list-row": "list" };
 const placesByControl = new Map();
-function hasPlace([look, kind, place]) {
+/** The places of a control in a look, with those that the control around it has for it. */
+function allPlaces(look, kind) {
+  const [found, around] = [kind, AROUND[kind]].map((one) => one && controlOf(tables, look, one));
+  return found && new Set([...placesOf(found.control), ...(around ? placesOfItems(around.control) : [])]);
+}
+export function hasPlace([look, kind, place]) {
   // A look draws every control in both schemes, and with the colors of a theme that it uses.
   if (!look || place === "scheme") return true;
   if (place.startsWith("color ")) return colorsOf(look, kind).has(place.slice("color ".length));
   const key = `${look}/${kind}`;
-  if (!placesByControl.has(key)) {
-    const found = controlOf(tables, look, kind);
-    placesByControl.set(key, found && placesOf(found.control));
-  }
+  if (!placesByControl.has(key)) placesByControl.set(key, allPlaces(look, kind));
   const places = placesByControl.get(key);
   // `index-2` is the second of several places that `index` names, and `mark-after-2` is drawn
   // as `mark-after-1` is.

@@ -8,11 +8,16 @@ const OWN_PLACE = ["number index", "number count"];
 // Conditions that compare a repetition with a number of the control.
 const COMPARED = ["below", "at", "current", "before", "after"];
 
+// Conditions that ask the item of a repetition, or the one after it.
+const OF_ITEMS = ["item", "next"];
+
 // `focused or slot:text`: one of several conditions is enough.
 const ofCondition = (condition, repeated = true) => condition.split(" or ").flatMap((one) => ofOne(one, repeated));
 
 function ofOne(condition, repeated) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
+  // What the repeated item says, which is no fact of the control around it (`placesOfItems`).
+  if (OF_ITEMS.includes(field)) return [];
   if (names === undefined && !repeated && (field === "first" || field === "last")) return OWN_PLACE;
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
   if (COMPARED.includes(field)) return [`number ${names}`];
@@ -42,7 +47,7 @@ const numberPlaces = (name) => name.split("/").flatMap((one) => NUMBERS[one] ?? 
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {
   if (!value || typeof value !== "object") return;
-  if (typeof value.times === "string") yield* numberPlaces(value.times);
+  if (typeof value.times === "string" && !value.times.startsWith("item:")) yield* numberPlaces(value.times);
   for (const inner of Object.values(value)) yield* numbersIn(inner);
 }
 
@@ -83,4 +88,15 @@ export function placesOf(control) {
   if (places.has("number value")) places.add("number minimum").add("number maximum");
   for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap((one) => ofCondition(one)).forEach((place) => places.add(place));
   return places;
+}
+
+function* conditionsIn(part) {
+  yield* [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)].flatMap((condition) => condition.split(" or "));
+  for (const inner of part.parts ?? []) yield* conditionsIn(inner);
+}
+
+/** The facts of its items that a control draws around them, such as the line under a row. */
+export function placesOfItems(control) {
+  const asked = [...conditionsIn(control.root)].map((one) => one.replace(/^!/, "").split(/:(.*)/)).filter(([field]) => OF_ITEMS.includes(field));
+  return new Set(asked.flatMap(([, condition]) => ofOne(condition, true)));
 }
