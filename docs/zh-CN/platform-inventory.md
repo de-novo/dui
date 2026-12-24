@@ -7,7 +7,7 @@
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
 > 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
+> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值、path interpolator 的点表、随时间改变数值的动画矢量图（`animatedVector` 事实：路径数据、修剪、旋转、颜色）、带 `fromId`/`toId`/`reversible` 过渡的动画选择器（`animatedSelector` 事实），以及启动画面图标动画的时长（`getTotalDuration`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
 > 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）以及共享元素的键和配置（`rememberSharedContentState`、`SharedContentConfig`、`enabled`）以及吸附式抛掷（`rememberSnapFlingBehavior`、`snapFlingBehavior`、`frameMs`、`snapPoints`）以及分页器抛掷（`PagerDefaults.flingBehavior`、`dragDelta`）以及锚点之间方框的抛掷（`AnchoredDraggableDefaults.flingBehavior`、`animateToWithDecay`、`anchors`）、工具提示的显示动画以及 `targetContentZIndex`/`initialContentZIndex`。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。

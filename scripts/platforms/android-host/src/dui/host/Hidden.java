@@ -65,6 +65,22 @@ final class Hidden {
     }
   }
 
+  /** What the method `name` that the object's class keeps to itself answers to `given`. */
+  static Object answer(Object on, String name, Object... given) {
+    for (Class<?> type = on.getClass(); type != null; type = type.getSuperclass()) {
+      for (Method method : type.getDeclaredMethods()) {
+        if (!method.getName().equals(name) || method.getParameterCount() != given.length) continue;
+        try {
+          method.setAccessible(true);
+          return method.invoke(on, given);
+        } catch (ReflectiveOperationException error) {
+          throw new IllegalStateException(error);
+        }
+      }
+    }
+    throw new IllegalStateException("No method " + name);
+  }
+
   /** Changes the field `name` that the object's own class has. */
   static void write(Object to, String name, Object value) {
     try {

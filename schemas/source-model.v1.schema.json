@@ -6612,6 +6612,10 @@
         },
         "separateAlpha": {
           "type": "boolean"
+        },
+        "gamma": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },
