@@ -458,6 +458,16 @@
       "dark": "#434343",
       "source": "measured"
     },
+    "clearInk": {
+      "light": "#282827",
+      "dark": "#dbdbdb",
+      "source": "measured"
+    },
+    "clearInkInactive": {
+      "light": "#b9b9b9",
+      "dark": "#535353",
+      "source": "measured"
+    },
     "clearTitle": {
       "light": "#272727",
       "dark": "#dddddd",
@@ -17983,6 +17993,7 @@
         "number:compact",
         "number:expanded",
         "number:preference",
+        "number:clear-titlebar",
         "number:untitled=1 if !slot:title|subtitle"
       ],
       "open": [
@@ -44651,6 +44662,25 @@
                 ],
                 "style": {
                   "boxShadow": "none"
+                }
+              },
+              {
+                "if": [
+                  "has:clear-titlebar",
+                  "!variant:joined|segment|plain|scope|selectable"
+                ],
+                "style": {
+                  "color": "$clearInk"
+                }
+              },
+              {
+                "if": [
+                  "has:clear-titlebar",
+                  "!variant:joined|segment|plain|scope|selectable",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$clearInkInactive"
                 }
               },
               {

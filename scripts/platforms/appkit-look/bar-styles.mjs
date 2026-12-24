@@ -12,7 +12,7 @@ export const BAR_STYLES = ["compact", ...TWO_ROWS];
 /// The numbers of a window that the bar and its items need too.
 export const STYLE_NUMBERS = BAR_STYLES.map((name) => `number:${name}`);
 /// What the bar hands to its items: its style, and that they begin where the title would.
-export const HANDED = [...STYLE_NUMBERS, "number:untitled=1 if !slot:title|subtitle"];
+export const HANDED = [...STYLE_NUMBERS, "number:clear-titlebar", "number:untitled=1 if !slot:title|subtitle"];
 
 /// What makes AppKit draw the tall bar.
 export const TOOLS = ["slot:leading|trailing|toolbar|center"];
