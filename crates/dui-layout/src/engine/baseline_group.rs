@@ -5,7 +5,8 @@
 //! itself, from the baselines it reads in the laid-out boxes: each one gets the margin above
 //! that puts its baseline on the lowest one, and all of them the share of the free room that
 //! `baselineGroupPosition` keeps above them (GTK `GtkBox:baseline-position`: "position is used
-//! to allocate the baseline with respect to the extra space available").
+//! to allocate the baseline with respect to the extra space available"), in whole pixels. A child
+//! without a baseline (`baselineChild: none`) stands in the middle of the row, as in GTK 4.24.
 
 use super::{
     atomic_baseline,
@@ -29,6 +30,8 @@ struct Row {
     parent: usize,
     room_above: f64,
     items: Vec<usize>,
+    /// Those that ask for the shared baseline and have none.
+    without: Vec<usize>,
 }
 
 /// Place the children of every row that has a rule of its own.
@@ -75,7 +78,8 @@ fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
         }
         let shared = style.align_items == AlignItems::BASELINE;
         let children = builder.tree.children(record.taffy)?;
-        let mut items = Vec::new();
+        let rules = |index: usize| builder.box_rules.get(&builder.records[index].model_id);
+        let (mut items, mut without) = (Vec::new(), Vec::new());
         for (index, child) in builder.records.iter().enumerate() {
             if !children.contains(&child.taffy) {
                 continue;
@@ -85,17 +89,22 @@ fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
                 .align_self
                 .map_or(shared, |align| align == AlignSelf::BASELINE);
             if on_baseline && own.position != Position::Absolute && own.display != Display::None {
-                items.push(index);
+                if rules(index).is_some_and(|own| own.no_baseline) {
+                    without.push(index);
+                } else {
+                    items.push(index);
+                }
             }
         }
-        let rules = |index: usize| builder.box_rules.get(&builder.records[index].model_id);
         let room_above = rules(parent).map_or(0.0, |rules| rules.room_above);
         let chosen = |&index: &usize| rules(index).is_some_and(|own| own.baseline_child.is_some());
-        if items.iter().any(chosen) || (room_above > 0.0 && !items.is_empty()) {
+        let shares = room_above > 0.0 && !items.is_empty();
+        if shares || !without.is_empty() || items.iter().any(chosen) {
             rows.push(Row {
                 parent,
                 room_above,
                 items,
+                without,
             });
         }
     }
@@ -114,6 +123,12 @@ fn align(
     boxes: &BTreeMap<&str, &BoxNode>,
     facts: &LayoutFacts,
 ) -> Result<(), LayoutError> {
+    for &index in &row.without {
+        let node = builder.records[index].taffy;
+        let mut style = builder.tree.style(node)?.clone();
+        style.align_self = Some(AlignSelf::CENTER);
+        builder.tree.set_style(node, style)?;
+    }
     let mut places = Vec::new();
     for &index in &row.items {
         let id = &builder.records[index].model_id;
@@ -143,7 +158,7 @@ fn share_room(builder: &mut Builder<'_>, row: &Row) -> Result<bool, LayoutError>
         let height = layout.margin.top + layout.size.height + layout.margin.bottom;
         needed = needed.max(f64::from(height));
     }
-    let free = (room - needed) * row.room_above;
+    let free = ((room - needed) * row.room_above).floor();
     if free <= 0.0 {
         return Ok(false);
     }

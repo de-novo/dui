@@ -1226,7 +1226,8 @@ pub enum StyleProperty {
     /// `Box.baseline-position`).
     BaselineGroupPosition,
     /// The child, counted from 0, whose baseline is the baseline of the box (GTK
-    /// `Box.baseline-child`, Android `baselineAlignedChildIndex`).
+    /// `Box.baseline-child`, Android `baselineAlignedChildIndex`). With `none` the box has no
+    /// baseline and is centred among boxes that are aligned by theirs.
     BaselineChild,
     /// The outline that casts the box shadow in place of the border box, as one path in pixels
     /// (Core Animation `shadowPath`).

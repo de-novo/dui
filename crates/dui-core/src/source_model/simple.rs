@@ -890,7 +890,7 @@ simple_styles! {
     BaselineGroupPosition, "baselineGroupPosition", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "top", "center", "bottom"]);
     BaselineChild, "baselineChild", false, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: true, keywords: &["auto"] };
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: true, keywords: &["auto", "none"] };
     ShadowOutline, "shadowOutline", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     CornerRadiusBasis, "cornerRadiusBasis", false, false, SimpleInitial::Keyword("axis"),

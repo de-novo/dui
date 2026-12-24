@@ -74,14 +74,22 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
         Some("underscore") => pixel,
         _ => line.height,
     });
-    // A cursor thinner than a pixel would not be seen.
-    let shaped = own.ratio.map(|ratio| (height * ratio).max(pixel));
-    let width =
-        own.width
-            .or(shaped.filter(|_| !wide))
-            .unwrap_or(if wide { line.character } else { pixel });
+    // GTK 4.24: whole pixels and at least one, with the middle at the place of the cursor.
+    let shaped = own
+        .ratio
+        .filter(|_| own.width.is_none() && !wide)
+        .map(|ratio| (height * ratio / pixel).round().max(1.0));
+    let before = shaped.map_or(0.0, |pixels| (pixels / 2.0).floor() * pixel);
+    let width = own
+        .width
+        .or(shaped.map(|pixels| pixels * pixel))
+        .unwrap_or(if wide { line.character } else { pixel });
     Caret {
-        x: line.start.min(line.limit - width),
+        x: if shaped.is_some() {
+            line.start - before
+        } else {
+            line.start.min(line.limit - width)
+        },
         y: match shape {
             Some("underscore") => bottom - height,
             _ => line.top + (line.height - height) / 2.0,
@@ -171,8 +179,19 @@ mod tests {
         let own = caret(line, None, size(Some(2.0), Some(11.0), None), 1.0);
         assert_eq!((own.y, own.width, own.height), (13.0, 2.0, 11.0));
         // GTK `gtk-cursor-aspect-ratio`.
-        let width = |ratio| caret(line, None, size(None, None, Some(ratio)), 1.0).width;
-        assert_eq!((width(0.2), width(0.04)), (3.0, 1.0));
+        // The pictures of GTK 4.24.1 for a line of 17.75px.
+        let line = CaretLine {
+            height: 17.75,
+            ..line
+        };
+        let shaped = |ratio| {
+            let caret = caret(line, None, size(None, None, Some(ratio)), 1.0);
+            (caret.x - line.start, caret.width)
+        };
+        assert_eq!(
+            [0.04, 0.2, 0.5].map(shaped),
+            [(0.0, 1.0), (-2.0, 4.0), (-4.0, 9.0)]
+        );
     }
 
     #[test]

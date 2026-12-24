@@ -52,6 +52,19 @@ test("GTK ignores its low-level font settings while it sets the rendering up its
   assert.equal(winner([low[0], ["Settings.gtk-xft-hinting", 0]]), "none");
 });
 
+// Measured in GTK 4.24.1 (2026-12-24).
+test("a GTK column has no baseline of its own unless it names a child", () => {
+  const child = (value, ...more) => convert("GTK", [["Box.baseline-child", value], ...more]).style.find(({ property }) => property === "baselineChild").value.value;
+  const vertical = ["Orientable.orientation", "vertical"];
+  assert.deepEqual([child(-1), child(-1, vertical), child(2, vertical)], ["auto", "none", 2]);
+});
+
+test("GTK text settings that give the same picture give the same style", () => {
+  const one = (input, value, property) => styles(convert("GTK", [[input, value]]))[property];
+  assert.deepEqual(["hintmedium", "hintfull"].map((value) => one("Settings.gtk-xft-hintstyle", value, "glyphHinting")), ["full", "full"]);
+  assert.deepEqual([true, false].map((value) => one("TextTag.background-full-height", value, "textBackgroundHeight")), ["line", "line"]);
+});
+
 test("the corner of the content puts the scrollbars on the opposite sides", () => {
   const place = (value) => styles(convert("GTK", [["ScrolledWindow.window-placement", value]])).scrollbarPlacement;
   assert.deepEqual(["top-left", "bottom-left", "top-right", "bottom-right"].map(place), ["right bottom", "right top", "left bottom", "left top"]);
