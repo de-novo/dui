@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-25：英文版新增了逐个单独解析样式表的规则，以及像浏览器一样丢弃块内既非声明也非规则的文本直到分号的规则（`invalid-css-declaration`）。本译文尚未同步。
 > 2026-12-24：英文版新增了SVG 的 SMIL 动画（`animate`、`set`、`animateTransform`、`animateMotion`）转换为 `@keyframes` 规则和动画的规则。本译文尚未同步。
 > 2026-12-24：英文版的 `pixelSnapping` 新增取值 `text-nearest-point` 和 `round-half-down`，`tableLayout: grow` 新增按整点分配剩余宽度的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
