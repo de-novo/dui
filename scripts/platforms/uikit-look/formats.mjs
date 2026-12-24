@@ -5,7 +5,7 @@ import { TURNS } from "../ios-panels-places.mjs";
 import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
 import { COMPONENTS, GAP, HEAD, HIGH, ID, SIDE, SHRUNK, SPACING, small } from "./format-cells.mjs";
-import { pair, placed } from "./shared.mjs";
+import { apart, pair, placed } from "./shared.mjs";
 import { rim, sheetCorners } from "./sheets.mjs";
 
 const UNITS = { mini: 1, small: 2, regular: 3, large: 4, "extra-large": 5 };
@@ -132,11 +132,11 @@ function header(facts) {
 }
 
 export function formatPanel(facts) {
-  facts.named("formatInk", ID, "words.title", "color");
-  facts.named("formatGroup", ID, "group");
-  facts.named("formatSecond", ID, "discLines", "color");
-  facts.named("formatSecondChosen", `${ID}-marked`, "discLines", "color");
-  facts.named("formatArrow", ID, "open", "color");
+  apart(facts, "formatInk", ID, "words.title", "color");
+  apart(facts, "formatGroup", ID, "group");
+  apart(facts, "formatSecond", ID, "discLines", "color");
+  apart(facts, "formatSecondChosen", `${ID}-marked`, "discLines", "color");
+  apart(facts, "formatArrow", ID, "open", "color");
   const row = (components) => ({ name: "row", only: ["!slot:content"], style: { height: round(HIGH), marginBottom: round(GAP) }, parts: components.map(([key, size]) => ({ name: "place", style: { ...HOLDER, grow: UNITS[size] }, parts: [component(facts, key, size === "extra-large")] })) });
   return {
     source: "formats",

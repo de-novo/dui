@@ -1,0 +1,941 @@
+{
+ "schemaVersion": 1,
+ "source": "Read by scripts/platforms/ios-panels-measure.mjs from pictures that scripts/platforms/ios-panels.mjs took of the screen of a simulated iPad Pro of 13 inches, 1032 points wide, with iOS 26.5 in English",
+ "cases": {
+  "columns": {
+   "source": "UISplitViewController.DisplayMode.oneBesideSecondary",
+   "states": [],
+   "kind": "split-view",
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "x": 666,
+       "height": 21,
+       "y": 11.5,
+       "width": 40
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "width": 35.5,
+       "height": 21,
+       "x": 158,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {
+    "panel": {
+     "x": 170,
+     "y": 700
+    },
+    "rim.0": {
+     "x": 10.25,
+     "y": 700
+    },
+    "rim.1": {
+     "x": 10.75,
+     "y": 700
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "panel": "#fafafa",
+      "rim.0": "#ffffff",
+      "rim.1": "#fefefe",
+      "toggle": {
+       "x": 286,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.411,
+       "leftY": 22.1134,
+       "rightY": 22.1115,
+       "topX": 298.6846,
+       "bottomX": 298.6784,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "panel": "#0f0f0f",
+      "rim.0": "#333333",
+      "rim.1": "#242424",
+      "toggle": {
+       "x": 286,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.4156,
+       "leftY": 22.114,
+       "rightY": 22.1097,
+       "topX": 298.6841,
+       "bottomX": 298.6785,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "columns-hidden": {
+   "source": "UISplitViewController.DisplayMode.secondaryOnly",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "hiddenSidebar": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "width": 40,
+       "x": 496,
+       "y": 11.5,
+       "height": 21
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {
+    "disc": {
+     "x": 16,
+     "y": 22
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "disc": "#fdfdfd",
+      "toggle": {
+       "x": 19,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.3739,
+       "leftY": 22.1134,
+       "rightY": 22.1092,
+       "topX": 31.6862,
+       "bottomX": 31.6781,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "disc": "#131313",
+      "toggle": {
+       "x": 19,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.4498,
+       "leftY": 22.1132,
+       "rightY": 22.109,
+       "topX": 31.6836,
+       "bottomX": 31.6781,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "columns-over": {
+   "source": "UISplitViewController.DisplayMode.oneOverSecondary",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "over": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "x": 496,
+       "height": 21,
+       "width": 40,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "height": 21,
+       "y": 11.5,
+       "x": 158,
+       "width": 35.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {
+    "panel": {
+     "x": 170,
+     "y": 700
+    },
+    "page": {
+     "x": 700,
+     "y": 700
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "panel": "#efefef",
+      "page": "#cccccc"
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "panel": "#0f0f0f",
+      "page": "#000000"
+     }
+    }
+   }
+  },
+  "columns-end": {
+   "source": "UISplitViewController.primaryEdge",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "end-sidebar": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "width": 40,
+       "x": 326,
+       "height": 21,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "width": 35.5,
+       "y": 11.5,
+       "x": 838,
+       "height": 21
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "toggle": {
+       "x": 720.5,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.348,
+       "leftY": 22.1134,
+       "rightY": 22.1115,
+       "topX": 733.1846,
+       "bottomX": 733.1784,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "toggle": {
+       "x": 720.5,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.35,
+       "leftY": 22.114,
+       "rightY": 22.1097,
+       "topX": 733.1841,
+       "bottomX": 733.1785,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  "columns-plain": {
+   "source": "UISplitViewController.primaryBackgroundStyle",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "plain-sidebar": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "x": 656,
+       "height": 21,
+       "width": 40,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "width": 35.5,
+       "y": 11.5,
+       "height": 21,
+       "x": 142
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {
+    "line": {
+     "x": 320.25,
+     "y": 700
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "line": "#c6c6c8",
+      "toggle": {
+       "x": 275,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.3739,
+       "leftY": 22.1134,
+       "rightY": 22.1092,
+       "topX": 287.6862,
+       "bottomX": 287.6781,
+       "color": "#191919"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "line": "#38383a",
+      "toggle": {
+       "x": 275,
+       "y": 12,
+       "width": 25.5,
+       "height": 20,
+       "area": 182.4498,
+       "leftY": 22.1132,
+       "rightY": 22.109,
+       "topX": 287.6836,
+       "bottomX": 287.6781,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "columns-no-button": {
+   "source": "UISplitViewController.displayModeButtonVisibility",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "no-button": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "height": 21,
+       "x": 666,
+       "width": 40,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "height": 21,
+       "y": 11.5,
+       "x": 152,
+       "width": 35.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "columns-hidden-no-button": {
+   "source": "UISplitViewController.displayModeButtonVisibility",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "hiddenSidebar": 1,
+    "no-button": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "y": 11.5,
+       "width": 40,
+       "height": 21,
+       "x": 496
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "columns-three": {
+   "source": "UISplitViewController.init(style:)",
+   "states": [],
+   "kind": "split-view",
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ],
+    "supplementary": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Middle"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "width": 40,
+       "y": 11.5,
+       "height": 21,
+       "x": 780
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Middle",
+      "frame": {
+       "x": 404.5,
+       "height": 21,
+       "width": 54,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "First",
+      "frame": {
+       "width": 35.5,
+       "x": 138,
+       "y": 11.5,
+       "height": 21
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "columns-three-one": {
+   "source": "UISplitViewController.init(style:)",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "hiddenSidebar": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ],
+    "supplementary": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Middle"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "height": 21,
+       "width": 40,
+       "x": 656,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Middle",
+      "frame": {
+       "width": 54,
+       "height": 21,
+       "x": 133,
+       "y": 11.5
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  },
+  "columns-three-button": {
+   "source": "UISplitViewController.showsSecondaryOnlyButton",
+   "states": [],
+   "kind": "split-view",
+   "numbers": {
+    "hiddenSidebar": 1,
+    "expand-button": 1
+   },
+   "slots": {
+    "pane": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "First"
+       ]
+      }
+     }
+    ],
+    "content": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Page"
+       ]
+      }
+     }
+    ],
+    "supplementary": [
+     {
+      "kind": "navigation-bar",
+      "slots": {
+       "title": [
+        "Middle"
+       ]
+      }
+     }
+    ]
+   },
+   "parts": {
+    "labels": [
+     {
+      "text": "Page",
+      "frame": {
+       "y": 11.5,
+       "height": 21,
+       "x": 656,
+       "width": 40
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     },
+     {
+      "text": "Middle",
+      "frame": {
+       "y": 11.5,
+       "height": 21,
+       "width": 54,
+       "x": 133
+      },
+      "font": {
+       "pointSize": 17,
+       "drawn": "semibold"
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 1032,
+     "height": 1344
+    }
+   },
+   "points": {},
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {}
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {}
+    }
+   }
+  }
+ }
+}

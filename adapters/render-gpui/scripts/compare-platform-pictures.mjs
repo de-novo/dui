@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -53,7 +53,7 @@ import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
-import { colorsOfMac } from "../../../scripts/platforms/uikit-look.mjs";
+import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
 import { SHAPED_BY_PHONE, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
@@ -86,8 +86,8 @@ const HOSTS = {
     compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
-    // The look has the colors of an iPhone.
-    colors: colorsOfMac,
+    // The table has the values of an iPhone.
+    ownLook: tableOfMac,
   },
   // Small trees of UIKit's own objects that show one native value each, for the values that no
   // browser can show; see scripts/platforms/value-cases.mjs.
@@ -100,7 +100,7 @@ const HOSTS = {
     scale: 2,
     values: "uikit",
     compared: () => true,
-    colors: colorsOfMac,
+    ownLook: tableOfMac,
   },
   // The same cases and the materials on a simulated iPhone.
   "iphone-values": {
@@ -130,6 +130,15 @@ const HOSTS = {
     measured: "rules/controls/measured/ios-panels.v1.json",
     scale: 3,
     pictures: "target/ios-panels/pictures",
+    margin: 0,
+    look: () => "uikit",
+    compared: () => true,
+  },
+  // The same of an iPad, whose window is wide enough for columns.
+  "ipad-panels": {
+    measured: "rules/controls/measured/ipad-panels.v1.json",
+    scale: 2,
+    pictures: "target/ipad-panels/pictures",
     margin: 0,
     look: () => "uikit",
     compared: () => true,
@@ -276,7 +285,7 @@ HOSTS["uikit-phone"] = {
   pictures: "target/uikit-phone/pictures",
   scale: 3,
   compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
-  colors: undefined,
+  ownLook: undefined,
   limit: limitOfPhone,
   // macOS thickens glyphs for its own screens; an iPhone does not.
   plainGlyphs: true,
@@ -314,9 +323,6 @@ const material = () => ({ colors: seedColors(look, seed), beside: { look: "cuper
 const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
 /// The colors of the app around the control of a case: of the whole app, and of a view in it.
 const appTheme = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
-/// The colors that the host's own system has in place of those of the look.
-const systemColors = host.colors?.();
-const themeOf = (one) => (systemColors ? { ...appTheme(one), colors: { ...systemColors, ...appTheme(one)?.colors } } : appTheme(one));
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -353,7 +359,7 @@ const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf)
 /// The model of a case, its controls in the colors of the app and the system around them.
 function modelOf(id, one, ...rest) {
   const made = bareModelOf(id, one, ...rest);
-  for (const component of made.components) dressed(component.root, themeOf(one));
+  for (const component of made.components) dressed(component.root, appTheme(one));
   return made;
 }
 
@@ -617,7 +623,17 @@ for (const [id, one] of Object.entries(measured.cases)) {
 jobs.sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1));
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
-const looks = ["--looks", path.join(repoRoot, "rules/controls")];
+/// The tables of the looks, with the one that a host has in place of its own.
+function looksOf() {
+  const shared = path.join(repoRoot, "rules/controls");
+  if (!host.ownLook) return shared;
+  const folder = path.join(out, "looks");
+  fs.cpSync(shared, folder, { recursive: true, filter: (file) => file === shared || file.endsWith(".v1.json") });
+  const own = host.ownLook();
+  fs.writeFileSync(path.join(folder, `${own.look}.v1.json`), JSON.stringify(own));
+  return folder;
+}
+const looks = ["--looks", looksOf()];
 // A look has thousands of pictures, more than one command line can name.
 const FILES_OF_ONE_RUN = 500;
 /// Draws the controls of models into others: each entry is `{ case, model, expanded }`.

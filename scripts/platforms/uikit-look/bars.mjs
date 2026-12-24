@@ -80,7 +80,7 @@ export function backButton(facts) {
   const [before, after] = [round(beside.x - wide.x), round(end(wide) - end(text.frame))];
   return {
     source: "navigation",
-    open: [GLASS, { if: ["slot:icon", "slot:label"], what: "A picture of the application in place of the arrow beside a name, which the UIKit host has not measured" }],
+    open: [GLASS],
     root: {
       name: "capsule",
       source: "measured",

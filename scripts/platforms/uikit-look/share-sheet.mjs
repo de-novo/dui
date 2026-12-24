@@ -4,7 +4,7 @@ import { MIDDLE, layers, percent } from "../appkit-look/colors.mjs";
 import { DRAWN } from "../appkit-look/marks.mjs";
 import { round } from "../look-facts.mjs";
 import { compass, cursor, folder, glasses, letterA, pages } from "./share-marks.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 import { bent, rim, sheetCorners, words } from "./sheets.mjs";
 
 const ID = "share-sheet";
@@ -86,7 +86,7 @@ function actions(facts) {
 }
 
 export function shareSheet(facts) {
-  facts.named("shareInk", ID, "words.copy", "color");
+  apart(facts, "shareInk", ID, "words.copy", "color");
   return {
     source: "shareSheet",
     open: [

@@ -8237,15 +8237,36 @@
      "height": 72
     }
    },
-   "points": {},
+   "points": {
+    "selected": {
+     "x": 75,
+     "y": 31
+    },
+    "chosen": {
+     "x": 115,
+     "y": 24
+    },
+    "item": {
+     "x": 200,
+     "y": 24
+    }
+   },
    "scenes": {
     "light": {
      "window": "#ffffff",
-     "measured": {}
+     "measured": {
+      "selected": "#ebebeb",
+      "chosen": "#007ef5",
+      "item": "#191919"
+     }
     },
     "dark": {
      "window": "#000000",
-     "measured": {}
+     "measured": {
+      "selected": "#353535",
+      "chosen": "#1bacff",
+      "item": "#f3f3f3"
+     }
     }
    }
   },
@@ -8781,15 +8802,24 @@
      "height": 60
     }
    },
-   "points": {},
+   "points": {
+    "glass": {
+     "x": 28,
+     "y": 36
+    }
+   },
    "scenes": {
     "light": {
      "window": "#ffffff",
-     "measured": {}
+     "measured": {
+      "glass": "#abc3ff"
+     }
     },
     "dark": {
      "window": "#000000",
-     "measured": {}
+     "measured": {
+      "glass": "#2645a1"
+     }
     }
    }
   },
@@ -8926,15 +8956,24 @@
      "height": 60
     }
    },
-   "points": {},
+   "points": {
+    "glass": {
+     "x": 28,
+     "y": 36
+    }
+   },
    "scenes": {
     "light": {
      "window": "#ffffff",
-     "measured": {}
+     "measured": {
+      "glass": "#fdfdfd"
+     }
     },
     "dark": {
      "window": "#000000",
-     "measured": {}
+     "measured": {
+      "glass": "#131313"
+     }
     }
    }
   },
@@ -9031,10 +9070,18 @@
       "slots": {
        "icon": [
         {
-         "box": [
-          12,
-          20
-         ]
+         "block": {
+          "color": "#ff0000",
+          "width": 6,
+          "height": 20
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 6,
+          "height": 20
+         }
         }
        ]
       }
@@ -9135,11 +9182,37 @@
    "scenes": {
     "light": {
      "window": "#ffffff",
-     "measured": {}
+     "measured": {
+      "arrow": {
+       "x": 29.3333,
+       "y": 12.6667,
+       "width": 11,
+       "height": 19,
+       "area": 63.2617,
+       "leftY": 22.2558,
+       "rightY": 22.2737,
+       "topX": 38.9737,
+       "bottomX": 38.9785,
+       "color": "#191919"
+      }
+     }
     },
     "dark": {
      "window": "#000000",
-     "measured": {}
+     "measured": {
+      "arrow": {
+       "x": 29.3333,
+       "y": 12.6667,
+       "width": 11,
+       "height": 19,
+       "area": 63.2966,
+       "leftY": 22.2553,
+       "rightY": 22.2569,
+       "topX": 38.9738,
+       "bottomX": 38.9801,
+       "color": "#f3f3f3"
+      }
+     }
     }
    }
   },
@@ -9160,10 +9233,18 @@
        ],
        "icon": [
         {
-         "box": [
-          12,
-          20
-         ]
+         "block": {
+          "color": "#ff0000",
+          "width": 6,
+          "height": 20
+         }
+        },
+        {
+         "block": {
+          "color": "#3366ff",
+          "width": 6,
+          "height": 20
+         }
         }
        ]
       }
@@ -9210,11 +9291,37 @@
    "scenes": {
     "light": {
      "window": "#ffffff",
-     "measured": {}
+     "measured": {
+      "picture": {
+       "x": 28,
+       "y": 12,
+       "width": 12,
+       "height": 20,
+       "area": 215.8103,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 33.6637,
+       "bottomX": 33.6637,
+       "color": "#ff0000"
+      }
+     }
     },
     "dark": {
      "window": "#000000",
-     "measured": {}
+     "measured": {
+      "picture": {
+       "x": 28,
+       "y": 12,
+       "width": 12,
+       "height": 20,
+       "area": 240,
+       "leftY": 22,
+       "rightY": 22,
+       "topX": 34,
+       "bottomX": 34,
+       "color": "#ff0000"
+      }
+     }
     }
    }
   },

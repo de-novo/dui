@@ -177,8 +177,8 @@
       "source": "catalyst"
     },
     "barFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "barFillInactive": {
@@ -514,6 +514,31 @@
       "dark": "#c1e334",
       "source": "measured"
     },
+    "columnGlass": {
+      "light": "#fafafa",
+      "dark": "#0f0f0f",
+      "source": "measured"
+    },
+    "columnGlassOver": {
+      "light": "#efefef",
+      "dark": "#0f0f0f",
+      "source": "measured"
+    },
+    "columnLine": {
+      "light": "#c6c6c8",
+      "dark": "#38383a",
+      "source": "measured"
+    },
+    "columnRim0": {
+      "light": "#ffffff",
+      "dark": "#333333",
+      "source": "measured"
+    },
+    "columnRim1": {
+      "light": "#fefefe",
+      "dark": "#242424",
+      "source": "measured"
+    },
     "destructiveFill": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -676,8 +701,8 @@
       "source": "catalyst"
     },
     "findField": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "findFieldInactive": {
@@ -973,8 +998,8 @@
       "source": "measured"
     },
     "glassDisabledFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "glassDisabledFillInactive": {
@@ -998,8 +1023,8 @@
       "source": "catalyst"
     },
     "glassFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "glassFillInactive": {
@@ -1013,8 +1038,8 @@
       "source": "measured"
     },
     "glassPressedFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "glassPressedFillInactive": {
@@ -1386,8 +1411,8 @@
       "author": "accentColor"
     },
     "searchFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "searchFillInactive": {
@@ -1678,8 +1703,8 @@
       "source": "colors"
     },
     "tabAccessoryFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "tabAccessoryFillInactive": {
@@ -1708,8 +1733,8 @@
       "source": "measured"
     },
     "tabChosen": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
+      "light": "#007ef5",
+      "dark": "#1bacff",
       "source": "measured",
       "author": "accentColor"
     },
@@ -1724,8 +1749,8 @@
       "source": "catalyst"
     },
     "tabFill": {
-      "light": "#fdfdfd",
-      "dark": "#1a1a1a",
+      "light": "#fcfcfc9c",
+      "dark": "#2727277b",
       "source": "measured"
     },
     "tabFillInactive": {
@@ -1735,7 +1760,7 @@
     },
     "tabItem": {
       "light": "#191919",
-      "dark": "#f4f4f4",
+      "dark": "#f3f3f3",
       "source": "measured"
     },
     "tableChosenText": {
@@ -1785,7 +1810,7 @@
     },
     "tabSelected": {
       "light": "#ebebeb",
-      "dark": "#3b3b3b",
+      "dark": "#353535",
       "source": "measured"
     },
     "tabSelectedInactive": {
@@ -2476,6 +2501,17 @@
       "d": "M0.94 0.94L5.67 5.39L10.39 0.94",
       "source": "drawn",
       "stroke": 1.88
+    },
+    "column-expand": {
+      "viewBox": "0 0 20.5 20.5",
+      "d": "M9.61 1H1V9.61M1 1L9.23 9.23M10.89 19.5H19.5V10.89M19.5 19.5L11.28 11.28",
+      "source": "drawn",
+      "stroke": 2
+    },
+    "column-sidebar": {
+      "viewBox": "0 0 25.5 20",
+      "d": "M5 0h15.5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5h-15.5a5 5 0 0 1 -5 -5v-10a5 5 0 0 1 5 -5ZM5.15 1.75a3.4 3.4 0 0 0 -3.4 3.4v9.7a3.4 3.4 0 0 0 3.4 3.4h15.2a3.4 3.4 0 0 0 3.4 -3.4v-9.7a3.4 3.4 0 0 0 -3.4 -3.4ZM8.31 1.75h1.75v16.5h-1.75ZM3.8 4.8h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 7.65h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 10.55h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6Z",
+      "source": "drawn"
     }
   },
   "controls": {
@@ -2484,13 +2520,6 @@
       "open": [
         {
           "what": "The glass material: its blur; one measured fill is drawn, with the light along its edge"
-        },
-        {
-          "if": [
-            "slot:icon",
-            "slot:label"
-          ],
-          "what": "A picture of the application in place of the arrow beside a name, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -2535,7 +2564,7 @@
               "slot:label"
             ],
             "style": {
-              "paddingStart": 13.5,
+              "paddingStart": 13.33,
               "paddingEnd": 16.5
             }
           },
@@ -2547,6 +2576,15 @@
             "style": {
               "paddingStart": 0,
               "justifyContent": "center"
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label"
+            ],
+            "style": {
+              "paddingStart": 12
             }
           }
         ],
@@ -2569,7 +2607,7 @@
             "style": {
               "width": 11,
               "height": 19,
-              "marginTop": 13
+              "marginTop": 12.67
             },
             "only": [
               "!slot:icon"
@@ -2586,9 +2624,9 @@
             "name": "label",
             "style": {
               "whiteSpace": "nowrap",
-              "lineHeight": 20.5,
-              "marginTop": 11.5,
-              "marginStart": 10.5,
+              "lineHeight": 20.333,
+              "marginTop": 12,
+              "marginStart": 10,
               "color": "$barWord"
             },
             "slot": "label",
@@ -2599,6 +2637,15 @@
                 ],
                 "style": {
                   "color": "$barWordInactive"
+                }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "slot:label"
+                ],
+                "style": {
+                  "marginStart": 6
                 }
               }
             ]
@@ -10393,7 +10440,7 @@
                   "color": "$barButton",
                   "height": 54,
                   "alignItems": "start",
-                  "paddingX": 10
+                  "paddingX": 16
                 },
                 "parts": [
                   {
@@ -10406,7 +10453,7 @@
                     ],
                     "style": {
                       "direction": "column",
-                      "marginTop": 11.5,
+                      "marginTop": 11.667,
                       "position": "absolute",
                       "left": 0,
                       "right": 0,
@@ -10434,7 +10481,7 @@
                             "name": "title",
                             "style": {
                               "letterSpacing": 0,
-                              "lineHeight": 21,
+                              "lineHeight": 20.667,
                               "whiteSpace": "nowrap",
                               "fontSize": 17,
                               "fontWeight": 600,
@@ -10550,7 +10597,7 @@
                     ],
                     "style": {
                       "direction": "column",
-                      "marginTop": 11.5,
+                      "marginTop": 11.667,
                       "alignItems": "start"
                     },
                     "when": [
@@ -10582,7 +10629,7 @@
                             "name": "title",
                             "style": {
                               "letterSpacing": 0,
-                              "lineHeight": 21,
+                              "lineHeight": 20.667,
                               "whiteSpace": "nowrap",
                               "fontSize": 17,
                               "fontWeight": 600,
@@ -13030,62 +13077,317 @@
       "open": [
         {
           "if": [
-            "slot:title"
+            "slot:pane"
           ],
-          "what": "The title and the buttons of a page in a column of the older NavigationView"
+          "what": "The blur of the glass behind the first column, and how a dark one lets the page through"
         },
         {
           "if": [
             "slot:pane"
           ],
-          "what": "The sidebar's glass, which floats 10.5 inside its column, and its button that hides it"
+          "what": "The page of the application behind the panel of the first column, where iOS goes on with it"
         },
         {
           "if": [
-            "slot:pane"
+            "has:hiddenSidebar",
+            "has:end-sidebar"
           ],
-          "what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"
+          "what": "The place of the button at the other side, which the pictures do not show"
+        },
+        {
+          "if": [
+            "slot:pane",
+            "slot:supplementary"
+          ],
+          "what": "The title of the second column, which iOS puts two and a half points further to the start beside the first"
         },
         {
           "if": [
             "slot:trailing-pane"
           ],
-          "what": "The inspector in windows narrower than 1024, where UIKit shows it as a sheet, which the UIKit host has not measured"
+          "what": "The inspector of an iPad: the look has the one of Mac Catalyst"
+        },
+        {
+          "if": [
+            "slot:title"
+          ],
+          "what": "The title and the buttons of a page in a column of the older NavigationView"
         }
       ],
       "root": {
         "name": "view",
+        "source": "measured",
         "style": {
           "position": "relative",
           "width": "fill",
           "height": "fill",
           "background": "$systemBackground"
         },
+        "when": [
+          {
+            "if": [
+              "has:end-sidebar"
+            ],
+            "style": {
+              "direction": "row-reverse"
+            }
+          }
+        ],
         "parts": [
           {
-            "name": "sidebar",
-            "source": "catalyst",
+            "name": "scrim",
             "only": [
-              "slot:pane"
+              "slot:pane",
+              "!has:hiddenSidebar",
+              "has:over"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "background": "#00000033"
+            }
+          },
+          {
+            "name": "sidebar",
+            "only": [
+              "slot:pane",
+              "!has:hiddenSidebar"
+            ],
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "width": 320,
+              "shrink": 0,
+              "marginX": 10,
+              "marginBottom": 15,
+              "paddingStart": 10,
+              "borderTopLeftRadius": 21,
+              "borderTopRightRadius": 21,
+              "borderBottomLeftRadius": 21,
+              "borderBottomRightRadius": 21,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": "$columnGlass",
+              "boxShadow": "inset 0px 0px 0px 0.5px $columnRim0, inset 0px 0px 0px 1px $columnRim1, 0px 8px 32px 0px #00000017"
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:supplementary"
+                ],
+                "style": {
+                  "width": 280
+                }
+              },
+              {
+                "if": [
+                  "has:end-sidebar"
+                ],
+                "style": {
+                  "paddingStart": 0,
+                  "paddingEnd": 10
+                }
+              },
+              {
+                "if": [
+                  "has:no-button"
+                ],
+                "style": {
+                  "paddingStart": 0,
+                  "paddingEnd": 0
+                }
+              },
+              {
+                "if": [
+                  "has:over"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "background": "$columnGlassOver"
+                }
+              },
+              {
+                "if": [
+                  "has:over",
+                  "has:end-sidebar"
+                ],
+                "style": {
+                  "left": "auto",
+                  "right": 0
+                }
+              },
+              {
+                "if": [
+                  "has:plain-sidebar"
+                ],
+                "style": {
+                  "marginX": 0,
+                  "marginBottom": 0,
+                  "paddingStart": 0,
+                  "paddingEnd": 0,
+                  "borderTopLeftRadius": 0,
+                  "borderTopRightRadius": 0,
+                  "borderBottomLeftRadius": 0,
+                  "borderBottomRightRadius": 0,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "#00000000",
+                  "boxShadow": "none"
+                }
+              }
+            ],
+            "slot": "pane"
+          },
+          {
+            "name": "first-line",
+            "only": [
+              "slot:pane",
+              "!has:hiddenSidebar",
+              "has:plain-sidebar"
+            ],
+            "style": {
+              "position": "relative",
+              "width": 0,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "line",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 0.5,
+                  "background": "$columnLine"
+                }
+              }
+            ]
+          },
+          {
+            "name": "second",
+            "only": [
+              "slot:supplementary"
             ],
             "style": {
               "direction": "column",
-              "width": 426.5
+              "shrink": 0,
+              "width": 267.5
             },
-            "slot": "pane"
+            "when": [
+              {
+                "if": [
+                  "has:hiddenSidebar"
+                ],
+                "style": {
+                  "width": 320
+                }
+              }
+            ],
+            "slot": "supplementary"
+          },
+          {
+            "name": "second-line",
+            "only": [
+              "slot:supplementary"
+            ],
+            "style": {
+              "position": "relative",
+              "width": 0,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "line",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 0.5,
+                  "background": "$columnLine"
+                }
+              }
+            ]
           },
           {
             "name": "content",
             "style": {
+              "position": "relative",
               "direction": "column",
               "grow": 1,
               "shrink": 1
             },
-            "slot": "content"
+            "parts": [
+              {
+                "name": "page",
+                "style": {
+                  "direction": "column",
+                  "grow": 1
+                },
+                "slot": "content"
+              },
+              {
+                "name": "expand-button",
+                "only": [
+                  "has:expand-button"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 10,
+                  "top": 0,
+                  "width": 44,
+                  "color": "$barButton",
+                  "height": 44,
+                  "borderRadius": 22,
+                  "background": "$barFill",
+                  "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                  "surfaceRelief": "\"convex 0 1.1\"",
+                  "surfaceReflection": "\"diffuse $barLight\"",
+                  "boxShadow": "0px 8px 32px 0px $glassShadow"
+                },
+                "parts": [
+                  {
+                    "name": "column-expand",
+                    "glyph": "column-expand",
+                    "style": {
+                      "position": "absolute",
+                      "left": 11.5,
+                      "top": 12,
+                      "width": 20.5,
+                      "height": 20.5
+                    }
+                  }
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$barButtonInactive",
+                      "background": "$barFillInactive",
+                      "surfaceLighting": "none",
+                      "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           {
             "name": "inspector",
-            "source": "measured",
+            "source": "catalyst",
             "only": [
               "slot:trailing-pane"
             ],
@@ -13097,15 +13399,64 @@
             "slot": "trailing-pane"
           },
           {
-            "name": "sidebar-button",
-            "source": "catalyst",
+            "name": "column-button",
             "only": [
-              "has:hiddenSidebar"
+              "slot:pane",
+              "!has:hiddenSidebar",
+              "!has:no-button",
+              "!has:plain-sidebar"
+            ],
+            "glyph": "column-sidebar",
+            "style": {
+              "position": "absolute",
+              "left": 286,
+              "top": 12,
+              "width": 25.5,
+              "height": 20,
+              "color": "$label"
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:supplementary"
+                ],
+                "style": {
+                  "left": 246
+                }
+              },
+              {
+                "if": [
+                  "has:end-sidebar"
+                ],
+                "style": {
+                  "left": "auto",
+                  "right": 286,
+                  "transform": {
+                    "kind": "transforms",
+                    "operations": [
+                      {
+                        "scale": {
+                          "x": -1,
+                          "y": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "column-disc",
+            "only": [
+              "slot:pane",
+              "!has:hiddenSidebar",
+              "!has:no-button",
+              "has:plain-sidebar"
             ],
             "style": {
               "position": "absolute",
-              "left": 10,
-              "top": 10,
+              "top": 0,
               "width": 44,
               "color": "$barButton",
               "height": 44,
@@ -13114,16 +13465,64 @@
               "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
               "surfaceRelief": "\"convex 0 1.1\"",
               "surfaceReflection": "\"diffuse $barLight\"",
-              "boxShadow": "0px 8px 32px 0px $glassShadow"
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
+              "left": 266
             },
             "parts": [
               {
-                "name": "sidebar-columns",
-                "glyph": "sidebar-columns",
+                "name": "column-sidebar",
+                "glyph": "column-sidebar",
                 "style": {
                   "position": "absolute",
                   "left": 9,
-                  "top": 13,
+                  "top": 12,
+                  "width": 25.5,
+                  "height": 20
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$barButtonInactive",
+                  "background": "$barFillInactive",
+                  "surfaceLighting": "none",
+                  "boxShadow": "0px 8px 32px 0px $glassShadowInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "sidebar-button",
+            "only": [
+              "has:hiddenSidebar",
+              "!has:no-button"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "width": 44,
+              "color": "$barButton",
+              "height": 44,
+              "borderRadius": 22,
+              "background": "$barFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $barLight\"",
+              "boxShadow": "0px 8px 32px 0px $glassShadow",
+              "left": 10
+            },
+            "parts": [
+              {
+                "name": "column-sidebar",
+                "glyph": "column-sidebar",
+                "style": {
+                  "position": "absolute",
+                  "left": 9,
+                  "top": 12,
                   "width": 25.5,
                   "height": 20
                 }
@@ -13624,9 +14023,9 @@
             ],
             "style": {
               "letterSpacing": 0,
-              "lineHeight": 13,
+              "lineHeight": 12,
               "position": "absolute",
-              "top": 34,
+              "top": 35,
               "left": 0,
               "right": 0,
               "justifyContent": "center",
@@ -13658,7 +14057,7 @@
                   "lineHeight": 15.667,
                   "fontSize": 13,
                   "fontWeight": 400,
-                  "top": 30.33
+                  "top": 31.33
                 }
               },
               {
@@ -13671,7 +14070,7 @@
                   "lineHeight": 15.667,
                   "fontSize": 13,
                   "fontWeight": 600,
-                  "top": 30.33
+                  "top": 31.33
                 }
               },
               {
@@ -13683,7 +14082,7 @@
                   "lineHeight": 14.333,
                   "fontSize": 12,
                   "fontWeight": 400,
-                  "top": 31.67
+                  "top": 32.67
                 }
               },
               {
@@ -13696,7 +14095,7 @@
                   "lineHeight": 14.333,
                   "fontSize": 12,
                   "fontWeight": 600,
-                  "top": 31.67
+                  "top": 32.67
                 }
               }
             ],
@@ -14922,7 +15321,8 @@
             "name": "label",
             "style": {
               "whiteSpace": "nowrap",
-              "lineHeight": 20.5
+              "lineHeight": 20.333,
+              "marginTop": 0.33
             },
             "when": [
               {

@@ -151,6 +151,18 @@ export function cross(mark, source) {
   return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
 }
 
+/// Two arrows away from the middle, to the upper left and the lower right corner of the box: each has
+/// a shaft over 45 of 100 of its half of the diagonal and arms along the sides of the box.
+export function apartArrows(mark, stroke, source) {
+  const edge = stroke / 2;
+  const [arm, inner] = [mark.width * 0.42, mark.width * 0.45];
+  const arrow = (corner, way) => {
+    const at = (step) => round(corner + way * step);
+    return `M${at(arm)} ${at(0)}H${at(0)}V${at(arm)}M${at(0)} ${at(0)}L${at(inner - edge)} ${at(inner - edge)}`;
+  };
+  return glyph(mark, `${arrow(edge, 1)}${arrow(mark.width - edge, -1)}`, stroke, source);
+}
+
 /// A question mark: a half ellipse over the top from the left end to the right, a curve that
 /// leaves it downward and enters the stem downward, the stem, and a round dot. The ellipse meets
 /// the measured top middle (`topX`) and left middle (`leftY`); the stem and the dot stand at the

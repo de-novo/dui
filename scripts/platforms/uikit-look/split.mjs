@@ -17,7 +17,7 @@ function box(x, y, width, height, radius, isCut = false) {
 }
 
 /// A window with a narrow part that has three short lines, from plain boxes in the measured one.
-function columns({ width, height }) {
+export function sidebarMark({ width, height }) {
   const [line, outer, inner] = [1.75, 5, 3.4];
   const wall = width * 0.36;
   const inside = box(line, line, width - 2 * line, height - 2 * line, inner, true);
@@ -38,7 +38,7 @@ function sidebarButton(facts) {
     source: "catalyst",
     only: ["has:hiddenSidebar"],
     style: { position: "absolute", left, top: left, width: size, color: "$barButton", ...surface },
-    parts: [placed(facts, "sidebar-columns", mark, columns(mark), { x: left, y: left })],
+    parts: [placed(facts, "sidebar-columns", mark, sidebarMark(mark), { x: left, y: left })],
   };
 }
 

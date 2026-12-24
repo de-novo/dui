@@ -4,7 +4,7 @@ import { DRAWN } from "../appkit-look/marks.mjs";
 import { round } from "../look-facts.mjs";
 import { cross, magnifier, plus } from "../shapes.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 import { bent, floats, wide, words } from "./sheets.mjs";
 
 const [PANEL, BROWSER] = ["file-picker", "file-browser"];
@@ -59,7 +59,7 @@ function field(facts, top, id, fill) {
 }
 
 export function filePanel(facts) {
-  const color = (...probe) => facts.named(...probe);
+  const color = (...probe) => apart(facts, ...probe);
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");

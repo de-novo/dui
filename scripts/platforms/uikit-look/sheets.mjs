@@ -1,7 +1,7 @@
 // The sheets on which iOS shows its own panels, from the pictures of a simulated iPhone.
 import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
-import { placed } from "./shared.mjs";
+import { apart, placed } from "./shared.mjs";
 
 /// The corners of a sheet by the radius above and the one below. The continuous corners of iOS with
 /// these radii stay within half a point of the pictures.
@@ -33,7 +33,7 @@ export function sheetHeader(facts, id, token, title) {
   const side = 44;
   const box = { x: 342, y: 16 };
   const sign = facts.probe(id, "cross");
-  facts.named("sheetInk", id, "words.title", "color");
+  apart(facts, "sheetInk", id, "words.title", "color");
   return {
     name: "header",
     source: "measured",
