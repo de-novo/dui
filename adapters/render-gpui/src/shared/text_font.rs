@@ -323,11 +323,13 @@ pub(super) fn field_character_widths(
 
 /// The size at which the glyphs of a style are drawn. Chrome cuts it to hundredths of a pixel
 /// (measured with 14 sizes in three fonts): text of 13.3333px advances as at 13.33px.
+/// It cuts the size before `textFit` scales the text, and not after.
 pub(super) fn glyph_size(style: &TextStyle, web: bool) -> f32 {
     let part = style.font.glyphs.map_or(1.0, |shape| shape.size);
     let size = (style.font.size * part).max(0.0);
     // The noise of the factors of a size must not take a whole hundredth away.
-    let cut = |size: f64| (size * 100.0 + 1e-3).floor() / 100.0;
+    let fit = style.font.fit_scale.filter(|fit| *fit > 0.0).unwrap_or(1.0);
+    let cut = |size: f64| (size / fit * 100.0 + 1e-3).floor() / 100.0 * fit;
     (if web { cut(size) } else { size }) as f32
 }
 
@@ -723,6 +725,12 @@ mod tests {
             assert_eq!(size(own, true), chrome);
         }
         assert_eq!(size(13.3333, false), 13.3333);
+        // Chrome 161: text of 19.996px that fits at 16.0384px advances as 19.99px does, scaled.
+        let mut fitted = TextStyle::default();
+        fitted.font.size = 16.0384;
+        fitted.font.fit_scale = Some(16.0384 / 19.996);
+        let expected = 19.99 * 16.0384 / 19.996;
+        assert!((f64::from(glyph_size(&fitted, true)) - expected).abs() < 1e-5);
     }
 
     #[test]

@@ -58,6 +58,9 @@ pub struct TextFont {
     /// `@font-palette-values` rule. Absent is `normal`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub palette: Option<String>,
+    /// The scale that `textFit` gave the text. `size` holds it already. Absent is 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit_scale: Option<f64>,
 }
 
 /// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
