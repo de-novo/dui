@@ -913,11 +913,12 @@
         "SwiftUICore.Image": {"$also":true,"$style":{}},
         "AppKit.NSRulerView": {"markers":{"slot":"markers"},"accessoryView":{"slot":"accessory"},"measurementUnits":{"marks":{"inches":null,"points":"variant points","centimeters":"variant centimeters","picas":"variant picas"}},"orientation":{"marks":{"horizontalRuler":null,"verticalRuler":"number vertical"}},"clientView":null},
         "AppKit.NSRulerMarker": {"$control":{"kind":"ruler-marker"},"image":{"slot":"icon"},"markerLocation":{"amount":"location"},"imageOrigin":{"range":["origin","lift"]},"isMovable":null,"isRemovable":null},
+        "AppKit.NSProgressIndicator": {"displayedWhenStopped":{"keyword":"visibility","values":{"true":null,"false":"hidden"},"hidden":{"isAnimating":true}},"isAnimating":null},
         "AppKit.NSStatusBarButton": {"appearsDisabled":{"state":"disabled"}},
         "AppKit.NSScrubber": {"itemViews":{"slot":"content"},"selectedIndex":{"select":"isSelected"},"backgroundView":{"slot":"background"},"showsArrowButtons":{"marks":{"true":"number arrows","false":null}},"selectionOverlayStyle":{"marks":{"outlineOverlay":"variant outlined"}},"selectionBackgroundStyle":null,"scrubberLayout":{"spread":true},"itemSpacing":{"amount":"gap"},"itemSize":null},
         "AppKit.NSScrubberTextItemView": {"$control":{"kind":"carousel-item"},"title":{"slot":"content"},"isSelected":{"marks":{"true":"state selected","false":null}}},
         "AppKit.NSTouchBar": {"templateItems":{"slot":"content"},"defaultItemIdentifiers":null,"principalItemIdentifier":null},
-        "AppKit.NSGroupTouchBarItem": {"items":{"children":true},"groupTouchBar":{"children":true}},
+        "AppKit.NSGroupTouchBarItem": {"items":{"children":true},"groupTouchBar":{"children":true},"prefersEqualWidths":{"equalWidths":"preferredItemWidth"},"preferredItemWidth":null},
         "AppKit.NSCustomTouchBarItem": {"view":{"children":true}},
         "AppKit.NSCandidateListTouchBarItem": {"candidates":{"slot":"content"},"isCollapsed":{"amount":"collapsed"}},
         "AppKit.NSPickerTouchBarItem": {"$given":{"segmentDistribution":"fillEqually"},"segmentDistribution":{"marks":{"fillEqually":"number equal"}},"selectedIndex":{"select":"isSelected","item":"segment"},"collapsedRepresentationLabel":{"slot":"label","when":{"controlRepresentation":"collapsed"},"unless":"selectedIndex"},"collapsedRepresentationImage":{"slot":"icon","when":{"controlRepresentation":"collapsed"},"unless":"selectedIndex"}},
@@ -996,7 +997,7 @@
         "AppKit.NSBrowser": {"columns":{"browse":true,"room":"maxVisibleColumns","focused":"isFirstResponder"},"maxVisibleColumns":null,"isFirstResponder":null,"pathSeparator":null},
         "AppKit.NSBrowserCell": {"stringValue":{"slot":"label"},"alternateImage":{"slot":"icon","over":true,"when":{"isSelected":true}},"isLoaded":null},
         "AppKit.NSTextFinder": {"searchString":{"slot":"text"},"showsReplace":{"marks":{"true":"number replaces","false":null}}},
-        "AppKit.NSPopover": {"contentViewController":{"slot":"content"},"hasFullSizeContent":{"marks":{"true":"number full-size","false":null}}},
+        "AppKit.NSPopover": {"contentViewController":{"slot":"content"},"hasFullSizeContent":{"marks":{"true":"number full-size","false":null}},"appearance":{"keyword":"colorScheme","values":{"aqua":"light","vibrantLight":"light","darkAqua":"dark","vibrantDark":"dark"}}},
         "SwiftUI.Sheet": {"$offers":{"wide":["Color","Rectangle","RoundedRectangle","Capsule","Ellipse","GeometryReader","List","Table","TabView","TextEditor","TextField","SecureField","Slider","Divider"],"high":["Color","Rectangle","RoundedRectangle","Capsule","Ellipse","GeometryReader","List","Table","TabView","TextEditor","ScrollView"],"styled":{"Form":{"formStyle":"grouped"}},"along":{"VStack":"high","HStack":"wide"},"around":["ZStack","Group"],"spacer":"Spacer"},"backdrop":{"slot":"background"},"backdropAlignment":{"standsIn":"background"},"sizing":{"marks":{"automatic":null,"fitted":null,"form":"number form","page":"number page"}}},
         "AppKit.NSToolbar": {"$bar":"toolbar","items":{"slot":"content"},"displayMode":{"marks":{"default":null,"iconAndLabel":null,"iconOnly":null,"labelOnly":null}},"selectedItemIdentifier":null,"identifier":null,"fullScreenAccessoryView":null},
         "AppKit.NSToolbarItem": {"view":{"slot":"content"},"badge":{"slot":"badge"},"title":{"slot":"label"},"label":{"slot":"caption"},"style":{"marks":{"plain":null,"prominent":"variant prominent"}},"toolbarRole":{"marks":{"joined":"variant joined","segment":"variant segment","selectable":"variant selectable","scope":"variant scope"}},"itemIdentifier":null,"isNavigational":null},
@@ -1015,11 +1016,13 @@
         "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null},
         "AppKit.NSColorPicker": {"provideNewButtonImage":{"children":true}},
         "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"pickers":{"slot":"pickers"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}},
-        "AppKit.NSDrawer": {"contentView":{"slot":"content"},"state":{"marks":{"openState":null,"openingState":null,"closingState":null,"closedState":"number closed"}},"preferredEdge":{"marks":{"maxX":null,"minX":"variant left","maxY":"variant top","minY":"variant bottom"}}},
+        "AppKit.NSDrawer": {"contentView":{"slot":"content"},"state":{"marks":{"openState":null,"openingState":null,"closingState":null,"closedState":"number closed"}},"preferredEdge":{"marks":{"maxX":null,"minX":"variant left","maxY":"variant top","minY":"variant bottom"}},"leadingOffset":{"offsets":{"maxX":"marginTop","minX":"marginTop","maxY":"marginStart","minY":"marginStart"},"by":"preferredEdge","usual":"maxX"},"trailingOffset":{"offsets":{"maxX":"marginBottom","minX":"marginBottom","maxY":"marginEnd","minY":"marginEnd"},"by":"preferredEdge","usual":"maxX"}},
         "AppKit.NSFontPanel": {"accessoryView":{"slot":"accessory"},"isEnabled":null}
       },
       "calls": {
-        "addButton(withTitle:)": {"list":"buttons","value":"withTitle"}
+        "addButton(withTitle:)": {"list":"buttons","value":"withTitle"},
+        "startAnimation(_:)": {"sets":{"isAnimating":true}},
+        "stopAnimation(_:)": {"sets":{"isAnimating":false}}
       },
       "modifiers": {
         "formStyle": {"within":["SwiftUI.Form"],"gives":{"_":"formStyle"}},
@@ -1563,7 +1566,7 @@
       {"verdict":"not-visual","note":"used when the user double-clicks the divider and when the window enters or leaves the full screen","inputs":["AppKit.NSSplitViewItem.preferredThicknessFraction","AppKit.NSSplitViewItem.automaticMaximumThickness"]},
       {"verdict":"needs-context","note":"the scroll bar style that the user chose: scroll bars that overlay the content are not drawn at rest, with this and without it","inputs":["AppKit.NSBrowser.autohidesScroller"]},
       {"verdict":"needs-control","where":"control split-view","note":"not measured: the room that the pane leaves under the bar of the accessory","inputs":["AppKit.NSSplitViewItemAccessoryViewController.automaticallyAppliesContentInsets"]},
-      {"verdict":"needs-control","where":"control drawer","note":"not measured: a drawer is a window of its own that slides out of another one, and no look draws it","inputs":["AppKit.NSDrawer.leadingOffset","AppKit.NSDrawer.trailingOffset"]},
+      {"verdict":"needs-context","note":"the view that the popover points at, and which side of it has room on the screen","inputs":["AppKit.NSPopover.positioningRect"]},
       {"verdict":"needs-context","note":"the layout direction around the scrubber: it matters only from right to left, and is off by default","inputs":["AppKit.NSScrubberLayout.automaticallyMirrorsInRightToLeftLayout"]},
       {"verdict":"needs-context","note":"the color of the label that a person gave a file, which only the file system of the running Mac knows","inputs":["AppKit.Foundation.URLResourceValues.labelColor"]},
       {"verdict":"converted","where":"background","note":"the background shows only with it","inputs":["AppKit.NSMatrix.drawsBackground"]},

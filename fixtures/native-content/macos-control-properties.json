@@ -481,6 +481,36 @@
       "proves": {"arguments/hasFullSizeContent":["AppKit.NSPopover.hasFullSizeContent"]},
       "instead": {"arguments/hasFullSizeContent":false},
       "gives": {"tag":"AppKit.NSPopover","control":{"kind":"popover","look":"appkit","variant":"below","numbers":{"full-size":1}},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["More"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSPopover","arguments":{"contentViewController":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"More"}},"appearance":"darkAqua"}},
+      "proves": {"arguments/appearance":["AppKit.NSPopover.appearance"]},
+      "instead": {"arguments/appearance":"aqua"},
+      "gives": {"tag":"AppKit.NSPopover","control":{"kind":"popover","look":"appkit","variant":"below"},"style":{"colorScheme":"dark"},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["More"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSDrawer","arguments":{"contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Notes"}},"preferredEdge":"maxX","leadingOffset":30}},
+      "proves": {"arguments/leadingOffset":["AppKit.NSDrawer.leadingOffset"]},
+      "instead": {"arguments/leadingOffset":0},
+      "gives": {"tag":"AppKit.NSDrawer","control":{"kind":"drawer","look":"appkit"},"style":{"marginTop":30},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Notes"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSDrawer","arguments":{"contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Notes"}},"preferredEdge":"maxX","trailingOffset":10}},
+      "proves": {"arguments/trailingOffset":["AppKit.NSDrawer.trailingOffset"]},
+      "instead": {"arguments/trailingOffset":0},
+      "gives": {"tag":"AppKit.NSDrawer","control":{"kind":"drawer","look":"appkit"},"style":{"marginBottom":10},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Notes"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSGroupTouchBarItem","arguments":{"items":[{"type":"AppKit.NSButtonTouchBarItem","arguments":{"title":"A"}},{"type":"AppKit.NSButtonTouchBarItem","arguments":{"title":"Longer"}}],"prefersEqualWidths":true}},
+      "proves": {"arguments/prefersEqualWidths":["AppKit.NSGroupTouchBarItem.prefersEqualWidths"]},
+      "instead": {"arguments/prefersEqualWidths":false},
+      "gives": {"tag":"AppKit.NSGroupTouchBarItem","style":{"display":"grid","gridAutoFlow":"column","gridAutoColumns":{"kind":"tracks","tracks":[{"fr":1}]}},"content":[{"tag":"AppKit.NSButtonTouchBarItem","control":{"kind":"button","look":"appkit"},"slots":{"label":["A"]}},{"tag":"AppKit.NSButtonTouchBarItem","control":{"kind":"button","look":"appkit"},"slots":{"label":["Longer"]}}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSProgressIndicator","arguments":{"style":"spinning","displayedWhenStopped":false}},
+      "proves": {"arguments/displayedWhenStopped":["AppKit.NSProgressIndicator.displayedWhenStopped"]},
+      "instead": {"arguments/displayedWhenStopped":true},
+      "gives": {"tag":"AppKit.NSProgressIndicator","control":{"kind":"progress-ring","look":"appkit"},"style":{"visibility":"hidden"}}
     }
   ]
 }
