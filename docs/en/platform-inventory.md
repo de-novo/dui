@@ -886,6 +886,22 @@ A window whose size is no whole number of pixels covers the last column or row o
 
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
+### Style cases
+
+Some style values change no standard control, so no measured look shows them. A host can also draw plain cases: one small box, field or text that sets the value through the toolkit's own API.
+
+- **Android.** Each case is a layout file of the application in [`scripts/platforms/android-host/app`](../../scripts/platforms/android-host/app). `node scripts/platforms/android-controls.mjs --layouts --write` draws them and records them in [`android-layouts.v1.json`](../../rules/controls/measured/android-layouts.v1.json). The converter reads the same layout file.
+- **Flutter.** [`styles.dart`](../../scripts/platforms/flutter-host/test/styles.dart) builds each widget and writes down the arguments it was given. `node scripts/platforms/flutter-controls.mjs --styles --write` records both in [`flutter-styles.v1.json`](../../rules/controls/measured/flutter-styles.v1.json).
+
+The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts` and `flutter-styles`.
+
+What the cases found and the model cannot say yet:
+
+- **Whole line heights in Flutter.** Flutter rounds the height of a line to whole logical pixels after it applies the height factor, and measures the baseline from the bottom of the line. 14 px with a factor of 1.6 makes a line of 22 px, where dui keeps 22.4. The cases use heights without a fraction.
+- **`RawScrollbar.padding`** also shortens the thumb: its share is (viewport − padding) / (content − padding). The model's scrollbar insets only move the track, so the cases set the margins and leave the padding out.
+- **A thumb that always shows over the content** (`thumbVisibility`, `fadeScrollbars="false"`) has no value of its own. The cases state a classic scrollbar environment instead.
+- **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
+
 ### Android's clock, zoom buttons and keyboard
 
 The Android host measures the sizes of the clock and the zoom buttons, but these three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:

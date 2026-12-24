@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 스타일 값 하나씩을 Android와 Flutter의 API로 설정해 그리는 사례(`android-layouts`, `flutter-styles`)와, 그 사례에서 찾았지만 모델이 아직 말하지 못하는 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 GTK와 Android가 글자를 놓는 자리의 반올림 규칙(`text-point`, `text-pixel`), 창 끝에서 건너뛴 픽셀 수의 출력, 바뀐 GTK 비교 수치가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 Flutter, Compose, Android Material, GTK 기본 테마 비교 수치가 바뀌었고, 크기가 정수 픽셀이 아닌 창의 마지막 줄을 비교에서 빼는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 UIKit 물리의 원형·자유 모양·그룹 항목과 접촉을 푸는 측정 규칙, `CATiledLayer` 타일이 나타나는 움직임, `CAReplicatorLayer` 사본의 시간차, 출처를 가리지 않는 iPad 팝오버의 최대 크기가 추가되었다. 이 번역은 아직 동기화되지 않았다.

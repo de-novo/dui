@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。
 > 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
 > 2026-12-24：英文版更新了 Flutter、Compose、Android Material 和 GTK 默认主题的对比数字，并新增规则：窗口尺寸不是整数像素时，对比跳过其最后一列或一行。本译文尚未同步。
 > 2026-12-24：英文版新增了 UIKit 物理中圆形、自由形状和成组项目的转换，求解接触的测量规则，`CATiledLayer` 图块出现时的动效，`CAReplicatorLayer` 副本的时间差，以及 iPad 弹出框在不能遮住来源时的最大尺寸。本译文尚未同步。
