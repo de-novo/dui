@@ -20,10 +20,12 @@
 // glyphs with their own antialiasing. What no rasterizer makes counts all the same
 // (picture-extents.mjs): a box behind the text that ends elsewhere or has another color, and a
 // text whose ink is over a point wider or narrower. A case is equal with at most --pixels (8) other pixels,
-// near with at most --near percent (2) of the control's area, and different otherwise. Three
-// rules make that worse (picture-rules.mjs): a square of 4 x 4 points outside the texts whose
-// every pixel differs, or a text with another number of lines, is different, and a picture whose
-// look does not describe the variant is limited, because it is right by chance. A case
+// near with at most --near percent (2) of the control's area, and different otherwise. More rules
+// make that worse (picture-rules.mts). A square of 4 x 4 points outside the texts whose every pixel
+// differs, a text with another number of lines, and one that is not found near its place are
+// different. Such a square whose color is more than 9 steps of 255 off to one side is a faint fill,
+// and its picture at most near. A picture whose look does not describe the variant is limited,
+// because it is right by chance. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
 // fails the run once it is equal, because the list is then out of date.
@@ -50,12 +52,13 @@ import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } f
 import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
-import { compareHeights } from "./picture-heights.mjs";
-import { strictVerdict } from "./picture-rules.mjs";
-import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
-import { solidDifference } from "./picture-solids.mjs";
+import { compareHeights } from "./picture-heights.mts";
+import { reportStrict, strictVerdict } from "./picture-rules.mts";
+import { isAnotherText, lostTexts, movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { faintFill, solidDifference } from "./picture-solids.mts";
 import { compareWords, waysToWrite } from "./picture-words.mjs";
-import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
+import { compareTexts, textFrames, textPlaces } from "./picture-texts.mjs";
+import { colorAt, spread } from "./pixels.mts";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
 import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
@@ -622,11 +625,13 @@ function compare(job, limit) {
   const painted = report.texts.map(inPixels);
   const words = otherWords(job, places, painted, [dui, platform]);
   const heights = compareHeights(places, painted, [dui, platform]);
-  const solid = solidDifference(mark, dui.width, scale, (x, y) => pastWindow(x, y) || isText(x, y));
+  const isLeftOut = (x, y) => pastWindow(x, y) || isText(x, y);
+  const [solid, fill] = [solidDifference(mark, dui.width, scale, isLeftOut), faintFill(dui, platform, scale, isLeftOut)];
+  const lost = lostTexts(places, [dui, platform], scale);
   const moved = movedTexts(places, [dui, platform], scale);
   // The places begin with the frames of the rects.
   const resized = rects.flatMap(({ wider }, at) => (wider ? [{ text: places[at].text, wider }] : []));
-  return { pixels, text, skipped, texts, words, heights, solid, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, texts, words, heights, solid, lost, faintFill: fill, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -712,7 +717,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}${heights}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
-for (const line of [...reportMoved(rows, look), ...reportWider(rows, look)]) console.log(line);
+for (const line of [...reportMoved(rows, look), ...reportWider(rows, look), ...reportStrict(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
