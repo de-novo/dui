@@ -20,7 +20,7 @@ from gi.repository import Gdk, Gtk, Pango  # noqa: E402
 import facts  # noqa: E402
 from answers import give_keyboard  # noqa: E402
 from capture import MARGIN, Camera, settle  # noqa: E402
-from host import Stage, rgba, shoot, system  # noqa: E402
+from host import Stage, rgba, save_facts, shoot, system  # noqa: E402
 
 BLUE, RED, SAND = "#204080", "#c04020", "#ffe8d0"
 FAMILY = "Adwaita Sans"
@@ -312,6 +312,7 @@ def main():
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
     keyboard = give_keyboard(stage.window)
     found, failed = {}, {}
+    about = system(stage, options.theme, options.scale)
     for dark in (False, True):
         stage.scheme(dark)
         for name in CASES:
@@ -320,11 +321,10 @@ def main():
                 drawn = draw(camera, stage, name, options.out, dark)
                 case = found.setdefault(f"style-{name}", {**drawn, "scenes": {}})
                 case["scenes"][scene] = {}
+                save_facts(f"{options.out}/styles-{options.scale}.json", about, found)
             except Exception as error:  # noqa: BLE001 - reported, and the run fails at the end
                 failed[f"{name} {scene}"] = repr(error)
     camera.renderer.unrealize()
-    with open(f"{options.out}/styles-{options.scale}.json", "w") as file:
-        json.dump({"system": system(stage, options.theme, options.scale), "cases": found}, file)
     print(f"gtk styles: {len(found)} cases at {options.scale}x, keyboard: {keyboard}, {len(failed)} failed")
     for name, reason in failed.items():
         print(f"  {name}: {reason}")
