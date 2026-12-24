@@ -45,11 +45,14 @@ fun block(size: Int) = Piece(mapOf("block" to size))
 /** All of the room there is, in the content color, as a picture covers it. */
 fun cover() = Piece(mapOf("cover" to true))
 
-fun inner(kind: String, variant: String? = null, states: List<String> = emptyList(), content: List<Piece>) = Piece(
+/** Another composable in this one. `width`: the width that this one gives it, in dp. */
+fun inner(kind: String, variant: String? = null, states: List<String> = emptyList(), content: List<Piece>, width: Int? = null, numbers: Map<String, Int> = emptyMap()) = Piece(
     buildMap {
         put("kind", kind)
         variant?.let { put("variant", it) }
         if (states.isNotEmpty()) put("states", states)
+        width?.let { put("width", it) }
+        if (numbers.isNotEmpty()) put("numbers", numbers)
         put("content", content.map { it.facts() })
     },
 )
