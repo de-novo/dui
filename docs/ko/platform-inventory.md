@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 GTK 트리에서 편집 중인 셀의 편집기(`editor`)와 글꼴 이름을 제 서체로 쓰는 글꼴 선택기의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 멈춰 있는 Compose 캐러셀(`compose-carousels.v1.json`), Flutter의 확장 패널·검색 화면·컨트롤 안쪽 버튼의 툴팁(`visibleTooltip`), GTK의 정렬 화살표·단축키 구역·편집 중인 숫자 칸, 그림에 실제로 보이는 글자를 적는 값 사례(`shows`)와 글자 판정 `textWrong`의 새 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 모델을 보이는 GTK 목록·격자·표의 부분(구역 제목, 트리 화살표, 정렬 표시), 글꼴 선택기, GTK 렌더러별 글자 기준선이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Compose 공유 요소에 앱이 넘기는 속도(`prepareTransitionWithInitialVelocity`)의 오프셋이 추가되었다. 이 번역은 아직 동기화되지 않았다.

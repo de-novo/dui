@@ -1,5 +1,5 @@
 // Fields that take text: one filled box, with a ring while it has the focus.
-import { DISABLED, FAINT, look, mark, ringInside } from "./shared.mjs";
+import { DISABLED, FAINT, look, mark, ringInside, selectedText } from "./shared.mjs";
 import { disabled } from "./buttons.mjs";
 
 const DIMMED = 0.7;
@@ -87,7 +87,9 @@ export function numberField(facts) {
   const shown = { ...line, minWidth: inner.width };
   base.root.style = { ...base.root.style, paddingX: undefined, paddingStart: inner.x, gap: field.width - inner.x - inner.width };
   base.root.parts = [
-    { name: "text", style: shown, slot: "text" },
+    { name: "text", only: ["!has:cell"], style: shown, slot: "text" },
+    selectedText(["has:cell"]),
+    { name: "rest", only: ["has:cell"], style: { grow: 1 } },
     { name: "content", style: shown, slot: "content" },
     { name: "zero", only: ["!slot:text|content"], style: shown, text: "0" },
     { name: "buttons", parts: [step("less", "minus", [["disabled"], ["has:value", "!above:0"]]), step("more", "plus", [["disabled"], ["is:value=1"]])] },

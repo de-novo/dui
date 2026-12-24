@@ -365,7 +365,7 @@ export const ACTIONS = {
     for (const given of [value].flat()) {
       const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
-      addMark(found, mark);
+      for (const one of [mark].flat()) addMark(found, one);
     }
   },
   // A size that is larger than another one, such as a screen that is wider than high.

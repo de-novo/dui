@@ -151,7 +151,7 @@ export function treeItem(facts, { padding = treeHeader(facts).padding, rows = ro
   const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: ink }), only: conditions });
   const arrows = [chevron("open", "down", ["expanded"]), chevron("closed", "right", ["!expanded", "has:children"])];
   const cell = { alignItems: "center", minWidth: 0, paddingX: padding };
-  // An editor lies over its cell and does not make the row higher.
+  // An editor lies over its cell and the rows below, and does not make the row higher.
   const edited = (style) => ["number-field", "drop-down-list"].map((kind) => ({ if: [`item:${kind}`], style }));
   const place = { name: "place", style: { width, height, marginStart: { times: "depth", by: indent } }, parts: arrows, when: [{ if: ["has:flat"], style: { width: 0, height: 0 } }] };
   return {
@@ -165,7 +165,7 @@ export function treeItem(facts, { padding = treeHeader(facts).padding, rows = ro
           style: { minHeight: height, width: "fill" },
           when: [...rows, { if: ["has:flat"], style: { minHeight: 0 } }],
           parts: [
-            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, when: [{ if: ["item:progress-bar"], style: { alignItems: "stretch" } }, ...edited({ paddingX: 0, minHeight: height, alignItems: "start" })], repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }, { if: ["item:progress-ring"], style: { justifyContent: "center", paddingY: WHEEL_ROOM } }, ...edited({ height: 0, paddingY: 0 })], slot: "item" }] },
+            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, when: [{ if: ["item:progress-bar"], style: { alignItems: "stretch" } }, ...edited({ paddingX: 0, minHeight: height, alignItems: "start" })], repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "pre", grow: 1, minWidth: 0, paddingY: CELL_ROOM }, when: [{ if: ["item:progress-bar"], style: { paddingY: 0 } }, { if: ["item:progress-ring"], style: { justifyContent: "center", paddingY: WHEEL_ROOM } }, ...edited({ zIndex: 1, height: 0, paddingY: 0 })], slot: "item" }] },
             { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginStart: -ICON_ROOM, marginEnd: ICON_ROOM }, slot: "icon" }, text("label"), text("title")] },
           ],
         },

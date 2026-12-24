@@ -3196,6 +3196,7 @@
           },
           {"if": ["disabled"], "style": {"opacity": 0.5}},
           {"if": ["has:cell"], "style": {"paddingStart": 12}},
+          {"if": ["has:editor"], "style": {"width": "fill"}},
           {
             "if": ["has:entry"],
             "type": "body",
@@ -3204,12 +3205,20 @@
           {
             "if": ["slot:icon"],
             "style": {"paddingStart": 10, "gap": 0}
+          },
+          {
+            "if": ["has:entry", "has:editor"],
+            "style": {
+              "paddingStart": 2,
+              "background": "#00000000",
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
           {
             "name": "joint",
-            "only": ["has:entry"],
+            "only": ["has:entry", "!has:editor"],
             "style": {
               "position": "absolute",
               "top": 0,
@@ -3217,6 +3226,33 @@
               "left": 204,
               "width": 1,
               "background": "$text/0.1"
+            }
+          },
+          {
+            "name": "side",
+            "only": ["has:entry", "has:editor"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "right": 0,
+              "width": 36,
+              "borderTopRightRadius": 9,
+              "borderBottomRightRadius": 9,
+              "background": "$text/0.1"
+            }
+          },
+          {
+            "name": "entry",
+            "only": ["has:entry", "has:editor"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 35,
+              "background": "$view",
+              "boxShadow": "inset 0px 0px 0px 2px $accentText/0.5"
             }
           },
           {
@@ -3229,10 +3265,31 @@
             "name": "text",
             "style": {"whiteSpace": "nowrap"},
             "slot": "text",
+            "only": ["!has:entry or !has:editor"],
             "when": [
               {
                 "if": ["slot:icon"],
                 "style": {"marginStart": 2, "grow": 1}
+              }
+            ]
+          },
+          {
+            "name": "selected",
+            "only": ["has:entry", "has:editor"],
+            "style": {"position": "relative"},
+            "parts": [
+              {
+                "name": "words",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "text"
+              },
+              {
+                "name": "selection",
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "background": "$nameSelected"
+                }
               }
             ]
           },
@@ -3249,7 +3306,13 @@
           {
             "name": "arrow",
             "style": {"square": 16},
-            "glyph": "down"
+            "glyph": "down",
+            "when": [
+              {
+                "if": ["has:entry", "has:editor"],
+                "style": {"position": "relative"}
+              }
+            ]
           }
         ]
       }
@@ -5914,6 +5977,7 @@
         "parts": [
           {
             "name": "text",
+            "only": ["!has:cell"],
             "style": {
               "grow": 1,
               "shrink": 1,
@@ -5922,6 +5986,27 @@
             },
             "slot": "text"
           },
+          {
+            "name": "selected",
+            "only": ["has:cell"],
+            "style": {"position": "relative"},
+            "parts": [
+              {
+                "name": "words",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "text"
+              },
+              {
+                "name": "selection",
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "background": "$nameSelected"
+                }
+              }
+            ]
+          },
+          {"name": "rest", "only": ["has:cell"], "style": {"grow": 1}},
           {
             "name": "content",
             "style": {
@@ -10504,6 +10589,7 @@
                           "item:number-field"
                         ],
                         "style": {
+                          "zIndex": 1,
                           "height": 0,
                           "paddingY": 0
                         }
@@ -10513,6 +10599,7 @@
                           "item:drop-down-list"
                         ],
                         "style": {
+                          "zIndex": 1,
                           "height": 0,
                           "paddingY": 0
                         }

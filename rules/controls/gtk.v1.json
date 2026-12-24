@@ -4951,6 +4951,7 @@
             }
           },
           {"if": ["has:cell"], "style": {"paddingStart": 11}},
+          {"if": ["has:editor"], "style": {"width": "fill"}},
           {
             "if": ["has:entry"],
             "type": "body",
@@ -4959,12 +4960,25 @@
           {
             "if": ["slot:icon"],
             "style": {"paddingStart": 9, "gap": 0}
+          },
+          {
+            "if": ["has:entry", "has:editor"],
+            "style": {
+              "background": "#00000000",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": []
+              },
+              "paddingStart": 2,
+              "borderColor": "#00000000",
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
           {
             "name": "entry",
-            "only": ["has:entry"],
+            "only": ["has:entry", "!has:editor"],
             "style": {
               "position": "absolute",
               "left": -1,
@@ -4985,15 +4999,303 @@
             ]
           },
           {
+            "name": "side",
+            "only": ["has:entry", "has:editor"],
+            "style": {
+              "position": "absolute",
+              "top": -1,
+              "bottom": -1,
+              "right": -1,
+              "width": 36,
+              "borderTopRightRadius": 5,
+              "borderBottomRightRadius": 5,
+              "border": 1,
+              "background": "$raisedLow",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [
+                        {
+                          "color": "$raised"
+                        },
+                        {
+                          "color": "$raisedLow",
+                          "start": {
+                            "sum": [
+                              {
+                                "value": 100,
+                                "unit": "percent"
+                              },
+                              {
+                                "value": -1,
+                                "unit": "dp"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "color": "$raisedEnd"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "borderColor": "$line",
+              "boxShadow": "0px 1px 0px 0px #00000011"
+            },
+            "when": [
+              {
+                "if": ["hovered"],
+                "style": {
+                  "background": "$movedLow",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 180,
+                          "stops": [
+                            {
+                              "color": "$moved"
+                            },
+                            {
+                              "color": "$movedLow",
+                              "start": {
+                                "sum": [
+                                  {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  },
+                                  {
+                                    "value": -1,
+                                    "unit": "dp"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "color": "$movedEnd"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "borderColor": "$line",
+                  "boxShadow": "0px 1px 0px 0px #00000011"
+                }
+              },
+              {
+                "if": ["pressed"],
+                "style": {
+                  "background": "$pressed",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$line",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["checked"],
+                "style": {
+                  "background": "$on",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$line",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["checked", "hovered"],
+                "style": {
+                  "background": "$onMoved",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$line",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["checked", "pressed"],
+                "style": {
+                  "background": "$onPressed",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$line",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["inactive"],
+                "style": {
+                  "background": "$window",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none",
+                  "color": "$dimText"
+                }
+              },
+              {
+                "if": ["inactive", "pressed"],
+                "style": {
+                  "background": "$onInactive",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["inactive", "checked"],
+                "style": {
+                  "background": "$onInactive",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["disabled"],
+                "style": {
+                  "background": "$dim",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "0px 1px 0px 0px #00000011",
+                  "color": "$dimText"
+                }
+              },
+              {
+                "if": ["disabled", "checked"],
+                "style": {
+                  "background": "$onDim",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none"
+                }
+              },
+              {
+                "if": ["disabled", "inactive"],
+                "style": {
+                  "background": "$dim",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none",
+                  "color": "$inactiveDimText"
+                }
+              },
+              {
+                "if": ["disabled", "inactive", "checked"],
+                "style": {
+                  "background": "$onInactive",
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": []
+                  },
+                  "borderColor": "$dimLine",
+                  "boxShadow": "none"
+                }
+              }
+            ]
+          },
+          {
+            "name": "entry",
+            "only": ["has:entry", "has:editor"],
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": -1,
+              "bottom": -1,
+              "right": 35,
+              "border": 1,
+              "borderRightWidth": 0,
+              "borderColor": "$accent",
+              "background": "$view"
+            },
+            "parts": [
+              {
+                "name": "ring",
+                "only": [],
+                "style": {
+                  "inset": -1,
+                  "border": 2,
+                  "borderColor": "$ring",
+                  "borderRadius": 0,
+                  "right": 0
+                }
+              }
+            ]
+          },
+          {
             "name": "icon",
             "only": ["slot:icon"],
             "style": {"square": 16},
             "slot": "icon"
           },
           {
+            "name": "selected",
+            "only": ["has:entry", "has:editor"],
+            "style": {"position": "relative"},
+            "parts": [
+              {
+                "name": "selection",
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "background": "$nameSelected"
+                }
+              },
+              {
+                "name": "words",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "position": "relative"
+                },
+                "slot": "text"
+              }
+            ],
+            "when": [
+              {
+                "if": ["has:entry", "has:editor"],
+                "style": {"color": "$viewText"}
+              }
+            ]
+          },
+          {
             "name": "text",
             "style": {"whiteSpace": "nowrap"},
             "slot": "text",
+            "only": ["!has:entry or !has:editor"],
             "when": [
               {
                 "if": ["slot:icon"],
@@ -5051,11 +5353,17 @@
           {
             "name": "arrow",
             "style": {"square": 16},
-            "glyph": "down"
+            "glyph": "down",
+            "when": [
+              {
+                "if": ["has:entry", "has:editor"],
+                "style": {"position": "relative"}
+              }
+            ]
           },
           {
             "name": "ring",
-            "only": ["focused"],
+            "only": ["focused", "!has:entry or !has:editor"],
             "style": {
               "inset": -1,
               "border": 2,
@@ -8318,11 +8626,13 @@
               "paddingStart": 1,
               "paddingY": 0
             }
-          }
+          },
+          {"if": ["has:cell"], "style": {"borderColor": "#00000000"}}
         ],
         "parts": [
           {
             "name": "text",
+            "only": ["!has:cell"],
             "style": {
               "grow": 1,
               "shrink": 1,
@@ -8331,6 +8641,30 @@
             },
             "slot": "text"
           },
+          {
+            "name": "selected",
+            "only": ["has:cell"],
+            "style": {"position": "relative"},
+            "parts": [
+              {
+                "name": "selection",
+                "style": {
+                  "position": "absolute",
+                  "inset": 0,
+                  "background": "$nameSelected"
+                }
+              },
+              {
+                "name": "words",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "position": "relative"
+                },
+                "slot": "text"
+              }
+            ]
+          },
+          {"name": "rest", "only": ["has:cell"], "style": {"grow": 1}},
           {
             "name": "content",
             "style": {
@@ -13933,6 +14267,7 @@
                           "item:number-field"
                         ],
                         "style": {
+                          "zIndex": 1,
                           "height": 0,
                           "paddingY": 0
                         }
@@ -13942,6 +14277,7 @@
                           "item:drop-down-list"
                         ],
                         "style": {
+                          "zIndex": 1,
                           "height": 0,
                           "paddingY": 0
                         }

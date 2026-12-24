@@ -869,12 +869,13 @@ The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 
 
 The dialogs that GTK builds itself follow from their properties. An about dialog without pages for its credits gives its name the focus, which selects it; GTK paints that selection over the letters. An app picker (`app-picker`, `app-row`) shows the groups of apps that its `show-*` properties ask for, and its text for an empty list. A lock button shows its icon and its text for the permission it stands for. In Adwaita a link inside a text is as transparent as that text, while a link button is not.
 
-A font chooser (`font-picker`) shows the installed fonts from the chosen one on, a line of text and the size on a slider and in a field. Which fonts are installed is a fact of the machine: the state gives their names as `fonts`, and without them the look says in `open` that the rows are missing. The size comes from the font that the app names.
+A font chooser (`font-picker`) shows the installed fonts from the chosen one on, a line of text and the size on a slider and in a field. Which fonts are installed is a fact of the machine: the state gives their names as `fonts`, and without them the look says in `open` that the rows are missing. The size comes from the font that the app names. Each row writes its name in its own family, weight and slant, which the converter reads from the name of the font.
 
 `DUI_GTK_RUN=shown` draws what GTK shows for a while or in one state of its window ([`cases_shown.py`](../../scripts/platforms/gtk-host/cases_shown.py)). The host rests the pointer on a button, types into a field or opens a combo box, and takes the picture of the surface that appears.
 
 - A tooltip has one line below a light edge. A long text wraps; the look takes the longest line that was measured (467 points with its padding) as the limit.
 - A `GtkSpinner` that does not spin draws nothing (`off`). So does a disabled one.
+- A cell that the user edits has its editor over it, which also covers the rows below and does not make its own row higher. A combo box there (`editor`) fills the cell. With an entry (`entry`) the entry has square corners, and its text is selected, as is that of a spin button in a cell (`cell`). In `adwaita` the text of the cell shows through the editor; the look leaves it out. The host lays the editor out while it opens, up to 2 points further in, so these pictures are limited.
 - The list of a `GtkComboBox` is a menu whose rows have their text in a cell (`cell`), and the selected row looks like one under the pointer. The list of a `GtkEntryCompletion` is a menu with the variant `completion` that holds the rows of a tree view.
 - A maximized window (`maximized`) keeps its title bar, and its third button shows a smaller square. A window in full screen (`fullscreen`) hides its title bar. The virtual screen has no compositor, so a window there has a frame of lines (`solid`) in place of round corners and a shadow; without `solid` the look draws neither and says so.
 - A `GtkShortcutsWindow` with several sections names the one on show on a button in its title bar (slot `section`).
@@ -939,7 +940,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `tree` | 10 | 26 | 0 | 0 | the shape of a mark, or a few pixels of glyphs in cells, whose places GTK does not answer; an editor that the host lays out while it opens is limited |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
@@ -990,7 +991,7 @@ Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 differe
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `tree` | 10 | 26 | 0 | 0 | the shape of a mark, or a few pixels of glyphs in cells, whose places GTK does not answer; an editor that the host lays out while it opens is limited |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
@@ -1334,7 +1335,7 @@ Some of what a widget shows is made by code of the application: the rows of a `L
 - A `SearchAnchor` that is open shows its page with the results of `suggestionsBuilder`, or what `viewBuilder` makes of them. An `ExpansionPanelList` draws the header that `headerBuilder` returned, and the body of an open panel, on one card for each run of closed panels ([`panel-lists.mjs`](../../adapters/native-map/panel-lists.mjs)).
 - Still open: `ButtonStyle.backgroundBuilder`, the `selectionOverlayBuilder` of the date wheels (the look has one band over all of them).
 
-A list of GTK shows the rows of a list model, and models wrap each other. [`gtk-model-lists.v1.json`](../../rules/input/content/gtk-model-lists.v1.json) says what each class does with the rows below it: a slice, several models in one, the selected row, a tree of values. The converter follows them down to the values and gives each row the view that the factory returned, with the header of a table and the rows below an open one of a tree. A row of a `GtkListView` has the variant `view`: in GTK's own theme a chosen one is gray until the view has the focus, unlike that of a `GtkListBox`. A filter, a sorter and a function of the application have their `result`: one answer for each row, the place in the model of each row in the new order, or the new rows. Three things stay open with a reason: the arrow of a sorted column in the header of a `GtkColumnView`, the titles of its sections and the indent of a `GtkTreeExpander`.
+A list of GTK shows the rows of a list model, and models wrap each other. [`gtk-model-lists.v1.json`](../../rules/input/content/gtk-model-lists.v1.json) says what each class does with the rows below it: a slice, several models in one, the selected row, a tree of values. The converter follows them down to the values and gives each row the view that the factory returned, with the header of a table and the rows below an open one of a tree. A row of a `GtkListView` has the variant `view`: in GTK's own theme a chosen one is gray until the view has the focus, unlike that of a `GtkListBox`. A filter, a sorter and a function of the application have their `result`: one answer for each row, the place in the model of each row in the new order, or the new rows. The arrow of a sorted column, the titles of the sections and the indent of a `GtkTreeExpander` come from the same models.
 
 The arrow in the header of a `GtkColumnView` follows `primary-sort-column` and `primary-sort-order` of its sorter. A `GtkShortcutsWindow` shows the section that `section-name` names, or its first; the title bar of a window with several sections is not measured. The dialog of a `GtkAppChooserButton` shows with `isDialogOpen`, and an edited `GtkCellRendererSpin` is a number field with `digits` places.
 

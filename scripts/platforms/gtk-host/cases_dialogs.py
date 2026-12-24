@@ -294,7 +294,7 @@ DIALOGS = [
     Spec("tree", "Gtk.CellRendererPixbuf:pixbuf-expander-open, pixbuf-expander-closed", folders, name="expander-pictures",
          content=[opened("Open", opened("Child", state=None, color=NO_PICTURE)), opened("Closed", state=None)], width=WIDTH, height=90),
     *[Spec("tree", "Gtk.CellRendererCombo:has-entry", combo_cell(has_entry), name="edited-combo-entry" if has_entry else "edited-combo", limit=EDITOR,
-           content=[flat(piece("drop-down-list", text("One", "text"), slot="cells", numbers={"entry" if has_entry else "cell": 1})), flat(text("Two", "cells"))], width=WIDTH, height=80) for has_entry in (False, True)],
+           content=[flat(piece("drop-down-list", text("One", "text"), slot="cells", states=["focused"] if has_entry else [], numbers={"editor": 1, "entry" if has_entry else "cell": 1})), flat(text("Two", "cells"))], width=WIDTH, height=80) for has_entry in (False, True)],
     *[Spec("tree", "Gtk.CellRendererSpin:digits", cell(Gtk.CellRendererSpin, "text", str, "1.5", before=edited, editable=True, digits=digits,
                                                          adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", limit=EDITOR,
            content=[flat(piece("number-field", text(words, "text"), slot="cells", states=["focused"], numbers={"cell": 1}))], width=WIDTH, height=60) for digits, words in ((0, "2"), (2, "1.50"))],

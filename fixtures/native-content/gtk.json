@@ -414,7 +414,7 @@
     {
       "widget": {"type":"GtkCellRendererCombo","arguments":{"text":"Tea","editing":true,"has-entry":false}},
       "proves": {"arguments/has-entry":["CellRendererCombo.has-entry"]},
-      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"cell":1}},"slots":{"text":["Tea"]}}
+      "gives": {"tag":"GtkCellRendererCombo","control":{"kind":"drop-down-list","look":"adwaita","numbers":{"editor":1,"cell":1}},"slots":{"text":["Tea"]}}
     },
     {
       "widget": {"type":"GtkSwitch","arguments":{"active":true},"environment":{"gtk-show-status-shapes":true}},
@@ -731,7 +731,7 @@
     {
       "widget": {"type":"GtkCellRendererSpin","arguments":{"text":"3","digits":2,"editing":true}},
       "proves": {"arguments/digits":["CellRendererSpin.digits"]},
-      "gives": {"tag":"GtkCellRendererSpin","control":{"kind":"number-field","look":"adwaita"},"slots":{"text":["3.00"]}}
+      "gives": {"tag":"GtkCellRendererSpin","control":{"kind":"number-field","look":"adwaita","state":["focused"],"numbers":{"cell":1}},"slots":{"text":["3.00"]}}
     }
   ]
 }
