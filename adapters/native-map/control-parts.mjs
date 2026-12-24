@@ -5,12 +5,24 @@ import { readFileSync } from "node:fs";
 import { isOfItems } from "./declared-parts.mjs";
 import { expandBundles } from "./native-inputs.mjs";
 
-const { platforms, states: words } = JSON.parse(readFileSync(new URL("../../rules/input/control-parts.v1.json", import.meta.url), "utf8"));
+const { platforms, states: words } = JSON.parse(
+  readFileSync(new URL("../../rules/input/control-parts.v1.json", import.meta.url), "utf8"),
+);
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
 /** The states that a person brings about while the screen is on show. The source decides the others. */
 const BRIEF = ["hovered", "pressed", "focused"];
-const KNOWN = ["disabled", "checked", "mixed", "selected", "expanded", "error", "indeterminate", "inactive", ...BRIEF];
+const KNOWN = [
+  "disabled",
+  "checked",
+  "mixed",
+  "selected",
+  "expanded",
+  "error",
+  "indeterminate",
+  "inactive",
+  ...BRIEF,
+];
 /** The strength of an input of the widget itself; that of a theme is 0. */
 const OWN = 10;
 
@@ -20,11 +32,18 @@ const PAINTS = ["accentColor", "controlThumbColor", "controlTrackColor"];
 /** What else of the model counts as a state that a toolkit names: a control that is on, or partly
  * on, is selected, and Compose calls a checkbox that is partly on indeterminate. */
 const ALSO = { selected: ["checked", "mixed"], indeterminate: ["mixed"] };
-const has = (states, name) => [name, ...(own(ALSO, name) ?? [])].some((one) => states.includes(one));
+const has = (states, name) =>
+  [name, ...(own(ALSO, name) ?? [])].some((one) => states.includes(one));
 
 /** `selected and !disabled`, `!selected or disabled`. */
 const holds = (condition, states) =>
-  condition.split(" or ").some((all) => all.split(" and ").every((name) => (name.startsWith("!") ? !has(states, name.slice(1)) : has(states, name))));
+  condition
+    .split(" or ")
+    .some((all) =>
+      all
+        .split(" and ")
+        .every((name) => (name.startsWith("!") ? !has(states, name.slice(1)) : has(states, name))),
+    );
 
 /** Whether a style for some states counts for a control: the brief states that it waits for, `null`
  * when another one does not hold, and `undefined` when no control has such a state. */
@@ -32,6 +51,8 @@ export function waitsFor(state, states) {
   const brief = [];
   for (const written of state?.split(/[/+]/) ?? []) {
     const word = own(words, written) ?? written;
+    // UIKit's state `normal` holds always, and gives way to a style for a state of its own.
+    if (word === "") continue;
     const [isNot, name] = word.startsWith("!") ? [true, word.slice(1)] : [false, word];
     if (!KNOWN.includes(name)) return undefined;
     if (!isNot && BRIEF.includes(name)) brief.push(name);
@@ -44,11 +65,20 @@ const classOf = (path) => path.split(".").slice(0, -1).join(".");
 /** An input by its class and name, without the library: `Slider.activeColor`. */
 const shortOf = (path) => path.split(".").slice(-2).join(".");
 
-const levelOf = ({ weaker = [] }, path) => (weaker.some((end) => classOf(path).endsWith(end)) ? 0 : OWN);
+const levelOf = ({ weaker = [] }, path, state) =>
+  (weaker.some((end) => classOf(path).endsWith(end)) ? 0 : OWN) -
+  (own(words, state) === "" ? 1 : 0);
 
 const faded = (value, share) => {
   const alpha = value.value.length > 7 ? parseInt(value.value.slice(7), 16) : 255;
-  return { ...value, value: value.value.slice(0, 7) + Math.round(alpha * share).toString(16).padStart(2, "0") };
+  return {
+    ...value,
+    value:
+      value.value.slice(0, 7) +
+      Math.round(alpha * share)
+        .toString(16)
+        .padStart(2, "0"),
+  };
 };
 
 /** The declarations as the part takes them: a paint of the whole control is the fill of the part.
@@ -57,8 +87,13 @@ const faded = (value, share) => {
 function dressed(style, { property, share }) {
   const isColor = ({ value }) => value.kind === "color";
   return (property ? style.filter(isColor) : style).map((one) => {
-    const named = property || PAINTS.includes(one.property) ? { ...one, property: property ?? "background" } : one;
-    return share !== undefined && isColor(named) ? { ...named, value: faded(named.value, share) } : named;
+    const named =
+      property || PAINTS.includes(one.property)
+        ? { ...one, property: property ?? "background" }
+        : one;
+    return share !== undefined && isColor(named)
+      ? { ...named, value: faded(named.value, share) }
+      : named;
   });
 }
 
@@ -95,12 +130,22 @@ export function dressItems({ platform, kind, states = [], facts }, children, con
   const around = states.filter((state) => state === "disabled");
   for (const { control } of children) {
     if (control?.kind !== rules.items.kind) continue;
-    const { parts } = readParts({ platform, kind, states: [...around, ...(control.state ?? [])], facts }, rules, (part) => rules.items.parts.includes(part), convert);
+    const { parts } = readParts(
+      { platform, kind, states: [...around, ...(control.state ?? [])], facts },
+      rules,
+      (part) => rules.items.parts.includes(part),
+      convert,
+    );
     if (parts.length) control.parts = [...parts, ...(control.parts ?? [])];
   }
 }
 
-function readParts({ platform, kind, states = [], facts, isIcon = () => false }, rules, isWanted, convert) {
+function readParts(
+  { platform, kind, states = [], facts, isIcon = () => false },
+  rules,
+  isWanted,
+  convert,
+) {
   const inputs = rules.inputs ?? {};
   const found = [];
   const open = [];
@@ -108,24 +153,35 @@ function readParts({ platform, kind, states = [], facts, isIcon = () => false },
     const told = own(inputs, shortOf(fact.path));
     if (!told && !expandBundles([fact]).some(({ on }) => on)) continue;
     const { style = [], unresolvedStyle = [], parts = [] } = convert([fact]);
-    const written = told && (style.length || unresolvedStyle.length) ? [{ state: fact.state, style, unresolvedStyle }, ...parts] : parts.filter(({ on }) => told || on);
-    const usual = levelOf(own(platforms, platform), fact.path);
+    const written =
+      told && (style.length || unresolvedStyle.length)
+        ? [{ state: fact.state, style, unresolvedStyle }, ...parts]
+        : parts.filter(({ on }) => told || on);
     for (const one of written) {
-      for (const { to, while: when, state = one.state, level = usual, property } of told ?? [{ to: own(rules.names ?? {}, one.on) }]) {
+      const usual = levelOf(own(platforms, platform), fact.path, one.state);
+      for (const { to, while: when, state = one.state, level = usual, property } of told ?? [
+        { to: own(rules.names ?? {}, one.on) },
+      ]) {
         const waits = waitsFor(state || undefined, states);
         const parts = to?.map(targetOf);
         if (parts && !parts.some(({ part }) => isWanted(part))) {
           // The items take the style; what of it could not be read is said once, by their control.
-          if (one.unresolvedStyle?.length) open.push({ on: one.on, unresolvedStyle: one.unresolvedStyle });
+          if (one.unresolvedStyle?.length)
+            open.push({ on: one.on, unresolvedStyle: one.unresolvedStyle });
           continue;
         }
         const isOpen = !parts || waits === undefined;
-        if ((waits === null && !(isOpen && isOfItems(kind, one))) || (when && !fact.state && !holds(when, states))) continue;
+        if (
+          (waits === null && !(isOpen && isOfItems(kind, one))) ||
+          (when && !fact.state && !holds(when, states))
+        )
+          continue;
         if (isOpen) {
           open.push(one);
           continue;
         }
-        if (one.unresolvedStyle?.length) open.push({ on: one.on, state: one.state, unresolvedStyle: one.unresolvedStyle });
+        if (one.unresolvedStyle?.length)
+          open.push({ on: one.on, state: one.state, unresolvedStyle: one.unresolvedStyle });
         for (const { part, share, only } of parts) {
           if (!isWanted(part)) continue;
           if (only && isIcon(part) !== (only === "icon")) continue;
@@ -141,7 +197,8 @@ function readParts({ platform, kind, states = [], facts, isIcon = () => false },
   return { parts, open };
 }
 
-const composedOf = (platform, type) => own(own(platforms, platform)?.composed, type?.replace(/\.adaptive$/, ""));
+const composedOf = (platform, type) =>
+  own(own(platforms, platform)?.composed, type?.replace(/\.adaptive$/, ""));
 
 /** The facts of a widget that are about the control that it builds into itself, as facts of that
  * control: the color of the thumb of a list row with a switch. */

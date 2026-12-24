@@ -45,18 +45,25 @@
     "edge": "The line around a field, or below it",
     "arrow": "The mark that says that a row opens",
     "handle": "The short bar at the top of a sheet, by which it is dragged",
-    "header": "The row that is always on show, of something that opens",
-    "body": "What a control shows when it is open"
+    "header": "The row above the rest that is always on show: of something that opens, or of a calendar with the name of the month",
+    "body": "What a control shows when it is open",
+    "large-title": "The title of a bar while it stands large below the buttons",
+    "text": "What is typed in a field or a text area",
+    "weekday": "The row with the names of the days of the week",
+    "index": "The letters at the side of a long list that jump to its sections",
+    "navigation-bar": "The bar at the top of a page",
+    "tab-bar": "The tabs of a page",
+    "sidebar": "The column at the side of a page"
   },
   "kinds": {
     "slider": {
       "thumb": ["handle", "thumb", "knob"],
       "track": ["inactive", {"name": "track", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita"]}],
       "active-track": ["active", {"name": "stop", "looks": ["flutter"]}, {"name": "stop", "looks": ["compose", "android-material"], "if": ["is:steps=0"]}, {"name": "fill", "looks": ["cupertino", "android-views", "winui", "gtk", "adwaita", "uikit"]}, {"name": "filled", "looks": ["appkit"]}],
-      "secondary-track": ["secondary"],
+      "secondary-track": ["secondary", {"name": "level", "looks": ["gtk", "adwaita"]}],
       "tick": [{"name": "tick", "looks": ["flutter"], "if": ["!below:value", "!at:value"]}, {"name": "to", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["!below:value"]}, {"name": "stop", "looks": ["compose"], "if": ["!is:steps=0"]}],
       "active-tick": [{"name": "tick", "looks": ["flutter"], "if": ["below:value or at:value"]}, {"name": "from", "looks": ["flutter"]}, {"name": "step", "looks": ["compose"], "if": ["below:value"]}, {"name": "start", "looks": ["compose"], "if": ["!is:steps=0"]}],
-      "value-label": [{"name": "box", "looks": ["flutter"]}, {"name": "tip", "looks": ["flutter"], "takes": {"background": "color"}}],
+      "value-label": ["value", "value-left", "value-right", {"name": "box", "looks": ["flutter"]}, {"name": "tip", "looks": ["flutter"], "takes": {"background": "color"}}],
       "state-layer": ["state-layer", "halo"]
     },
     "range-slider": {
@@ -115,6 +122,7 @@
       "header": ["header"]
     },
     "text-field": {
+      "text": ["text"],
       "label": ["label", "row-title"],
       "floating-label": ["small-label", "outline-label"],
       "placeholder": ["placeholder", "box-placeholder"],
@@ -128,20 +136,13 @@
       "edge": [{"name": "underline", "looks": ["flutter"]}, {"name": "container", "looks": ["compose", "material3", "android-material", "android-material2"], "if": ["!variant:outlined"], "takes": {"background": "borderBottomColor"}}, {"name": "container", "looks": ["compose", "android-material", "android-material2"], "if": ["variant:outlined", "!slot:label or !slot:text", "!slot:label or slot:text or !focused", "!slot:label or slot:text or focused or !is:label-minimized=1"], "takes": {"background": "borderColor"}}, {"name": "container", "looks": ["material3"], "if": ["variant:outlined"], "takes": {"background": "borderColor"}}, {"name": "outline", "takes": {"background": "borderColor"}}, {"name": "start", "takes": {"background": "borderColor"}}, {"name": "gap", "takes": {"background": "borderColor"}}, {"name": "end", "takes": {"background": "borderColor"}}]
     },
     "navigation-bar": {
-      "title": ["title", "low-title"],
+      "title": ["low-title", {"name": "title", "looks": ["material3", "flutter", "cupertino", "compose", "android-material", "android-material2", "android-views", "appkit"]}, {"name": "title", "looks": ["uikit"], "if": ["!variant:large|inline-large"]}],
+      "large-title": [{"name": "title", "looks": ["uikit"], "if": ["variant:large|inline-large"]}],
       "subtitle": ["subtitle"],
       "leading": ["leading"],
       "trailing": ["trailing"],
-      "actions": [
-        "actions",
-        {"name": "content:icon-button", "in": ["actions"], "gives": "icon"},
-        {"name": "content:menu-button", "in": ["actions"], "gives": "icon"}
-      ],
-      "navigation-icon": [
-        "leading",
-        {"name": "content:icon-button", "in": ["leading"], "gives": "icon"},
-        {"name": "back", "looks": ["flutter", "material3", "android-material", "android-material2"], "gives": "icon"}
-      ]
+      "actions": ["actions", {"name": "content:icon-button", "in": ["actions"], "gives": "icon"}, {"name": "content:menu-button", "in": ["actions"], "gives": "icon"}],
+      "navigation-icon": ["leading", {"name": "content:icon-button", "in": ["leading"], "gives": "icon"}, {"name": "back", "looks": ["flutter", "material3", "android-material", "android-material2"], "gives": "icon"}]
     },
     "back-button": {
       "icon": ["icon", "arrow", {"name": "i", "looks": ["android-views", "cupertino"]}]
@@ -231,6 +232,7 @@
       "trailing-icon": ["trailing-icon"]
     },
     "progress-bar": {
+      "label": ["text", "words", "label"],
       "track": ["rail", {"name": "track", "looks": ["android-views", "appkit", "uikit", "winui", "compose", "android-material", "gtk", "adwaita"]}],
       "secondary-track": ["secondary"],
       "active-track": ["indicator", "stop", "fill", "filled", {"name": "moving", "looks": ["android-views"]}, {"name": "line", "looks": ["compose", "android-material"]}]
@@ -310,6 +312,7 @@
       "icon": ["icon"]
     },
     "search-field": {
+      "text": ["text"],
       "placeholder": ["placeholder"],
       "leading-icon": ["leading-icon", "lens", "search", "magnifier", "i"],
       "trailing-icon": ["trailing-icon", {"name": "clear", "looks": ["cupertino", "adwaita", "gtk"]}]
@@ -332,6 +335,50 @@
     "corner-ribbon": {
       "ribbon": ["ribbon"],
       "label": ["text"]
+    },
+    "calendar": {
+      "header": ["head"],
+      "weekday": ["weekdays"]
+    },
+    "drop-down-list": {
+      "arrow": ["arrow", "arrows", "drop-down-list-upArrow", "drop-down-list-downArrow"]
+    },
+    "empty-state": {
+      "icon": ["icon"],
+      "title": ["label", "content"],
+      "supporting-text": ["supporting-text"],
+      "actions": ["actions"]
+    },
+    "group-box": {
+      "title": ["title", "label"]
+    },
+    "list": {
+      "index": ["index"]
+    },
+    "page": {
+      "navigation-bar": ["navigation-bar"],
+      "tab-bar": ["tab-bar"],
+      "sidebar": ["sidebar"]
+    },
+    "password-field": {
+      "text": ["text"],
+      "placeholder": ["placeholder"],
+      "trailing-icon": ["peek"]
+    },
+    "picker-wheel": {
+      "chosen-item": ["band"]
+    },
+    "popover": {
+      "arrow": ["arrow"],
+      "body": ["body"]
+    },
+    "text-area": {
+      "text": ["text"]
+    },
+    "toolbar-button": {
+      "label": ["label"],
+      "icon": ["icon"],
+      "badge": ["badge"]
     }
   }
 }

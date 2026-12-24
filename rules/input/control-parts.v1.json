@@ -4,15 +4,31 @@
   "sources": {
     "flutter": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material",
     "compose": "https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/",
-    "android": "https://developer.android.com/reference/android/R.attr"
+    "android": "https://developer.android.com/reference/android/R.attr",
+    "ios": "https://developer.apple.com/documentation/uikit",
+    "macos": "https://developer.apple.com/documentation/appkit",
+    "gtk": "https://docs.gtk.org/gtk4/"
   },
-  "itemized": ["tab-strip", "tab-bar", "classic-tab-bar", "navigation-rail", "navigation-drawer", "segmented-control", "date-picker", "time-picker", "time-input", "page-indicator", "table"],
+  "itemized": [
+    "tab-strip",
+    "tab-bar",
+    "classic-tab-bar",
+    "navigation-rail",
+    "navigation-drawer",
+    "segmented-control",
+    "date-picker",
+    "time-picker",
+    "time-input",
+    "page-indicator",
+    "table"
+  ],
   "states": {
     "enabled": "!disabled",
     "unselected": "!selected",
     "unchecked": "!selected",
     "collapsed": "!expanded",
-    "dragged": "pressed"
+    "dragged": "pressed",
+    "normal": ""
   },
   "platforms": {
     "flutter": {
@@ -793,6 +809,233 @@
         },
         "time-picker": {
           "open": ["amPm", "headerAmPm", "headerTime", "numbers", "numbers/inner", "numbers/selector"]
+        }
+      }
+    },
+    "ios": {
+      "weaker": ["Appearance"],
+      "composed": {},
+      "kinds": {
+        "segmented-control": {
+          "items": {"kind": "segment", "parts": ["item", "label"]},
+          "names": {"segment": ["item"], "title": ["label"]},
+          "inputs": {
+            "UISegmentedControl.setWidth(_:forSegmentAt:)": [{}]
+          },
+          "open": ["content"]
+        },
+        "navigation-bar": {
+          "names": {"title": ["title"], "subtitle": ["subtitle"], "largeTitle": ["large-title"]},
+          "inputs": {
+            "UIBarButtonItemStateAppearance.titleTextAttributes": [{}],
+            "UIBarButtonItemStateAppearance.titlePositionAdjustment": [{}]
+          },
+          "open": ["backButton", "background", "backgroundImage", "button", "doneButton", "largeSubtitle", "navigationBar", "prominentButton"]
+        },
+        "tab-bar": {
+          "items": {"kind": "tab-bar-item", "parts": ["icon", "label", "badge"]},
+          "names": {"icon": ["icon"], "title": ["label"], "badge": ["badge"]},
+          "inputs": {
+            "UITabBar.unselectedItemTintColor": [{"to": ["icon", "label"], "state": "unselected", "property": "color"}]
+          },
+          "open": ["badgeTitle", "selectionIndicator", "tabBar"]
+        },
+        "tab-bar-item": {
+          "names": {"title": ["label"], "badge": ["badge"]},
+          "open": ["tabBar"]
+        },
+        "page-indicator": {
+          "inputs": {
+            "UIPageControl.pageIndicatorTintColor": [{"to": ["item"], "property": "background"}],
+            "UIPageControl.currentPageIndicatorTintColor": [{"to": ["chosen-item"], "state": "", "property": "background"}]
+          }
+        },
+        "list-row": {
+          "names": {"text": ["title"], "secondaryText": ["supporting-text"]},
+          "open": ["accessory", "background", "image", "separator", "texts", "verticalSeparator"]
+        },
+        "empty-state": {
+          "names": {"text": ["title"], "secondaryText": ["supporting-text"]},
+          "open": ["background", "button", "buttons", "image", "titles"]
+        },
+        "button": {
+          "names": {"title": ["label"]},
+          "open": ["background", "icon", "image", "subtitle", "titles"]
+        },
+        "search-field": {
+          "names": {"text": ["text"]},
+          "open": ["bookmarkButton", "cancelButton", "icon", "resultsButton", "scopeBar", "scopeButton/title", "searchField", "token"]
+        },
+        "toolbar-button": {
+          "names": {"title": ["label"]},
+          "open": ["backButton/title"]
+        },
+        "list": {
+          "names": {"sectionIndex": ["index"]},
+          "open": ["fillerRow", "sectionFooter", "sectionHeader", "separator"]
+        },
+        "picker-wheel": {
+          "names": {"selectionIndicator": ["chosen-item"]}
+        },
+        "page": {
+          "names": {"navigationBar": ["navigation-bar"], "tabBar": ["tab-bar"], "sidebar": ["sidebar"]},
+          "open": ["background", "toolbar"]
+        },
+        "bottom-sheet": {
+          "names": {"grabber": ["handle"]}
+        },
+        "list-section-header": {
+          "open": ["background"]
+        },
+        "paste-button": {
+          "open": ["background"]
+        },
+        "scrollbar": {
+          "open": ["bottomEdge", "content", "leftEdge", "rightEdge", "topEdge"]
+        },
+        "split-view": {
+          "open": ["inspectorColumn", "primaryColumn", "secondaryColumn", "supplementaryColumn"]
+        },
+        "swipe-action": {
+          "open": ["background"]
+        },
+        "text-area": {
+          "open": ["highlight", "link"]
+        },
+        "toolbar": {
+          "open": ["button", "doneButton", "prominentButton"]
+        }
+      }
+    },
+    "macos": {
+      "weaker": [],
+      "composed": {},
+      "kinds": {
+        "group-box": {
+          "names": {"title": ["title"]},
+          "open": ["border"]
+        },
+        "segmented-control": {
+          "items": {"kind": "segment", "parts": ["item"]},
+          "names": {"segment": ["item"]},
+          "open": ["selection"]
+        },
+        "text-field": {
+          "names": {"title": ["label"]},
+          "open": ["textField"]
+        },
+        "alert-dialog": {
+          "open": ["helpButton", "suppressionButton"]
+        },
+        "autocomplete-field": {
+          "open": ["listItem", "verticalScroller"]
+        },
+        "button": {
+          "open": ["bezel", "closeButton", "image", "keyEquivalent"]
+        },
+        "carousel": {
+          "open": ["arrowButtons"]
+        },
+        "color-button": {
+          "open": ["well"]
+        },
+        "color-picker": {
+          "open": ["alphaSlider"]
+        },
+        "column-browser": {
+          "open": ["horizontalScroller", "title"]
+        },
+        "drop-down-list": {
+          "open": ["menu"]
+        },
+        "menu": {
+          "open": ["stateColumn"]
+        },
+        "search-field": {
+          "open": ["searchField"]
+        },
+        "table": {
+          "open": ["groupRow"]
+        },
+        "text-area": {
+          "open": ["caret", "highlight", "inspectorBar", "link", "markedText", "ruler", "selectedText"]
+        },
+        "toolbar": {
+          "open": ["baselineSeparator"]
+        },
+        "touch-bar-item": {
+          "open": ["accessory", "alphaSlider", "slider"]
+        },
+        "window": {
+          "open": ["content", "resizeIndicator", "toolbarButton"]
+        }
+      }
+    },
+    "gtk": {
+      "weaker": [],
+      "composed": {},
+      "kinds": {
+        "calendar": {
+          "names": {"heading": ["header"], "dayNames": ["weekday"]},
+          "open": ["weekNumbers"]
+        },
+        "drop-down-list": {
+          "names": {"arrow": ["arrow"]}
+        },
+        "message-bar": {
+          "names": {"closeButton": ["close"]}
+        },
+        "popover": {
+          "names": {"arrow": ["arrow"]}
+        },
+        "progress-bar": {
+          "names": {"text": ["label"]}
+        },
+        "slider": {
+          "names": {"value": ["value-label"], "fillLevel": ["secondary-track"]}
+        },
+        "text-area": {
+          "names": {"paragraph": ["text"]}
+        },
+        "page": {
+          "names": {"tabs": ["tab-bar"]},
+          "open": ["tab"]
+        },
+        "password-field": {
+          "names": {"peekIcon": ["trailing-icon"]}
+        },
+        "group-box": {
+          "names": {"label": ["title"]}
+        },
+        "about-dialog": {
+          "open": ["license"]
+        },
+        "file-picker": {
+          "open": ["time"]
+        },
+        "font-button": {
+          "open": ["preview"]
+        },
+        "font-picker": {
+          "open": ["preview", "previewEntry"]
+        },
+        "search-field": {
+          "open": ["closeButton"]
+        },
+        "text-field": {
+          "open": ["emojiIcon"]
+        },
+        "title-bar": {
+          "open": ["titleButtons"]
+        },
+        "tree": {
+          "open": ["expander", "header", "headers"]
+        },
+        "tree-expander": {
+          "open": ["expander"]
+        },
+        "window": {
+          "open": ["closeButton"]
         }
       }
     }
