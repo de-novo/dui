@@ -29,6 +29,25 @@ test("a swipe without its progress stays open", () => {
   assert.match(open(swipe({ targetValue: "SwipeToDismissBoxValue.EndToStart" }))[0], /backgroundContent/);
 });
 
+test("the disc of a pull stands where the pull has brought it", () => {
+  const disc = (args) => tree("compose", "PullToRefreshDefaults.IndicatorBox", { content: "·", ...args });
+  const down = (node) => styleOf(node, "transform").operations[0].translate.y.value;
+  assert.equal(down(disc({ isRefreshing: true })), 40);
+  assert.equal(styleOf(disc({ isRefreshing: true }), "clipShape"), undefined);
+  const half = disc({ isRefreshing: false, state: { type: "PullToRefreshState", arguments: { distanceFraction: 0.25 } } });
+  assert.equal(down(half), -20);
+  assert.equal(styleOf(half, "clipShape").clips[0].shape.inset.top.value, 20);
+  assert.equal(styleOf(half, "elevation").value, 3);
+  assert.equal(styleOf(disc({ isRefreshing: false }), "elevation"), undefined);
+  assert.equal(styleOf(disc({ isRefreshing: false }), "clipShape").clips[0].shape.inset.top.value, 40);
+});
+
+test("a pull that the look cannot draw is reported", () => {
+  const state = { type: "PullToRefreshState", arguments: { distanceFraction: 0.5 } };
+  assert.match(open(tree("compose", "PullToRefreshBox", { isRefreshing: false, content: "a", state }))[0], /distanceFraction/);
+  assert.deepEqual(open(tree("compose", "PullToRefreshBox", { isRefreshing: true, content: "a" })), []);
+});
+
 // ModalBottomSheet opens itself, so only a sheet that has been hidden again is gone.
 test("a modal sheet is gone when its state is hidden now, not when it starts hidden", () => {
   const sheet = (state) => tree("compose", "ModalBottomSheet", { content: "a", sheetState: { type: "SheetState", arguments: state } });

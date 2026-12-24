@@ -35,4 +35,16 @@ export const movedContentActions = {
     found.children = [...(value === null ? [] : [overlay("behind", [value].flat())]), row];
     found.style.push(["position", "relative"]);
   },
+  /** The disc of a pull: it comes down from over the edge, which hides what is still above it. */
+  pulled(found, value, { rule, given }) {
+    const { distanceFraction = value ? 1 : 0, maxDistance = rule.pulled } = given;
+    if (typeof value !== "boolean" || ![distanceFraction, maxDistance].every(Number.isFinite)) return false;
+    const down = distanceFraction * maxDistance - rule.size;
+    found.style.push(["transform", { kind: "transforms", operations: [{ translate: { x: dp(0), y: dp(down) } }] }]);
+    // Without a pull it lies flat; the application can say how high it hangs with one.
+    if (distanceFraction > 0 || value) found.style.push(["elevation", length(given.elevation?.value ?? given.elevation ?? rule.high)]);
+    if (down >= 0) return;
+    const inset = { top: dp(-down), right: dp(-rule.size), bottom: dp(-rule.size), left: dp(-rule.size) };
+    found.style.push(["clipShape", { kind: "clipShape", clips: [{ shape: { inset } }] }]);
+  },
 };

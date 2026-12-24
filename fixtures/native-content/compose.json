@@ -284,7 +284,7 @@
     {
       "widget": {"type":"PullToRefreshDefaults.IndicatorBox","arguments":{"isRefreshing":true,"content":{"type":"CircularProgressIndicator","arguments":{}}}},
       "proves": {"":["androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.IndicatorBox"]},
-      "gives": {"tag":"PullToRefreshDefaults.IndicatorBox","content":[{"tag":"CircularProgressIndicator","control":{"kind":"progress-ring","look":"compose","state":["indeterminate"]}}]}
+      "gives": {"tag":"PullToRefreshDefaults.IndicatorBox","style":{"width":40,"height":40,"borderRadius":20,"display":"flex","alignItems":"center","justifyContent":"center","transform":{"kind":"transforms","operations":[{"translate":{"x":{"value":0,"unit":"dp"},"y":{"value":40,"unit":"dp"}}}]},"elevation":3},"content":[{"tag":"CircularProgressIndicator","control":{"kind":"progress-ring","look":"compose","state":["indeterminate"]}}]}
     },
     {
       "widget": {"type":"SnackbarHost","arguments":{"hostState":{"type":"SnackbarHostState","arguments":{"currentSnackbarData":{"type":"SnackbarData","arguments":{"visuals":{"type":"SnackbarVisuals","arguments":{"message":"Archived","actionLabel":"Undo","withDismissAction":true}}}}}}}},
@@ -891,6 +891,11 @@
       "widget": {"type":"ModalBottomSheet","arguments":{"sheetState":{"type":"SheetState","arguments":{"currentValue":"SheetValue.Hidden"}},"content":{"type":"Text","arguments":{"text":"Share"}}}},
       "proves": {"arguments/sheetState/arguments/currentValue":["androidx.compose.material3.SheetState.hide"]},
       "gives": {"tag":"ModalBottomSheet","control":{"kind":"bottom-sheet","look":"compose"},"style":{"display":"none"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Share"]}]}
+    },
+    {
+      "widget": {"type":"PullToRefreshDefaults.IndicatorBox","arguments":{"state":{"type":"PullToRefreshState","arguments":{"distanceFraction":0.25}},"isRefreshing":false,"content":{"type":"CircularProgressIndicator","arguments":{}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.pulltorefresh.PullToRefreshKt.PullToRefreshState","androidx.compose.material3.pulltorefresh.PullToRefreshKt.rememberPullToRefreshState"]},
+      "gives": {"tag":"PullToRefreshDefaults.IndicatorBox","style":{"width":40,"height":40,"borderRadius":20,"display":"flex","alignItems":"center","justifyContent":"center","transform":{"kind":"transforms","operations":[{"translate":{"x":{"value":0,"unit":"dp"},"y":{"value":-20,"unit":"dp"}}}]},"elevation":3,"clipShape":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":20,"unit":"dp"},"right":{"value":-40,"unit":"dp"},"bottom":{"value":-40,"unit":"dp"},"left":{"value":-40,"unit":"dp"}}}}]}},"content":[{"tag":"CircularProgressIndicator","control":{"kind":"progress-ring","look":"compose","state":["indeterminate"]}}]}
     }
   ]
 }
