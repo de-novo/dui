@@ -1,6 +1,6 @@
 // The bar of a window: its three buttons, the title, the places of the items, and the line under
 // it. AppKit answers where the texts and buttons stand; the pictures give the colors.
-import { BESIDE, HANDED, PLAIN, TOOLS, TWO_ROWS, id, itemsOf, labelled, perStyle } from "./bar-styles.mjs";
+import { BESIDE, HANDED, PLAIN, STYLE_NUMBERS, TOOLS, TWO_ROWS, UNTITLED, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
 import { lightDisc, windowLights } from "./paint.mjs";
 import { CELL, LABEL } from "./rounding.mjs";
 import { round } from "./facts.mjs";
@@ -31,12 +31,17 @@ function lights(facts) {
 
 const font = ({ font: { pointSize }, frame: { height } }) => ({ fontSize: pointSize, lineHeight: height });
 
+/// How much room AppKit keeps for a title beside items.
+const TITLE_ROOM = 140;
+const iconOf = (facts, name) => itemsOf(facts, name).icon;
+
 /// The title and what stands under it. Without items beside them AppKit writes both in one line.
 function title(facts) {
   const [low, tall] = [PLAIN, id("icon")].map((name) => labelled(facts, name, "Notes"));
   const under = labelled(facts, id("texts"), "3 notes");
   const start = (name) => labelled(facts, id(name), "Notes").frame.x;
-  const { icon } = itemsOf(facts, "leading");
+  // How far the title stands from an icon before it.
+  const after = (name) => round(start(name) - iconOf(facts, name).x - iconOf(facts, name).width);
   const words = { whiteSpace: "nowrap", ...font(low), fontWeight: low.font.weight };
   const centered = labelled(facts, id("preference"), "Notes").frame;
   const dash = { source: "measured", style: { ...words, whiteSpace: "pre" }, text: " – " };
@@ -47,10 +52,12 @@ function title(facts) {
     style: { ...CELL, grow: 1, height: heightOf(facts, PLAIN), alignItems: "center", marginStart: low.frame.x, color: facts.color("lowTitle", PLAIN, "title", "color") },
     when: [
       { if: BUTTONLESS, style: { marginStart: start("titled") } },
-      { if: BESIDE, style: { textWidthRounding: LABEL, height: heightOf(facts, id("icon")), direction: "column", alignItems: "start", justifyContent: "center", minWidth: 140, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
+      { if: BESIDE, style: { textWidthRounding: LABEL, height: heightOf(facts, id("icon")), direction: "column", alignItems: "start", justifyContent: "center", minWidth: TITLE_ROOM, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
       { if: [...TOOLS, "has:compact"], style: { height: heightOf(facts, id("compact")), marginStart: start("compact") } },
       { if: [...TOOLS, "has:preference"], style: { justifyContent: "center", marginStart: 0, height: 2 * centered.y + centered.height } },
-      { if: ["slot:leading", `!has:${TWO_ROWS.join("|")}`], style: { marginStart: start("leading") - icon.x - icon.width } },
+      { if: ["slot:leading", `!has:${TWO_ROWS.join("|")}`], style: { marginStart: after("leading") } },
+      { if: ["slot:leading", "has:compact"], style: { marginStart: round(after("compact-leading") - roomsOf(facts, "compact").icon) } },
+      { if: [...BESIDE, ...UNTITLED], style: { display: "none" } },
       { if: [...TOOLS, "has:clear-titlebar"], style: { color: facts.color("clearTitle", id("clear"), "title", "color") } },
     ],
     parts: [
@@ -68,13 +75,12 @@ function title(facts) {
   };
 }
 
-/// The room between two items of a style, and how far from its start they stand under a title.
-const gapOf = (facts, name) => {
-  const { icon, words } = itemsOf(facts, name);
-  return { gap: round(words.x - icon.x - icon.width) };
-};
+const gapOf = (facts, name) => ({ gap: roomsOf(facts, name).gap });
+/// Where the items of a compact bar begin: an icon keeps some room before itself.
+const compactStart = (facts, name) => ({ paddingStart: round(iconOf(facts, name).x - roomsOf(facts, "compact").icon) });
 
 /// The items of one end of the bar.
+const EDGE = 8;
 const items = (facts, name, slot, style, when = []) => ({
   name,
   style: { gap: 8, paddingTop: 8, paddingBottom: 5, alignItems: "start", minWidth: 0, ...style },
@@ -82,7 +88,41 @@ const items = (facts, name, slot, style, when = []) => ({
   slot,
 });
 
-const trailing = (facts) => items(facts, "trailing", "trailing", { shrink: 1, justifyContent: "end", paddingX: 8 });
+const trailing = (facts) =>
+  items(facts, "trailing", "trailing", { shrink: 1, justifyContent: "end", paddingX: EDGE }, [
+    { if: UNTITLED, style: { grow: 1, justifyContent: "start" } },
+    { if: [...UNTITLED, "!slot:leading"], style: { paddingStart: iconOf(facts, "unified-untitled").x } },
+    { if: [...UNTITLED, "!slot:leading", "has:compact"], style: compactStart(facts, "compact-untitled") },
+    { if: ["slot:center"], style: { grow: 1 } },
+  ]);
+
+/// The item in the middle of the window, or right after the title where that takes the room.
+function middle(facts) {
+  const wide = id("swiftui-center-search-wide");
+  const share = Math.round((facts.probe(wide, "field", "dark").width / facts.frame(wide).width) * 100);
+  return {
+    name: "middle",
+    source: "measured",
+    only: [...BESIDE, "slot:center"],
+    repeat: "slot:center",
+    style: { shrink: 0, marginX: 8, paddingTop: 8 },
+    when: [{ if: ["item:search-field"], style: { width: `${share}%` } }],
+    parts: [{ name: "item", style: { grow: 1, minWidth: 0 }, slot: "item" }],
+  };
+}
+
+/// What stands beside the middle: items that lean on it, and those at the end of the bar. It is as
+/// wide as the start, so that the middle stays in the middle.
+const end = (facts) => ({
+  name: "end",
+  only: [...BESIDE, "slot:center"],
+  style: { alignItems: "start", grow: 1, flexBasis: 0 },
+  parts: [
+    { ...items(facts, "following", "following", { shrink: 0 }), only: ["slot:following"] },
+    { ...trailing(facts), only: ["slot:trailing"] },
+    { name: "end-toolbar", only: ["slot:toolbar"], style: { grow: 1, shrink: 1, minWidth: 0 }, slot: "toolbar" },
+  ],
+});
 
 /// The row with the buttons and the title, and with the items unless they have their own.
 const row = (facts) => ({
@@ -94,10 +134,16 @@ const row = (facts) => ({
   ],
   parts: [
     lights(facts),
-    { ...items(facts, "leading", "leading", { paddingStart: itemsOf(facts, "leading").icon.x }), only: BESIDE },
-    title(facts),
-    { ...trailing(facts), only: BESIDE },
-    { name: "toolbar", only: BESIDE, style: { shrink: 1, minWidth: 0 }, slot: "toolbar" },
+    {
+      name: "start",
+      style: { alignItems: "start", grow: 1, minWidth: 0 },
+      when: [{ if: BESIDE, style: { minWidth: TITLE_ROOM + labelled(facts, id("icon"), "Notes").frame.x } }, { if: ["slot:center"], style: { flexBasis: 0 } }, { if: ["slot:preceding"], style: { minWidth: "auto" } }, { if: [...BESIDE, ...UNTITLED], style: { grow: 0, minWidth: 0 } }],
+      parts: [{ ...items(facts, "leading", "leading", { paddingStart: iconOf(facts, "leading").x }, [{ if: ["has:compact"], style: compactStart(facts, "compact-leading") }]), only: BESIDE }, title(facts), { ...items(facts, "preceding", "preceding", { marginStart: EDGE }), only: [...BESIDE, "slot:preceding"] }],
+    },
+    middle(facts),
+    end(facts),
+    { ...trailing(facts), only: [...BESIDE, "!slot:center"] },
+    { name: "toolbar", only: [...BESIDE, "!slot:center"], style: { shrink: 1, minWidth: 0 }, when: [{ if: UNTITLED, style: { grow: 1 } }], slot: "toolbar" },
     { name: "accessory", style: { alignSelf: "stretch" }, slot: "accessory" },
   ],
 });
@@ -114,9 +160,9 @@ function ownRow(facts) {
     name: "items",
     source: "measured",
     only: [...TOOLS, `has:${TWO_ROWS.join("|")}`],
-    style: { alignSelf: "stretch", alignItems: "start", gap, height: expanded.height, paddingTop: expanded.top, paddingStart: expanded.icon.x },
+    style: { alignSelf: "stretch", alignItems: "start", gap, height: expanded.height, paddingTop: expanded.top, paddingStart: round(expanded.icon.x - roomsOf(facts, "expanded").icon) },
     when: [{ if: ["has:preference"], style: { ...gapOf(facts, "preference"), height: preference.height, paddingTop: preference.top, paddingStart: 0, justifyContent: "center" } }],
-    parts: ["leading", "trailing", "toolbar"].map((slot) => ({ name: `${slot}-items`, style: { gap }, when: [{ if: ["has:preference"], style: gapOf(facts, "preference") }], slot })),
+    parts: ["leading", "preceding", "center", "following", "trailing", "toolbar"].map((slot) => ({ name: `${slot}-items`, style: { gap }, when: [{ if: ["has:preference"], style: gapOf(facts, "preference") }], slot })),
   };
 }
 
@@ -152,11 +198,11 @@ export function navigationBar(facts) {
   };
 }
 
-const PASSED = [...HANDED.map((name) => name.replace("number:", "")), "clear-titlebar", "full-size-content", "titled", ...Object.values(DOES)];
+const PASSED = [...STYLE_NUMBERS.map((name) => name.replace("number:", "")), "clear-titlebar", "full-size-content", "titled", ...Object.values(DOES)];
 
 /// A window: its bar, once something stands in it, over its content.
 export function window() {
-  const inBar = ["title", "subtitle", "toolbar", "accessory", "below"];
+  const inBar = ["title", "subtitle", "leading", "preceding", "center", "following", "toolbar", "accessory", "below"];
   return {
     source: "window",
     open: [
@@ -184,9 +230,13 @@ export function window() {
 export function toolbar(facts) {
   const { style } = items(facts, "items", "content", { width: "fill", justifyContent: "end", paddingX: 8, minHeight: heightOf(facts, id("icon")) });
   const own = (name) => ({ ...gapOf(facts, name), minHeight: 0, ...(TWO_ROWS.includes(name) ? { padding: 0, justifyContent: name === "preference" ? "center" : "start" } : {}) });
+  const untitled = [
+    { if: ["has:untitled", `!has:${TWO_ROWS.join("|")}`], style: { justifyContent: "start", paddingStart: iconOf(facts, "unified-untitled").x } },
+    { if: ["has:untitled", "has:compact"], style: compactStart(facts, "compact-untitled") },
+  ];
   return {
     source: "toolbar",
-    hands: HANDED,
-    root: { name: "items", source: "measured", style, when: perStyle(own), parts: [{ name: "content", style: { gap: 8, alignItems: "start" }, when: perStyle((name) => gapOf(facts, name)), slot: "content" }] },
+    hands: STYLE_NUMBERS,
+    root: { name: "items", source: "measured", style, when: [...perStyle(own), ...untitled], parts: [{ name: "content", style: { gap: 8, alignItems: "start" }, when: perStyle((name) => gapOf(facts, name)), slot: "content" }] },
   };
 }

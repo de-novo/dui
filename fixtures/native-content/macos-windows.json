@@ -23,6 +23,21 @@
       "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"New mail"},"modifiers":[{"name":"presentationBackground","arguments":{"content":{"type":"SwiftUICore.Image","arguments":{"_":"paper"}}}}]}}}]},
       "proves": {"modifiers/0/arguments/content/modifiers/0":["SwiftUI.SwiftUICore.View.presentationBackground(alignment:)"]},
       "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"appkit"},"slots":{"background":[{"tag":"SwiftUICore.Image","image":"paper"}]},"content":[{"tag":"SwiftUICore.Text","content":["New mail"]}]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","contentView":{"type":"SwiftUICore.Text","arguments":{"_":"In"}},"toolbar":{"type":"AppKit.NSToolbar","arguments":{"centeredItemIdentifiers":["save"],"items":[{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"open","title":"Open"}},{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"save","title":"Save"}}]}}}},
+      "proves": {"arguments/toolbar/arguments/centeredItemIdentifiers":["AppKit.NSToolbar.centeredItemIdentifiers"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit"},"slots":{"center":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Save"]}}],"preceding":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Open"]}}],"title":["Notes"],"toolbar":[{"tag":"AppKit.NSToolbar","control":{"kind":"toolbar","look":"appkit"}}]},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","contentView":{"type":"SwiftUICore.Text","arguments":{"_":"In"}},"toolbar":{"type":"AppKit.NSToolbar","arguments":{"centeredItemIdentifier":"save","items":[{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"open","title":"Open"}},{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"save","title":"Save"}}]}}}},
+      "proves": {"arguments/toolbar/arguments/centeredItemIdentifier":["AppKit.NSToolbar.centeredItemIdentifier"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit"},"slots":{"center":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Save"]}}],"preceding":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Open"]}}],"title":["Notes"],"toolbar":[{"tag":"AppKit.NSToolbar","control":{"kind":"toolbar","look":"appkit"}}]},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","contentView":{"type":"SwiftUICore.Text","arguments":{"_":"In"}},"toolbar":{"type":"AppKit.NSToolbar","arguments":{"items":[{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"back","title":"Back","isNavigational":true}},{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"NSToolbarItem.Identifier.flexibleSpace"}},{"type":"AppKit.NSToolbarItem","arguments":{"itemIdentifier":"save","title":"Save"}}]}}}},
+      "proves": {"arguments/toolbar/arguments/items/0/arguments/isNavigational":["AppKit.NSToolbarItem.navigational"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit"},"slots":{"leading":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Back"]}}],"title":["Notes"],"toolbar":[{"tag":"AppKit.NSToolbar","control":{"kind":"toolbar","look":"appkit"},"content":[{"tag":"space","style":{"grow":1}},{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"label":["Save"]}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["In"]}]}
     }
   ]
 }

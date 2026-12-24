@@ -97,6 +97,8 @@ fn a_list_hands_some_numbers_down_only_in_some_of_its_variants_and_states() {
     assert!(handed(by_state, Some("plain")));
     assert!(!handed(by_state, None));
     assert!(!handed("number:tinted=1 if focused selected", None));
+    assert!(handed("number:tinted=1 if !slot:title !selected", None));
+    assert!(!handed("number:tinted=1 if slot:title", None));
 }
 
 #[test]

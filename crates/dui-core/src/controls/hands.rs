@@ -64,7 +64,8 @@ impl Handed {
     /// (`variant:inset`), a number (`number:lines`) or one it always gives (`number:barred=1`),
     /// the places `first`, `last` and `before-chosen`, or a state. ` if variant:inset|plain`
     /// after it hands it down only in a control of one of these variants, and ` if selected`
-    /// only in one with that state; of several conditions with spaces between them all have to hold.
+    /// only in one with that state. `slot:title` asks for something in that slot, and `!` turns a
+    /// condition around; of several with spaces between them all have to hold.
     fn add(&mut self, name: &str, control: &Control) -> Result<(), String> {
         if let Some((name, conditions)) = name.split_once(" if ") {
             for condition in conditions.split(' ') {
@@ -121,8 +122,16 @@ impl Handed {
     }
 }
 
-/// Whether a control has one of the variants `variant:inset|plain`, or the state of that name.
+/// Whether a control has one of the variants `variant:inset|plain`, something in one of the slots
+/// `slot:title|subtitle`, or the state of that name.
 fn holds(condition: &str, control: &Control) -> Result<bool, String> {
+    if let Some(other) = condition.strip_prefix('!') {
+        return Ok(!holds(other, control)?);
+    }
+    if let Some(slots) = condition.strip_prefix("slot:") {
+        let is_filled = |slot: &str| control.slots.get(slot).is_some_and(|one| !one.is_empty());
+        return Ok(slots.split('|').any(is_filled));
+    }
     if let Some(variants) = condition.strip_prefix("variant:") {
         let own = control.variant.as_deref();
         return Ok(variants.split('|').any(|one| Some(one) == own));
