@@ -231,7 +231,8 @@ HOSTS["gtk-styles"] = {
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
-  title: { "group-box": "title", default: "label" },
+  title: { "group-box": "title", "keyboard-shortcuts-row": "title", default: "label" },
+  subtitle: { default: "subtitle" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },

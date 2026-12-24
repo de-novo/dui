@@ -12,6 +12,13 @@ const words = [
   { name: "space", only: ["!slot:text|content|placeholder"], style: { grow: 1 } },
 ];
 
+/// Without a frame the text stands alone, with the room of the line around it kept.
+const frameless = (facts) => {
+  const id = "text-field-without-frame";
+  const [frame, word] = [facts.size(id), facts.node(id, "text")];
+  return [{ if: ["has:without-frame"], style: { background: facts.paint(id, "fill", "#00000000"), borderColor: "#00000000", borderRadius: 0, minHeight: frame.height, paddingX: word.x - EDGE } }];
+};
+
 function field(facts, parts, open) {
   const id = "text-field";
   const [frame, word] = [facts.size(id), facts.node(id, "text")];
@@ -27,8 +34,9 @@ function field(facts, parts, open) {
       when: [
         { if: ["error"], style: { color: facts.ink(`${id}-error`, "text", "$errorText") } },
         { if: ["disabled"], style: { ...box(facts, `${id}-disabled`, { edge: "$line", fill: "$dim", below: NONE }), color: facts.ink(`${id}-disabled`, "text", "$dimText") } },
+        ...frameless(facts),
       ],
-      parts: [...parts, ring("$ring", radius, ["focused", "!error"]), { ...ring("$errorText/0.5", radius, ["focused", "error"]), name: "error-ring" }],
+      parts: [...parts, { ...ring("$ring", radius, ["focused", "!error"]), when: [{ if: ["has:without-frame"], style: { borderRadius: 0 } }] }, { ...ring("$errorText/0.5", radius, ["focused", "error"]), name: "error-ring" }],
     },
     open,
   );
