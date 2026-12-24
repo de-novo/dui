@@ -55,3 +55,11 @@ test("a modal sheet is gone when its state is hidden now, not when it starts hid
   assert.equal(styleOf(sheet({ currentValue: "SheetValue.Hidden" }), "display").value, "none");
   assert.deepEqual(open(sheet({ currentValue: "SheetValue.Hidden" })), []);
 });
+
+test("a long previous title of an iOS bar gives way to Back", () => {
+  const label = (previousPageTitle, more) => JSON.stringify(tree("flutter", "cupertino.CupertinoNavigationBar", { previousPageTitle, ...more }));
+  assert.match(label("Twelve chars"), /Twelve chars/);
+  assert.match(label("Thirteen char"), /"Back"/);
+  assert.doesNotMatch(label("Thirteen char"), /Thirteen/);
+  assert.match(JSON.stringify(tree("flutter", "cupertino.CupertinoNavigationBarBackButton", { previousPageTitle: "Thirteen char" })), /"Back"/);
+});

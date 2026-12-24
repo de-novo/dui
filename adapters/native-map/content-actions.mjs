@@ -373,7 +373,9 @@ export const ACTIONS = {
     });
   },
   // Content in a named place of the control.
-  slot(found, value, { rule, given }) {
+  slot(found, written, { rule, given }) {
+    // A title that is too long for its place gives way to a word of the platform.
+    const value = isText(written) && written.length > rule.atMost ? rule.longer : written;
     const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.
