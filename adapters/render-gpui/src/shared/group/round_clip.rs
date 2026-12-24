@@ -229,15 +229,15 @@ impl<'a> SharedPainter<'a> {
         match step {
             Step::Group(..) => describe(self, node, at, Some(square), out),
             Step::Raised(_, container, _) => {
-                describe_box(self, node, at, out);
+                describe_box(self, node, at, Some(square), out);
                 let _ = write!(out, "{}", node.id);
-                describe_box(self, container, at, out);
+                describe_box(self, container, at, Some(square), out);
             }
             Step::Decoration(..)
             | Step::TableLines(..)
             | Step::Content(..)
             | Step::Outline(..)
-            | Step::Foreground(..) => describe_box(self, node, at, out),
+            | Step::Foreground(..) => describe_box(self, node, at, Some(square), out),
         }
     }
 }

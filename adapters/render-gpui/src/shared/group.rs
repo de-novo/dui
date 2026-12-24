@@ -246,12 +246,16 @@ impl Drawer<'_, '_> {
         })
     }
 
+    /// The layout area whose paint can reach the pixels of `out`. An edge is rounded to whole
+    /// device pixels, so it may reach into the next one.
+    fn shown(&self, out: &Raster) -> Rect {
+        (out.bounds() - self.shift).dilate(px(1.0 / out.scale))
+    }
+
     /// Whether nothing of a step reaches the pixels of `out`, or the area to draw.
     fn culled(&self, out: &Raster, step: &Step<'_>) -> bool {
         let area = clipped(self.painter, head(step).1, step_area(self.painter, step));
-        // An edge is rounded to whole device pixels, so it may reach into the next one.
-        let shown = (out.bounds() - self.shift).dilate(px(1.0 / out.scale));
-        !area.intersects(&shown) || self.cull.is_some_and(|cull| !area.intersects(&cull))
+        !area.intersects(&self.shown(out)) || self.cull.is_some_and(|cull| !area.intersects(&cull))
     }
 
     fn step(

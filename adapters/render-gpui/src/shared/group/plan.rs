@@ -287,7 +287,7 @@ pub(super) fn clipped(painter: &SharedPainter<'_>, chain: &Chain<'_>, mut area: 
 
 /// The area the glyphs of `fragment` in `container` may reach: about a font size past the
 /// line box.
-fn line_area(container: &BoxNode, fragment: &dui_layout::TextLineFragment) -> Rect {
+pub(super) fn line_area(container: &BoxNode, fragment: &dui_layout::TextLineFragment) -> Rect {
     let line = Bounds {
         origin: point(
             px((container.x + fragment.x) as f32),

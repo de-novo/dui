@@ -5,7 +5,7 @@ use super::{
     super::{box_extras, box_shadow, glyph_baseline},
     Drawer, Glyphs,
     blending::{clip_into, over_into, sub_raster, work},
-    plan::own,
+    plan::{line_area, own},
     raised_shadow,
 };
 use crate::{
@@ -278,7 +278,10 @@ impl Drawer<'_, '_> {
             .copied()
             .unwrap_or(base);
         let alpha = self.alpha(opacity, base);
-        if alpha <= 0.0 {
+        let highlight = context.highlight(node, (index, fragment));
+        // Shaping and drawing the glyphs of a line costs much more than all else here.
+        let apart = !line_area(node, fragment).intersects(&self.shown(out));
+        if alpha <= 0.0 || apart && highlight.is_none() {
             return Some(());
         }
         let fallback = context.styles.get(&node.id).unwrap_or(&empty);
@@ -299,7 +302,6 @@ impl Drawer<'_, '_> {
             glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
         let ink = raster::color_pixel(color).map(|value| value * alpha);
         let tone = Tone::of_color(color);
-        let highlight = context.highlight(node, (index, fragment));
         // The selected glyphs, between these device columns, take the `::selection` colour
         // over the highlight; the CPU draws no style of selected text beyond these two.
         let mut selected = None;
