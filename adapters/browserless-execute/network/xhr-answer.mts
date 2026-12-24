@@ -1,0 +1,89 @@
+// What answers an XMLHttpRequest: a written answer, a file of the build, or a recorded response.
+import { corsDecision, remoteBodyBytes } from "../remote-rules.mjs";
+import { readArtifact, servedContentType } from "../host/artifacts.mjs";
+import { answerParts, type AnswerParts } from "./declared-answer.mts";
+import { localRequestFile } from "./fetch.mjs";
+import { network, type NetworkFact } from "./ledger.mjs";
+import {
+  credentialedRequest,
+  ineligibleRemoteRequestReason,
+  pendingRemoteRequest,
+  type RequestFacts,
+} from "./request-facts.mjs";
+import { recordStateFailure, requestsFail } from "./request-mode.mts";
+import { declaredResource } from "./responses.mjs";
+import { executedOrigin, remoteResourceEntry } from "./served-resources.mjs";
+
+const type = "XMLHttpRequest";
+
+export type RequestAnswer =
+  | { kind: "answer"; parts: AnswerParts; url: string }
+  | { kind: "network-error" }
+  | { kind: "waiting"; entry: NetworkFact };
+
+const networkError: RequestAnswer = { kind: "network-error" };
+
+function success(body: Uint8Array, contentType: string | null | undefined, url: string) {
+  const headers = new Headers(contentType ? { "content-type": contentType } : {});
+  return { kind: "answer", parts: { status: 200, statusText: "", headers, body }, url } as const;
+}
+
+function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
+  const waiting = (reason: string): RequestAnswer => ({
+    kind: "waiting",
+    entry: pendingRemoteRequest(type, url, facts, reason),
+  });
+  const unanswered = (reason: string): RequestAnswer => {
+    if (!requestsFail) return waiting(reason);
+    recordStateFailure(type, url, facts, reason);
+    return networkError;
+  };
+  const ineligible = ineligibleRemoteRequestReason(facts, url);
+  if (ineligible) return unanswered(ineligible);
+  const remote = remoteResourceEntry(url);
+  // The shell reads a public address after this run and executes again with what it found.
+  if (!remote) return waiting("no recorded remote response");
+  const decision = corsDecision(remote, url, {
+    initiator: type,
+    mode: "cors",
+    credentialsMode: facts.credentials,
+    origin: executedOrigin(),
+  });
+  const record = {
+    url,
+    type,
+    source: "remote-resource",
+    sha256: remote.sha256,
+    finalUrl: remote.finalUrl,
+  };
+  if (decision.outcome === "accepted") {
+    network.answered.push(record);
+    const bytes = remoteBodyBytes(remote) ?? new Uint8Array();
+    return success(bytes, remote.contentType, remote.finalUrl ?? url);
+  }
+  if (decision.outcome === "refused") {
+    network.failed.push({ ...record, reason: decision.reason });
+    return networkError;
+  }
+  return unanswered(decision.reason ?? "the recorded response cannot be read");
+}
+
+/** Finds the answer and records it. The page has not seen anything of it yet. */
+export function answerRequest(url: string, facts: RequestFacts): RequestAnswer {
+  if (credentialedRequest(type, url)) return networkError;
+  const declared = declaredResource(url, facts);
+  if (declared.written) {
+    network.answered.push({ url, type, source: "declared", provenance: declared.provenance });
+    return { kind: "answer", parts: answerParts(declared.written, facts.method), url };
+  }
+  const file = localRequestFile(url, facts);
+  if (file) {
+    network.answered.push({ url, type, source: "local-file", file });
+    return success(readArtifact(file), servedContentType(file), url);
+  }
+  if (declared.failed) {
+    network.failed.push({ url, type, source: "declared" });
+    return networkError;
+  }
+  return recordedAnswer(url, facts);
+}

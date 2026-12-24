@@ -4,7 +4,8 @@ import parseDataUrl from 'data-urls';
 import { corsDecision } from '../remote-rules.mjs';
 import { state } from '../host/artifacts.mjs';
 import { servedMode } from '../host/options.mjs';
-import { define } from '../host/sandbox.mjs';
+import { define, window } from '../host/sandbox.mjs';
+import { isWrittenAnswer } from './declared-answer.mts';
 import { network } from './ledger.mjs';
 import {
   credentialedRequest, fetchRequestFacts, incompatibleRequestReason, ineligibleRemoteRequestReason,
@@ -18,6 +19,14 @@ import {
   absoluteRequestUrl, crossOriginUrl, executedOrigin, remoteResourceEntry, resolveLocal,
 } from './served-resources.mjs';
 import { updateAnswer } from './update-requests.mts';
+import { recordStateFailure, requestsFail } from './request-mode.mts';
+import { waitForAnswer } from './waiting-request.mts';
+
+const { TypeError: PageTypeError } = window;
+// A page may show the message of a network error. This is the text of the reference browser; the
+// reason is in the record.
+const networkError = () => new PageTypeError('Failed to fetch');
+const requestSignal = (input, init) => (init?.signal === undefined ? input?.signal : init.signal);
 
 // A static build serves same-origin files. withCredentials does not change
 // that request. Never use a directory, or count a failed read as an answer. A running server
@@ -40,17 +49,13 @@ function inlineFetch(absolute, input, init, facts) {
   const record = { url: 'data:', type: 'fetch', source: 'inline' };
   const fail = (reason) => {
     network.failed.push({ ...record, reason });
-    throw new TypeError(reason);
+    throw networkError();
   };
   const pending = (reason) => {
-    network.pending.push({ ...record, reason });
-    return new Promise(() => {});
+    const entry = { ...record, reason };
+    network.pending.push(entry);
+    return waitForAnswer(entry, requestSignal(input, init));
   };
-  const signal = init?.signal ?? input?.signal;
-  if (signal?.aborted) {
-    network.failed.push({ ...record, reason: 'aborted' });
-    throw signal.reason;
-  }
   if (facts.method !== 'GET' || facts.hasBody || (init?.integrity ?? input?.integrity)) {
     return pending('unsupported inline request');
   }
@@ -63,7 +68,7 @@ function inlineFetch(absolute, input, init, facts) {
   const exact = Object.hasOwn(resources, absolute) ? resources[absolute] : undefined;
   if (exact === 'failed') return fail('declared inline resource failure');
   if (exact === 'unknown') return pending('declared inline resource unknown');
-  if (exact && typeof exact === 'object' && 'body' in exact) {
+  if (isWrittenAnswer(exact)) {
     const response = declaredResponse(exact, absolute);
     network.answered.push({ ...record, source: 'declared', provenance: 'mock' });
     return response;
@@ -76,12 +81,7 @@ function inlineFetch(absolute, input, init, facts) {
   network.answered.push({ ...record, bytes: data.body.byteLength });
   return withResponseUrl(response, absolute, 'basic');
 }
-async function controlledFetch(input, init = {}) {
-  const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
-  const absolute = absoluteRequestUrl(urlText);
-  if (!absolute) throw new TypeError('fetch URL cannot be parsed');
-  if (credentialedRequest('fetch', absolute)) throw new TypeError('fetch URL contains credentials');
-  const fact = await fetchRequestFacts(input, init, absolute);
+function answerFetch(absolute, fact, input, init) {
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
@@ -91,9 +91,10 @@ async function controlledFetch(input, init = {}) {
   const known = declared.failed || declared.unknown;
   const update = known ? null : updateAnswer(absolute, fact, init?.headers ?? input?.headers);
   if (update) {
-    const response = await update;
-    network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });
-    return withResponseUrl(response, response.url, 'basic');
+    return update.then((response) => {
+      network.answered.push({ url: absolute, type: 'fetch', source: 'local-server', status: response.status });
+      return withResponseUrl(response, response.url, 'basic');
+    });
   }
   const local = localRequestFile(absolute, fact);
   if (local) {
@@ -103,17 +104,21 @@ async function controlledFetch(input, init = {}) {
   }
   if (declared.failed) {
     network.failed.push({ url: absolute, type: 'fetch', source: 'declared' });
-    throw new TypeError('fetch failed (declared resource failure)');
+    throw networkError();
   }
+  const waiting = (reason) =>
+    waitForAnswer(pendingRemoteRequest('fetch', absolute, fact, reason), requestSignal(input, init));
+  const unanswered = (reason) => {
+    if (!requestsFail) return waiting(reason);
+    recordStateFailure('fetch', absolute, fact, reason);
+    throw networkError();
+  };
   const ineligible = ineligibleRemoteRequestReason(fact, absolute);
-  if (ineligible) {
-    pendingRemoteRequest('fetch', absolute, fact, ineligible);
-    return new Promise(() => {});
-  }
+  if (ineligible) return unanswered(ineligible);
   if (fact.mode === 'same-origin' && crossOriginUrl(absolute)) {
     const reason = `fetch ${absolute} is cross-origin while its request mode is same-origin; a browser rejects it with a network error`;
     network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason });
-    throw new TypeError(reason);
+    throw networkError();
   }
   const remote = remoteResourceEntry(absolute);
   if (remote) {
@@ -133,13 +138,27 @@ async function controlledFetch(input, init = {}) {
     }
     if (decision.outcome === 'refused') {
       network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
-      throw new TypeError(decision.reason);
+      throw networkError();
     }
-    pendingRemoteRequest('fetch', absolute, fact, decision.reason);
-    return new Promise(() => {});
+    return unanswered(decision.reason);
   }
-  pendingRemoteRequest('fetch', absolute, fact, 'no recorded remote response');
-  return new Promise(() => {});
+  // The shell reads a public address after this run and executes again with what it found.
+  return waiting('no recorded remote response');
+}
+async function controlledFetch(input, init = {}) {
+  const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
+  const absolute = absoluteRequestUrl(urlText);
+  if (!absolute) throw new PageTypeError(`Failed to parse URL from ${urlText}`);
+  if (credentialedRequest('fetch', absolute)) {
+    throw new PageTypeError(`Request cannot be constructed from a URL that includes credentials: ${urlText}`);
+  }
+  const signal = requestSignal(input, init);
+  if (signal?.aborted) throw signal.reason;
+  const fact = await fetchRequestFacts(input, init, absolute);
+  if (signal?.aborted) throw signal.reason;
+  const response = await answerFetch(absolute, fact, input, init);
+  if (signal?.aborted) throw signal.reason;
+  return response;
 }
 export function installFetch() {
   define('fetch', controlledFetch);
