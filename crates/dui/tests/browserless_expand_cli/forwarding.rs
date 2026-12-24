@@ -27,7 +27,6 @@ fn map(root: &Path, folder: &str) -> Vec<(String, Value, String)> {
         .expect("dui expand runs");
     assert!(output.status.success(), "{output:?}");
     let map: Value = serde_json::from_slice(&fs::read(&out).expect("map")).expect("expanded model");
-    eprintln!("{}", map["diagnostics"]);
     let components = map["components"].as_array().expect("components");
     let text = |screen: &Value| {
         let mut found = components.iter();
@@ -112,7 +111,12 @@ fn send_on_from_start(root: &Path, target: &str) {
         let shells = &mut inputs["states"]["default"]["execution"]["routeShells"];
         let mut start = shells["/users/[id]"].take();
         start["server"]["route"] = json!("/start");
-        start["server"]["matcher"] = Value::Null;
+        start["server"]["matcher"] = json!({
+            "page": "/start",
+            "regex": "^/start(?:/)?$",
+            "namedRegex": "^/start(?:/)?$",
+            "routeKeys": {}
+        });
         *shells = json!({"/": shells["/"].take(), "/start": start});
     });
     fs::rename(
