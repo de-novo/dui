@@ -290,17 +290,13 @@ function checkedEntries(rule, values, locale) {
   return enteredFacts(rule.entered, values, format && new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" }));
 }
 
-/** The facts of a control with those of its entered texts, none of which is selected. A field that
- * stands alone (`fails`) has a state for it. */
-function withEntries({ selected: _, ...found }, { slots, numbers }, { fails }) {
-  const { selecting: __, ...others } = found.numbers;
-  return {
-    ...found,
-    slots: { ...found.slots, ...slots },
-    numbers: fails ? others : { ...others, ...numbers },
-    ...(fails && { states: [fails] }),
-  };
-}
+/** The facts of a control with those of its entered texts. A field that stands alone (`fails`)
+ * has a state for a text that does not pass. */
+const withEntries = (found, { slots, numbers }, { fails }) => ({
+  ...found,
+  slots: { ...found.slots, ...slots },
+  ...(fails ? { states: [fails] } : { numbers: { ...found.numbers, ...numbers } }),
+});
 
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
@@ -335,7 +331,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (written === undefined) continue;
     found.slots[slot] = [written].flat();
     if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
+    if (text.isSelected && !entered) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
   }
   if (rule.grid && shown)
     Object.assign(
