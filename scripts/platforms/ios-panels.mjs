@@ -1,7 +1,8 @@
 // Takes the pictures of the panels that iOS itself lays out: colors, fonts, files, sharing,
 // text formats. Opt-in: it needs a Mac with Xcode and a simulator that is booted already, named
 // by DUI_SIMULATOR; it boots, creates and downloads none. The simulator needs no window. Its
-// status bar and its language are those of the device.
+// status bar is that of the device, which must speak English: iOS writes the words of its panels in
+// the language of the device, and a new one takes that of the Mac.
 //
 //   DUI_SIMULATOR=<udid> node scripts/platforms/ios-panels.mjs [--only id,id] [--built] [--missing]
 //
@@ -78,9 +79,16 @@ function take(device, data, id, scheme, empty) {
   throw new Error(!existsSync(facts) ? "it did not open" : last.equals(empty) ? "it opened and drew nothing" : "its picture never stood still");
 }
 
+/// The recorded words are English ones.
+function checkLanguage(device) {
+  const [first] = run("xcrun", ["simctl", "spawn", device, "defaults", "read", "-g", "AppleLanguages"]).match(/[a-z]{2}(?=[-"\s,)])/) ?? [];
+  if (first !== "en") throw new Error(`the simulator speaks ${first}, not English: set AppleLanguages and boot it again`);
+}
+
 function main() {
   const device = process.env.DUI_SIMULATOR;
   if (!device) throw new Error("DUI_SIMULATOR must name a booted simulator");
+  checkLanguage(device);
   const at = process.argv.indexOf("--only");
   const only = at < 0 ? undefined : process.argv[at + 1].split(",");
   mkdirSync(`${TARGET}screens`, { recursive: true });

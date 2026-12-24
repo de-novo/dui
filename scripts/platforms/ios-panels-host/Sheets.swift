@@ -54,12 +54,14 @@ private var square: some View { Color.black.frame(width: 120, height: 80) }
 
 /// A page of SwiftUI with a button in its middle that has opened a question.
 private struct Asking: View {
+  var cancels = false
   @State private var isOpen = false
   var body: some View {
     Color.white.ignoresSafeArea().overlay {
       Color(uiColor: blue).frame(width: 60, height: 30).confirmationDialog("Title", isPresented: $isOpen, titleVisibility: .visible) {
         Button("One") {}
         Button("Delete", role: .destructive) {}
+        if cancels { Button("Cancel", role: .cancel) {} }
       } message: { Text("Message") }
     }.onAppear {
       var plain = Transaction()
@@ -87,6 +89,7 @@ private struct Asking: View {
   PanelCase(id: "sheet-hosted", source: "UIHostingController") { UIHostingController(rootView: square) },
   PanelCase(id: "sheet-swiftui", source: "SwiftUI.View.sheet(isPresented:onDismiss:content:)", isFull: true) { opened { square } },
   PanelCase(id: "sheet-swiftui-medium", source: "SwiftUI.PresentationDetent.medium", isFull: true) { opened { square.presentationDetents([.medium]) } },
+  PanelCase(id: "sheet-swiftui-both", source: "SwiftUI.View.presentationDetents(_:)", isFull: true) { opened { square.presentationDetents([.medium, .large]) } },
   PanelCase(id: "sheet-swiftui-fraction", source: "SwiftUI.PresentationDetent.fraction(_:)", isFull: true) { opened { square.presentationDetents([.fraction(0.25)]) } },
   PanelCase(id: "sheet-swiftui-height", source: "SwiftUI.PresentationDetent.height(_:)", isFull: true) { opened { square.presentationDetents([.height(300)]) } },
   PanelCase(id: "sheet-swiftui-fitted", source: "SwiftUI.PresentationSizing.fitted", isFull: true) { opened { square.presentationSizing(.fitted) } },
@@ -107,4 +110,5 @@ private struct Asking: View {
   PanelCase(id: "alert-long", source: "UIAlertController") { alert(.alert, [("Cancel", .cancel), ("Delete All of Them", .default)]) },
   PanelCase(id: "alert-field", source: "UIAlertController.addTextField(configurationHandler:)") { alert(.alert, [("Cancel", .cancel), ("OK", .default)], field: true) },
   PanelCase(id: "confirmation-dialog", source: "SwiftUI.View.confirmationDialog(_:isPresented:titleVisibility:actions:message:)", isFull: true) { UIHostingController(rootView: Asking()) },
+  PanelCase(id: "confirmation-dialog-cancel", source: "SwiftUICore.ButtonRole.cancel", isFull: true) { UIHostingController(rootView: Asking(cancels: true)) },
 ]

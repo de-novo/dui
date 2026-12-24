@@ -30,21 +30,31 @@ const SHEETS = {
 };
 
 /// An alert stands in the middle of the screen. Its picture also holds the shadow around it.
+const action = (label, variant, state) => ({ kind: "dialog-action", ...(variant ? { variant } : {}), ...(state ? { state: [state] } : {}), slots: { label: [label] } });
 const alert = (height, actions, more = {}) => ({
   kind: "alert-dialog", frame: { x: 41, y: 451 - height / 2, width: 320, height }, margin: 40, page: PLAIN,
-  slots: { title: ["Title"], text: ["Message"], actions: actions.map(([label, variant, state]) => ({ kind: "dialog-action", ...(variant ? { variant } : {}), ...(state ? { state: [state] } : {}), slots: { label: [label] } })) },
+  slots: { title: ["Title"], text: ["Message"], actions: actions.map((one) => action(...one)) },
   ...more,
 });
-const PAIR = [["Cancel", "cancel"], ["OK"]];
+const PAIR = [["Cancel", "default"], ["OK"]];
 
 const ALERTS = {
   alert: alert(152, PAIR, {
     points: { surface: [160, 10], button: [30, 112], "rim.0": [160, 0.17], "rim.1": [160, 0.5], "rim.2": [160, 0.83] },
     words: { title: [28, 20, 60, 22], message: [28, 48, 80, 22], cancel: [56, 100, 60, 24] },
   }),
-  "alert-destructive": alert(152, [["Cancel", "cancel"], ["Delete", "destructive"]], { words: { delete: [205, 100, 60, 24] } }),
-  "alert-preferred": alert(152, [["Cancel", "cancel"], ["OK", "preferred"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
-  "alert-many": alert(264, [["One"], ["Two"], ["Delete", "destructive"]]),
+  "alert-destructive": alert(152, [["Cancel", "default"], ["Delete", "destructive"]], { words: { delete: [205, 100, 60, 24] } }),
+  "alert-preferred": alert(152, [["Cancel", "default"], ["OK", "preferred"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
+  "alert-many": alert(264, [["One"], ["Two"], ["Delete", "destructive"]], { marks: { button: [6, 84, 20, 56] } }),
+  "alert-disabled": alert(152, [["Cancel", "default", "disabled"], ["Delete", "destructive", "disabled"]], { words: { cancel: [56, 100, 60, 24], delete: [205, 100, 60, 24] } }),
+  "alert-preferred-disabled": alert(152, [["Cancel", "default", "disabled"], ["OK", "preferred", "disabled"]], { points: { preferred: [180, 112] }, words: { ok: [216, 100, 40, 24] } }),
+  "alert-title": alert(126, [["OK"]], { slots: { title: ["Title"], actions: [action("OK")] } }),
+  // iOS 26 shows the sheet of actions on the panel of an alert.
+  "action-sheet": alert(264, [["One"], ["Delete", "destructive"], ["Cancel", "default"]], { kind: "action-sheet" }),
+  // SwiftUI shows its question in a bubble over the view that asks, on the page as it is.
+  "confirmation-dialog": alert(208, [["One"], ["Delete", "destructive"]], {
+    kind: "action-sheet", frame: { x: 81, y: 215, width: 240, height: 208 }, margin: 0, page: WHITE, numbers: { anchored: 1 }, points: { surface: [120, 85], button: [60, 95] },
+  }),
 };
 
 export const SHEET_PLACES = { ...SHEETS, ...ALERTS };
