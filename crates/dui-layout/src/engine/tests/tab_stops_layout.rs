@@ -37,13 +37,27 @@ fn a_tab_goes_to_the_next_start_stop_then_follows_the_tab_size() {
 }
 
 #[test]
-fn stops_of_another_alignment_leave_the_interval() {
-    // The source model reports the value as pending; the tab ends at the 20.8px interval
-    // and `b` adds 5.2px.
-    let end = ends(stops_root("a\tb", "end 30px"))
-        .into_iter()
-        .fold(0.0, f64::max);
-    assert!((end - 26.0).abs() < 0.01, "{end}");
+fn a_text_stands_on_its_stop_by_the_alignment() {
+    // Glyphs are 5.2px wide. The text ends at the stop, has its middle there or that of its point.
+    for (stop, content, end) in [
+        ("end 30px", "a\tbc", 30.0),
+        ("center 30px", "a\tbc", 35.2),
+        ("decimal 30px", "a\t1.25", 43.0),
+        // Too long for the room before the stop: it starts where the tab does.
+        ("end 30px", "a\tbcdefg", 36.4),
+        // The text up to the next tab alone counts.
+        ("end 30px, start 60px", "a\tbc\td", 65.2),
+    ] {
+        let tree = layout_test_tree(stops_root(content, stop));
+        let last = tree.root.text_lines.iter().map(|line| line.x + line.width);
+        let last = last.fold(0.0, f64::max);
+        assert!((last - end).abs() < 0.01, "{stop} {content}: {last}");
+        assert!(
+            tree.root.unresolved.is_empty(),
+            "{:?}",
+            tree.root.unresolved
+        );
+    }
 }
 
 #[test]

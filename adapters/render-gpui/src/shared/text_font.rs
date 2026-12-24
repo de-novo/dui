@@ -2,7 +2,7 @@
 //! decides both. GPUI picks faces with its own rules and gives raw metrics.
 
 use super::{font_families::exact_gpui_font, style_values::Values, text_runs::styled_runs};
-use dui_layout::TextStyle;
+use dui_layout::{MetricsRounding, TextStyle};
 use gpui::{Font, FontId, WindowTextSystem, px};
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -120,6 +120,7 @@ pub(super) struct Metrics {
     pub ascent: f64,
     pub descent: f64,
     pub gap: f64,
+    pub rounding: MetricsRounding,
 }
 
 impl Metrics {
@@ -137,24 +138,36 @@ impl Metrics {
         }
     }
 
-    /// Without the line gap where the style leaves it out (`fontLeading: none`).
-    fn with_gap_of(self, style: &TextStyle) -> Self {
-        let without = (style.font.glyphs).is_some_and(|glyphs| glyphs.without_line_gap);
+    /// Without the line gap where the style leaves it out (`fontLeading: none`), and rounded as
+    /// the style says.
+    fn styled(self, style: &TextStyle) -> Self {
+        let shape = style.font.glyphs.unwrap_or_default();
         Self {
-            gap: if without { 0.0 } else { self.gap },
+            gap: if shape.without_line_gap {
+                0.0
+            } else {
+                self.gap
+            },
+            rounding: shape.metrics,
             ..self
         }
+    }
+
+    /// The ascent and the descent as the lines of the text count them.
+    pub fn rounded(self) -> (f64, f64) {
+        (
+            self.rounding.apply(self.ascent),
+            self.rounding.apply(self.descent),
+        )
     }
 
     /// The part above and below the baseline of a line with `line-height: normal`. Chrome
     /// rounds the three metrics on their own and puts the larger half of the gap below.
     fn line(self) -> (f64, f64) {
+        let (ascent, descent) = self.rounded();
         let gap = self.gap.round();
         let over = (gap / 2.0).floor();
-        (
-            self.ascent.round() + over,
-            self.descent.round() + gap - over,
-        )
+        (ascent + over, descent + gap - over)
     }
 }
 
@@ -176,6 +189,7 @@ fn raw_metrics(system: &WindowTextSystem, id: gpui::FontId, size: f64) -> Metric
         // The font tables measure the descent upwards, so it is negative.
         descent: f64::from(f32::from(system.descent(id, pixels))).abs(),
         gap: if gap.is_finite() { gap.max(0.0) } else { 0.0 },
+        rounding: MetricsRounding::Nearest,
     }
 }
 
@@ -188,8 +202,9 @@ pub(super) fn first_metrics(system: &WindowTextSystem, style: &TextStyle, web: b
             ascent: 0.0,
             descent: 0.0,
             gap: 0.0,
+            rounding: MetricsRounding::Nearest,
         },
-        |run| metrics(system, &run.font, size),
+        |run| metrics(system, &run.font, size).styled(style),
     )
 }
 
@@ -215,9 +230,9 @@ pub(super) fn line_extent(
             Some(run) => metrics(system, &run.font, size),
             None => raw_metrics(system, shaped.font_id, size),
         };
-        font.with_gap_of(style)
+        font.styled(style)
     });
-    let first = first_metrics(system, style, web).with_gap_of(style);
+    let first = first_metrics(system, style, web);
     joined(std::iter::once(first).chain(parts))
 }
 
@@ -230,6 +245,7 @@ fn emoji_metrics(size: f64) -> Metrics {
         ascent: em,
         descent: em * 0.3125,
         gap: 0.0,
+        rounding: MetricsRounding::Nearest,
     }
 }
 
@@ -239,7 +255,7 @@ pub(super) fn first_line_extent(
     style: &TextStyle,
     web: bool,
 ) -> (f64, f64) {
-    first_metrics(system, style, web).with_gap_of(style).line()
+    first_metrics(system, style, web).line()
 }
 
 /// The x-height of a font in px. Chrome 161 takes the top of the glyph `x`, which is not
@@ -650,6 +666,7 @@ mod tests {
                 ascent: ascent * size,
                 descent: descent * size,
                 gap: gap * size,
+                rounding: MetricsRounding::Nearest,
             }
             .corrected(family)
         };

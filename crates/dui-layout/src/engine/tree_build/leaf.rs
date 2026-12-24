@@ -371,6 +371,8 @@ impl Builder<'_> {
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
             width_unit: text_width_rounding::unit(style, self.measurer),
+            whole_height: keyword(&style.values, sm::StyleProperty::PixelSnapping)
+                == Some("text-point"),
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             text_indent: text_indent.clone(),

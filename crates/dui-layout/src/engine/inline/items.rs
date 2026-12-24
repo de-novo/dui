@@ -178,7 +178,9 @@ pub(in crate::engine) struct TabStop {
     /// Half the advance of `0`. A stop closer than this is skipped.
     half_ch: f64,
     /// Explicit stops before the interval takes over (`tabStops`).
-    explicit: Vec<f64>,
+    explicit: Vec<dui_core::source_model::TabStopSpec>,
+    /// The text after the tab, which an explicit stop may align.
+    pub(in crate::engine) following: tab_stops::Following,
 }
 
 impl TabStop {
@@ -212,12 +214,20 @@ impl TabStop {
         Some(Self {
             interval,
             half_ch,
-            explicit: tab_stops::positions(computed),
+            explicit: tab_stops::of(computed),
+            following: Default::default(),
         })
     }
 
+    /// Whether an explicit stop needs to know the text after the tab.
+    pub(in crate::engine) fn is_aligned(&self) -> bool {
+        self.explicit
+            .iter()
+            .any(|stop| stop.alignment != dui_core::source_model::TabAlignment::Start)
+    }
+
     pub(in crate::engine) fn advance(&self, x: f64) -> f64 {
-        if let Some(advance) = tab_stops::advance_to_next(&self.explicit, x) {
+        if let Some(advance) = tab_stops::advance_to_next(&self.explicit, x, self.following) {
             return advance;
         }
         if self.interval == 0.0 {

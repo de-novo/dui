@@ -215,7 +215,7 @@ impl Setting {
         let (over, under) = text_font::first_line_extent(&system, &style, web);
         let line_height = style.line_height.unwrap_or(over + under);
         let font = text_font::first_metrics(&system, &style, web);
-        let (ascent, descent) = (font.ascent.round(), font.descent.round());
+        let (ascent, descent) = font.rounded();
         let leading = match style.line_height {
             Some(line) => ((line - ascent - descent) / 2.0).floor(),
             None => over - ascent,
@@ -261,7 +261,8 @@ impl Setting {
     pub fn option(window: &Window, web: bool, style: TextStyle) -> Self {
         let mut setting = Self::normal(window, web, style);
         let font = text_font::first_metrics(&setting.system, &setting.style, web);
-        setting.line_height = font.ascent.round() + font.descent.round();
+        let (ascent, descent) = font.rounded();
+        setting.line_height = ascent + descent;
         setting.leading = 0.0;
         setting
     }

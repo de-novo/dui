@@ -8,8 +8,9 @@
 //! to allocate the baseline with respect to the extra space available").
 //!
 //! A row with `pixelSnapping: text-point` counts in whole points, as measured in GTK: the shared
-//! line is the lowest rounded baseline, and a child stands above it by the whole points of its
-//! own. The row is as high as the rounded parts above and below the line.
+//! line is the lowest baseline rounded up. A text starts above it by the whole points of its own
+//! baseline, so one with a fraction stands a point lower than its room; any other child starts by
+//! its rounded baseline.
 
 use super::{
     atomic_baseline,
@@ -131,7 +132,16 @@ fn align(
         };
         let baseline = baseline_of(builder, node, facts).unwrap_or(node.y + node.height) - node.y;
         let (counted, above) = if row.whole {
-            (baseline.round(), baseline.floor())
+            let counted = (baseline - 1e-3).ceil();
+            let text = !node.text_lines.is_empty();
+            (
+                counted,
+                if text {
+                    (baseline + 1e-3).floor()
+                } else {
+                    counted
+                },
+            )
         } else {
             (baseline, baseline)
         };

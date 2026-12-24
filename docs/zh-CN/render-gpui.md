@@ -73,7 +73,7 @@
 > 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8820 个单元中 6529 个已证明：其中 5815 个 dui 绘制其模型与 Chrome 相同，714 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1738 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；553 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8829 个单元中 6548 个已证明：其中 5816 个 dui 绘制其模型与 Chrome 相同，732 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1727 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；554 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
@@ -206,18 +206,18 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8820 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8829 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 相同 | 5815 |
-| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 714 |
+| 已证明：dui 绘制模型与 Chrome 相同 | 5816 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 732 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1687 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1676 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 51 |
-| 未解析的值，绘制为占位符（`placeholder-only`） | 553 |
-| **合计** | **8820** |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 554 |
+| **合计** | **8829** |
 
 当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 

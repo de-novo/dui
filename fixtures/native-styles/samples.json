@@ -36811,7 +36811,14 @@
     "glyphAdvanceRounding",
     {
      "kind": "keyword",
-     "value": "device-pixel"
+     "value": "whole"
+    }
+   ],
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "whole"
     }
    ]
   ],

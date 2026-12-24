@@ -256,6 +256,7 @@
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-24: 영어판에 `listMarkerSize`의 위치 설명과 `textBackgroundJoin`의 줄 끝 공백 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `fontMetricsRounding`과 `glyphAdvanceRounding: whole`이 추가되고 `tabStops`, `caretAspectRatio`, `textBackgroundHeight` 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.

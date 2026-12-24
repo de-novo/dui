@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "219ec21cf12a0e2ba8d575aedbd94c906983980e",
+  "sourceModelCommit": "74b87325f00e69e2836c8750433898b6c2e6e277",
   "cells": [
     {
       "cell": "style.display=none",
@@ -35790,9 +35790,11 @@
     },
     {
       "cell": "style.textFit=grow-shrink",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.auto_size_presets",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.auto_size_presets (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textFit=consistent",
@@ -43212,15 +43214,19 @@
     },
     {
       "cell": "style.anchorPlacement=left",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_left",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-popover_left (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=right",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_right",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-popover_right (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=start",
@@ -43236,15 +43242,19 @@
     },
     {
       "cell": "style.anchorPlacement=top",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_top",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-popover_top (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=bottom",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_bottom",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-popover_bottom (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=over",
@@ -43254,15 +43264,19 @@
     },
     {
       "cell": "style.anchorPlacement=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_left",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-popover_left (dark) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.anchorPlacement=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-popover_left",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-popover_left (dark) with left, whose picture is equal to the host's"
     },
     {
       "cell": "style.anchorPlacement=unresolved",
@@ -45806,13 +45820,13 @@
       "cell": "style.pixelSnapping=text-point",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
     },
     {
       "cell": "style.pixelSnapping=text-pixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; android-layouts host: no visible effect in layout.auto_size_presets (dark)"
     },
     {
       "cell": "style.pixelSnapping=inherit",
@@ -46982,13 +46996,13 @@
       "cell": "style.invisibleCharacterMarks=line-breaks",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-marks_line_breaks (dark)"
     },
     {
       "cell": "style.invisibleCharacterMarks=controls",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark)"
     },
     {
       "cell": "style.invisibleCharacterMarks=inherit",
@@ -54811,7 +54825,7 @@
       "cell": "style.glyphHinting=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
     },
     {
       "cell": "style.glyphHinting=auto",
@@ -54871,7 +54885,7 @@
       "cell": "style.glyphPlacement=pixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark); gtk-styles host: no visible effect in style-advances_whole (dark)"
     },
     {
       "cell": "style.glyphPlacement=inherit",
@@ -55439,33 +55453,41 @@
     },
     {
       "cell": "style.baselineGroupPosition=center",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-baseline_center",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-baseline_center (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.baselineGroupPosition=top",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-baseline_top (dark)"
     },
     {
       "cell": "style.baselineGroupPosition=bottom",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-baseline_bottom",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-baseline_bottom (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.baselineGroupPosition=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-baseline_center",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-baseline_center (dark) with center, whose picture is equal to the host's"
     },
     {
       "cell": "style.baselineGroupPosition=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-baseline_center",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-baseline_center (dark) with center, whose picture is equal to the host's"
     },
     {
       "cell": "style.baselineGroupPosition=unresolved",
@@ -58121,9 +58143,11 @@
     },
     {
       "cell": "style.caretAspectRatio=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-caret_ratio",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-caret_ratio (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.caretAspectRatio=auto",
@@ -58133,15 +58157,19 @@
     },
     {
       "cell": "style.caretAspectRatio=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-caret_ratio",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-caret_ratio (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretAspectRatio=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-caret_ratio",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-caret_ratio (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretAspectRatio=unresolved",
@@ -58153,7 +58181,7 @@
       "cell": "style.fontFallback=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-no_fallback (dark)"
     },
     {
       "cell": "style.fontFallback=auto",
@@ -58246,6 +58274,14 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.textScale=number",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.text_scale-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: dui's picture of style.text_scale-material3 (dark) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
       "cell": "style.textScale=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -58259,15 +58295,19 @@
     },
     {
       "cell": "style.textScale=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.text_scale-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.text_scale-material3 (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.textScale=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --filter style.text_scale-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.text_scale-material3 (dark) with number, whose picture is equal to the host's"
     },
     {
       "cell": "style.textScale=unresolved",
@@ -59512,6 +59552,14 @@
       "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of style.font_synthesis_all (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
+      "cell": "style.lineHeightMode=between",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.line_height",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): dui's picture of layout.line_height (dark) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
       "cell": "style.lineHeightMode=per-line",
       "status": "supported",
       "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
@@ -59538,18 +59586,18 @@
     {
       "cell": "style.lineHeightMode=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/compose-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_all",
-      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_all (dark) with fixed, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.line_height",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.line_height (dark) with between, whose picture is equal to the host's"
     },
     {
       "cell": "style.lineHeightMode=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the compose-styles host's toolkit draws it",
-      "fixture": "rules/controls/measured/compose-styles.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose-styles --filter style.font_synthesis_all",
-      "detail": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven style.font_synthesis_all (dark) with fixed, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the android-layouts host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-layouts.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-layouts --filter layout.line_height",
+      "detail": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059): same picture as the proven layout.line_height (dark) with between, whose picture is equal to the host's"
     },
     {
       "cell": "style.lineHeightMode=unresolved",
@@ -59761,6 +59809,13 @@
       "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.glyphAdvanceRounding--none.json"
     },
     {
+      "cell": "style.glyphAdvanceRounding=whole",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=whole",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.glyphAdvanceRounding--whole.json"
+    },
+    {
       "cell": "style.glyphAdvanceRounding=device-pixel",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
@@ -59913,6 +59968,42 @@
     },
     {
       "cell": "style.shrinkOrder=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontMetricsRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
+    },
+    {
+      "cell": "style.fontMetricsRounding=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontMetricsRounding=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_whole (dark)"
+    },
+    {
+      "cell": "style.fontMetricsRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontMetricsRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontMetricsRounding=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"

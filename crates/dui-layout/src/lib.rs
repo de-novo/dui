@@ -49,9 +49,10 @@ pub use engine::{
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
-    DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, TextFont, TextMeasure,
-    TextMeasurer, TextStyle, UprightForm, inline_leading_metrics, is_word_separator,
-    measure_with_advances, measure_with_advances_and_normal_metrics, word_spacing_advance,
+    DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, MetricsRounding, TextFont,
+    TextMeasure, TextMeasurer, TextStyle, UprightForm, WholeUnit, inline_leading_metrics,
+    is_word_separator, measure_with_advances, measure_with_advances_and_normal_metrics,
+    word_spacing_advance,
 };
 pub use pixel_snapping::PixelSnapping;
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};

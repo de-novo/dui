@@ -239,7 +239,11 @@ fn leaf_size(
         let room = available.width.into_option().map(f64::from);
         (
             text_width_rounding::within(width, context.width_unit, room),
-            height,
+            if context.whole_height {
+                text_width_rounding::up(height, 1.0)
+            } else {
+                height
+            },
         )
     };
     Size {

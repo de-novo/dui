@@ -11,7 +11,7 @@ use super::{
 use crate::{
     engine::{
         bidi, glyph_space, hyphenation, inline_align, ruby, shaping, style_values::keyword,
-        text_rules,
+        tab_stops, text_rules,
     },
     measure::TextMeasurer,
     style::{ComputedStyle, LayoutEnvironment},
@@ -85,6 +85,7 @@ pub(in crate::engine) fn inline_content_for_parts(
     shaping::kern_letters(&items, &mut tokens, measurer);
     hyphenation::keep_last_word(&mut tokens);
     inline_align::resolve(&mut items, &mut tokens);
+    tab_stops::measure_following(&mut tokens, measurer);
     (items, tokens)
 }
 

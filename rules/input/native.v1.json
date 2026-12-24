@@ -18959,7 +18959,15 @@
           "property": "glyphAdvanceRounding",
           "kind": "keyword",
           "values": {
-            "true": "device-pixel"
+            "true": "whole"
+          },
+          "partial": true
+        },
+        {
+          "property": "fontMetricsRounding",
+          "kind": "keyword",
+          "values": {
+            "true": "whole"
           },
           "partial": true
         }
@@ -19083,7 +19091,7 @@
       "kind": "keyword",
       "values": {
         "true": "line",
-        "false": "glyphs"
+        "false": "line"
       }
     },
     {
@@ -19704,7 +19712,8 @@
               "vertical": {
                 "values": {},
                 "skip": [
-                  "fill"
+                  "fill",
+                  "baseline-fill"
                 ]
               }
             }

@@ -55966,6 +55966,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowStripeColor=unresolved"
     },
     {
+      "cell": "style.textScale=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.textScale=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -56911,6 +56916,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.lineHeightMode=between",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.lineHeightMode=per-line",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -57132,6 +57142,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=none"
     },
     {
+      "cell": "style.glyphAdvanceRounding=whole",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=whole",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=whole"
+    },
+    {
       "cell": "style.glyphAdvanceRounding=device-pixel",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
@@ -57295,6 +57312,39 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=unresolved"
+    },
+    {
+      "cell": "style.fontMetricsRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontMetricsRounding=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontMetricsRounding=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontMetricsRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontMetricsRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontMetricsRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontMetricsRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontMetricsRounding=unresolved"
     },
     {
       "cell": "style.letterSpacingEdges=keep",

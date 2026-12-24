@@ -254,7 +254,7 @@ fn whole_points_put_the_baseline_on_the_rounded_ascents() {
     ];
     let plain = labels(&row[..2]);
     let own = |id: &str| baseline(&plain, id) - box_by_id(&plain, id).y;
-    let line = own("small").round().max(own("large").round());
+    let line = own("small").ceil().max(own("large").ceil());
     let tree = labels(&row);
     for id in ["small", "large"] {
         assert!(

@@ -1342,6 +1342,10 @@ pub enum StyleProperty {
     /// Whether the advance of each glyph is a whole number of device pixels, before kerning and
     /// letter spacing (Android font hinting, Compose `TextMotion.Static`).
     GlyphAdvanceRounding,
+    /// What the ascent and the descent of a font are rounded to where its lines take their
+    /// height from them: each to the nearest px, nothing, or up to a whole px (Pango, without and
+    /// with hinted metrics).
+    FontMetricsRounding,
     /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
     /// label: device pixels; of a button: whole points).
     TextWidthRounding,

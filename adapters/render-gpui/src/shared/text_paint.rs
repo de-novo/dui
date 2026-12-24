@@ -375,14 +375,14 @@ impl SharedPainter<'_> {
         let plain = (*line).clone();
         let font = &fragment.style.font;
         let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
-        let whole = shape.is_some_and(|shape| shape.whole_advances);
-        if whole {
-            let step = self.scale / self.env.device_scale;
+        if let Some(unit) = shape.and_then(|shape| shape.whole_advances) {
+            let units = (self.scale / self.env.device_scale, self.scale);
             *line = Arc::new(whole_pixels::advances(
                 &line,
                 text,
                 window.text_system(),
-                step,
+                unit,
+                units,
             ));
         }
         if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {

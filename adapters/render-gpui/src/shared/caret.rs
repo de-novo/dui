@@ -103,11 +103,11 @@ fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Care
     }
 }
 
-/// A cursor whose width is a part of its height: both are whole points, the width at least
-/// one, and half of it, rounded down, stands before the place of the cursor (measured in GTK).
+/// A cursor whose width is a part of its height: both are whole points, rounded up,
+/// and half of the width, rounded down, stands before the place of the cursor (measured in GTK).
 fn in_proportion(line: CaretLine, height: f64, own_height: bool, ratio: f64, pixel: f64) -> Caret {
     let points = (height / pixel - 1e-6).ceil();
-    let width = (points * ratio).round().max(1.0);
+    let width = (points * ratio - 1e-6).ceil().max(1.0);
     let left = line.start - (width / 2.0).floor() * pixel;
     let x = left.max(line.from).min(line.limit - pixel);
     let height = points * pixel;

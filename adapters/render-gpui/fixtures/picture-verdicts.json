@@ -2012,6 +2012,7 @@
   "style.glyphAdvanceRounding--inherit": "equal",
   "style.glyphAdvanceRounding--none": "equal",
   "style.glyphAdvanceRounding--token": "equal",
+  "style.glyphAdvanceRounding--whole": "equal",
   "style.glyphScaleX--inherit": "equal",
   "style.glyphScaleX--number": "equal",
   "style.glyphScaleX--token": "equal",

@@ -193,6 +193,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "placementMarginLeft",
     "placementMarginRight",
     "glyphAdvanceRounding",
+    "fontMetricsRounding",
     "textWidthRounding",
     "letterSpacingEdges",
     // dui-layout rounds the advances and the painter puts the glyphs on device pixels.
