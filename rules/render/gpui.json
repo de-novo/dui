@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "f374d511831550afea1746515ba9dadfe1048709",
+  "sourceModelCommit": "f5b6a09627c4eb34fe04d9d664bd91bf4eca3f0c",
   "cells": [
     {
       "cell": "style.display=none",
@@ -2148,7 +2148,7 @@
       "cell": "style.breakInside=avoid-region",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakInside=inherit",
@@ -8527,8 +8527,8 @@
     {
       "cell": "style.backdropBlur=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.backdropBlur=length:pt",
@@ -10811,8 +10811,8 @@
     {
       "cell": "style.shadowX=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.shadowX=length:pt",
@@ -11068,8 +11068,8 @@
     {
       "cell": "style.shadowY=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.shadowY=length:pt",
@@ -11325,8 +11325,8 @@
     {
       "cell": "style.shadowBlur=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.shadowBlur=length:pt",
@@ -11582,8 +11582,8 @@
     {
       "cell": "style.shadowSpread=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.shadowSpread=length:pt",
@@ -13015,8 +13015,8 @@
     {
       "cell": "style.borderTopWidth=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.borderTopWidth=length:pt",
@@ -13389,8 +13389,8 @@
     {
       "cell": "style.borderRightWidth=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.borderRightWidth=length:pt",
@@ -13763,8 +13763,8 @@
     {
       "cell": "style.borderBottomWidth=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.borderBottomWidth=length:pt",
@@ -14137,8 +14137,8 @@
     {
       "cell": "style.borderLeftWidth=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.borderLeftWidth=length:pt",
@@ -14769,8 +14769,8 @@
     {
       "cell": "style.borderWidth=length:percent",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
       "cell": "style.borderWidth=length:pt",
@@ -23608,7 +23608,7 @@
       "cell": "style.cornerTopLeftShape=continuous",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
     },
     {
       "cell": "style.cornerTopLeftShape=inherit",
@@ -23655,7 +23655,7 @@
       "cell": "style.cornerTopRightShape=continuous",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
     },
     {
       "cell": "style.cornerTopRightShape=inherit",
@@ -23702,7 +23702,7 @@
       "cell": "style.cornerBottomRightShape=continuous",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
     },
     {
       "cell": "style.cornerBottomRightShape=inherit",
@@ -23749,7 +23749,7 @@
       "cell": "style.cornerBottomLeftShape=continuous",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
     },
     {
       "cell": "style.cornerBottomLeftShape=inherit",
@@ -28597,19 +28597,19 @@
       "cell": "style.combinedUprightText=digits 2",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.combinedUprightText=digits 3",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.combinedUprightText=digits 4",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.combinedUprightText=inherit",
@@ -28704,7 +28704,7 @@
       "cell": "style.rubyPosition=alternate",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.rubyPosition=over",
@@ -28717,19 +28717,19 @@
       "cell": "style.rubyPosition=alternate over",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.rubyPosition=alternate under",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.rubyPosition=inter-character",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.rubyPosition=inherit",
@@ -28886,13 +28886,13 @@
       "cell": "style.breakBefore=avoid-region",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakBefore=all",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakBefore=column",
@@ -28905,7 +28905,7 @@
       "cell": "style.breakBefore=always",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakBefore=page",
@@ -28932,7 +28932,7 @@
       "cell": "style.breakBefore=region",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakBefore=inherit",
@@ -29000,13 +29000,13 @@
       "cell": "style.breakAfter=avoid-region",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakAfter=all",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakAfter=column",
@@ -29019,7 +29019,7 @@
       "cell": "style.breakAfter=always",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakAfter=page",
@@ -29046,7 +29046,7 @@
       "cell": "style.breakAfter=region",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.breakAfter=inherit",
@@ -31057,13 +31057,13 @@
       "cell": "style.scrollSnapType=mandatory",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.scrollSnapType=proximity",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.scrollSnapType=inherit",
@@ -34099,13 +34099,13 @@
       "cell": "style.imageSampling=smooth",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.imageSampling=high-quality",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.imageSampling=crisp-edges",
@@ -34159,43 +34159,43 @@
       "cell": "style.imageOrientation=rotate-90",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=rotate-180",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=rotate-270",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=flip",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-90",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-180",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-270",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: imageOrientation: this browser has no such image-orientation value)"
     },
     {
       "cell": "style.imageOrientation=inherit",
@@ -35258,13 +35258,13 @@
       "cell": "style.textJustify=ruby",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textJustify=no-compress",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textJustify=inherit",
@@ -35311,25 +35311,25 @@
       "cell": "style.textFit=grow-shrink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textFit=consistent",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textFit=per-line",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textFit=per-line-all",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textFit=inherit",
@@ -35947,13 +35947,13 @@
       "cell": "style.textBoxEdge=text ideographic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=text ideographic-ink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=text alphabetic",
@@ -35966,49 +35966,49 @@
       "cell": "style.textBoxEdge=ideographic text",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic ideographic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic ideographic-ink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic alphabetic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic-ink text",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic-ink ideographic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic-ink ideographic-ink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ideographic-ink alphabetic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=cap text",
@@ -36021,13 +36021,13 @@
       "cell": "style.textBoxEdge=cap ideographic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=cap ideographic-ink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=cap alphabetic",
@@ -36047,13 +36047,13 @@
       "cell": "style.textBoxEdge=ex ideographic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ex ideographic-ink",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textBoxEdge=ex alphabetic",
@@ -36728,7 +36728,7 @@
       "cell": "style.textAutospace=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=normal",
@@ -36748,31 +36748,31 @@
       "cell": "style.textAutospace=ideograph-alpha",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=ideograph-numeric",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=punctuation",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=insert",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=replace",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.textAutospace=inherit",
@@ -37159,13 +37159,13 @@
       "cell": "style.elevation=length:rem",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: elevation: only the published Material levels in px or dp are drawn)"
     },
     {
       "cell": "style.elevation=length:em",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: elevation: only the published Material levels in px or dp are drawn)"
     },
     {
       "cell": "style.elevation=length:ch",
@@ -37231,7 +37231,7 @@
       "cell": "style.elevation=length:pt",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: elevation: only the published Material levels in px or dp are drawn)"
     },
     {
       "cell": "style.elevation=length:dp",
@@ -37340,7 +37340,7 @@
       "cell": "style.elevation=length:sp",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this model (not drawn by Chrome: elevation: only the published Material levels in px or dp are drawn)"
     },
     {
       "cell": "style.elevation=clamp",
@@ -42223,7 +42223,7 @@
       "cell": "style.offsetPositionX=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.offsetPositionX=normal",
@@ -42494,7 +42494,7 @@
       "cell": "style.offsetPositionY=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
       "cell": "style.offsetPositionY=normal",
@@ -45283,9 +45283,11 @@
     },
     {
       "cell": "style.pixelSnapping=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in button-picture-mini (dark-inactive); appkit@2x host: no visible effect in button-picture-mini (dark-inactive); flutter host: no visible effect in button-material3 (dark); flutter-styles host: no visible effect in style.caret_over_text-material3 (dark); uikit host: no visible effect in alert-dialog (dark-inactive); uikit@2x host: no visible effect in alert-dialog (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit --filter button-picture-mini-pressed",
+      "detail": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of button-picture-mini-pressed (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.pixelSnapping=auto",
@@ -45307,15 +45309,19 @@
     },
     {
       "cell": "style.pixelSnapping=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit --filter button-picture-mini-pressed",
+      "detail": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven button-picture-mini-pressed (dark-inactive) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.pixelSnapping=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit --filter button-picture-mini-pressed",
+      "detail": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven button-picture-mini-pressed (dark-inactive) with none, whose picture is equal to the host's"
     },
     {
       "cell": "style.pixelSnapping=unresolved",

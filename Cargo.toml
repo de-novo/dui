@@ -45,6 +45,9 @@ dui-storage = { path = "crates/dui-storage" }
 flate2 = "1.1.11"
 miniz_oxide = "0.9.1"
 png = "0.18.1"
+# Decoding only, for the alpha of float-area pictures; the versions of the GPUI painter's lock.
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+image-webp = { version = "=0.2.5", default-features = false }
 regex = "1.13.2"
 roxmltree = "0.20.0"
 url = "=2.5.4"

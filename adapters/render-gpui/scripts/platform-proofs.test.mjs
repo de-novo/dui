@@ -24,11 +24,11 @@ test("a model without a cell keeps every other declaration", () => {
   assert.equal(model.children[0].style.length, 2);
 });
 
-test("the case that declares a value itself is drawn again first", () => {
+test("every case is drawn again before a second scene of one, the case that declares the value first", () => {
   const cell = "style.truncationPosition=middle";
-  const picture = (name, own) => ({ name, own: new Set(own ? [cell] : []), uses: new Set([cell]) });
-  const tried = triedPictures([picture("a"), picture("c", true), picture("b")], [cell, "style.unused=x"]);
-  assert.deepEqual(tried.get(cell).map(({ name }) => name), ["c", "a", "b"]);
+  const picture = (name, own) => ({ name, case: name, own: new Set(own ? [cell] : []), uses: new Set([cell]) });
+  const tried = triedPictures([picture("a"), picture("c", true), picture("b"), { ...picture("a2"), case: "a" }], [cell, "style.unused=x"]);
+  assert.deepEqual(tried.get(cell).map(({ name }) => name), ["c", "a", "b", "a2"]);
   assert.equal(tried.has("style.unused=x"), false);
 });
 

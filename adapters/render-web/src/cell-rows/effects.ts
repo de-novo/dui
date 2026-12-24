@@ -83,6 +83,33 @@ const IMAGE_INPUT: Json = { assetBaseUrl: "https://fixture.invalid/" };
 const image = (src: string, style: Style = {}, extra: Record<string, unknown> = {}) =>
   el("img", { display: "block", ...style }, [], { src, assetSrc: src, alt: "", ...extra });
 
+/**
+ * The reference of `imageOrientation`: a quarter turn or a mirror (CSS Images 3: the angle
+ * clockwise, then `flip` left to right) of the stored pixels of the scene's `TURNED`, 8 by 4
+ * pixels, as a transform of the image shown with `image-orientation: none`. Its margins give
+ * the box the turned size, as the turn comes before layout.
+ */
+function turnedCss(word: string): string[] {
+  const turn = word.match(/^(flip)?-?(?:rotate-(90|180|270))?$/);
+  if (!turn || word === "" || !(turn[1] || turn[2])) return [`image-orientation: ${word}`];
+  const [width, height] = [8, 4];
+  const quarters = Number(turn[2] ?? 0) / 90;
+  const flip = turn[1] === "flip";
+  // The turned box, from the image's top left corner at the origin.
+  const across = quarters % 2 ? [height, width] : [width, height];
+  const left = [0, -height, -width, 0][quarters];
+  const right = left + across[0];
+  const top = [0, 0, -height, -width][quarters];
+  const x = flip ? right : -left;
+  return [
+    "image-orientation: none",
+    "transform-origin: 0 0",
+    `transform: translate(${x}px, ${-top}px)${flip ? " scaleX(-1)" : ""} rotate(${quarters * 90}deg)`,
+    `margin-right: ${across[0] - width}px`,
+    `margin-bottom: ${across[1] - height}px`,
+  ];
+}
+
 function paintRows(): Record<string, CellRow> {
   return {
     blendMode: simple("mix-blend-mode", {
@@ -184,10 +211,16 @@ function imageRows(): Record<string, CellRow> {
       }),
       input: IMAGE_INPUT,
     },
-    imageOrientation: {
-      ...simple("image-orientation", { value: "none", contrast: "from-image", scene: turned }),
-      input: IMAGE_INPUT,
-    },
+    imageOrientation: row(
+      {
+        value: "none",
+        contrast: "from-image",
+        scene: turned,
+        input: IMAGE_INPUT,
+        css: (input) => turnedCss(String(input.value)),
+      },
+      "image-orientation",
+    ),
     imageCrop: row(
       {
         value: inset(10),

@@ -23,18 +23,18 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 539
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 126
+- Model properties with zero supported renderer cells anywhere: 125
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6339/8712 |
+| `gpui` | 6342/8712 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5779/8712 |
+| `web` | 5790/8712 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -332,7 +332,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `topLayer` | `all`, `overlay` | conservative, transition | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 19/34 | 0/0 | 0/0 | 0/0 | 0/0 | 19/34 | 19/34 |
 | `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 5/8 | 0/0 | 0/0 | 0/0 | 0/0 | 5/8 | 5/8 |
-| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 4/12 | 0/0 | 0/0 | 0/0 | 0/0 | 4/12 | layout 4/12 |
+| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 4/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 4/12 |
 | `imageResolution` | — | — | yes | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 3/4 |
 | `dynamicRangeLimit` | `all`, `dynamic-range-limit` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `systemColorOverride` | `all`, `forced-color-adjust` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
@@ -374,7 +374,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `mathDepth` | `all`, `math-depth` | conservative | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `elevation` | — | — | no | no | 0/0 | 4/36 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 4/36 |
+| `elevation` | — | — | no | no | 0/0 | 4/36 | 0/0 | 0/0 | 0/0 | 0/0 | 8/36 | 4/36 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `elevationLight` | — | — | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | 3/6 |
@@ -453,7 +453,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `opticalInsetBottom` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `opticalInsetStart` | — | — | yes | no | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
 | `opticalInsetEnd` | — | — | yes | no | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `pixelSnapping` | — | — | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
+| `pixelSnapping` | — | — | yes | yes | 0/0 | 3/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 3/7 |
 | `popoverArrowEdge` | — | — | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 0/11 |
 | `wheelCurvature` | — | — | no | no | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `wheelOffAxis` | — | — | no | no | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 2/4 |

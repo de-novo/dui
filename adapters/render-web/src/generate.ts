@@ -8,7 +8,7 @@ import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } 
 import { chromeExecutable } from "./chrome.js";
 import { columnCells } from "./column-cells.js";
 import { FixtureWriter } from "./fixture-store.js";
-import { buildSpecialCell } from "./special.js";
+import { buildSpecialCell, PERCENT_WITHOUT_BASE } from "./special.js";
 import { buildStyleCell, mappingFor } from "./generate/style-cell.js";
 
 function chromeVersion(): string {
@@ -73,7 +73,7 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (isWithoutProof(cell)) return "no-official-renderer-proof";
     if (isPending(cell)) return "not-implemented";
-    if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
+    if (PERCENT_WITHOUT_BASE.test(cell.id)) return "placeholder-only";
     if (findingReason(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
@@ -123,7 +123,9 @@ function main(): void {
     const reason = unsupportedReason(cell);
     const skipFixture = skipsFixture(cell);
     const styleBuilt =
-      !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
+      !skipFixture && cell.group === "style" && !PERCENT_WITHOUT_BASE.test(cell.id)
+        ? buildStyleCell(cell, derived.acceptance)
+        : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);
     const built = styleBuilt ?? specialBuilt;
     if (!built) {
