@@ -125,7 +125,12 @@ const GROUPS = {
   pinches: ({ touches }) => touches.filter(({ released }) => released.length).map(pinch),
 };
 
+/** What materials show, which an iPhone is asked for and which is a file of its own:
+ *   node scripts/platforms/uikit-simulator.mjs --type=iPhone-17 --steps=materials,knobs */
+const MATERIALS = path("fixtures/native-materials/iphone.json");
+
 const { values } = parseArgs({ options: { type: { type: "string", default: "iPad-Pro-11-inch-M5-12GB" }, steps: { type: "string", default: STEPS.join(",") }, from: { type: "string" } } });
 const found = read(values.from ?? measure(values.type, values.steps.split(",")));
 const source = `Measured by scripts/platforms/uikit-simulator-host on an iOS ${runtime().version} simulator, ${values.type}, ${toolchain()}`;
-writeRows(FIXTURE, source, Object.fromEntries(Object.entries(GROUPS).map(([name, rows]) => [name, rows(found)])));
+if (values.steps === "materials,knobs") writeRows(MATERIALS, source, { vibrancies: found.vibrancies, materials: found.materials, knobs: found.knobs });
+else writeRows(FIXTURE, source, Object.fromEntries(Object.entries(GROUPS).map(([name, rows]) => [name, rows(found)])));

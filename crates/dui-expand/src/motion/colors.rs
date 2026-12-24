@@ -73,6 +73,7 @@ impl ColorSyntax {
                     hue: None,
                 },
                 separate_alpha: false,
+                gamma: None,
             })
     }
 }

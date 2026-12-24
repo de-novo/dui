@@ -27,7 +27,20 @@ const column = (height, first, second) =>
     ],
   );
 
+/// A picture whose edges are not what it is aligned by, with others placed by it.
+const aligned = (insets, ...more) =>
+  place(
+    [100, 100],
+    [
+      image("outer", "mark", [scale(2), ["UIKit.UIImage.withAlignmentRectInsets(_:)", Object.fromEntries(Object.entries(insets).map(([side, by]) => [side, dp(by)]))], ...more, tied("leading", "superview", "leading", 16), tied("top", "superview", "top", 16)]),
+      image("beside", "blue", [scale(2), tied("leading", "#outer", "trailing"), tied("top", "#outer", "top")]),
+      image("below", "red", [scale(2), tied("leading", "#outer", "leading"), tied("top", "#outer", "bottom")]),
+    ],
+  );
+
 export const images = {
+  "image-aligned": aligned({ top: 4, left: 6, bottom: 2, right: 8 }),
+  "image-aligned-sized": aligned({ top: 4, left: 6, bottom: 2, right: 8 }, ["UIKit.NSLayoutDimension.constraint(equalToConstant:)", { self: known("heightAnchor"), c: dp(24) }]),
   "image-scale": alone("stripes", [scale(2)]),
   "image-template": alone("mark", [scale(2), [MODE, "alwaysTemplate"], ["UIKit.UIImageView.tintColor", RED]], [56, 56]),
   "image-tinted": alone("mark", [scale(2), ["UIKit.UIImage.withTintColor(_:)", BLUE]], [56, 56]),

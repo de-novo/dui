@@ -178,6 +178,24 @@ pub fn extract_directory_with_scope(
     .extract(diagnostics)
 }
 
+/// The model of one document that another one holds. Its links lead away from the page, so no
+/// other document is read for it.
+pub(super) fn extract_embedded(
+    site_root: &Path,
+    site_prefix: &str,
+    dom: Dom,
+) -> Result<Extraction, String> {
+    let path = dom.site_path.clone();
+    Documents {
+        site_root: site_root.to_owned(),
+        site_prefix: site_prefix.to_owned(),
+        paths: vec![path.clone()],
+        doms: BTreeMap::from([(path.clone(), dom)]),
+        entry: Some(path),
+    }
+    .extract(Vec::new())
+}
+
 /// The parsed documents one model is made of.
 struct Documents {
     site_root: PathBuf,

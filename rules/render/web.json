@@ -53564,6 +53564,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.materialEmphasis=unresolved"
     },
     {
+      "cell": "style.surfaceMaterialSystem=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=ios",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterialSystem=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.surface.json#style.surfaceMaterialSystem=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.surfaceMaterialSystem=unresolved"
+    },
+    {
       "cell": "style.imageMinification=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

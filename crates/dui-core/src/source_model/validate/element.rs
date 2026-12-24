@@ -2,6 +2,7 @@
 
 use super::check::Check;
 use super::scope::Scope;
+use super::validate;
 use crate::source_model::drawing::Drawing;
 use crate::source_model::list_marker::{
     ListMarker, ListMarkerContent, ListMarkerFont, ListMarkerPosition,
@@ -134,6 +135,7 @@ impl<'a> Check<'a> {
                 self.error(format!("{pointer}/symbol/{field}"), message.to_owned());
             }
         }
+        self.embedded_document(pointer, element);
         self.omitted_ancestors(pointer, element);
         self.unmodeled_style(pointer, element);
         self.children(&format!("{pointer}/children"), &element.children, scope);
@@ -143,6 +145,19 @@ impl<'a> Check<'a> {
                 shadow_root,
                 &element.children,
                 scope,
+            );
+        }
+    }
+
+    /// The document inside a frame has identifiers and files of its own.
+    fn embedded_document(&mut self, pointer: &str, element: &Element) {
+        let Some(document) = &element.embedded_document else {
+            return;
+        };
+        for error in validate(document).err().into_iter().flatten() {
+            self.error(
+                format!("{pointer}/embeddedDocument{}", error.pointer),
+                error.message,
             );
         }
     }

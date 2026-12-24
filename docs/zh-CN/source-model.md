@@ -1,8 +1,12 @@
 # dui 源码模型
 > 2026-12-24：英文版新增了比盒子更长的行的起始位置 `overlongLineAlign`，以及没有省略号时末行延伸到盒子之外的 `truncationPosition: end-filled` 规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 `textFitStep` 的 `auto` 所尝试的字号（0.25 像素的整数倍）、按每个尝试的字号重新测量文字宽度的规则，以及 `alignContent` 也会移动块自身文字的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了保存框架内文档的 `embeddedDocument` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 Core Graphics 缩小图片方式（`stepped`）的实测说明，以及 GTK 的自动文字渲染等同于 `glyphHinting: slight` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增 `baselineChild` 的取值 `none`、`baselineGroupPosition` 与 `caretAspectRatio` 的整像素规则，以及 `glyphHinting`、`textBackgroundHeight` 的 GTK 4.24 实测说明。本译文尚未同步。
+> 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，`listMarkerFormat` 的起始编号，以及把原生合成运算限制在图形之内的规则和 Apple 的绘图调用，以及 `imageSlice` 的 `repeatStart` 和 `repeatEnd`。本译文尚未同步。
+> 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，以及 `listMarkerFormat` 的起始编号，还有轨道 `interpolation` 的 `gamma`（Android `ArgbEvaluator` 以 2.2 次幂混合）。本译文尚未同步。
+> 2026-12-24：英文版新增 iPhone 的系统材质（`surfaceMaterialSystem: ios`）及其亮度曲线和模糊值的表格，以及材质上内容颜色（`contentVibrancy`）的规则和表格。本译文尚未同步。
 > 2026-12-24：英文版新增了外观表的 `selection`（选中文字的样式）和滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，`initialScrollTarget` 的 `into-view`，以及 `listMarkerFormat` 的起始编号。本译文尚未同步。
 > 2026-12-24：英文版的平台控件一节新增了 macOS 应用强调色（`NSAccentColorName`、`tint`、`accentColor`）分别作用于哪些控件的规则。本译文尚未同步。
 > 2026-12-24：英文版的平台控件一节新增了 iOS 应用色调（`tintColor`、`tint`）传到内部控件的规则。本译文尚未同步。

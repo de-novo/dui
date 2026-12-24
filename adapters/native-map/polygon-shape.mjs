@@ -150,7 +150,7 @@ function circleOutline(size) {
 }
 
 /** Segments as shares of a box, so that the outline follows the box it is drawn against. */
-const shares = (segments, { width, height }) =>
+export const shares = (segments, { width, height }) =>
   segments.map(({ kind, ...numbers }) => {
     const share = ([name, value]) => [name, { value: Math.round((value / (name.startsWith("x") ? width : height)) * 1e8) / 1e6, unit: "percent" }];
     return { kind, ...Object.fromEntries(Object.entries(numbers).map(share)) };

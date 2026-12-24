@@ -41,6 +41,16 @@ let viewSetters: [String: Setter] = [
   "UIKit.UIView.setContentCompressionResistancePriority(_:for:)": on(UIView.self) {
     $0.setContentCompressionResistancePriority(try priorityOf(try $1.part("priority")), for: try axis($1))
   },
+  "UIKit.UISlider.maximumTrackTintColor": on(UISlider.self) { $0.maximumTrackTintColor = try $1.color() },
+  "UIKit.UISlider.thumbTintColor": on(UISlider.self) { $0.thumbTintColor = try $1.color() },
+  "UIKit.UISlider.TrackConfiguration.ticks": on(UISlider.self) {
+    $0.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: 0, ticks: try $1.list().map { .init(position: Float(try Given($0).number())) })
+  },
+  "UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)": on(UISlider.self) {
+    $0.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: 0, numberOfTicks: Int(try $1.part("numberOfTicks").number()))
+  },
+  "UIKit.UISwitch.thumbTintColor": on(UISwitch.self) { $0.thumbTintColor = try $1.color() },
+  "UIKit.UIProgressView.trackTintColor": on(UIProgressView.self) { $0.trackTintColor = try $1.color() },
   "UIKit.UILabel.numberOfLines": on(UILabel.self) { $0.numberOfLines = Int(try $1.number()) },
   "UIKit.UILabel.lineBreakMode": on(UILabel.self) { $0.lineBreakMode = try named(lineBreaks, $1) },
   "UIKit.UILabel.textAlignment": on(UILabel.self) { $0.textAlignment = try named(alignments, $1) },

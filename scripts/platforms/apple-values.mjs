@@ -34,15 +34,17 @@ function measureMac(directory, names) {
   return plain;
 }
 
-function measurePhone(directory, names) {
+/** Builds a Swift source for the iOS runtime and returns the JSON it prints, without booting a device. */
+export function runPhone(directory, source, args, ...options) {
   const binary = join(directory, "ios");
-  run("xcrun", ["--sdk", "iphonesimulator", "swiftc", "-target", "arm64-apple-ios26.0-simulator", SOURCE, "-o", binary]);
+  run("xcrun", ["--sdk", "iphonesimulator", "swiftc", "-target", "arm64-apple-ios26.0-simulator", ...options, source, "-o", binary]);
   const { devices } = JSON.parse(run("xcrun", ["simctl", "list", "devices", "available", "--json"]));
   const device = Object.entries(devices).find(([runtime, list]) => runtime.includes("iOS") && list.length)?.[1][0];
   if (!device) throw new Error("No iOS simulator device is installed");
-  const output = run("xcrun", ["simctl", "spawn", "--standalone", device.udid, binary, [...new Set(names)].join(",")]);
-  return JSON.parse(output);
+  return JSON.parse(run("xcrun", ["simctl", "spawn", "--standalone", device.udid, binary, ...args]));
 }
+
+const measurePhone = (directory, names) => runPhone(directory, SOURCE, [[...new Set(names)].join(",")]);
 
 // Drops every variant that equals what a reader finds without it.
 export function compactVariants(variants) {

@@ -41,6 +41,7 @@ export const WITHOUT_PROOF: Group[] = [
       "toneMapping",
       "materialActivity",
       "materialEmphasis",
+      "surfaceMaterialSystem",
       "imageMinification",
       "imageMinificationBias",
       "edgeAntialiasing",

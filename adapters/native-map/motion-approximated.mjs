@@ -53,15 +53,17 @@ function curvePoints(cubic, errorSquared) {
   return entries.map(([, point]) => point);
 }
 
-/** The easing of a path from (0, 0) through cubics `[x1, y1, x2, y2, x, y]` or quadratic curves
- * `[x1, y1, x, y]` to (1, 1), as the table that PathInterpolator reads with an error of `near`. */
+/** The easing of a path from (0, 0) through cubics `[x1, y1, x2, y2, x, y]`, quadratic curves
+ * `[x1, y1, x, y]` or lines `[x, y]` to (1, 1), as the table that PathInterpolator reads with an error of `near`. */
 export function approximated(segments, near) {
   const errorSquared = f(f(near) * f(near));
   let start = [0, 0];
   const points = [[0, 0]];
   for (const segment of segments) {
     const controls = Array.from({ length: segment.length / 2 }, (_, index) => segment.slice(2 * index, 2 * index + 2));
-    points.push(...curvePoints([start, ...controls].map((point) => point.map(f)), errorSquared));
+    // A line adds its end alone.
+    if (controls.length === 1) points.push(controls[0].map(f));
+    else points.push(...curvePoints([start, ...controls].map((point) => point.map(f)), errorSquared));
     start = controls.at(-1);
   }
   // The same point twice is one point of the table.

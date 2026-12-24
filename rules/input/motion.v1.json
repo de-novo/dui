@@ -54,6 +54,8 @@
     "snapProvider": "A provider of the application says where the fling goes and where it snaps",
     "pagerFling": "The pages are the layout's; the adapter gives `pageSize`, `pageSpacing`, `pageCount` and the `bounds` of the scroll position",
     "pagerDrag": "A slow fling of a pager goes by the drag that ended in it; the adapter gives how far the finger went as `dragDelta`, 0 for a fling the application starts",
+    "selectorPictures": "The pictures of the two items and of the transition are nodes of the model that the adapter makes; it gives their roots as `shown` with `from`, `to` and `transition`",
+    "vectorNodes": "The groups and paths of the vector are nodes of the model that the adapter makes; it gives each target's node as `nodes` with its `id`, `type` and `values`",
     "anchoredLayout": "The anchors are the application's layout; the adapter gives their places in order as `anchors`",
     "stackOrder": "The content that goes keeps the z-index that the transform which brought it in gave it; the adapter gives it as `initialContentZIndex`",
     "pagerLayout": "How wide a page is and how many pages show are the layout's; the adapter gives them as `pageSize` and `visiblePages`",
@@ -1174,6 +1176,7 @@
           "defaults": {"duration": 0.25, "beginTime": 0, "timeOffset": 0, "repeatCount": 0, "repeatDuration": 0, "speed": 1, "autoreverses": false, "fillMode": "removed", "timingFunction": "UnitCurve.linear"},
           "additive": "isAdditive",
           "cumulative": "isCumulative",
+          "makes": "valueFunction",
           "ignore": ["keyPath", "isRemovedOnCompletion", "delegate"]
         },
         "CABasicAnimation": {
@@ -1565,12 +1568,21 @@
           "phase": "both",
           "part": "translate",
           "enter": "offset",
-          "exit": "offset"
+          "exit": "offset",
+          "axes": ["x", "y"]
         },
         "asymmetric": {
           "enter": "insertion",
           "exit": "removal"
         },
+        "IdentityTransition": {"same": "identity"},
+        "OpacityTransition": {"same": "opacity"},
+        "ScaleTransition": {"same": "scale"},
+        "MoveTransition": {"same": "move"},
+        "SlideTransition": {"same": "slide"},
+        "PushTransition": {"same": "push"},
+        "OffsetTransition": {"same": "offset"},
+        "AsymmetricTransition": {"same": "asymmetric"},
         "Transition": {"enter": "willAppear", "exit": "didDisappear"},
         "combined": {
           "all": "transitions"
@@ -1940,6 +1952,7 @@
         "pathInterpolator": {
           "call": "path",
           "points": ["controlX1", "controlY1", "controlX2", "controlY2"],
+          "data": "pathData",
           "approximate": 0.002
         },
         "anticipate_interpolator": {

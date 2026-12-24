@@ -16,14 +16,8 @@ struct Scene {
 /// of its own takes its colors there, so that window has the same traits.
 var drawnScene = Scene.all[0]
 
-/// The color of an app that tints everything: `--tint #2e7d32` gives it to the window of each case
-/// (`UIView.tintColor`) and to the SwiftUI views in it (`View.tint(_:)`).
-let appTint: CGColor? = {
-  guard let index = arguments.firstIndex(of: "--tint"), index + 1 < arguments.count else { return nil }
-  guard let value = UInt32(arguments[index + 1].dropFirst(), radix: 16) else { return nil }
-  let part = { (shift: UInt32) in CGFloat((value >> shift) & 255) / 255 }
-  return CGColor(srgbRed: part(16), green: part(8), blue: part(0), alpha: 1)
-}()
+/// The color of an app that tints everything, when the host is given one.
+var appTint: CGColor?
 
 extension UIWindow {
   func take(_ scene: Scene) {

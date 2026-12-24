@@ -186,15 +186,19 @@ export function reservedMargin(value, unit, { axis }) {
   return sum(constant(100, "percent"), constant(-from - to));
 }
 
-/** The points of the arrow of a UIKit popover, which its largest size includes. */
+/** The points of the arrow of a UIKit popover, which its largest size includes; a background
+ * view of the application says its own. */
 const POPOVER_ARROW = 13;
 /** `canOverlapSourceViewRect`: a popover that must not lie over its source is at most as large
  * as the room on its side; across, that room begins in the middle of the source. */
-export function popoverRoom(value, unit, { axis }) {
+export function popoverRoom(value, unit, { axis, siblings }) {
   if (unit !== undefined || typeof value !== "boolean") return;
   if (value) return word("none");
+  const own = siblings?.("iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()");
+  const arrow = own ? dpOf(own.unit ? own : own.value) : POPOVER_ARROW;
+  if (arrow === undefined) return;
   const half = { kind: "product", factors: [{ kind: "number", value: 0.5 }, { kind: "anchor", size: true, side: "width" }] };
-  return sum(constant(100, "percent"), constant(-POPOVER_ARROW), ...(axis === "x" ? [half] : []));
+  return sum(constant(100, "percent"), constant(-arrow), ...(axis === "x" ? [half] : []));
 }
 
 export const ANCHORED_GROUPS = {

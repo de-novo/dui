@@ -40,14 +40,15 @@ pub(super) fn paint_node(node: &Value) -> Value {
         Some(_) => &["id", "drawing"],
         None => &[],
     };
-    let mut kept: serde_json::Map<_, _> = ["tag", "location", "marker", "particles"]
-        .iter()
-        .chain(drawn)
-        .filter_map(|key| {
-            node.get(*key)
-                .map(|value| ((*key).to_owned(), value.clone()))
-        })
-        .collect();
+    let mut kept: serde_json::Map<_, _> =
+        ["tag", "location", "marker", "particles", "embeddedDocument"]
+            .iter()
+            .chain(drawn)
+            .filter_map(|key| {
+                node.get(*key)
+                    .map(|value| ((*key).to_owned(), value.clone()))
+            })
+            .collect();
     if tag == "fieldset" {
         // A disabled fieldset disables its controls, but not those of its first legend.
         let legend = crate::drawn_children(node)

@@ -355,7 +355,43 @@ test("a later modifier that paints outside an effect stays unresolved instead of
   assert.deepEqual(drawn([background, [V + "opacity(_:)", 0.5]]), {
     background: "#ff0000ff",
     opacity: 0.5,
+    opacityCompositing: "per-draw",
   });
+});
+
+test("opacity fades each drawing of a view, and a view that is a group before that as one picture", () => {
+  const [faded, group] = [[V + "opacity(_:)", 0.5], [V + "compositingGroup()", {}]];
+  const compositing = (...facts) => drawn(facts).opacityCompositing;
+  assert.equal(compositing(faded), "per-draw");
+  assert.equal(compositing(group, faded), "group");
+  assert.equal(compositing(faded, group), "per-draw");
+  assert.equal(drawn([group]).isolation, "isolate");
+  assert.equal(compositing([V + "drawingGroup(opaque:colorMode:)", { opaque: v(false) }], faded), "group");
+  // An opaque group has black where the view is clear.
+  assert.equal(reasons([V + "drawingGroup(opaque:colorMode:)", { opaque: v(true) }]).length, 1);
+});
+
+test("a layer with a flipped geometry mirrors its content and not itself", () => {
+  const flipped = (value) => convertElement([fact("iOS/QuartzCore.CALayer.isGeometryFlipped", value)]);
+  const [part] = flipped(true).parts;
+  assert.equal(part.on, "content");
+  assert.deepEqual(part.style[0].value.operations, [{ scale: { x: 1, y: -1, z: 1 } }]);
+  assert.deepEqual(flipped(false).parts, [{ on: "content", style: [], unresolvedStyle: [] }]);
+});
+
+test("a mask is the outline of its shape or the opacities of its gradient", () => {
+  const mask = (value) => [V + "mask(_:)", { mask: v(value) }];
+  const circle = api("SwiftUICore.Circle.init()");
+  assert.deepEqual(drawn([mask(circle)]), drawn([[V + "clipShape(_:style:)", { shape: v(circle) }]]));
+  const point = (name) => v(api("SwiftUICore.UnitPoint." + name));
+  const colors = v([[255, 0, 0, 255], [0, 0, 255, 0]]);
+  const fade = api("SwiftUICore.LinearGradient.init(colors:startPoint:endPoint:)", { colors, startPoint: point("leading"), endPoint: point("trailing") });
+  const { maskLayers } = drawn([mask(fade)]);
+  assert.deepEqual(maskLayers.layers[0].paint.stops, [{ color: "#000000ff" }, { color: "#00000000" }]);
+  // A shadow after the mask falls outside it, and so does a background.
+  const shadow = [V + "shadow(color:radius:x:y:)", { color: v(RED), radius: dp(4) }];
+  assert.match(reasons(mask(fade), shadow)[0], /already clipped/);
+  assert.match(reasons(mask(fade), [V + "background(_:ignoresSafeAreaEdges:)", { style: v(RED) }])[0], /wrapper node/);
 });
 
 test("shapes: rounded boxes are corner radii and a clip, circles are inscribed", () => {
@@ -547,6 +583,8 @@ const WHOLE = {
 function inForm(form, value, unit, as) {
   if (!form) return { value, unit };
   if (form.is !== undefined) return {};
+  // A sample of a member of an argument that this name leaves out does not apply to it.
+  if (Object.keys(form.given ?? {}).some((name) => Object.keys(value ?? {}).some((key) => key.startsWith(name + ".")))) return;
   let args = value;
   if (form.arg) {
     const only =
@@ -570,6 +608,13 @@ function inForm(form, value, unit, as) {
   if (form.stateFrom) args = { ...args, [form.stateFrom]: { value: "normal" } };
   if (form.onFrom) args = { ...args, [form.onFrom]: { value: "slot" } };
   return { value: args, unit: form.take || form.rename ? undefined : unit };
+}
+
+/** The value of the defining entry with the arguments that the other name leaves out. */
+function withGiven(form, value) {
+  if (!form?.given || form.arg) return value;
+  const given = Object.entries(form.given).map(([name, item]) => [name, { value: item }]);
+  return { ...Object.fromEntries(given), ...value };
 }
 
 // The facts of the same element without which the entry is not drawn.
@@ -610,7 +655,7 @@ test("every alias converts like the entry that defines it", () => {
           const direct = convertElement(
             [
               ...others,
-              { ...fact(home + "/" + as, sample.value, sample.unit, extra), platform },
+              { ...fact(home + "/" + as, withGiven(form, sample.value), sample.unit, extra), platform },
             ].map((f) => ({ ...f, ...(f.path === as ? { platform: home } : {}) })),
           );
           const output = convertElement([...others, fact(input, given.value, given.unit, extra)]);
@@ -698,7 +743,8 @@ test("what does not convert says why, and names an input that exists", () => {
       const [path] = inputs;
       const result = convertElement([fact(platform + "/" + path, 1)]);
       assert.deepEqual(result.style, [], path);
-      assert.match(result.unresolvedStyle[0].reason, /^Not converted: /);
+      const says = reason === "surroundings" ? /^It depends on / : /^Not converted: /;
+      assert.match(result.unresolvedStyle[0].reason, says);
     }
   assert.equal(measured.schemaVersion, 1);
 });
@@ -820,7 +866,7 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
     2,
   );
   assert.equal(
-    reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length,
+    reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("sideways") }]).length,
     1,
   );
   assert.equal(
@@ -849,7 +895,8 @@ test("ignoresSafeArea names its regions, then its edges, both .all by default", 
   );
   assert.equal(drawn([[call, { edges: v(["leading", "top"]) }]]).safeAreaInsets, "all top start");
   assert.equal(reasons([call, { regions: v("everything") }]).length, 1);
-  assert.equal(reasons([V + "edgesIgnoringSafeArea(_:)", v("all")]).length, 1);
+  // The older modifier leaves out the safe area of the screen, not that of the keyboard.
+  assert.equal(drawn([[V + "edgesIgnoringSafeArea(_:)", "all"]]).safeAreaInsets, "container");
 });
 
 test("a permitted popover arrow direction names the arrow edge and the side of the source", () => {
@@ -859,16 +906,29 @@ test("a permitted popover arrow direction names the arrow edge and the side of t
   assert.deepEqual(drawn([[permitted, "up"]]), {
     anchorPlacement: "bottom",
     popoverArrowEdge: "top",
+    placementFallbacks: "none",
   });
   assert.deepEqual(drawn([[permitted, "left"]]), {
     anchorPlacement: "right",
     popoverArrowEdge: "left",
+    placementFallbacks: "none",
   });
   assert.deepEqual(drawn([[permitted, "any"]]), {
     anchorPlacement: "auto",
     popoverArrowEdge: "auto",
+    placementFallbacks: "none",
   });
   assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
+});
+
+test("a popover keeps the height of its arrow to its source, and takes the size its content asks for", () => {
+  const permitted = U + "UIPopoverPresentationController.permittedArrowDirections";
+  const height = U + "UIPopoverBackgroundViewMethods.arrowHeight()";
+  const margins = (direction) => Object.entries(drawn([[height, 18, "dp", { direction: "ltr" }], [permitted, direction]])).filter(([name]) => name.startsWith("margin"));
+  assert.deepEqual(["up", "down", "left", "right", "any"].map((one) => margins(one).map(([name]) => name)), [["marginTop"], ["marginBottom"], ["marginStart"], ["marginEnd"], []]);
+  const size = [U + "UIViewController.preferredContentSize", { width: { value: 120, unit: "dp" }, height: { value: 60, unit: "dp" } }];
+  assert.equal(drawn([size, [permitted, "up"]]).boxSizing, "content-box");
+  assert.match(reasons(size)[0], /Only a popover/);
 });
 
 test("an image paint repeats a part of its image from where SwiftUI begins", () => {

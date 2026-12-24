@@ -1,6 +1,12 @@
 // The facts of a case as the toolkit takes them. A fact is `[input, value, unit]`, written as
 // the converter takes it: a length is a number of points or `{ value, unit }`.
-import UIKit
+#if canImport(UIKit)
+  import UIKit
+  typealias NativeColor = UIColor
+#else
+  import AppKit
+  typealias NativeColor = NSColor
+#endif
 
 typealias Setter = (NSObject, Any) throws -> Void
 
@@ -43,10 +49,14 @@ struct Given {
   var members: [String: Any]? { plain as? [String: Any] }
 
   /// Four numbers from 0 to 255 in sRGB.
-  func color() throws -> UIColor {
+  func color() throws -> NativeColor {
     let parts = try list().map { try Given($0).number() / 255 }
     guard parts.count == 4 else { throw HostError("not a color: \(value)") }
-    return UIColor(red: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
+    #if canImport(UIKit)
+      return UIColor(red: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
+    #else
+      return NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
+    #endif
   }
 
   func rect() throws -> CGRect {
@@ -55,46 +65,6 @@ struct Given {
   }
 
   func size() throws -> CGSize { CGSize(width: try part("width").number(), height: try part("height").number()) }
-
-  func insets() throws -> UIEdgeInsets {
-    let sides = try ["top", "left", "bottom", "right"].map { try maybe($0)?.number() ?? 0 }
-    return UIEdgeInsets(top: sides[0], left: sides[1], bottom: sides[2], right: sides[3])
-  }
-
-  func transform() throws -> CATransform3D {
-    let parts = try list().map { try Given($0).number() }
-    guard parts.count == 16 else { throw HostError("not a matrix: \(value)") }
-    return CATransform3D(
-      m11: parts[0], m12: parts[1], m13: parts[2], m14: parts[3], m21: parts[4], m22: parts[5],
-      m23: parts[6], m24: parts[7], m31: parts[8], m32: parts[9], m33: parts[10], m34: parts[11],
-      m41: parts[12], m42: parts[13], m43: parts[14], m44: parts[15])
-  }
-
-  /// The commands M, L, H, V and Z of path data: the paths of the cases have no others.
-  func path() throws -> UIBezierPath {
-    let data = try part("data").text()
-    let path = UIBezierPath()
-    path.usesEvenOddFillRule = (try? part("fillType").text()) == "evenOdd"
-    let scanner = Scanner(string: data)
-    while !scanner.isAtEnd {
-      guard let command = scanner.scanCharacter() else { break }
-      let at = path.isEmpty ? .zero : path.currentPoint
-      switch command {
-      case "M": path.move(to: CGPoint(x: try next(scanner), y: try next(scanner)))
-      case "L": path.addLine(to: CGPoint(x: try next(scanner), y: try next(scanner)))
-      case "H": path.addLine(to: CGPoint(x: try next(scanner), y: at.y))
-      case "V": path.addLine(to: CGPoint(x: at.x, y: try next(scanner)))
-      case "Z": path.close()
-      default: throw HostError("not a path command of the cases: \(command)")
-      }
-    }
-    return path
-  }
-
-  private func next(_ scanner: Scanner) throws -> CGFloat {
-    guard let number = scanner.scanDouble() else { throw HostError("a path command without its number: \(value)") }
-    return CGFloat(number)
-  }
 }
 
 /// What a name of a case stands for in the toolkit.
