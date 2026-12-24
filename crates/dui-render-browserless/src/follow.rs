@@ -19,6 +19,7 @@ use std::{
     time::Duration,
 };
 
+const SERVER_GONE: &str = "The local server is gone";
 const CANCELLATION_CHECK: Duration = Duration::from_millis(50);
 
 /// The worker ends with its follower, whatever ends that, and when it is cancelled while the
@@ -83,10 +84,10 @@ pub(crate) fn follow(
     while let Ok(mut fact) = facts.recv() {
         // Whoever draws is slower than a developer who saves many times: only the last counts.
         while let Ok(newer) = facts.try_recv() {
-            fact.discard();
-            fact = newer;
+            fact = fact.or_newer(newer);
         }
         let step = match fact {
+            Fact::Unchanged => FollowStep::Unchanged,
             Fact::Reload => return Ok(FollowEnd::Reload),
             Fact::Broken { reason } => FollowStep::Broken { reason },
             Fact::Settled { file, fact } => FollowStep::Settled(settled(&file, fact)?),
@@ -102,6 +103,7 @@ pub(crate) fn follow(
 enum Fact {
     Settled { file: PathBuf, fact: Value },
     Broken { reason: String },
+    Unchanged,
     Reload,
 }
 
@@ -112,6 +114,11 @@ impl Fact {
         let fact: Value = serde_json::from_str(line).ok()?;
         match fact["follow"].as_str()? {
             "reload" => Some(Self::Reload),
+            "unchanged" => Some(Self::Unchanged),
+            // The worker waits until the server is back, and asks for a reload then.
+            "lost" => Some(Self::Broken {
+                reason: SERVER_GONE.to_owned(),
+            }),
             "broken" => Some(Self::Broken {
                 reason: fact["reason"].as_str()?.to_owned(),
             }),
@@ -123,13 +130,19 @@ impl Fact {
         }
     }
 
-    /// Nobody will read this one.
-    fn discard(&self) {
-        match self {
-            Self::Settled { file, .. } => {
+    /// What counts of this fact and the next one.
+    fn or_newer(self, newer: Self) -> Self {
+        match (&self, &newer) {
+            (_, Self::Unchanged) => self,
+            (
+                Self::Settled { file, .. },
+                Self::Settled { .. } | Self::Broken { .. } | Self::Reload,
+            ) => {
+                // Nobody will read this one.
                 let _ = fs::remove_file(file);
+                newer
             }
-            Self::Broken { .. } | Self::Reload => {}
+            (Self::Broken { .. } | Self::Unchanged | Self::Reload, _) => newer,
         }
     }
 }
@@ -172,13 +185,38 @@ mod tests {
             read(r#"{"follow":"broken","reason":"a.ts:1:2"}"#),
             Some(Fact::Broken { reason }) if reason == "a.ts:1:2"
         ));
+        assert!(matches!(
+            read(r#"{"follow":"lost","connections":0}"#),
+            Some(Fact::Broken { reason }) if reason == SERVER_GONE
+        ));
+        assert!(matches!(
+            read(r#"{"follow":"unchanged"}"#),
+            Some(Fact::Unchanged)
+        ));
         for line in [
             "saved",
-            r#"{"follow":"unchanged"}"#,
             r#"{"follow":"changed","result":"/etc/passwd"}"#,
             r#"{"result":"/private/worker/out.1"}"#,
         ] {
             assert!(read(line).is_none(), "{line}");
         }
+    }
+
+    #[test]
+    fn a_word_without_a_change_does_not_hide_the_result_before_it() {
+        let folder = tempfile::tempdir().expect("folder");
+        let settled = |name: &str| {
+            let file = folder.path().join(name);
+            fs::write(&file, "{}").expect("result");
+            Fact::Settled {
+                file,
+                fact: Value::Null,
+            }
+        };
+        let fact = settled("0").or_newer(Fact::Unchanged);
+        assert!(matches!(&fact, Fact::Settled { file, .. } if file.exists()));
+        let newer = fact.or_newer(settled("1"));
+        assert!(matches!(&newer, Fact::Settled { file, .. } if file.ends_with("1")));
+        assert!(!folder.path().join("0").exists(), "nobody reads it");
     }
 }

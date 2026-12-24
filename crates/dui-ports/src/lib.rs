@@ -257,6 +257,8 @@ pub struct BrowserlessExecutionOutput {
 pub enum FollowStep {
     /// The page took the change and is at rest again.
     Settled(BrowserlessExecutionOutput),
+    /// The server said something that changed nothing in the page.
+    Unchanged,
     /// The server says over the page why it cannot show the source.
     Broken { reason: String },
 }

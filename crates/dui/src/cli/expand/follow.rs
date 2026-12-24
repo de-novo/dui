@@ -5,7 +5,7 @@ use super::{
     output::{ExecutionOutcome, ExpansionOutput},
 };
 use crate::{
-    browserless_expand::{self, PrepareModelRequest},
+    browserless_expand::{self, PrepareModelRequest, ServedStep},
     cli::options::Failure,
     ports::{Reply, failure},
     served_page::{self, ServedPage},
@@ -38,7 +38,10 @@ pub(super) fn follow(
         .out
         .ok_or_else(|| failure(2, "--follow requires --out"))?;
     let mut number = 0;
-    let end = browserless_expand::follow_model(model, request, &mut |mut prepared, times| {
+    let end = browserless_expand::served_model(model, request, true, &mut |step| {
+        let ServedStep::Settled(mut prepared, times) = step else {
+            return true;
+        };
         let started = Instant::now();
         let file = numbered(out, number);
         number += 1;

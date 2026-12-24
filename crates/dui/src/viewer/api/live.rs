@@ -1,9 +1,8 @@
-//! `/api/live`: the shown screen as the developer's running server has it.
+//! `/api/live`: the screens of a run as the developer's running server has them.
 
 use crate::viewer::{
-    execution::ExecutionWork,
     http::{JSON, NO_STORE, Request, Response},
-    live::{LiveServer, View},
+    live::{Frame, LiveServer, ScreenSource},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
@@ -11,10 +10,12 @@ use crate::viewer::{
 
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
     let live = server(request, state)?;
-    let view = view(request)?;
-    if !live.shows(&view) {
-        let work = work(&view, state)?;
-        live.show(view, work);
+    let (frame, screen) = view(request)?;
+    if live.draws(&frame) {
+        live.show(&screen);
+    } else {
+        let source = source(&frame, state)?;
+        live.draw(frame, source, &screen);
     }
     let since = request.query.get("since").and_then(|n| n.parse().ok());
     live.wait(since)
@@ -43,7 +44,8 @@ fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response
         .ok_or_else(|| Response::error(404, "no-server"))
 }
 
-fn view(request: &Request) -> Result<View, Response> {
+/// What the viewer draws, and the screen it shows.
+fn view(request: &Request) -> Result<(Frame, String), Response> {
     let given = |name: &str| {
         let value = request.given(name).map(str::to_owned);
         value.ok_or_else(|| Response::error(400, "missing-run-or-screen"))
@@ -54,17 +56,16 @@ fn view(request: &Request) -> Result<View, Response> {
             .filter(|value: &f64| value.is_finite() && *value > 0.0)
             .ok_or_else(|| Response::error(400, "missing-or-invalid-size"))
     };
-    Ok(View {
+    let frame = Frame {
         run: given("run")?,
-        screen: given("screen")?,
         width: length("width")?,
         height: length("height")?,
-    })
+    };
+    Ok((frame, given("screen")?))
 }
 
-/// The execution of the screen, against the model that the source has now.
-fn work(view: &View, state: &SharedState) -> Result<ExecutionWork, Response> {
-    let (run_key, archive_root) = find_run(&mut *lock(state)?, Some(&view.run))
+fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
+    let (run_key, archive_root) = find_run(&mut *lock(state)?, Some(&frame.run))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
     let slot = lock(state)?.hot_sessions.reserve(&run_key);
     let session = slot
@@ -76,32 +77,9 @@ fn work(view: &View, state: &SharedState) -> Result<ExecutionWork, Response> {
             }
             Response::error(*status, reason)
         })?;
-    let (revision, model, source_edit_ns) = session
-        .execution_snapshot()
-        .ok_or_else(|| Response::error(500, "watch-state-poisoned"))?;
-    let screen = model
-        .source()
-        .screens
-        .iter()
-        .find(|screen| screen.id == view.screen)
-        .ok_or_else(|| Response::error(404, "screen-not-found"))?;
-    let mut work = ExecutionWork {
-        background: false,
+    Ok(ScreenSource {
+        session: session.clone(),
         asset_root: lock(state)?.execution_assets.path().to_path_buf(),
-        component: screen.component.clone(),
-        route: screen.route.clone(),
-        state: None,
-        time: Default::default(),
-        width: view.width,
-        height: Some(view.height),
-        revision,
-        source_edit_ns,
-        host_language: crate::os_language::preferred_language(),
-        inputs_hash: None,
         archive_root,
-        model: std::sync::Arc::clone(&model),
-    };
-    work.fix_inputs()
-        .map_err(|reason| Response::error(500, reason))?;
-    Ok(work)
+    })
 }

@@ -1,6 +1,6 @@
 //! The page of a running local server, saved as the document an execution starts from.
 
-use crate::browserless_expand::ExecuteOptions;
+use crate::{browserless_expand::ExecuteOptions, loopback};
 use std::{fs, path::PathBuf};
 use url::{Position, Url};
 
@@ -29,11 +29,11 @@ impl ServedPage {
             return Err(format!("{route} is not a page of {origin}"));
         }
         let target = &url[Position::BeforePath..Position::AfterQuery];
-        let page = crate::html_map::page(url.port().unwrap_or(80), target)
-            .map_err(|error| error.to_string())?;
+        let port = url.port().unwrap_or(80);
+        let page = loopback::get(port, target, "document").map_err(|error| error.to_string())?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
-        fs::write(&html, page).map_err(|error| error.to_string())?;
+        fs::write(&html, page.body).map_err(|error| error.to_string())?;
         Ok(Self {
             directory,
             html,

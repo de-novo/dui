@@ -461,7 +461,8 @@ fn run_work(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::AtomicUsize;
+    use crate::source_inputs;
+    use std::{fs, sync::atomic::AtomicUsize};
 
     fn test_model() -> SourceModel {
         serde_json::from_value(json!({

@@ -1,6 +1,7 @@
 //! Owns the public request and result types of an executed expansion.
 
 use super::build_evidence;
+use crate::served_inputs::ServedFacts;
 use dui_core::source_model::SourceModel;
 use serde_json::Value;
 use std::{
@@ -68,6 +69,8 @@ pub struct ExecutionPreparation<'a> {
     /// Exact bytes for runtime-constructed font faces in this execution, keyed by hash.
     /// They are verified again before measurement or archive materialization.
     pub runtime_fonts: std::collections::BTreeMap<String, Vec<u8>>,
+    /// About the running server that the document came from, when it came from one.
+    pub served: ServedFacts,
 }
 
 pub(super) fn reown_preparation<'a>(
@@ -84,6 +87,7 @@ pub(super) fn reown_preparation<'a>(
         failure: preparation.failure,
         expanded: preparation.expanded,
         runtime_fonts: preparation.runtime_fonts,
+        served: preparation.served,
     }
 }
 

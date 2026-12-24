@@ -1,13 +1,13 @@
-//! Asks `dui open` for the changes of the shown screen, one long request after another.
+//! Asks `dui open` for the changes of the shown run, one long request after another.
 
 use crate::{archive_image, download, resolve_member_url};
 use dui_render_gpui::viewer::{
-    Archive, Viewer,
+    Archive, ProjectEntry, Viewer,
     live::{LiveAnswer, LiveCondition, LiveQuery},
 };
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
 use serde_json::{Value, json};
-use std::time::Duration;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc, time::Duration};
 
 /// How soon another selected screen is followed instead.
 const SELECTION_CHECK: Duration = Duration::from_millis(150);
@@ -18,17 +18,37 @@ pub fn now_ms() -> f64 {
     web_sys::js_sys::Date::now()
 }
 
-/// Follows the shown screen as long as the viewer lives.
+/// What the viewer knows already, over the change of the shown screen.
+#[derive(Default)]
+struct Heard {
+    run: Option<(ProjectEntry, (u32, u32))>,
+    revision: Option<u64>,
+    /// The number of the drawn picture, by screen.
+    drawn: BTreeMap<String, u64>,
+}
+
+/// Follows the shown run as long as the viewer lives.
 pub fn follow(manifest: web_sys::Url, window: &mut Window, cx: &mut Context<Viewer>) {
     cx.spawn_in(window, async move |viewer, cx| {
+        let heard = Rc::new(RefCell::new(Heard::default()));
         let mut followed: Option<LiveQuery> = None;
         while let Ok(query) = viewer.update(cx, |viewer, _| viewer.live_query()) {
             if query != followed
                 && let Some(query) = query.clone()
             {
+                let run = Some((query.entry.clone(), query.viewport));
+                if heard.borrow().run != run {
+                    *heard.borrow_mut() = Heard {
+                        run,
+                        ..Heard::default()
+                    };
+                }
                 let (viewer, manifest) = (viewer.clone(), manifest.clone());
-                cx.spawn(async move |cx| follow_screen(&viewer, &manifest, &query, cx).await)
-                    .detach();
+                let heard = Rc::clone(&heard);
+                cx.spawn(async move |cx| {
+                    follow_screen(&viewer, &manifest, &query, &heard, cx).await;
+                })
+                .detach();
             }
             followed = query;
             cx.background_executor().timer(SELECTION_CHECK).await;
@@ -37,53 +57,68 @@ pub fn follow(manifest: web_sys::Url, window: &mut Window, cx: &mut Context<View
     .detach();
 }
 
-/// Ends when the viewer shows another screen.
+/// Ends when the viewer shows another screen; what it did not take in then is asked for again.
 async fn follow_screen(
     viewer: &WeakEntity<Viewer>,
     manifest: &web_sys::Url,
     query: &LiveQuery,
+    heard: &RefCell<Heard>,
     cx: &mut AsyncWindowContext,
 ) {
-    let mut since = None;
-    let mut drawn = None;
     loop {
+        let since = heard.borrow().revision;
         let answer = ask(manifest, query, since).await;
-        let shown = viewer.update(cx, |viewer, _| viewer.live_query());
-        if !shown.is_ok_and(|shown| shown.as_ref() == Some(query)) {
-            return;
-        }
-        let answer = match answer {
-            Ok(answer) if answer["screen"] == query.screen.as_str() => answer,
-            Ok(_) => continue,
-            Err(_) => {
-                cx.background_executor().timer(RETRY).await;
+        let Ok(answer) = answer else {
+            cx.background_executor().timer(RETRY).await;
+            if is_shown(viewer, query, cx) {
                 continue;
             }
+            return;
         };
-        let news = since != answer["revision"].as_u64();
-        since = answer["revision"].as_u64();
-        let number = answer["picture"]["number"].as_u64();
-        let mut picture = None;
-        if let Some(new) = number.filter(|_| number != drawn) {
-            // A newer picture may have replaced this one meanwhile; the next answer names it.
-            let Ok((archive, times)) = load(manifest, query, new, &answer).await else {
+        for screen in answer["screens"].as_array().into_iter().flatten() {
+            if !is_shown(viewer, query, cx) {
+                return;
+            }
+            let Some(name) = screen["screen"].as_str() else {
                 continue;
             };
-            drawn = number;
-            picture = Some((new, archive, times));
+            let number = screen["picture"]["number"].as_u64();
+            let new = number.filter(|_| number != heard.borrow().drawn.get(name).copied());
+            let mut picture = None;
+            if let Some(new) = new {
+                // A newer picture may have replaced this one meanwhile; the next answer names it.
+                let Ok((archive, times)) = load(manifest, query, new, screen).await else {
+                    continue;
+                };
+                if !is_shown(viewer, query, cx) {
+                    return;
+                }
+                heard.borrow_mut().drawn.insert(name.to_owned(), new);
+                picture = Some((new, archive, times));
+            }
+            let Some(condition) = LiveCondition::parse(screen) else {
+                continue;
+            };
+            let answer = LiveAnswer {
+                screen: name.to_owned(),
+                condition,
+                picture,
+            };
+            let _ = viewer.update_in(cx, |viewer, window, cx| {
+                viewer.apply_live(answer, now_ms, window, cx);
+            });
         }
-        let Some(condition) = LiveCondition::parse(&answer).filter(|_| news) else {
-            continue;
-        };
-        let answer = LiveAnswer {
-            screen: query.screen.clone(),
-            condition,
-            picture,
-        };
-        let _ = viewer.update_in(cx, |viewer, window, cx| {
-            viewer.apply_live(answer, now_ms, window, cx);
-        });
+        if !is_shown(viewer, query, cx) {
+            return;
+        }
+        heard.borrow_mut().revision = answer["revision"].as_u64();
     }
+}
+
+fn is_shown(viewer: &WeakEntity<Viewer>, query: &LiveQuery, cx: &mut AsyncWindowContext) -> bool {
+    viewer
+        .update(cx, |viewer, _| viewer.live_query())
+        .is_ok_and(|shown| shown.as_ref() == Some(query))
 }
 
 async fn ask(
@@ -109,9 +144,9 @@ async fn load(
     manifest: &web_sys::Url,
     query: &LiveQuery,
     number: u64,
-    answer: &Value,
+    screen: &Value,
 ) -> Result<(Archive, Value), String> {
-    let mut times = answer["picture"]["times"].clone();
+    let mut times = screen["picture"]["times"].clone();
     let started = now_ms();
     let url = web_sys::Url::new_with_base("/api/live/model", &manifest.href())
         .map_err(|_| "Invalid live address")?;

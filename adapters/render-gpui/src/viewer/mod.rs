@@ -239,7 +239,7 @@ pub struct Viewer {
     /// What the renderer could not draw on each card the last time it was painted, by
     /// archive generation and card.
     paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
-    live: Option<live::LivePicture>,
+    live: live::LivePictures,
 }
 
 impl Viewer {
@@ -348,7 +348,7 @@ impl Viewer {
             searching: false,
             status,
             paint_failures: Default::default(),
-            live: None,
+            live: live::LivePictures::new(),
         }
     }
 
@@ -837,6 +837,7 @@ impl Viewer {
             self.error = None;
         }
         self.active_project = index;
+        self.live.clear();
         self.loading_project = None;
         self.filter.clear();
         self.searching = false;
