@@ -1,4 +1,6 @@
 # GPUI 渲染器
+> 2026-12-24：英文版新增 HTML 默认外观比较的环境与剩余差异、网页文字大小截到百分之一像素的规则、文字宽度的 1/64 像素单位，以及偏离像素网格的盒子的说明。本译文尚未同步。
+> 2026-12-24：英文版新增将字形轮廓对齐到像素的 `glyphHinting` 的说明。本译文尚未同步。
 > 2026-12-24：英文版新增了以平滑边缘绘制 `overflow` 圆角的方法和测量结果。本译文尚未同步。
 > 2026-12-24：英文版新增了遮盖文字色条宽度的说明。本译文尚未同步。
 > 2026-12-24：英文版新增了应用声明了余量（headroom）的颜色在普通屏幕上会变暗的测量结果。本译文尚未同步。
@@ -75,13 +77,12 @@
 > 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8820 个单元中 6378 个已证明：其中 5815 个 dui 绘制其模型与 Chrome 相同，563 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1889 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；553 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8860 个单元中 6071 个已证明：其中 5815 个 dui 绘制其模型与 Chrome 相同，256 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；2235 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；554 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8870 个单元中 6788 个已证明：其中 5816 个 dui 绘制其模型与 Chrome 相同，972 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1527 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；555 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
-> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
+> 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。此外，单元证明测试框架会在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。该 macOS 窗口捕获框架不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
@@ -92,7 +93,7 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 
 每个屏幕都可以声明自己的模型。加载器依次尝试声明的 `expandedModel`、`source-model.json` 旁的 `expanded-model.json`、原始源模型。运行图也可在屏幕的 `sourceModel` 中写入展开模型文件名。展开模型缺失或无效时，回退至该运行的原始模型。查看器会在使用前校验模型，并将包括 fragment 根在内的完整屏幕组件传入 `dui-layout`。在桌面端，`dui desktop`（`apps/desktop`）使用相同的共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`。对比图像不参与此选择。
 
-Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay` 为每种卡片尺寸分别展开保留的屏幕。该命令使用同目录下 `source-inputs.json` 的默认状态。`graph.json` 中可选的 `viewportModels` 数组将精确的 `width` 和 `height` 与相对路径 `expandedModel` JSON 文件关联。初始 390×844 模型为 `expanded-model.json`，1440×920 模型为 `expanded-model-1440x920.json`。查看器打开项目时加载两者，离线切换尺寸时保留选中的卡片和输入。缺少对应尺寸时标为无法渲染。没有该数组的归档仍使用上述选择规则。
+Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay` 为每种卡片尺寸分别展开保留的屏幕。同时传入 `--execute-timeout-ms 20000`，让每个屏幕最多使用 20 秒 CPU 时间，而不是默认的 10 秒。该命令使用同目录下 `source-inputs.json` 的默认状态。`graph.json` 中可选的 `viewportModels` 数组将精确的 `width` 和 `height` 与相对路径 `expandedModel` JSON 文件关联。初始 390×844 模型为 `expanded-model.json`，1440×920 模型为 `expanded-model-1440x920.json`。查看器打开项目时加载两者，离线切换尺寸时保留选中的卡片和输入。缺少对应尺寸时标为无法渲染。没有该数组的归档仍使用上述选择规则。
 
 仅演示显式请求叠加式滚动条。CLI 默认不指定此设置。Pages 在两种尺寸下都通过 `--execute` 请求在沙箱中执行所有项目，包括构建类型未知的新项目。没有脚本的页面仍会运行文档生命周期。映射的对话框必须由原始按钮打开。模态显示仍标记为 `unverified`。诊断分别统计已执行的屏幕、未经验证的结果和静态回退。私有执行输入不进入归档。
 
@@ -105,7 +106,7 @@ npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
 
-Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
+Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`、`site/public/ko.html`、`site/public/zh-CN.html`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
 
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
@@ -209,20 +210,18 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8860 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8870 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 相同 | 5815 |
-| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 563 |
+| 已证明：dui 绘制模型与 Chrome 相同 | 5816 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 972 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1838 |
-| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 256 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 2184 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1476 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 51 |
-| 未解析的值，绘制为占位符（`placeholder-only`） | 554 |
-| **合计** | **8860** |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 555 |
+| **合计** | **8870** |
 
 当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 

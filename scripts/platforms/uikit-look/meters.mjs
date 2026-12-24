@@ -14,7 +14,7 @@ function accessories(facts) {
   const at = "gauge.accessory-linear-capacity";
   // The tint of an app draws what is black or white without one.
   facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
-  const colors = { color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
+  const colors = { bare: ".bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
   return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
 }
 

@@ -138,7 +138,7 @@ const frames = [];
 const report = { bundle, viewports: [] };
 
 async function verify(width, height) {
-  const { ws, call, errors, chrome, userDataDir } = await launchChrome(width, height);
+  const { ws, call, errors, chrome } = await launchChrome(width, height);
   const requests = [];
   ws.addEventListener("message", ({ data }) => {
     const { method, params } = JSON.parse(data);
@@ -441,7 +441,6 @@ async function verify(width, height) {
     ws.close();
     chrome.kill();
     await new Promise((resolve) => chrome.once("exit", resolve));
-    fs.rmSync(userDataDir, { recursive: true, force: true });
   }
 }
 

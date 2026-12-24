@@ -64,11 +64,15 @@ struct Outline {
     single: bool,
 }
 
+fn rtl(values: &Values) -> bool {
+    keyword(values, "writingDirection") == Some("rtl")
+}
+
 fn spread(values: &Values) -> Spread {
     let length = |name: &str| f64::from(length_px_value(values, name).unwrap_or(0.0));
     let start = length("textBackgroundSpreadStart");
     let end = length("textBackgroundSpreadEnd");
-    let (left, right) = if keyword(values, "writingDirection") == Some("rtl") {
+    let (left, right) = if rtl(values) {
         (end, start)
     } else {
         (start, end)
@@ -90,8 +94,9 @@ pub(super) fn applies(node: &BoxNode, values: &Values) -> bool {
 }
 
 /// The boxes of the run, as wide as the spread makes them. Boxes of one line that come to
-/// touch are one box, and those without a width are left out.
-fn lines(node: &BoxNode, whole: bool, spread: Spread) -> Vec<Line> {
+/// touch are one box, and those without a width are left out. The spaces that hang after a line
+/// are not part of it.
+fn lines(node: &BoxNode, whole: bool, spread: Spread, rtl: bool) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     for part in &node.inline_fragments {
         let (above, below) = if whole {
@@ -99,13 +104,21 @@ fn lines(node: &BoxNode, whole: bool, spread: Spread) -> Vec<Line> {
         } else {
             (0.0, 0.0)
         };
-        let left = node.x + part.x - spread.left;
+        let (hang_left, hang_right) = if rtl {
+            (part.hang, 0.0)
+        } else {
+            (0.0, part.hang)
+        };
+        if part.hang > 0.0 && part.width - part.hang < SAME {
+            continue;
+        }
+        let left = node.x + part.x + hang_left - spread.left;
         let top = node.y + part.y - above;
         let next = Line {
             line: part.line,
             left,
             top,
-            right: node.x + part.x + part.width + spread.right,
+            right: node.x + part.x + part.width - hang_right + spread.right,
             bottom: node.y + part.y + part.height + below,
         };
         if next.right <= next.left {
@@ -267,7 +280,7 @@ fn shape(node: &BoxNode, values: &Values) -> (Vec<Outline>, Point) {
     let joined = keyword(values, "textBackgroundJoin") == Some("merged");
     let corner = continuous_corner::plain(elliptical_radii(values, frame(node)).top_left);
     let radii = (f64::from(corner.horizontal), f64::from(corner.vertical));
-    let lines = lines(node, whole, spread);
+    let lines = lines(node, whole, spread, rtl(values));
     (outlines(&lines, joined, spread), radii)
 }
 

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture — dui</title>
+    <meta
+      name="description"
+      content="dui’s five-crate Cargo workspace, dependency boundaries, and compiler analysis and rendering capabilities by platform."
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./">
+          <span>dui<span class="brand-dot">.</span></span>
+          <span class="version-pill" data-install-ref>main</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="./showcase.html" data-i18n="navOverview">Overview</a>
+          <a href="./examples.html" data-i18n="navExamples">Examples</a>
+          <a href="./architecture.html" aria-current="page" data-i18n="navArch">Architecture</a>
+          <a href="./cli.html" data-i18n="navCli">CLI &amp; MCP</a>
+        </nav>
+        <div class="header-actions">
+          <select class="lang-select" aria-label="Language" data-lang-select>
+            <option value="en">EN</option>
+            <option value="ko">한국어</option>
+            <option value="zh-CN">简体中文</option>
+          </select>
+          <button class="icon-btn" type="button" data-theme-toggle>Light</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <span class="eyebrow">Functional Core · Imperative Shell</span>
+        <h1>Five crates. Strict dependency direction.</h1>
+        <p class="lead">
+          Enforced automatically in CI via <code>npm run check:deps</code> over
+          <code>cargo metadata --locked</code>. Pure logic stays I/O-free; adapters never import one
+          another.
+        </p>
+      </section>
+
+      <section class="section">
+        <h2>Cargo Workspace Crates</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Crate</th>
+                <th>Responsibility</th>
+                <th>Allowed Workspace Deps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>dui-core</code></td>
+                <td>
+                  Pure deterministic IR, state planning, diffing, coverage audit, storage repository
+                  traits
+                </td>
+                <td><span class="badge badge-ok">None (0)</span></td>
+              </tr>
+              <tr>
+                <td><code>dui-ports</code></td>
+                <td>
+                  Three core ports (<code>TypeOracle</code>, <code>Host</code>,
+                  <code>Renderer</code>), <code>SurfaceAdapter</code>, <code>SurfaceRegistry</code>,
+                  <code>AppStore</code>
+                </td>
+                <td><code>dui-core</code></td>
+              </tr>
+              <tr>
+                <td><code>dui-storage</code></td>
+                <td>
+                  SQLite (<code>~/.dui/dui.db</code>) + content-addressed PNG blob archive
+                  (<code>SqliteStore</code>)
+                </td>
+                <td><code>dui-core</code>, <code>dui-ports</code></td>
+              </tr>
+              <tr>
+                <td><code>dui-app</code></td>
+                <td>
+                  Port-driven use cases: <code>audit</code>, <code>cache</code>,
+                  <code>comments</code>, <code>diff</code>, <code>graph_view</code>,
+                  <code>inspect</code>, <code>compiler_oracle</code>
+                </td>
+                <td><code>dui-core</code>, <code>dui-ports</code> (0 adapters)</td>
+              </tr>
+              <tr>
+                <td><code>dui</code></td>
+                <td>
+                  Single binary composition root: wires concrete adapters, CLI, MCP server, and
+                  embedded web viewer
+                </td>
+                <td>All workspace crates</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 data-i18n="supportHeading">Analysis and rendering by platform</h2>
+        <p class="section-sub" data-i18n="supportIntro">
+          dui reads types through the project’s official compiler. Rules recognize individual API
+          calls. Each platform supplies its own evidence of what appeared on screen.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="supportSurface">Surface</th>
+                <th data-i18n="supportInput">What dui reads</th>
+                <th data-i18n="supportResult">What you can see</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong data-i18n="supportWeb">Web</strong></td>
+                <td data-i18n="supportWebInput">
+                  A local URL or static build. A TypeScript scan can also extract typed state
+                  from recognized calls.
+                </td>
+                <td data-i18n="supportWebResult">Reachable pages captured in Chromium at the requested widths.</td>
+              </tr>
+              <tr>
+                <td><strong data-i18n="supportDesktop">Desktop</strong></td>
+                <td data-i18n="supportDesktopInput">
+                  Declared GPUI states or Electron web renderer content with optional IPC mocks.
+                </td>
+                <td data-i18n="supportDesktopResult">GPUI state captures and element trees, or Electron renderer pages in Chromium.</td>
+              </tr>
+              <tr>
+                <td><strong data-i18n="supportMobile">Mobile</strong></td>
+                <td data-i18n="supportMobileInput">
+                  React Navigation, Expo Router and Flutter route declarations. Native captures
+                  need an Android device or emulator, or an iOS Simulator.
+                </td>
+                <td data-i18n="supportMobileResult">
+                  Source cards with file locations, optionally linked to recordings. Selected
+                  SwiftUI and Compose components also export as interactive HTML previews.
+                </td>
+              </tr>
+              <tr>
+                <td><strong data-i18n="supportTerminal">Terminal (TUI)</strong></td>
+                <td data-i18n="supportTerminalInput">Output from a command running in a pseudoterminal.</td>
+                <td data-i18n="supportTerminalResult">A terminal cell grid and its PNG at the configured sizes.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <a class="standalone-link" href="https://github.com/de-novo/dui/blob/main/docs/en/supported-frameworks.md" data-i18n="supportEvidence">Analysis and rendering checks</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>dui · Apache-2.0</span>
+        <div class="footer-links">
+          <a href="./">Overview</a>
+          <a href="./examples.html">Examples</a>
+          <a href="./cli.html">CLI &amp; MCP</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./site.js"></script>
+  </body>
+</html>

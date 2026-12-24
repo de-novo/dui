@@ -10,6 +10,7 @@ import {
   type SelectedFrame,
   type Screen,
 } from "./lib/pagesScreens.ts";
+import { verifyLanding } from "./lib/verifyLanding.ts";
 import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
 import { assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -31,7 +32,15 @@ const root = process.cwd();
 const validateModel = new Ajv2020({ strict: false }).compile(
   JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
 );
-const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
+/** Checks the built pages without a demo beside them. */
+const layoutOnly = process.argv.includes("--layout-only");
+/** Checks the staged pages. The demo beside them was verified when it was built. */
+const pagesOnly = process.argv.includes("--pages-only");
+// `npm run build:site` writes the pages; `scripts/stage-pages.mts` adds the demo and the installer.
+const siteDir = path.resolve(
+  root,
+  process.env.DUI_SITE_DIR || (layoutOnly ? "site/dist" : "target/pages"),
+);
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
 
@@ -294,6 +303,7 @@ function mimeType(filePath: string): string {
     return "application/javascript; charset=utf-8";
   if (filePath.endsWith(".json")) return "application/json; charset=utf-8";
   if (filePath.endsWith(".png")) return "image/png";
+  if (filePath.endsWith(".webp")) return "image/webp";
   if (filePath.endsWith(".svg")) return "image/svg+xml";
   return "application/octet-stream";
 }
@@ -332,7 +342,7 @@ function startStaticServer(): Promise<{ server: http.Server; port: number }> {
 // Runs in Chromium after navigation. Compare the rendered boxes so the test
 // follows the current gutter, font, language and action count.
 async function checkContentPage() {
-  if (location.pathname === "/index.html") {
+  if (location.pathname === "/showcase.html") {
     const showcaseTabs = Array.from(
       document.querySelectorAll<HTMLButtonElement>("[data-showcase-tab]"),
     );
@@ -373,7 +383,7 @@ async function checkContentPage() {
     for (const option of language.options) {
       language.value = option.value;
       language.dispatchEvent(new Event("change", { bubbles: true }));
-      if (location.pathname === "/index.html") {
+      if (location.pathname === "/showcase.html") {
         const ref = document.querySelector("[data-install-ref]")?.textContent?.trim();
         const guide = document.querySelector<HTMLAnchorElement>("[data-install-guide]");
         const quickstart = document.querySelector<HTMLAnchorElement>("[data-quickstart-guide]");
@@ -513,12 +523,60 @@ async function navigate(page: ChromiumPage, url: string, width: number, height: 
   );
 }
 
-async function verifyContent(port: number, layoutOnly: boolean) {
+/** The smoke needs WebGL, which headless Chromium only offers on machines without a GPU with these. */
+const SOFTWARE_WEBGL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+
+function verifyLandingPage(port: number) {
+  const base = "http://127.0.0.1:" + port;
+  return withChromiumPage(
+    (page) =>
+      verifyLanding(
+        {
+          page,
+          navigate: (url, width, height) => navigate(page, url, width, height),
+          evaluate: (expression) => evaluate(page, expression),
+          checkLinks: () => checkLinks(page, base),
+        },
+        base + "/",
+        siteDir,
+      ),
+    { extraArgs: SOFTWARE_WEBGL },
+  );
+}
+
+/** Decodes every image and resolves every link of the current page. */
+async function checkLinks(page: ChromiumPage, base: string) {
+  const links = await evaluate<string[]>(
+    page,
+    `(async () => {
+          if (document.documentElement.scrollWidth > innerWidth) throw Error("Horizontal overflow");
+          for (const image of document.images) { image.loading = "eager"; await image.decode(); }
+          return [...document.links].map(a => {
+            const url = new URL(a.href);
+            if (url.origin === location.origin && url.pathname === location.pathname && url.hash && !document.getElementById(url.hash.slice(1))) throw Error("Missing " + a.href);
+            return url.href;
+          });
+        })()`,
+  );
+  for (const href of links) {
+    const url = new URL(href);
+    if (url.origin !== base || (layoutOnly && url.pathname.startsWith("/demo/"))) continue;
+    const local = path.join(
+      siteDir,
+      decodeURIComponent(url.pathname),
+      url.pathname.endsWith("/") ? "index.html" : "",
+    );
+    assert(fs.statSync(local).isFile(), href);
+  }
+  return links;
+}
+
+async function verifyContent(port: number) {
   return withChromiumPage(async (page) => {
     const base = "http://127.0.0.1:" + port;
-    const widths = await contentWidths(page, base + "/index.html");
+    const widths = await contentWidths(page, base + "/showcase.html");
     for (const file of [
-      "index.html",
+      "showcase.html",
       "ko.html",
       "zh-CN.html",
       "architecture.html",
@@ -529,34 +587,13 @@ async function verifyContent(port: number, layoutOnly: boolean) {
         await navigate(page, base + "/" + file, width, width < 768 ? 844 : 920);
         await evaluate(page, "(" + checkContentPage.toString() + ")()");
         if (width !== 390 && width !== 1440) continue;
-        const links = await evaluate<string[]>(
-          page,
-          `(async () => {
-          if (document.documentElement.scrollWidth > innerWidth) throw Error("Horizontal overflow");
-          for (const image of document.images) { image.loading = "eager"; await image.decode(); }
-          return [...document.links].map(a => {
-            const url = new URL(a.href);
-            if (url.origin === location.origin && url.pathname === location.pathname && url.hash && !document.getElementById(url.hash.slice(1))) throw Error("Missing " + a.href);
-            return url.href;
-          });
-        })()`,
-        );
-        if (["index.html", "ko.html", "zh-CN.html"].includes(file))
+        const links = await checkLinks(page, base);
+        if (["showcase.html", "ko.html", "zh-CN.html"].includes(file))
           assert(links.includes(base + "/demo/"), file);
-        for (const href of links) {
-          const url = new URL(href);
-          if (url.origin !== base || (layoutOnly && url.pathname.startsWith("/demo/"))) continue;
-          const local = path.join(
-            siteDir,
-            decodeURIComponent(url.pathname),
-            url.pathname.endsWith("/") ? "index.html" : "",
-          );
-          assert(fs.statSync(local).isFile(), href);
-        }
       }
     }
     // Recompute the pinned evidence independently of the GPUI application.
-    if (!layoutOnly) {
+    if (!layoutOnly && !pagesOnly) {
       const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
       for (const run of runs) {
         for (const frame of run.comparison?.frames ?? []) {
@@ -1055,6 +1092,11 @@ async function dogfoodAudit(port: number) {
   return { pages: routes.size, cells };
 }
 
+async function verifyPages(port: number) {
+  const [widths] = await Promise.all([verifyContent(port), verifyLandingPage(port)]);
+  console.log(JSON.stringify(widths));
+}
+
 async function main() {
   if (process.argv.includes("--locale-fixture-only")) {
     console.log(JSON.stringify(verifyRuns([{ key: "locale-products" }])));
@@ -1062,11 +1104,7 @@ async function main() {
   }
   const { server, port } = await startStaticServer();
   try {
-    if (process.argv.includes("--layout-only")) {
-      console.log(JSON.stringify(await verifyContent(port, true)));
-      return;
-    }
-    const archiveSummary = verifyArchives();
+    if (layoutOnly) return await verifyPages(port);
     const installer = await fetch(`http://127.0.0.1:${port}/install`);
     if (
       installer.status !== 200 ||
@@ -1076,8 +1114,11 @@ async function main() {
     ) {
       throw new Error("The published /install must serve scripts/install byte for byte");
     }
+    if (pagesOnly) return await verifyPages(port);
+    const archiveSummary = verifyArchives();
     const rendered = [await verifyDemo(port, 1440, 920), await verifyDemo(port, 390, 844)];
-    await verifyContent(port, false);
+    await verifyContent(port);
+    await verifyLandingPage(port);
     const dogfood = await dogfoodAudit(port);
     console.log(
       JSON.stringify({ status: "ok", archives: archiveSummary, rendered, dogfood }, null, 2),

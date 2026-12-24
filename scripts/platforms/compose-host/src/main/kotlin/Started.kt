@@ -60,6 +60,9 @@ private const val STEP_NANOS = 16_000_000L
 private const val STEPS = 40
 private const val FLING_STEPS = 120
 
+/** `sampled` for the calls of other files. */
+fun sampledCall(steps: Int = STEPS, content: @Composable (Reader) -> Unit) = sampled(steps, content)
+
 /** The values that `read` gives at each frame of a scene with `content`, which `start` may change
  * after the first frame. */
 private fun sampled(steps: Int = STEPS, content: @Composable (Reader) -> Unit): List<Double> {
@@ -78,7 +81,7 @@ private fun sampled(steps: Int = STEPS, content: @Composable (Reader) -> Unit): 
     }
 }
 
-private class Reader {
+class Reader {
     var read: () -> Float = { Float.NaN }
     var start: () -> Unit = {}
 }
@@ -264,5 +267,5 @@ private fun drawer(snaps: Boolean) = sampled { reader ->
 }
 
 fun main(args: Array<String>) {
-    File(args[0]).writeText(json(mapOf("stepMs" to 16, "calls" to calls())))
+    File(args[0]).writeText(json(mapOf("stepMs" to 16, "calls" to calls() + scrollCalls() + anchoredCalls())))
 }

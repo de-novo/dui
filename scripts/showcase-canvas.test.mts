@@ -12,7 +12,7 @@ const spec = captures[0]!;
 
 test("saved canvases have a single source of evidence and no reconstruction links", () => {
   assert(captures.length >= 2);
-  const html = fs.readFileSync("site/index.html", "utf8");
+  const html = fs.readFileSync("site/public/showcase.html", "utf8");
   for (const project of captures) {
     assert(!comparisonProjects.includes(project));
     assert(html.includes('href="./demo/?run=' + project.key + '" data-phone-width="390"'));

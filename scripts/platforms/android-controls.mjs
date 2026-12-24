@@ -13,15 +13,19 @@
 //   … --only a,b    draw only these kinds, and compare and record nothing
 //   … --read        read the pictures of the last run instead of drawing
 //   … --material    the views of Material Components for Android instead, which
-//                   scripts/platforms/android-host/material.mjs has put beside layoutlib, into
+//                   scripts/platforms/android-host/libraries.mjs has put beside layoutlib, into
 //                   android-material.v1.json; the pictures go to `material/drawn/pictures`
 //   … --material --older    the same library in its design before Material 3, into
 //                   android-material2.v1.json; the pictures go to `material/older/pictures`
 //   … --layouts     the layouts of scripts/platforms/android-host/app instead, a small application
 //                   that sets one style value each, into android-layouts.v1.json; the pictures go
 //                   to `layouts/pictures`
+//   … --compose     the composables of scripts/platforms/compose-android-host instead, which set
+//                   one style value each, into compose-styles.v1.json. libraries.mjs has put
+//                   Jetpack Compose beside layoutlib, and DUI_GRADLE names an installed Gradle; the
+//                   pictures go to `compose/drawn/pictures`
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -30,6 +34,7 @@ import { PROBES } from "./android-look/probes.mjs";
 import { PROBES as LIBRARY_PROBES } from "./android-material-look/probes.mjs";
 import { PROBES as OLDER_PROBES } from "./android-material2-look/probes.mjs";
 import { record } from "./appkit-controls.mjs";
+import { gradle } from "./compose-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MATERIAL = process.argv.includes("--material");
@@ -38,16 +43,20 @@ const OLDER = process.argv.includes("--older");
 const LAYOUTS = process.argv.includes("--layouts");
 /// The resources of the application whose layouts are cases.
 export const APP = path("scripts/platforms/android-host/app/res");
-const LOOK = LAYOUTS ? "android-layouts" : MATERIAL ? (OLDER ? "android-material2" : "android-material") : "android";
+const COMPOSE = process.argv.includes("--compose");
+const LOOK = LAYOUTS ? "android-layouts" : COMPOSE ? "compose-styles" : MATERIAL ? (OLDER ? "android-material2" : "android-material") : "android";
 const OUTPUT = path(`rules/controls/measured/${LOOK}.v1.json`);
 const SOURCES = path("scripts/platforms/android-host/src/dui/host");
 const LIBRARY_SOURCES = ["dui/host", "android/os", "com/google/android/material/resources"].map(
   (name) => path(`scripts/platforms/android-host/material-src/${name}`),
 );
+/// The one class of the library host that Compose asks for as well.
+const COMPOSE_SOURCES = [path("scripts/platforms/android-host/material-src/android/os")];
+const COMPOSE_HOST = path("scripts/platforms/compose-android-host");
 export const ROOT = process.env.DUI_ANDROID_HOST ?? path("target/android-host");
-const LIBRARY = join(ROOT, "material");
+const LIBRARY = COMPOSE ? join(ROOT, "compose") : MATERIAL ? join(ROOT, "material") : undefined;
 /// The folder of the pictures and of what the host says about its views.
-const DRAWN = LAYOUTS ? join(ROOT, "layouts") : MATERIAL ? join(LIBRARY, OLDER ? "older" : "drawn") : ROOT;
+const DRAWN = LAYOUTS ? join(ROOT, "layouts") : LIBRARY ? join(LIBRARY, OLDER ? "older" : "drawn") : ROOT;
 /// The processes that draw cases at the same time.
 const SHARES = 2;
 const run = promisify(execFile);
@@ -71,14 +80,42 @@ const libraryClasses = () => [
     .filter((file) => existsSync(file)),
 ];
 
+/// The faces that the composables are set in, for the host and for dui: the device's own, and one
+/// of the platform's fonts that has a single face.
+function composeFonts() {
+  const fonts = join(DRAWN, "fonts");
+  mkdirSync(fonts, { recursive: true });
+  cpSync(join(ROOT, "fonts"), fonts, { recursive: true });
+  cpSync(join(ROOT, "platform/data/fonts/ComingSoon.ttf"), join(fonts, "ComingSoon.ttf"));
+  return fonts;
+}
+
+/// Compiles the composables against the host, in a copy of their project beside the pictures.
+/// `--write-locks` writes the versions of the compiler and of what it needs into the project.
+function buildComposables(classes, classpath) {
+  const project = join(DRAWN, "project");
+  rmSync(project, { recursive: true, force: true });
+  cpSync(COMPOSE_HOST, project, { recursive: true });
+  const written = join(DRAWN, "composables");
+  const locks = process.argv.includes("--write-locks");
+  execFileSync(
+    gradle(),
+    ["-p", project, "--no-daemon", "--quiet", "-Pkotlin.compiler.execution.strategy=in-process", `-Plibraries=${classes}:${classpath}`, `-Pclasses=${written}`, "write", ...(locks ? ["--write-locks"] : [])],
+    { stdio: ["ignore", "inherit", "inherit"] },
+  );
+  if (locks) cpSync(join(project, "gradle.lockfile"), join(COMPOSE_HOST, "gradle.lockfile"));
+  return written;
+}
+
 /// Compiles the host and returns the class path that starts it.
 export function build() {
   const jars = filesOf(
     join(ROOT, "jars"),
-    (name) => name.endsWith(".jar") && !/-(resources|runtime)-/.test(name),
+    // Compose brings the newer library of its language.
+    (name) => name.endsWith(".jar") && !/-(resources|runtime)-/.test(name) && !(COMPOSE && name.includes("kotlin-stdlib")),
   );
-  const classpath = [...jars, ...(MATERIAL ? libraryClasses() : [])].join(":");
-  const sources = [SOURCES, ...(MATERIAL ? LIBRARY_SOURCES : [])].flatMap((folder) =>
+  const classpath = [...jars, ...(LIBRARY ? libraryClasses() : [])].join(":");
+  const sources = [SOURCES, ...(COMPOSE ? COMPOSE_SOURCES : MATERIAL ? LIBRARY_SOURCES : [])].flatMap((folder) =>
     filesOf(folder),
   );
   const classes = join(DRAWN, "classes");
@@ -89,7 +126,7 @@ export function build() {
     ["-nowarn", "-XDsuppressNotes", "-d", classes, "-cp", classpath, ...sources],
     { stdio: ["ignore", "inherit", "inherit"] },
   );
-  return `${classes}:${classpath}`;
+  return [...(COMPOSE ? [buildComposables(classes, classpath)] : []), classes, classpath].join(":");
 }
 
 async function draw(kinds) {
@@ -98,9 +135,8 @@ async function draw(kinds) {
   const options = [
     "-Djava.awt.headless=true",
     "-Xmx2g",
-    ...(MATERIAL
-      ? [`-Ddui.library=${LIBRARY}`, `-Ddui.design=${OLDER ? "OLDER" : "MATERIAL"}`]
-      : []),
+    ...(LIBRARY ? [`-Ddui.library=${LIBRARY}`, `-Ddui.design=${COMPOSE ? "DEVICE" : OLDER ? "OLDER" : "MATERIAL"}`] : []),
+    ...(COMPOSE ? ["-Ddui.cases=dui.host.ComposeCases", `-Ddui.fonts=${composeFonts()}`] : []),
     ...(LAYOUTS ? [`-Ddui.app=${APP}`] : []),
     "-cp",
     classpath,
@@ -140,9 +176,9 @@ function facts() {
   const { system } = shares[0];
   return {
     schemaVersion: 1,
-    source: `Measured by scripts/platforms/android-host with layoutlib${MATERIAL ? ", Material Components for Android 1.14.0" : ""}, Android ${system.release} (SDK ${system.sdk}, build ${system.build})`,
+    source: `Measured by scripts/platforms/android-host with layoutlib${COMPOSE ? ", Jetpack Compose 1.14.0-alpha01" : MATERIAL ? ", Material Components for Android 1.14.0" : ""}, Android ${system.release} (SDK ${system.sdk}, build ${system.build})`,
     system,
-    colors: colorsOf(join(DRAWN, "pictures"), LAYOUTS ? "layout.dashed_stroke" : MATERIAL ? "divider" : "text-label"),
+    colors: colorsOf(join(DRAWN, "pictures"), LAYOUTS ? "layout.dashed_stroke" : COMPOSE ? "style.flow_row" : MATERIAL ? "divider" : "text-label"),
     theme: shares[0].theme,
     cases: Object.fromEntries(
       Object.keys(cases)

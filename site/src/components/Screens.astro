@@ -1,0 +1,93 @@
+---
+import { Image } from "astro:assets";
+import { apps, screens } from "../screens.ts";
+import { site } from "../site.ts";
+---
+
+<section class="screens" id="screens" aria-labelledby="screens-title">
+  <h2 id="screens-title">Drawn by dui, from code.</h2>
+  <ul>
+    {
+      screens.map(({ app, title, image }) => (
+        <li>
+          <a href={`${site.demo}?run=${app.run}`}>
+            <Image src={image} alt="" loading="lazy" />
+            <span>
+              {app.name} · {title}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="notice">
+    Open-source apps under the MIT License:
+    {
+      apps.map(({ name, run }) => (
+        <a href={`${site.demo}archive/${run}/LICENSE`}>{name}</a>
+      ))
+    }
+  </p>
+</section>
+
+<style>
+  .screens {
+    padding: 88px var(--edge-right) 120px var(--edge-left);
+  }
+  h2 {
+    max-width: 12em;
+    font-size: clamp(40px, 6vw, 96px);
+    font-weight: 560;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 56px 24px;
+    margin: 72px 0 56px;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: block;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    outline: 0 solid var(--ink);
+    transition: outline-width 0.15s;
+  }
+  li a:hover img {
+    outline-width: 3px;
+  }
+  li span {
+    display: block;
+    padding-top: 14px;
+    font-size: 15px;
+  }
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--quiet);
+    font-size: 15px;
+  }
+  .notice a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    .screens {
+      padding-block: 56px 72px;
+    }
+    ul {
+      grid-template-columns: 1fr;
+      gap: 36px;
+      margin-block: 40px;
+    }
+  }
+</style>

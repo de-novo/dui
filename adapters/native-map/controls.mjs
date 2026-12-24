@@ -3,11 +3,13 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
 import { tintAt } from "./app-tint.mjs";
+import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { withWindow } from "./opened-windows.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
@@ -31,10 +33,12 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 const isContent = (value) =>
   isText(value) || isNode(value) || (Array.isArray(value) && value.every((v) => isText(v) || isNode(v)));
 
+const wordEnd = (value) => (isText(value) ? value.split(".").at(-1) : value);
+
 /** What a table says of a constant, by its full or its last name. `null` stands for one that
  * changes nothing, `undefined` for one that the table does not know. */
 function wordOf(words, value) {
-  const name = [value, isText(value) ? value.split(".").at(-1) : value].find((name) => Object.hasOwn(words, name));
+  const name = [value, wordEnd(value)].find((name) => Object.hasOwn(words, name));
   if (name !== undefined) return words[name];
   return value === null ? null : undefined;
 }
@@ -48,6 +52,12 @@ function numbersOf({ named = {}, fields = {} }, value) {
   const word = isText(value) || value === null || isNode(value) ? wordOf(named, isNode(value) ? value.type : value) : wordOf(named, String(value));
   if (word === undefined && !given.length) return;
   return { ...word, ...Object.fromEntries(given.map(([name, one]) => [fields[name], one])) };
+}
+
+/** What a rule says while another argument, `per`, has the value it has: a corner style means another
+ * radius for each size of a button, and a border shows only on a page without tabs. */
+function atOther({ per, of, ...rule }, given) {
+  return per ? { ...rule, ...own(of, wordEnd(given[per])) } : rule;
 }
 
 /** The two ends of a range, from a list or from an object with a name for each. */
@@ -72,10 +82,13 @@ export function bindingFor(platform, type) {
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
- * others mean something else for each kind; the last of them wins. */
+ * others mean something else for each kind; the last of them wins. One with `over` decides for the
+ * others wherever it stands, so it comes last: a button without a border has none in any style. */
 function kindFirst(given, rules = {}) {
   const deciding = Object.keys(rules).filter((name) => (rules[name]?.kindWhen || rules[name]?.kind) && Object.hasOwn(given, name));
-  return [...deciding.map((name) => [name, given[name]]), ...Object.entries(given).filter(([name]) => !deciding.includes(name))];
+  const others = Object.keys(given).filter((name) => !deciding.includes(name));
+  const [last, usual] = [true, false].map((over) => others.filter((name) => Boolean(rules[name]?.over) === over));
+  return [...deciding, ...usual, ...last].map((name) => [name, given[name]]);
 }
 
 /** The control of a widget, with the content of its slots and the arguments that are not
@@ -91,16 +104,27 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
-  const read = (rule, value) => {
+  const read = (said, value) => {
+    const rule = atOther(said, given);
     if (rule.by) {
       const type = value === null ? "null" : typeof value;
       const branch = own(rule, rule.by === "type" ? type : found.kind) ?? rule.default;
       return branch ? read(branch, value) : false;
     }
+    if (rule.parts && isNode(value)) {
+      // A style that is made with arguments, such as `bordered(alternatesRowBackgrounds:)`.
+      const { parts, ...named } = rule;
+      return read(named, value.type) && Object.entries(value.arguments ?? {}).every(([name, one]) => own(parts, name) && read(parts[name], one));
+    }
     if (rule.kind) found.kind = rule.kind;
     // A constant can choose the kind, the variant or both.
     const kind = rule.kindWhen && (isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : wordOf(rule.kindWhen, value));
     if (kind) found.kind = kind;
+    if (rule.hides) {
+      const slots = wordOf(rule.hides, value);
+      if (slots === undefined) return false;
+      hidden.push(...[slots ?? []].flat());
+    }
     if (rule.slot) {
       if (value === null) return true;
       if (!isContent(value)) return false;
@@ -147,10 +171,6 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
-    } else if (rule.hides) {
-      const slot = wordOf(rule.hides, value);
-      if (slot === undefined) return false;
-      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -273,7 +293,7 @@ export const controlTree = (root, convert) => controlScreen(root, convert).node;
 export function controlScreen(root, convert) {
   const screen = {};
   const build = (one, id, parent) => {
-    const item = isText(one) ? one : besideTarget(one, changeRules(parent.platform).tooltips);
+    const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const theme = tintAt(parent.platform, item, parent.theme);
@@ -312,9 +332,12 @@ export function controlScreen(root, convert) {
     node.look = read?.control.look ?? parent.look;
     node.shownAs = read?.control.kind;
     const children = [];
+    // The names that the source gives the views beside each other.
+    const names = new Map();
     const add = (child) => {
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
+      if (child.id !== undefined) names.set(child.id, built.id);
       return built.id;
     };
     if (read) {
@@ -338,6 +361,7 @@ export function controlScreen(root, convert) {
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
     if (style.length) element.style = style;
+    withModelNames(children, names);
     if (children.length) element.children = children;
     const selected = own.selected ?? rest.selected;
     const reason = selected && selectIn(screen, element, selected);
@@ -353,5 +377,5 @@ export function controlScreen(root, convert) {
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
   });
-  return { node: build(ready, root.id ?? "root", root), ...screen };
+  return { node: build(withOwnConstraints(ready), root.id ?? "root", root), ...screen };
 }

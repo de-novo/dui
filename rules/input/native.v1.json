@@ -788,7 +788,13 @@
     {
       "input": "Android/R.attr.fontFamily",
       "property": "fontFamily",
-      "kind": "family"
+      "kind": "family",
+      "values": {
+        "sans-serif": "Roboto, sans-serif",
+        "serif": "\"Noto Serif\", serif",
+        "monospace": "\"Droid Sans Mono\", monospace",
+        "cursive": "\"Dancing Script\", cursive"
+      }
     },
     {
       "input": "Android/R.attr.fontFeatureSettings",
@@ -2631,9 +2637,9 @@
       "property": "fontFamily",
       "kind": "keyword",
       "values": {
-        "monospace": "monospace",
-        "sans": "sans-serif",
-        "serif": "serif"
+        "monospace": "\"Droid Sans Mono\", monospace",
+        "sans": "Roboto, sans-serif",
+        "serif": "\"Noto Serif\", serif"
       }
     },
     {
@@ -6091,6 +6097,50 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.text.BasicTextFieldKt.BasicTextField",
+      "writes": [
+        {
+          "property": "caretWidth",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 2,
+            "unit": "dp"
+          },
+          "always": true
+        },
+        {
+          "property": "caretHeight",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 1,
+            "unit": "lh"
+          },
+          "always": true
+        },
+        {
+          "property": "caretColor",
+          "kind": "composeBrushColor",
+          "field": "cursorBrush"
+        }
+      ],
+      "ignore": [
+        "value",
+        "onValueChange",
+        "state",
+        "modifier",
+        "textStyle",
+        "keyboardOptions",
+        "keyboardActions",
+        "onKeyboardAction",
+        "onTextLayout",
+        "interactionSource",
+        "enabled",
+        "readOnly"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine.minHeightInLines",
       "property": "minLines",
       "kind": "nonnegativeInteger"
@@ -6605,42 +6655,25 @@
           "field": "letterSpacing"
         },
         {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "unset": true,
-          "fields": {
-            "height": "lineHeight",
-            "mode": "style.lineHeightStyle.mode"
+          "property": "lineHeightMode",
+          "kind": "keyword",
+          "values": {
+            "Fixed": "fixed",
+            "Minimum": "minimum",
+            "Tight": "tight",
+            "PerLine": "per-line"
           },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
-          "needs": {
-            "style.lineHeightStyle.alignment": true,
-            "style.lineHeightStyle.trim": true
-          },
-          "aspect": "minimum"
+          "field": "style.lineHeightStyle.mode"
         },
         {
           "property": "lineHeight",
           "kind": "composeLineHeight",
           "unset": true,
-          "fields": {
-            "height": "lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
           "needs": {
             "style.lineHeightStyle.alignment": true,
             "style.lineHeightStyle.trim": true
           },
-          "aspect": "exact"
+          "field": "lineHeight"
         },
         {
           "property": "textAlign",
@@ -6724,44 +6757,15 @@
           "precedence": -1
         },
         {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "unset": true,
-          "fields": {
-            "height": "style.lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
-          "needs": {
-            "style.lineHeightStyle.alignment": true,
-            "style.lineHeightStyle.trim": true
-          },
-          "aspect": "minimum",
-          "precedence": -1
-        },
-        {
           "property": "lineHeight",
           "kind": "composeLineHeight",
           "unset": true,
-          "fields": {
-            "height": "style.lineHeight",
-            "mode": "style.lineHeightStyle.mode"
-          },
-          "defaults": {
-            "mode": {
-              "value": "Fixed"
-            }
-          },
           "needs": {
             "style.lineHeightStyle.alignment": true,
             "style.lineHeightStyle.trim": true
           },
-          "aspect": "exact",
-          "precedence": -1
+          "precedence": -1,
+          "field": "style.lineHeight"
         },
         {
           "property": "textAlign",
@@ -7147,10 +7151,6 @@
         "autoSize.stepSize"
       ],
       "accepts": {
-        "style.lineHeightStyle.mode": [
-          "Fixed",
-          "Minimum"
-        ],
         "style.background": [
           null
         ],
@@ -9184,8 +9184,26 @@
         },
         {
           "property": "paddingStart",
-          "kind": "textUnit",
-          "field": "indentation"
+          "kind": "bulletIndent",
+          "fields": {
+            "indentation": "indentation",
+            "width": "bullet.width",
+            "padding": "bullet.padding"
+          },
+          "defaults": {
+            "indentation": {
+              "value": 1,
+              "unit": "em"
+            },
+            "width": {
+              "value": 0.25,
+              "unit": "em"
+            },
+            "padding": {
+              "value": 0.25,
+              "unit": "em"
+            }
+          }
         }
       ],
       "accepts": {
@@ -9289,8 +9307,26 @@
         },
         {
           "property": "paddingStart",
-          "kind": "textUnit",
-          "field": "indentation"
+          "kind": "bulletIndent",
+          "fields": {
+            "indentation": "indentation",
+            "width": "bullet.width",
+            "padding": "bullet.padding"
+          },
+          "defaults": {
+            "indentation": {
+              "value": 1,
+              "unit": "em"
+            },
+            "width": {
+              "value": 0.25,
+              "unit": "em"
+            },
+            "padding": {
+              "value": 0.25,
+              "unit": "em"
+            }
+          }
         },
         {
           "property": "paddingStart",
@@ -9840,13 +9876,7 @@
       "writes": [
         {
           "property": "lineHeight",
-          "kind": "composeLineHeight",
-          "aspect": "exact"
-        },
-        {
-          "property": "minLineBoxHeight",
-          "kind": "composeLineHeight",
-          "aspect": "minimum"
+          "kind": "composeLineHeight"
         }
       ],
       "context": [
@@ -9887,10 +9917,11 @@
           "kind": "keyword",
           "field": "mode",
           "values": {
-            "PerLine": "per-line",
-            "Tight": "tight"
-          },
-          "partial": true
+            "Fixed": "fixed",
+            "Minimum": "minimum",
+            "Tight": "tight",
+            "PerLine": "per-line"
+          }
         }
       ],
       "required": [
@@ -10673,9 +10704,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -10684,9 +10715,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -10694,9 +10725,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -11255,9 +11286,9 @@
       "property": "alignContent",
       "kind": "keyword",
       "values": {
-        "-1": "start",
         "0": "center",
-        "1": "end"
+        "1": "end",
+        "-1": "start"
       }
     },
     {
@@ -11887,9 +11918,9 @@
       "property": "justifyContent",
       "kind": "keyword",
       "values": {
-        "-1": "start",
         "0": "center",
-        "1": "end"
+        "1": "end",
+        "-1": "start"
       }
     },
     {
@@ -13405,9 +13436,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -13416,9 +13447,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -13426,9 +13457,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -15485,9 +15516,9 @@
           "kind": "keyword",
           "field": "x",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           },
           "mirroredValues": true
         },
@@ -15496,9 +15527,9 @@
           "kind": "keyword",
           "field": "start",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -15506,9 +15537,9 @@
           "kind": "keyword",
           "field": "y",
           "values": {
-            "-1": "start",
             "0": "center",
-            "1": "end"
+            "1": "end",
+            "-1": "start"
           }
         },
         {
@@ -17132,8 +17163,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "mirroredValues": true
         }
@@ -17145,17 +17176,34 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
       "input": "GTK/Box.baseline-child",
-      "property": "baselineChild",
-      "kind": "nonnegativeInteger",
-      "values": {
-        "-1": "auto"
-      }
+      "writes": [
+        {
+          "property": "baselineChild",
+          "kind": "nonnegativeInteger",
+          "by": {
+            "input": "GTK/Orientable.orientation",
+            "cases": {
+              "horizontal": {
+                "values": {
+                  "-1": "auto"
+                }
+              },
+              "vertical": {
+                "values": {
+                  "-1": "none"
+                }
+              }
+            },
+            "missing": "horizontal"
+          }
+        }
+      ]
     },
     {
       "input": "GTK/Box.baseline-position",
@@ -17243,11 +17291,28 @@
     },
     {
       "input": "GTK/BoxLayout.baseline-child",
-      "property": "baselineChild",
-      "kind": "nonnegativeInteger",
-      "values": {
-        "-1": "auto"
-      }
+      "writes": [
+        {
+          "property": "baselineChild",
+          "kind": "nonnegativeInteger",
+          "by": {
+            "input": "GTK/Orientable.orientation",
+            "cases": {
+              "horizontal": {
+                "values": {
+                  "-1": "auto"
+                }
+              },
+              "vertical": {
+                "values": {
+                  "-1": "none"
+                }
+              }
+            },
+            "missing": "horizontal"
+          }
+        }
+      ]
     },
     {
       "input": "GTK/BoxLayout.baseline-position",
@@ -17305,8 +17370,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17328,8 +17393,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17380,8 +17445,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -17483,8 +17548,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -18504,8 +18569,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "by": {
             "input": "GTK/Label.ellipsize",
@@ -18515,24 +18580,24 @@
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               },
               "middle": {
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               },
               "end": {
                 "property": "textAlign",
                 "values": {
                   "0": "start",
-                  "0.5": "center",
-                  "1": "end"
+                  "1": "end",
+                  "0.5": "center"
                 }
               }
             },
@@ -18565,8 +18630,8 @@
           "kind": "keyword",
           "values": {
             "0": "start",
-            "0.5": "center",
-            "1": "end"
+            "1": "end",
+            "0.5": "center"
           },
           "by": {
             "input": "GTK/Label.ellipsize",
@@ -18902,7 +18967,7 @@
           "property": "glyphHinting",
           "kind": "keyword",
           "values": {
-            "automatic": "auto"
+            "automatic": "slight"
           },
           "partial": true,
           "precedence": 2
@@ -18945,7 +19010,15 @@
           "property": "glyphAdvanceRounding",
           "kind": "keyword",
           "values": {
-            "true": "device-pixel"
+            "true": "whole"
+          },
+          "partial": true
+        },
+        {
+          "property": "fontMetricsRounding",
+          "kind": "keyword",
+          "values": {
+            "true": "whole"
           },
           "partial": true
         }
@@ -19008,7 +19081,7 @@
       "values": {
         "hintnone": "none",
         "hintslight": "slight",
-        "hintmedium": "medium",
+        "hintmedium": "full",
         "hintfull": "full"
       }
     },
@@ -19069,7 +19142,7 @@
       "kind": "keyword",
       "values": {
         "true": "line",
-        "false": "glyphs"
+        "false": "line"
       }
     },
     {
@@ -19442,8 +19515,8 @@
       "kind": "keyword",
       "values": {
         "0": "start",
-        "0.5": "center",
-        "1": "end"
+        "1": "end",
+        "0.5": "center"
       }
     },
     {
@@ -19690,7 +19763,8 @@
               "vertical": {
                 "values": {},
                 "skip": [
-                  "fill"
+                  "fill",
+                  "baseline-fill"
                 ]
               }
             }
@@ -28149,6 +28223,66 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "format"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "relation"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "="
+    },
+    {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(equalToConstant:)",
       "writes": [
         {
@@ -28192,6 +28326,18 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">="
+    },
+    {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualToConstant:)",
       "writes": [
         {
@@ -28233,6 +28379,18 @@
       "required": [
         "self"
       ]
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<="
     },
     {
       "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualToConstant:)",
@@ -28297,6 +28455,48 @@
         "true": "below",
         "false": "none"
       }
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": ">=",
+      "spacing": true
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "<=",
+      "spacing": true
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
@@ -28706,6 +28906,11 @@
       "kind": "rgba"
     },
     {
+      "input": "iOS/UIKit.UIBackgroundConfiguration.strokeOutset",
+      "property": "outlineOffset",
+      "kind": "signedDp"
+    },
+    {
       "input": "iOS/UIKit.UIBackgroundConfiguration.strokeWidth",
       "writes": [
         {
@@ -28875,6 +29080,37 @@
         "top": "column",
         "bottom": "column-reverse"
       }
+    },
+    {
+      "input": "iOS/UIKit.UIButton.Configuration.imageReservation",
+      "on": "icon",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "values": {
+            "0": "auto"
+          },
+          "by": {
+            "input": "iOS/UIKit.UIButton.Configuration.imagePlacement",
+            "missing": "leading",
+            "cases": {
+              "leading": {
+                "property": "minWidth"
+              },
+              "trailing": {
+                "property": "minWidth"
+              },
+              "top": {
+                "property": "minHeight"
+              },
+              "bottom": {
+                "property": "minHeight"
+              }
+            }
+          }
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIButton.Configuration.titleAlignment",
@@ -29767,12 +30003,39 @@
         {
           "property": "maxWidth",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "width"
         },
         {
           "property": "maxHeight",
           "kind": "positiveDp",
+          "values": {
+            "0": "none"
+          },
           "field": "height"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIListContentConfiguration.ImageProperties.reservedLayoutSize",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "width",
+          "values": {
+            "0": "auto"
+          }
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "height",
+          "values": {
+            "0": "auto"
+          }
         }
       ]
     },
@@ -30544,6 +30807,18 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "away"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "near"
+    },
+    {
       "input": "iOS/UIKit.UITraitCollection.layoutDirection",
       "property": "writingDirection",
       "kind": "keyword",
@@ -30556,6 +30831,18 @@
       "input": "iOS/UIKit.UITraitCollection.typesettingLanguage",
       "property": "contentLanguage",
       "kind": "quotedText"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraint(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraints(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "iOS/UIKit.UIView.alignmentRectInsets",
@@ -30599,6 +30886,11 @@
       ],
       "kind": "layerFrame",
       "part": "anchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.autoresizingMask",
+      "property": "edgeConstraint",
+      "kind": "autoresizing"
     },
     {
       "input": "iOS/UIKit.UIView.backgroundColor",
@@ -30645,6 +30937,12 @@
           }
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIView.constraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "iOS/UIKit.UIView.contentMode",
@@ -30976,6 +31274,13 @@
             "any": [
               "horizontal"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         },
         {
@@ -30987,6 +31292,13 @@
             "any": [
               "vertical"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         }
       ],
@@ -31007,6 +31319,13 @@
             "any": [
               "horizontal"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         },
         {
@@ -31018,6 +31337,13 @@
             "any": [
               "vertical"
             ]
+          },
+          "values": {
+            "required": 1000,
+            "defaultHigh": 750,
+            "defaultLow": 250,
+            "fittingSizeLevel": 50,
+            "fittingSizeCompression": 50
           }
         }
       ],
@@ -31635,6 +31961,12 @@
       "values": {
         "null": "none"
       }
+    },
+    {
+      "input": "macOS/AppKit.NSGridCell.customPlacementConstraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "macOS/AppKit.NSGridCell.xPlacement",
@@ -32393,6 +32725,18 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSView.addConstraint(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
+      "input": "macOS/AppKit.NSView.addConstraints(_:)",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
+    },
+    {
       "input": "macOS/AppKit.NSView.alignmentRectInsets",
       "writes": [
         {
@@ -32427,6 +32771,11 @@
       "kind": "opacity"
     },
     {
+      "input": "macOS/AppKit.NSView.autoresizingMask",
+      "property": "edgeConstraint",
+      "kind": "autoresizing"
+    },
+    {
       "input": "macOS/AppKit.NSView.bounds",
       "property": "width",
       "also": [
@@ -32456,6 +32805,12 @@
           }
         }
       ]
+    },
+    {
+      "input": "macOS/AppKit.NSView.constraints",
+      "property": "edgeConstraint",
+      "kind": "viewConstraints",
+      "part": "list"
     },
     {
       "input": "macOS/AppKit.NSView.frame",
@@ -32554,6 +32909,11 @@
       "input": "macOS/QuartzCore.CALayer.backgroundFilters",
       "property": "backdropBlur",
       "kind": "backdropBlur"
+    },
+    {
+      "input": "macOS/QuartzCore.CALayer.constraints",
+      "property": "edgeConstraint",
+      "kind": "layerConstraints"
     },
     {
       "input": "macOS/QuartzCore.CALayer.contentsCenter",

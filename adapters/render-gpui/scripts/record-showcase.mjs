@@ -161,7 +161,6 @@ async function captureViewport(baseUrl, width, height, frameDir, frameList) {
   } finally {
     session.ws.close();
     session.chrome.kill("SIGKILL");
-    fs.rmSync(session.userDataDir, { recursive: true, force: true });
   }
 }
 

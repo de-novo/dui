@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Showcase — dui</title>
+    <meta
+      name="description"
+      content="Today planning documents, Figma designs, and code drift apart. dui makes the code the single source of truth: the screen map comes from the code, and UI edits go back into the same code."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./">
+          <span>dui<span class="brand-dot">.</span></span>
+          <span class="version-pill" data-install-ref>main</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="./showcase.html" aria-current="page" data-i18n="navOverview">Overview</a>
+          <a href="./examples.html" data-i18n="navExamples">Examples</a>
+          <a href="./architecture.html" data-i18n="navArch">Architecture</a>
+          <a href="./cli.html" data-i18n="navCli">CLI &amp; MCP</a>
+        </nav>
+        <div class="header-actions">
+          <select class="lang-select" aria-label="Language" data-lang-select>
+            <option value="en">EN</option>
+            <option value="ko">한국어</option>
+            <option value="zh-CN">简体中文</option>
+          </select>
+          <button class="icon-btn" type="button" data-theme-toggle>Light</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <span class="eyebrow" data-i18n="eyebrow">
+          Rust 2024 · Fact-only UI verification
+        </span>
+        <h1 data-i18n="heroTitle">Make the code the single source of truth for development and UI.</h1>
+        <p class="lead" data-i18n="heroLead">
+          Today planning documents, Figma designs, and code drift apart. dui generates the screen
+          map from the code, and UI edits go back into the same code.
+        </p>
+
+        <div class="install-box">
+          <code>curl -fsSL https://dui.sh/install | sh</code>
+          <button
+            class="btn btn-sm"
+            type="button"
+            data-copy="curl -fsSL https://dui.sh/install | sh"
+            data-i18n="copy"
+          >
+            Copy
+          </button>
+        </div>
+
+        <div class="cta-row">
+          <a
+            class="btn btn-primary"
+            href="./demo/"
+            data-demo-link
+            data-i18n="btnDemo"
+          >
+            Open GPUI WebAssembly demo
+          </a>
+          <a
+            class="btn"
+            data-quickstart-guide
+            href="https://github.com/de-novo/dui/blob/main/README.md#first-run"
+            data-i18n="btnQuickstart"
+          >Quickstart guide</a>
+          <a class="btn" href="./examples.html" data-i18n="btnExamples">Explore examples</a>
+          <a
+            class="btn"
+            href="https://github.com/de-novo/dui"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="btnGithub"
+          >
+            GitHub
+          </a>
+        </div>
+      </section>
+
+      <section class="showcase" aria-label="dui viewer showcase">
+        <div class="tab-row" role="tablist" aria-label="Viewer screenshots" style="flex-wrap: wrap">
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-showcase-tab
+            data-src="./assets/gpui-overview.png"
+            data-i18n="tabOverview"
+          >
+            2D Screen Map
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-inspector.png"
+            data-i18n="tabInspector"
+          >
+            Inspector &amp; States
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-diff.png"
+            data-i18n="tabDiff"
+          >
+            Screen Diff
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-dispatch.png"
+            data-i18n="tabDispatch"
+          >
+            Dispatch Overlay
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-overview.png"
+            data-i18n="tabDesktopOverview"
+          >
+            macOS Desktop
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-inspector.png"
+            data-i18n="tabDesktopInspector"
+          >
+            Desktop Inspector
+          </button>
+        </div>
+
+        <div id="showcase-panel" role="tabpanel" tabindex="0">
+          <div class="showcase-frame">
+            <img
+              data-showcase-img
+              src="./assets/gpui-overview.png"
+              width="3200"
+              height="2000"
+              alt="The GPUI WebAssembly viewer shows four connected Workspace screens below the project switcher."
+            />
+          </div>
+          <p class="showcase-caption" data-showcase-caption>
+            The GPUI WebAssembly viewer maps four Workspace screens. Arrows between cards show where each screen links.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="ios-examples" aria-labelledby="ios-examples-title">
+        <h2 id="ios-examples-title" data-i18n="iosExamples">iOS screen examples</h2>
+        <p class="section-sub" data-i18n="iosExamplesSub">
+          Captured on iPhone simulators. Select a screen to open the full-resolution image.
+        </p>
+        <div class="grid-3">
+          <figure class="card native-example">
+            <a class="native-preview" href="./assets/ios/t3-thread.png" aria-labelledby="t3-thread-original t3-thread-title t3-thread-screen">
+              <img src="./assets/ios/t3-thread.png" data-i18n-alt="t3ThreadAlt" alt="T3 Code thread with a user request and the assistant’s test results" width="1320" height="2868" loading="lazy" />
+              <span id="t3-thread-original" data-i18n="openOriginal">Open original</span>
+            </a>
+            <figcaption>
+              <h3 id="t3-thread-title">T3 Code</h3>
+              <p id="t3-thread-screen" data-i18n="t3Thread">Thread conversation</p>
+              <a class="native-proof" href="https://github.com/de-novo/dui/actions/runs/45522508338" data-i18n="captureRun">View capture run</a>
+            </figcaption>
+          </figure>
+          <figure class="card native-example">
+            <a class="native-preview" href="./assets/ios/orca-home.png" aria-labelledby="orca-home-original orca-home-title orca-home-screen">
+              <img src="./assets/ios/orca-home.png" data-i18n-alt="orcaHomeAlt" alt="Orca connection steps and the Pair desktop button" width="1206" height="2622" loading="lazy" />
+              <span id="orca-home-original" data-i18n="openOriginal">Open original</span>
+            </a>
+            <figcaption>
+              <h3 id="orca-home-title">Orca</h3>
+              <p id="orca-home-screen" data-i18n="orcaHome">Connect your desktop</p>
+              <a class="native-proof" href="https://github.com/de-novo/dui/actions/runs/45522508277" data-i18n="captureRun">View capture run</a>
+            </figcaption>
+          </figure>
+          <figure class="card native-example">
+            <a class="native-preview" href="./assets/ios/compass-booking.png" aria-labelledby="compass-booking-original compass-booking-title compass-booking-screen">
+              <img src="./assets/ios/compass-booking.png" data-i18n-alt="compassBookingAlt" alt="Compass booking details for an Alaska trip" width="1206" height="2622" loading="lazy" />
+              <span id="compass-booking-original" data-i18n="openOriginal">Open original</span>
+            </a>
+            <figcaption>
+              <h3 id="compass-booking-title">Compass</h3>
+              <p id="compass-booking-screen" data-i18n="compassBooking">Alaska itinerary</p>
+              <a class="native-proof" href="https://github.com/de-novo/dui/actions/runs/45522508311" data-i18n="captureRun">View capture run</a>
+            </figcaption>
+          </figure>
+        </div>
+        <a class="native-proof" href="./assets/ios/NOTICES.txt" data-i18n="captureSources">Sources and licenses</a>
+      </section>
+
+      <section class="section" id="live-oss-showcase">
+        <div class="section-head">
+          <div>
+            <h2 data-i18n="ossTitle">Explore open-source apps in dui</h2>
+            <p class="section-sub" data-i18n="ossSub">Explore project maps in GPUI. Screens without a model are marked unverified. Comparison files contain the original and reconstructed captures.</p>
+          </div>
+          <div class="cta-row" style="margin-top: 0">
+            <a
+              class="btn"
+              href="./demo/?run=native-source-preview"
+              data-demo-run="native-source-preview"
+              data-i18n="btnTrySourcePreview"
+            >
+              SwiftUI &amp; Compose source map →
+            </a>
+            <a
+              class="btn"
+              href="./demo/?run=dui-site&amp;compare=dui-site-baseline"
+              data-demo-run="dui-site"
+              data-demo-compare="dui-site-baseline"
+              data-i18n="btnTryDiff"
+            >
+              Inspect dui.sh changes →
+            </a>
+            <a
+              class="btn btn-primary"
+              href="./demo/"
+              data-demo-link
+              data-i18n="btnOpenAllCanvas"
+            >
+              Open GPUI WebAssembly demo →
+            </a>
+          </div>
+        </div>
+        <article id="chart-replay" class="card chart-replay">
+          <h3 data-i18n="chartTitle">Takeka · Monthly revenue and sales</h3>
+          <p data-i18n="chartNote">Only the chart is shown. Both images use the same dashboard build. Browser text measurements can shift the bars slightly.</p>
+          <div class="chart-pair">
+            <figure>
+              <figcaption data-i18n="chartSource">Original in Chromium</figcaption>
+              <picture>
+                <source media="(max-width: 760px)" srcset="./assets/takeka/native-390.png" width="308" height="320" />
+                <img src="./assets/takeka/native-1440.png" alt="Takeka · Revenue &amp; Sales" width="686" height="320" />
+              </picture>
+            </figure>
+            <figure>
+              <figcaption data-i18n="chartModel">Replayed by dui</figcaption>
+              <picture>
+                <source media="(max-width: 760px)" srcset="./assets/takeka/dui-390.png" width="308" height="320" />
+                <img src="./assets/takeka/dui-1440.png" alt="dui · Revenue &amp; Sales" width="686" height="320" />
+              </picture>
+            </figure>
+          </div>
+          <div class="oss-actions">
+            <a class="btn btn-primary" href="./demo/?run=coreui-charts&amp;view=compare" data-i18n="chartLink">Compare six CoreUI charts →</a>
+            <a class="oss-repo" href="https://github.com/ichsanputr/takeka/tree/e273e47059b94a187f1960175494b85a42ca069f">Takeka · e273e470</a>
+            <a class="oss-repo" href="./demo/archive/svelte-vite-takeka/LICENSE">MIT</a>
+          </div>
+        </article>
+        <div class="oss-grid">
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Excalidraw</h3>
+              <a class="oss-repo" href="./demo/archive/excalidraw/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">React 19 · Vite 5</p>
+            <p><a class="oss-repo" href="https://github.com/excalidraw/excalidraw/tree/a0351b808cc3c41286da8f0f0cc5e746dc7cccca">a0351b80</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=excalidraw" data-phone-width="390" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Hoppscotch</h3>
+              <a class="oss-repo" href="./demo/archive/hoppscotch/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Vue 3 · Vite 7</p>
+            <p><a class="oss-repo" href="https://github.com/hoppscotch/hoppscotch/tree/f690151d3f262c97305f87ddf141c6c39699b21e">f690151d</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=hoppscotch" data-phone-width="390" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Shadcn Admin</h3>
+              <a class="oss-repo" href="./demo/archive/shadcn-admin/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">React 19 · Vite 8</p>
+            <p><a class="oss-repo" href="https://github.com/satnaing/shadcn-admin/tree/e16c87f213a5ba5e45964e9b67c792105ec74d26">e16c87f2</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=shadcn-admin&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=shadcn-admin" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>AstroWind</h3>
+              <a class="oss-repo" href="./demo/archive/astrowind/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Astro 7</p>
+            <p><a class="oss-repo" href="https://github.com/onwidget/astrowind/tree/14e1a691f80548dcc36370847b1a02c0d0b12821">14e1a691</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=astrowind&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=astrowind" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>AstroPaper</h3>
+              <a class="oss-repo" href="./demo/archive/astro-paper/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Astro 7</p>
+            <p><a class="oss-repo" href="https://github.com/satnaing/astro-paper/tree/217c4e3362aa481951a6e1cc8ebde4a468f1074c">217c4e33</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=astro-paper&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=astro-paper" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Studio Admin</h3>
+              <a class="oss-repo" href="./demo/archive/next-shadcn-admin/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Next.js 16</p>
+            <p><a class="oss-repo" href="https://github.com/arhamkhnz/next-shadcn-admin-dashboard/tree/9a84df667f3b8f9e9bc5d150555f2fc83d8a5637">9a84df66</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=next-shadcn-admin&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=next-shadcn-admin" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Chronicle</h3>
+              <a class="oss-repo" href="./demo/archive/shadcn-store/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Next.js 16</p>
+            <p><a class="oss-repo" href="https://github.com/shadcnstore/shadcn-dashboard-landing-template/tree/148234476980e909d85cd857f4e25ad3407c01bc">14823447</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=shadcn-store&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=shadcn-store" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Shadcn Vue Admin</h3>
+              <a class="oss-repo" href="./demo/archive/shadcn-vue-admin/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Vue 3 · Vite 8</p>
+            <p><a class="oss-repo" href="https://github.com/Whbbit1999/shadcn-vue-admin/tree/8979c8e0b454b72071dde2d5d304e917ac142234">8979c8e0</a> · <code>/dashboard</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=shadcn-vue-admin&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+              <a class="oss-repo" href="./demo/?run=shadcn-vue-admin" data-i18n="ossCanvas">Open canvas</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Svelte Admin Starter</h3>
+              <a class="oss-repo" href="./demo/archive/sveltekit-admin/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">SvelteKit 3 · Svelte 5</p>
+            <p><a class="oss-repo" href="https://github.com/vampcheah/svelte-admin-starter/tree/767f93e67935b673dd91f96104dc875d5741caaa">767f93e6</a> · <code>/login</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=sveltekit-admin&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Takeka</h3>
+              <a class="oss-repo" href="./demo/archive/svelte-vite-takeka/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Svelte 5 · Vite 6</p>
+            <p><a class="oss-repo" href="https://github.com/ichsanputr/takeka/tree/e273e47059b94a187f1960175494b85a42ca069f">e273e470</a> · <code>/auth/login-v3</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=svelte-vite-takeka&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>CoreUI · Charts</h3>
+              <a class="oss-repo" href="./demo/archive/coreui-charts/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Angular 22</p>
+            <p><a class="oss-repo" href="https://github.com/coreui/coreui-free-angular-admin-template/tree/d4a8a0365648e44f139c9cfb90969e96c1b89752">d4a8a036</a> · <code>/#/charts</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=coreui-charts&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>CoreUI</h3>
+              <a class="oss-repo" href="./demo/archive/angular-coreui/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Angular 22</p>
+            <p><a class="oss-repo" href="https://github.com/coreui/coreui-free-angular-admin-template/tree/d4a8a0365648e44f139c9cfb90969e96c1b89752">d4a8a036</a> · <code>/#/dashboard</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=angular-coreui&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>Preact</h3>
+              <a class="oss-repo" href="./demo/archive/preact-www/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Preact 11 · Vite 7</p>
+            <p><a class="oss-repo" href="https://github.com/preactjs/preact-www/tree/9bf32a4f9070875ce909139da30069700daae297">9bf32a4f</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=preact-www&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>CodeImage</h3>
+              <a class="oss-repo" href="./demo/archive/solid-codeimage/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">Solid 2 · Vite 8</p>
+            <p><a class="oss-repo" href="https://github.com/riccardoperra/codeimage/tree/7501d99a88bc56aac0d48446461c8bd379c20e19">7501d99a</a> · <code>/</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=solid-codeimage&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+          <article class="card oss-card">
+            <div class="oss-top">
+              <h3>React Admin</h3>
+              <a class="oss-repo" href="./demo/archive/react-admin-demo/LICENSE">MIT</a>
+            </div>
+            <p class="oss-stack">React 19 · Vite 8</p>
+            <p><a class="oss-repo" href="https://github.com/marmelab/react-admin/tree/39faa4f3bcb88aa0c68a13de04aa5dbd70e30ade">39faa4f3</a> · <code>/#/login</code></p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="./demo/?run=react-admin-demo&amp;view=compare" data-i18n="ossCompare">Compare screens</a>
+            </div>
+          </article>
+        </div>
+        <p class="license-note">
+          <span data-i18n="ossLicense">Each archive includes the original MIT license.</span>
+          <a class="standalone-link" href="./showcase-licenses.json">showcase-licenses.json</a>.
+        </p>
+      </section>
+
+      <section class="section">
+        <h2 data-i18n="workflowTitle">Zero-config workflow in three commands</h2>
+        <p class="section-sub" data-i18n="workflowSub">
+          Works out of the box on Vite, Next.js App Router, and plain static HTML apps without
+          writing a config file.
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <span class="step-num">01 / CAPTURE</span>
+            <h3 data-i18n="step1Title">Auto-discover routes &amp; modals</h3>
+            <p>
+              Expands WAI-ARIA navigation menus, reads official router registries when present, and
+              captures full-page screenshots plus native/ARIA dialogs at 375px and 1280px.
+            </p>
+            <pre class="code-block"><code>dui map .</code></pre>
+          </article>
+          <article class="card">
+            <span class="step-num">02 / INSPECT</span>
+            <h3 data-i18n="step2Title">Review on Web or GPUI Desktop</h3>
+            <p>
+              Inspect every screen's rendered DOM tree, box model (margin, border, padding, gap),
+              computed colors, and anchored review comments on a single 2D map.
+            </p>
+            <pre class="code-block"><code>dui open
+dui desktop</code></pre>
+          </article>
+          <article class="card">
+            <span class="step-num">03 / DIFF &amp; MCP</span>
+            <h3 data-i18n="step3Title">Diff branches &amp; drive from AI</h3>
+            <p>
+              Compare against <code>main</code> with element-level render diffs and lazy pixel
+              overlays, or connect AI coding agents directly over MCP stdio.
+            </p>
+            <pre class="code-block"><code>dui diff --base main --markdown
+dui mcp</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 data-i18n="factTitle">Fact-only core. Zero guessed evidence.</h2>
+        <p class="section-sub" data-i18n="factSub">
+          dui never invents screenshots or forces hardcoded aesthetic opinions onto diverse design
+          systems.
+        </p>
+        <div class="grid-2">
+          <article class="card">
+            <h3 data-i18n="factStatesTitle">Honest verification states</h3>
+            <p>
+              Every cell is explicitly marked <code>verified</code>, <code>unverified</code> (with
+              exact cause like <code>http-error</code>), or <code>unrenderable</code> when a
+              platform toolchain is unavailable.
+            </p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="factConformanceTitle">Pluggable design conformance (v0.3.0)</h3>
+            <p>
+              The development build removes hardcoded universal design lints. Upcoming v0.3.0 introduces
+              opt-in <code>DESIGN.md</code>, W3C Design Tokens, and custom audit plugins so teams
+              validate strictly against their own design system.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>dui · Apache-2.0 · Built in Rust 2024</span>
+        <div class="footer-links">
+          <a href="./ko.html" lang="ko">한국어</a>
+          <a href="./zh-CN.html" lang="zh-CN">简体中文</a>
+          <a href="./examples.html">Examples</a>
+          <a href="./architecture.html">Architecture</a>
+          <a href="./cli.html">CLI &amp; MCP</a>
+          <a id="release-guide" data-install-guide href="https://github.com/de-novo/dui/blob/main/README.md" data-i18n="releaseGuide">Release documentation</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./site.js"></script>
+  </body>
+</html>

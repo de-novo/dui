@@ -42,16 +42,17 @@ pub use engine::{
     LayoutMeasurer, LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts,
     ScrollIndicator, ScrollIndicators, ScrollPosition, SelectionBox, Size2, TextLineFragment,
     TextSelectionBoxes, TurningFacts, broken_image_id, control_text_id, date_time_icon,
-    default_display, fieldset_content_id, layout_model, layout_model_with_facts,
+    default_display, field_line, fieldset_content_id, layout_model, layout_model_with_facts,
     layout_model_with_inline_containment, layout_model_with_units, list_line_height, mask_text,
     resolved_text_style, scrolled, text_selection_boxes,
 };
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
-    DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, TextFont, TextMeasure,
-    TextMeasurer, TextStyle, UprightForm, inline_leading_metrics, is_word_separator,
-    measure_with_advances, measure_with_advances_and_normal_metrics, word_spacing_advance,
+    DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, MetricsRounding, TextFont,
+    TextMeasure, TextMeasurer, TextStyle, UprightForm, WholeUnit, inline_leading_metrics,
+    is_word_separator, measure_with_advances, measure_with_advances_and_normal_metrics,
+    word_spacing_advance,
 };
 pub use pixel_snapping::PixelSnapping;
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};

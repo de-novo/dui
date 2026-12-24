@@ -106,6 +106,12 @@ export function pruneSourceModelDoc(
   return result;
 }
 
+/**
+ * CPU time one screen may use while the demo is built. The heaviest showcase screen needs about the
+ * CLI default of 10 s, so slower CI machines crossed it. The CLI default itself is unchanged.
+ */
+export const SCREEN_EXECUTION_MS = 20_000;
+
 // The CLI executes retained screens sequentially within one viewport command.
 // This outer deadline does not change the sandbox limits on individual runs.
 export function viewportTimeoutMs(screens: number, execute: boolean): number {

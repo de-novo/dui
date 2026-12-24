@@ -80,7 +80,8 @@ impl DrawTile {
 /// How a picture is read between its pixels: the nearest one (`none`), mixed from the
 /// nearest four (`low`), from smaller copies too when it shrinks (`medium`), or by a cubic
 /// when it grows (`high`). `stepped` is how Core Graphics enlarges a picture: from the nearest
-/// four, sharper than `low`, at places rounded to eighths of a pixel; it shrinks as `medium`.
+/// four, sharper than `low`, at places rounded to eighths of a pixel; a smaller picture is first
+/// resampled to whole pixels by the kernel of Lanczos with two lobes.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawInterpolation {

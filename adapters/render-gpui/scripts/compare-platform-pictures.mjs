@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -19,7 +19,9 @@
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
-// whose host picture has a capture limit is reported as limited, with the reason.
+// whose host picture has a capture limit is reported as limited, with the reason. A case with
+// a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
+// fails the run once it is equal, because the list is then out of date.
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
 // another color is `textColor`, whatever the pixels around it say. Two rasterizers may put the
@@ -38,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { exactMarks, marks, reportSkipped, windowEnd } from "./picture-diff.mjs";
+import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
@@ -52,6 +54,9 @@ import { fonts as composeFonts } from "../../../scripts/platforms/compose-contro
 
 const HOSTS = {
   appkit: {
+    platform: "macos",
+    // The app of a seeded run has the color in its bundle.
+    seeds: () => "NSAccentColorName",
     measured: "rules/controls/measured/appkit.v1.json",
     pictures: "target/appkit-host/pictures",
     margin: 8,
@@ -62,6 +67,8 @@ const HOSTS = {
   },
   uikit: {
     platform: "ios",
+    // SwiftUI tints its views, UIKit its window.
+    seeds: ({ source }) => (source.startsWith("SwiftUI.") ? "tint" : "tintColor"),
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -211,13 +218,13 @@ HOSTS["flutter-styles"] = {
   environment: factEnvironment,
   selection: factSelection,
 };
-// The cases of the Compose host that set style values (compose-controls.mjs --styles).
+// The composables of the Android host that set style values (android-controls.mjs --compose).
 HOSTS["compose-styles"] = {
-  ...HOSTS.compose,
+  ...HOSTS.android,
   measured: "rules/controls/measured/compose-styles.v1.json",
-  pictures: "target/compose-host/styles/pictures",
+  pictures: "target/android-host/compose/drawn/pictures",
   tree: factTree("Compose"),
-  screen: () => ({ width: 400, height: 300 }),
+  fonts: () => path.join(repoRoot, "target/android-host/compose/drawn/fonts"),
 };
 // The cases of the GTK host that set style values (DUI_GTK_RUN=styles).
 HOSTS["gtk-styles"] = {
@@ -254,8 +261,10 @@ const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
 const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
-/// What the app of a case says about its color: SwiftUI tints its views, UIKit its window.
-const seedsOf = ({ source }) => (host.platform ? tintAt(host.platform, { arguments: { [source.startsWith("SwiftUI.") ? "tint" : "tintColor"]: seed } }) : material());
+/// What the app of a case says about its color.
+const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
+/// The colors of the app around the control of a case: of the whole app, and of a view in it.
+const themeOf = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -404,7 +413,7 @@ function model(id, one, scene, width, height) {
     ...(textSelection ? { textSelection } : {}),
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: seed ? dressed(root, seedsOf(one)) : root }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root, themeOf(one)) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }
@@ -561,7 +570,7 @@ const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit, gap: job.case.gap };
 });
 const kinds = {};
 for (const row of rows) {
@@ -581,9 +590,11 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
+for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
+if (gapsGone(rows)) process.exitCode = 1;
 if (process.argv.includes("--proofs")) await recordProofs(rows);
 
 /// Draws models of host pictures again in `dir`, and gives the drawn pictures in their order.

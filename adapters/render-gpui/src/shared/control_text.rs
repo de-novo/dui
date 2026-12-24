@@ -8,7 +8,7 @@ use super::{
     clips::with_clip,
     control_value, native_controls,
     painter::SharedPainter,
-    style_values::{Values, frame, keyword},
+    style_values::{Values, frame, keyword, number},
     text_font,
     text_paint::TextInk,
     text_runs::{line_glyphs, styled_runs, tracked_width},
@@ -198,6 +198,14 @@ fn directed(text: &str, right_to_left: bool) -> Vec<(String, bool)> {
     pieces
 }
 
+/// The width of the box around a text, which Chrome rounds up to 1/64 of a CSS pixel. `pixel`
+/// is the painted size of one.
+fn in_layout_units(width: f64, pixel: f64) -> f64 {
+    // A sum of advances that is a whole number of units may lie a little above it.
+    let units = (width / pixel * 64.0 - 1e-3).ceil();
+    units / 64.0 * pixel
+}
+
 /// How the text of a control is set: its font, and where a line has its baseline.
 pub(super) struct Setting {
     system: std::rc::Rc<gpui::WindowTextSystem>,
@@ -215,7 +223,7 @@ impl Setting {
         let (over, under) = text_font::first_line_extent(&system, &style, web);
         let line_height = style.line_height.unwrap_or(over + under);
         let font = text_font::first_metrics(&system, &style, web);
-        let (ascent, descent) = (font.ascent.round(), font.descent.round());
+        let (ascent, descent) = font.rounded();
         let leading = match style.line_height {
             Some(line) => ((line - ascent - descent) / 2.0).floor(),
             None => over - ascent,
@@ -231,6 +239,25 @@ impl Setting {
         }
     }
 
+    /// The line as a `lineHeightMode` measures it.
+    fn by_mode(mut self, values: &Values, window: &Window) -> Self {
+        let mode = keyword(values, "lineHeightMode").unwrap_or("auto");
+        let share = match keyword(values, "leadingDistribution") {
+            Some("proportional") => None,
+            _ => Some(number(values, "leadingDistribution").unwrap_or(0.5)),
+        };
+        let font = text_font::first_metrics(&self.system, &self.style, self.web);
+        let line = self.style.line_height.and_then(|height| {
+            let device = f64::from(window.scale_factor());
+            dui_layout::field_line(mode, share, (font.ascent, font.descent), height, device)
+        });
+        if let Some((above, below)) = line {
+            self.leading = above - self.ascent;
+            self.line_height = above + below;
+        }
+        self
+    }
+
     /// The same text with `line-height: normal`, which a button inside a control and the
     /// options of a menu have whatever the page says.
     pub fn normal(window: &Window, web: bool, mut style: TextStyle) -> Self {
@@ -242,7 +269,8 @@ impl Setting {
     pub fn option(window: &Window, web: bool, style: TextStyle) -> Self {
         let mut setting = Self::normal(window, web, style);
         let font = text_font::first_metrics(&setting.system, &setting.style, web);
-        setting.line_height = font.ascent.round() + font.descent.round();
+        let (ascent, descent) = font.rounded();
+        setting.line_height = ascent + descent;
         setting.leading = 0.0;
         setting
     }
@@ -250,6 +278,12 @@ impl Setting {
     /// From the top of a line to its baseline.
     pub fn baseline(&self) -> f64 {
         self.leading + self.ascent
+    }
+
+    /// The width of the box Chrome makes around a text, where a CSS pixel is painted `pixel`
+    /// large.
+    pub fn width(&self, text: &str, pixel: f64) -> f64 {
+        in_layout_units(self.measure(text), pixel)
     }
 
     pub fn measure(&self, text: &str) -> f64 {
@@ -260,7 +294,7 @@ impl Setting {
         let runs = styled_runs(&self.system, &glyphs, &self.style, self.web);
         let line = self.system.shape_line(
             SharedString::from(glyphs.to_string()),
-            px(super::text_font::glyph_size(&self.style)),
+            px(super::text_font::glyph_size(&self.style, self.web)),
             &runs,
             None,
         );
@@ -387,11 +421,11 @@ impl SharedPainter<'_> {
             "",
         );
         let mut content = content;
-        let number = matches!(
+        let numeric = matches!(
             native_controls::kind(entry),
             Some(native_controls::Kind::Input(InputKind::Number))
         );
-        if number {
+        if numeric {
             // The two arrows of a number field keep their room with any look, shown or not.
             let arrows = px(NUMBER_ARROWS * self.css_pixel(&node.id)).min(content.size.width);
             content.size.width -= arrows;
@@ -407,12 +441,13 @@ impl SharedPainter<'_> {
             Some(native_controls::Kind::Input(InputKind::Button)) => {
                 Setting::normal(window, web, style)
             }
-            _ => Setting::new(window, web, style),
+            _ => Setting::new(window, web, style).by_mode(values, window),
         };
         let (width, height) = (
             f64::from(f32::from(content.size.width)),
             f64::from(f32::from(content.size.height)),
         );
+        let unit = f64::from(self.css_pixel(&node.id));
         let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
         let lines = if wraps {
             wrapped(&text, width, |text| setting.measure(text))
@@ -434,7 +469,7 @@ impl SharedPainter<'_> {
         let under = caret::is_under_text(values);
         let mut paint = |window: &mut Window, parts: &[Part]| {
             for (index, text) in lines.iter().enumerate() {
-                let taken = setting.measure(text.trim_end());
+                let taken = setting.width(text.trim_end(), unit);
                 // Text that does not fit starts at the start of the field.
                 let spare = width - taken;
                 let x = match (keyword(values, "textAlign"), rtl) {
@@ -643,5 +678,14 @@ mod tests {
             wrapped("one two  three\n\nabcdefghij", 8.0, width),
             ["one two  ", "three", "", "abcdefgh", "ij"]
         );
+    }
+
+    #[test]
+    fn the_field_of_a_date_is_a_whole_number_of_units_wide() {
+        // `01` in Menlo at 13.33 px, whose glyphs advance by 513.63 units, in Chrome 161.
+        assert_eq!(super::in_layout_units(1027.26 / 64.0, 1.0), 1028.0 / 64.0);
+        assert_eq!(super::in_layout_units(2054.52 / 64.0, 2.0), 2056.0 / 64.0);
+        assert_eq!(super::in_layout_units(0.0, 1.0), 0.0);
+        assert_eq!(super::in_layout_units(8.0, 1.0), 8.0);
     }
 }

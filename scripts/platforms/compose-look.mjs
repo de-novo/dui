@@ -32,9 +32,9 @@ function interactiveSize(controls, measured, base) {
   }
 }
 
-/// Compose measures and places everything in whole pixels.
+/// Compose measures and places everything in whole pixels. A text takes the next whole one.
 function wholePixels(controls) {
-  for (const { root } of Object.values(controls)) root.style = { ...root.style, pixelSnapping: "round" };
+  for (const { root } of Object.values(controls)) root.style = { ...root.style, pixelSnapping: "round", textWidthRounding: "device-pixel" };
 }
 
 export function table(measured, base) {

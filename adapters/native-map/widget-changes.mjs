@@ -5,6 +5,7 @@
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, overlay } from "./overlays.mjs";
+import { styleWords } from "./style-classes.mjs";
 import { withTooltip } from "./tooltips.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -60,11 +61,29 @@ const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arg
  * dialog that a view presents. What the widget says itself is stronger. */
 function givenWithin(node, types, given) {
   if (types.includes(node.type)) return { ...node, arguments: { ...given, ...node.arguments } };
+  return withInner(node, (value) => givenWithin(value, types, given));
+}
+
+/** The widget with a change made to each widget in it. */
+function withInner(node, change) {
   const inside = { ...node };
-  const change = (value) => givenWithin(value, types, given);
   if (node.arguments) inside.arguments = mapArguments(node.arguments, change);
   for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], change);
   return inside;
+}
+
+/** The view with what a style of the application makes of each widget of these types. The platform's
+ * own style (`automatic`) leaves them as they are. */
+function restyled(node, { bodyOf, gives }, given) {
+  const [[label, body]] = Object.entries(gives);
+  const made = given[label]?.arguments?.[body];
+  if (nameOf(given[label]) === "automatic") return node;
+  return isNode(made) ? replacedWithin(node, bodyOf, made) : undefined;
+}
+
+function replacedWithin(node, types, made) {
+  if (types.includes(node.type)) return made;
+  return withInner(node, (value) => replacedWithin(value, types, made));
 }
 
 const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
@@ -130,14 +149,17 @@ function withModifiers(node, rules, environment) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
-  for (const { name, arguments: given = {} } of modifiers) {
+  for (const { name, arguments: written = {} } of modifiers) {
+    const given = styleWords(name, written);
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
     const isBox = known && (rule.over || rule.beside || rule.around);
     const box = isBox ? boxed(output, name, rule, given) : undefined;
     const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
-    if (!known || (isBox && !box) || !handed) output.unread.push(name);
+    const styled = known && rule.bodyOf ? restyled(output, rule, given) : undefined;
+    if (!known || (isBox && !box) || !handed || (rule.bodyOf && !styled)) output.unread.push(name);
+    else if (styled) output = { arguments: {}, ...styled, unread: [...(output.unread ?? [])] };
     else if (box) output = box;
     // The value nearer to the view is the one it has.
     else if (rule.environment) output.environment = { ...handed, ...output.environment };
