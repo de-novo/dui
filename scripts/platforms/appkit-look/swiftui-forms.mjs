@@ -96,10 +96,16 @@ export const cardRow = (facts) => ({ if: [IN_CARD], style: { minHeight: 0, paddi
 /// What a row holds takes all of its width.
 export const inCardRow = { if: [IN_CARD], style: { grow: 1, minWidth: 0, direction: "column", alignItems: "stretch" } };
 
-/// A switch in a row of a card: its title begins the row and its track ends it.
+/// A switch in a row of a card: its title begins the row and its track ends it, around the middle of
+/// the row and of half the line under it.
 export function cardSwitch(facts) {
   const { y } = card(facts);
-  return { if: [IN_CARD], style: { width: "fill", justifyContent: "spaceBetween", height: round(facts.probe(CARDS, "line").y - y - 2 * inset(facts)) } };
+  const knob = facts.probe(CARDS, "on");
+  const line = facts.probe(CARDS, "line").y;
+  return {
+    row: { if: [IN_CARD], style: { width: "fill", justifyContent: "spaceBetween", height: round(line - y - 2 * inset(facts)) } },
+    track: { if: [IN_CARD], style: { marginTop: round(2 * (knob.y + knob.height / 2) - y - line) } },
+  };
 }
 
 /// A field in a row of a card has no box: its title begins the row and its text ends it.

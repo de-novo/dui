@@ -3,7 +3,7 @@ import { round, sized } from "./facts.mjs";
 import { plain, selectable, text } from "./shared.mjs";
 import { arrows } from "./buttons.mjs";
 import { boxParts, DRAWN, markParts } from "./marks.mjs";
-import { chevron, magnifier } from "../shapes.mjs";
+import { chevron, cross, magnifier } from "../shapes.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.
@@ -175,7 +175,7 @@ export function search(facts) {
   });
   look.source = "search";
   look.plain = plain([...start.entries, ...look.root.when.filter((entry) => entry.if[0]?.startsWith("size:"))]);
-  look.open = [...look.open, DRAWN("The magnifier")];
+  look.open = [...look.open, DRAWN("The magnifier"), { if: ["slot:text"], ...DRAWN("The clear button") }];
   Object.assign(look.root.style, { position: "relative", ...start.regular });
   look.root.parts = [
     ...markParts(facts, {
@@ -187,9 +187,37 @@ export function search(facts) {
       when: [{ if: ["disabled"], style: { color: facts.color("magnifierDisabled", id("regular", "disabled"), "magnifier", "color") } }],
     }),
     ...look.root.parts,
+    clearButton(facts),
   ];
   look.root.when = [...look.root.when, ...start.entries];
   return look;
+}
+
+/// The button that empties a search field once something is typed: a disc at its end, in the color of
+/// the magnifier, and a cross that shows the field through it.
+export function clearButton(facts) {
+  const id = (size, ...states) => ["search-field-text", size, ...states].join("-");
+  const disc = sized((size) => {
+    const { x, y, width, height } = facts.probe(id(size), "clear");
+    return { right: round(facts.frame(id(size)).width - x - width), top: y, width, height, borderRadius: width / 2 };
+  });
+  const paler = facts.color("magnifierDisabled", id("regular", "disabled"), "clear", "color");
+  return {
+    name: "clear",
+    source: "measured",
+    only: ["slot:text", "!variant:toolbar"],
+    style: { position: "absolute", background: facts.color("magnifier", id("regular"), "clear", "color"), ...disc.regular },
+    when: [...disc.entries, { if: ["disabled"], style: { background: paler } }, { if: ["variant:sidebar"], style: { background: "$sidebarSearchMark" } }],
+    parts: markParts(facts, {
+      name: "clear-cross",
+      id,
+      probe: "cross",
+      draw: (mark) => cross(mark, "drawn"),
+      origin: (size) => facts.probe(id(size), "clear"),
+      style: { color: "$textBackground" },
+      when: [{ if: ["variant:sidebar"], style: { color: "$sidebarSearchFill" } }],
+    }),
+  };
 }
 
 /// The search field on the glass of a sidebar, a darker shape without a line around it.
