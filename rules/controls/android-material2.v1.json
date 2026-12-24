@@ -3710,7 +3710,7 @@
                       "slot:label",
                       "slot:text"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   },
                   {
                     "if": [
@@ -3719,7 +3719,7 @@
                       "slot:label",
                       "focused"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   }
                 ]
               },
@@ -7958,7 +7958,7 @@
                       "slot:label",
                       "slot:text"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   },
                   {
                     "if": [
@@ -7967,7 +7967,7 @@
                       "slot:label",
                       "focused"
                     ],
-                    "style": {"paddingTop": 2}
+                    "style": {"paddingTop": 3}
                   }
                 ]
               },
