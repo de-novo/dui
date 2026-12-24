@@ -2,7 +2,7 @@
 // light and dark, in an active and an inactive window, and writes the pictures and what
 // AppKit answers about each one.
 //
-//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--part 0/4]
+//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--skip a,b] [--part 0/4]
 //
 // OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. With `--part` the host
 // draws every fourth entry of the list into facts-0.json, so four of them share the work. It uses public API
@@ -26,6 +26,11 @@ let scales: [CGFloat] = {
 }()
 /// With `--only a,b` the host draws the cases whose name has one of these, to try a change.
 let only = arguments.firstIndex(of: "--only").map { arguments[$0 + 1].split(separator: ",") }
+/// With `--skip a,b` it leaves out the cases of these kinds.
+let skip = arguments.firstIndex(of: "--skip").map { arguments[$0 + 1].split(separator: ",").map(String.init) } ?? []
+// A host in a bundle draws in the accent color of an app (appkit-tints.mjs). AppKit orders windows
+// in at other moments there, so each one is transparent from its making.
+if Bundle.main.bundleIdentifier != nil { keepWindowsUnseen() }
 let part: (index: Int, count: Int) = {
   guard let index = arguments.firstIndex(of: "--part") else { return (0, 1) }
   let numbers = arguments[index + 1].split(separator: "/").compactMap { Int($0) }
@@ -99,6 +104,7 @@ func answers(_ spec: Spec, _ stage: Staged) -> Facts {
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
   given["accentColor"] = spec.accent
+  if !spec.said.isEmpty { given["said"] = spec.said }
   given["fontSize"] = spec.fontSize.map(number)
   if !given.isEmpty { facts["given"] = given }
   return facts
@@ -167,7 +173,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
 
 var cases: [Facts] = []
 for (at, spec) in specs.enumerated()
-where at % part.count == part.index && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
+where at % part.count == part.index && !skip.contains(spec.kind) && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
   for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
     for states in spec.states {
       if var facts = try record(spec, size: size, states: states) {

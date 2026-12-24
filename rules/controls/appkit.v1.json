@@ -69,6 +69,11 @@
     "group": "https://developer.apple.com/documentation/appkit/nstoolbaritemgroup"
   },
   "colors": {
+    "accentInk": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "colors"
+    },
     "alertFill": {
       "light": "#fafafa",
       "dark": "#1b1b1b",
@@ -208,6 +213,41 @@
       "light": "#b8b8b8",
       "dark": "#565656",
       "source": "measured"
+    },
+    "borderedFill": {
+      "light": "#ececec",
+      "dark": "#2f2f2f",
+      "source": "measured"
+    },
+    "borderedFillDisabled": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "borderedInk": {
+      "dark": "#ffffffd8",
+      "light": "#000000d8",
+      "source": "colors"
+    },
+    "borderedInkDisabled": {
+      "dark": "#ffffff3f",
+      "light": "#0000003f",
+      "source": "colors"
+    },
+    "borderlessText": {
+      "dark": "#ffffff8c",
+      "light": "#0000007f",
+      "source": "colors"
+    },
+    "borderlessTextDisabled": {
+      "dark": "#ffffff3f",
+      "light": "#0000003f",
+      "source": "colors"
+    },
+    "borderlessTextPressed": {
+      "dark": "#ffffffd8",
+      "light": "#000000d8",
+      "source": "colors"
     },
     "boxFill": {
       "light": "#f7f7f7",
@@ -869,6 +909,12 @@
       "dark": "#30d158",
       "source": "measured"
     },
+    "gaugeMark": {
+      "light": "$label",
+      "dark": "$label",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "gaugeRest": {
       "light": "#ededed",
       "dark": "#353535",
@@ -962,6 +1008,31 @@
     "glassLight": {
       "light": "#ffffff",
       "dark": "#535353",
+      "source": "measured"
+    },
+    "glassProminentFill": {
+      "light": "#007afe",
+      "dark": "#0079ff",
+      "source": "measured"
+    },
+    "glassProminentFillInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassProminentInk": {
+      "light": "#8effff",
+      "dark": "#8fffff",
+      "source": "measured"
+    },
+    "glassProminentInkInactive": {
+      "light": "#adadad",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "glassProminentLight": {
+      "light": "#48f0ff",
+      "dark": "#00d8ff",
       "source": "measured"
     },
     "groupDisclosure": {
@@ -1073,6 +1144,16 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "colors"
+    },
+    "link": {
+      "light": "#0068da",
+      "dark": "#419cff",
+      "source": "colors"
+    },
+    "linkInkDisabled": {
+      "light": "#80b4ed",
+      "dark": "#305d8e",
+      "source": "measured"
     },
     "listBorder": {
       "light": "#c0c0c0",
@@ -1304,6 +1385,11 @@
       "dark": "#ffffff8c",
       "source": "colors"
     },
+    "plainInkDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
+      "source": "measured"
+    },
     "popoverFill": {
       "light": "#f4f4f4",
       "dark": "#2e2e2e",
@@ -1329,6 +1415,16 @@
       "dark": "#007aff",
       "source": "measured"
     },
+    "prominentFillDisabled": {
+      "light": "#92c6ff",
+      "dark": "#11467e",
+      "source": "measured"
+    },
+    "prominentFillDisabledInactive": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
     "prominentFillInactive": {
       "light": "#dedede",
       "dark": "#424242",
@@ -1337,6 +1433,16 @@
     "prominentInk": {
       "light": "#fffffe",
       "dark": "#fffffe",
+      "source": "measured"
+    },
+    "prominentInkDisabled": {
+      "light": "#c8e2ff",
+      "dark": "#88a2bf",
+      "source": "measured"
+    },
+    "prominentInkDisabledInactive": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
       "source": "measured"
     },
     "prominentInkInactive": {
@@ -2252,6 +2358,21 @@
     "toggleOnInactive": {
       "light": "#dfdfdf",
       "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "toggleOnInk": {
+      "dark": "#ffffff",
+      "light": "#ffffff",
+      "source": "colors"
+    },
+    "toggleOnInkDisabled": {
+      "light": "#c7e0fd",
+      "dark": "#8aa4c0",
+      "source": "measured"
+    },
+    "toggleOnInkDisabledInactive": {
+      "light": "#b0b0b0",
+      "dark": "#606060",
       "source": "measured"
     },
     "toggleOnTextDisabled": {
@@ -5083,7 +5204,7 @@
         "when": [
           {
             "if": [
-              "variant:flexible-push|accessory-bar|accessory-bar-action"
+              "variant:push|flexible-push|accessory-bar|accessory-bar-action"
             ],
             "style": {
               "background": "$buttonFill"
@@ -5139,14 +5260,6 @@
           },
           {
             "if": [
-              "pressed"
-            ],
-            "style": {
-              "background": "$buttonPressed"
-            }
-          },
-          {
-            "if": [
               "disabled"
             ],
             "style": {
@@ -5156,17 +5269,65 @@
           },
           {
             "if": [
-              "variant:default"
+              "!variant:accessory-bar"
+            ],
+            "style": {
+              "background": "$borderedFill",
+              "color": "$borderedInk"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "inactive"
+            ],
+            "style": {
+              "background": "$buttonFill",
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "disabled"
+            ],
+            "style": {
+              "background": "$borderedFillDisabled",
+              "color": "$borderedInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$buttonDisabled",
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
+              "pressed"
+            ],
+            "style": {
+              "background": "$buttonPressed"
+            }
+          },
+          {
+            "if": [
+              "variant:default|bordered-prominent"
             ],
             "style": {
               "background": "$defaultFill",
-              "color": "$onAccent",
+              "color": "$accentInk",
               "borderRadius": 5.84
             }
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive"
             ],
             "style": {
@@ -5193,7 +5354,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "size:mini"
             ],
             "style": {
@@ -5202,7 +5363,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "size:small"
             ],
             "style": {
@@ -5211,7 +5372,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "size:large"
             ],
             "style": {
@@ -5220,7 +5381,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "size:extra-large"
             ],
             "style": {
@@ -5229,7 +5390,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive"
             ],
             "style": {
@@ -5239,7 +5400,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive",
               "size:mini"
             ],
@@ -5249,7 +5410,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive",
               "size:small"
             ],
@@ -5259,7 +5420,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive",
               "size:large"
             ],
@@ -5269,7 +5430,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "inactive",
               "size:extra-large"
             ],
@@ -5279,7 +5440,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "pressed"
             ],
             "style": {
@@ -5288,7 +5449,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "pressed",
               "inactive"
             ],
@@ -5298,7 +5459,7 @@
           },
           {
             "if": [
-              "variant:default",
+              "variant:default|bordered-prominent",
               "disabled"
             ],
             "style": {
@@ -5706,7 +5867,7 @@
               "paddingBottom": 0,
               "borderRadius": 0,
               "background": "#00000000",
-              "color": "$secondaryLabel"
+              "color": "$borderlessText"
             }
           },
           {
@@ -5733,7 +5894,7 @@
               "pressed"
             ],
             "style": {
-              "color": "$controlText"
+              "color": "$borderlessTextPressed"
             }
           },
           {
@@ -5742,12 +5903,81 @@
               "disabled"
             ],
             "style": {
-              "color": "$disabledControlText"
+              "color": "$borderlessTextDisabled"
             }
           },
           {
             "if": [
-              "variant:glass"
+              "variant:bordered-prominent",
+              "disabled"
+            ],
+            "style": {
+              "background": "$prominentFillDisabled",
+              "color": "$prominentInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:bordered-prominent",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$prominentFillDisabledInactive",
+              "color": "$prominentInkDisabledInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:plain"
+            ],
+            "style": {
+              "height": 16,
+              "paddingX": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "variant:plain",
+              "disabled"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$plainInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:link"
+            ],
+            "style": {
+              "height": 16,
+              "paddingX": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "color": "$link"
+            }
+          },
+          {
+            "if": [
+              "variant:link",
+              "disabled"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$linkInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:glass|glass-prominent"
             ],
             "style": {
               "height": 24,
@@ -5763,7 +5993,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "inactive"
             ],
             "style": {
@@ -5774,7 +6004,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "size:mini"
             ],
             "style": {
@@ -5785,7 +6015,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "size:small"
             ],
             "style": {
@@ -5796,7 +6026,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "size:large"
             ],
             "style": {
@@ -5807,7 +6037,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "size:extra-large"
             ],
             "style": {
@@ -5843,7 +6073,30 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass-prominent"
+            ],
+            "style": {
+              "background": "$glassProminentFill",
+              "color": "$glassProminentInk",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $glassProminentLight\""
+            }
+          },
+          {
+            "if": [
+              "variant:glass-prominent",
+              "inactive"
+            ],
+            "style": {
+              "background": "$glassProminentFillInactive",
+              "color": "$glassProminentInkInactive",
+              "surfaceLighting": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:glass|glass-prominent",
               "disabled"
             ],
             "style": {
@@ -5857,7 +6110,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "disabled",
               "inactive"
             ],
@@ -5869,7 +6122,7 @@
           },
           {
             "if": [
-              "variant:glass",
+              "variant:glass|glass-prominent",
               "inactive"
             ],
             "style": {
@@ -7457,6 +7710,53 @@
           },
           {
             "if": [
+              "variant:swiftui"
+            ],
+            "style": {
+              "height": 16.5,
+              "gap": 5
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:mini"
+            ],
+            "style": {
+              "height": 12,
+              "gap": 1
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:small"
+            ],
+            "style": {
+              "height": 14.5,
+              "gap": 4
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
               "disabled"
             ],
             "style": {
@@ -7513,6 +7813,50 @@
                 "style": {
                   "square": 18,
                   "borderRadius": 6.69
+                }
+              },
+              {
+                "if": [
+                  "variant:swiftui"
+                ],
+                "style": {
+                  "marginTop": 0.5
+                }
+              },
+              {
+                "if": [
+                  "variant:swiftui",
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "variant:swiftui",
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "variant:swiftui",
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "variant:swiftui",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": 0
                 }
               },
               {
@@ -10624,9 +10968,9 @@
         },
         {
           "if": [
-            "!variant:continuous|discrete|linear"
+            "variant:accessory-circular|accessory-circular-capacity"
           ],
-          "what": "The picture of this style of a gauge, which the AppKit host has not measured"
+          "what": "A longer text in a ring, which SwiftUI draws in smaller letters until it fits"
         }
       ],
       "root": {
@@ -10648,12 +10992,1057 @@
               "justifyContent": "center",
               "lineHeight": 16
             }
+          },
+          {
+            "if": [
+              "variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
+            ],
+            "style": {
+              "height": "auto"
+            }
+          },
+          {
+            "if": [
+              "variant:accessory-circular|accessory-circular-capacity"
+            ],
+            "style": {
+              "width": "auto"
+            }
           }
         ],
         "parts": [
           {
+            "name": "linear",
+            "only": [
+              "variant:accessory-linear"
+            ],
+            "style": {
+              "alignItems": "center",
+              "width": "fill",
+              "height": 8,
+              "gap": 8.54
+            },
+            "parts": [
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "height": 8
+                },
+                "parts": [
+                  {
+                    "name": "before",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "bottom": 0,
+                      "left": 0,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 4
+                      },
+                      "borderTopLeftRadius": 4,
+                      "borderBottomLeftRadius": 4,
+                      "background": "$gaugeMark",
+                      "maskLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "radialGradient",
+                              "shape": "circle",
+                              "extent": "farthestSide",
+                              "radius": {
+                                "x": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                },
+                                "y": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                }
+                              },
+                              "center": {
+                                "x": {
+                                  "alignment": 1
+                                },
+                                "y": {
+                                  "alignment": 0.5
+                                }
+                              },
+                              "stops": [
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 7.75,
+                                    "unit": "dp"
+                                  }
+                                },
+                                {
+                                  "color": "#000000ff",
+                                  "start": {
+                                    "value": 8.25,
+                                    "unit": "dp"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "after",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "bottom": 0,
+                      "right": 0,
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 4
+                      },
+                      "borderTopRightRadius": 4,
+                      "borderBottomRightRadius": 4,
+                      "background": "$gaugeMark",
+                      "maskLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "radialGradient",
+                              "shape": "circle",
+                              "extent": "farthestSide",
+                              "radius": {
+                                "x": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                },
+                                "y": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                }
+                              },
+                              "center": {
+                                "x": {
+                                  "alignment": 0
+                                },
+                                "y": {
+                                  "alignment": 0.5
+                                }
+                              },
+                              "stops": [
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 7.75,
+                                    "unit": "dp"
+                                  }
+                                },
+                                {
+                                  "color": "#000000ff",
+                                  "start": {
+                                    "value": 8.25,
+                                    "unit": "dp"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 0
+                      },
+                      "top": 0,
+                      "square": 8,
+                      "borderRadius": 4,
+                      "background": "$gaugeMark"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-linear",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "no-value-label",
+                "only": [
+                  "variant:accessory-linear",
+                  "slot:value-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "value-label"
+              }
+            ]
+          },
+          {
+            "name": "capacity",
+            "only": [
+              "variant:accessory-linear-capacity"
+            ],
+            "style": {
+              "alignItems": "center",
+              "width": "fill",
+              "gap": 8,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 16,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 13,
+                  "fontWeight": 400
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "middle",
+                "style": {
+                  "direction": "column",
+                  "grow": 1
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "only": [
+                      "slot:label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 16,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 13,
+                      "fontWeight": 400,
+                      "marginBottom": 0
+                    },
+                    "slot": "label"
+                  },
+                  {
+                    "name": "bar",
+                    "style": {
+                      "position": "relative",
+                      "width": "fill",
+                      "height": 20
+                    },
+                    "parts": [
+                      {
+                        "name": "track",
+                        "source": "measured",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "background": "$progressRest",
+                          "top": 6,
+                          "height": 8,
+                          "borderRadius": 4
+                        },
+                        "when": []
+                      },
+                      {
+                        "name": "inside",
+                        "source": "measured",
+                        "only": [
+                          "!indeterminate"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "right": 0,
+                          "overflow": "hidden",
+                          "top": 6,
+                          "height": 8,
+                          "borderRadius": 4
+                        },
+                        "when": [],
+                        "parts": [
+                          {
+                            "name": "filled",
+                            "source": "measured",
+                            "style": {
+                              "position": "absolute",
+                              "top": 0,
+                              "bottom": 0,
+                              "width": {
+                                "times": "value",
+                                "percent": 100
+                              },
+                              "background": "$progressFilled",
+                              "left": -0.8,
+                              "minWidth": 4.8,
+                              "borderRadius": 4
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "inactive"
+                                ],
+                                "style": {
+                                  "background": "$progressFilledInactive"
+                                }
+                              },
+                              {
+                                "if": [
+                                  "!above:0"
+                                ],
+                                "style": {
+                                  "borderRadius": "50%"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 13,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 11,
+                      "fontWeight": 400,
+                      "color": "$secondaryLabel",
+                      "marginTop": 0
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 16,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 13,
+                  "fontWeight": 400
+                },
+                "slot": "maximum-label"
+              }
+            ]
+          },
+          {
+            "name": "open-ring",
+            "only": [
+              "variant:accessory-circular",
+              "slot:minimum-label|maximum-label"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "around-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 240,
+                      "plus": -120
+                    }
+                  },
+                  "maskLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0,
+                              "offset": {
+                                "value": 2.75,
+                                "unit": "dp"
+                              }
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 4.48,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#000000ff",
+                              "start": {
+                                "value": 4.98,
+                                "unit": "dp"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "ring",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "square": "100%",
+                      "transformOriginX": "50%",
+                      "transformOriginY": "50%",
+                      "transform": {
+                        "rotate": {
+                          "times": "value",
+                          "by": -240
+                        }
+                      },
+                      "color": "$gaugeMark"
+                    },
+                    "arc": {
+                      "size": 58,
+                      "stroke": 5.5,
+                      "from": 0,
+                      "to": 0.6666666666666666,
+                      "round": true
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "at-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 240,
+                      "plus": -120
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$gaugeMark"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 30,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 24.3,
+                      "marginBottom": 1,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "left": 11.5
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "right": 11.5
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-circular",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "name": "wider-ring",
+            "only": [
+              "variant:accessory-circular",
+              "!slot:minimum-label|maximum-label"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "around-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 272.16,
+                      "plus": -136.08
+                    }
+                  },
+                  "maskLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0,
+                              "offset": {
+                                "value": 2.75,
+                                "unit": "dp"
+                              }
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 4.48,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#000000ff",
+                              "start": {
+                                "value": 4.98,
+                                "unit": "dp"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "ring",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "square": "100%",
+                      "transformOriginX": "50%",
+                      "transformOriginY": "50%",
+                      "transform": {
+                        "rotate": {
+                          "times": "value",
+                          "by": -272.16
+                        }
+                      },
+                      "color": "$gaugeMark"
+                    },
+                    "arc": {
+                      "size": 58,
+                      "stroke": 5.5,
+                      "from": 0,
+                      "to": 0.756,
+                      "round": true
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "at-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 272.16,
+                      "plus": -136.08
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$gaugeMark"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 30,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 24.3,
+                      "marginBottom": 1,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "left": 11.5
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "right": 11.5
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "label",
+                "only": [
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 40.5,
+                  "left": 0,
+                  "right": 0,
+                  "justifyContent": "center"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "name": "whole-ring",
+            "only": [
+              "variant:accessory-circular-capacity"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "rest",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "color": "$gaugeMark/0.35"
+                },
+                "arc": {
+                  "size": 58,
+                  "stroke": 5.5,
+                  "from": 0,
+                  "to": 1
+                }
+              },
+              {
+                "name": "filled",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "color": "$gaugeMark"
+                },
+                "arc": {
+                  "size": 58,
+                  "stroke": 5.5,
+                  "from": 0,
+                  "to": {
+                    "times": "value"
+                  }
+                }
+              },
+              {
+                "name": "end",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": 0
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$gaugeMark"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "end",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 360
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$gaugeMark"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 31,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 25.2,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [
+                  "!slot:value-label"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "only": [
+                      "slot:label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "lineHeight": 18,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 15,
+                      "fontWeight": 700
+                    },
+                    "slot": "label"
+                  }
+                ]
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "no-minimum-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "no-maximum-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "maximum-label"
+              }
+            ]
+          },
+          {
             "name": "label",
             "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity",
               "slot:label"
             ],
             "style": {
@@ -10665,6 +12054,9 @@
           },
           {
             "name": "row",
+            "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
+            ],
             "style": {
               "alignItems": "center",
               "gap": 8
@@ -10673,6 +12065,7 @@
               {
                 "name": "minimum-label",
                 "only": [
+                  "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity",
                   "slot:minimum-label"
                 ],
                 "style": {
@@ -10848,6 +12241,7 @@
               {
                 "name": "maximum-label",
                 "only": [
+                  "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity",
                   "slot:maximum-label"
                 ],
                 "style": {
@@ -10860,6 +12254,7 @@
           {
             "name": "value-label",
             "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity",
               "slot:value-label"
             ],
             "style": {
@@ -25419,114 +26814,45 @@
         "regular"
       ],
       "root": {
-        "name": "track",
-        "source": "measured",
+        "name": "root",
         "style": {
-          "position": "relative",
-          "background": "$switchOff",
-          "width": 54,
-          "height": 24,
-          "borderRadius": 12
+          "alignItems": "center",
+          "color": "$controlText"
         },
         "when": [
           {
             "if": [
-              "size:mini"
+              "slot:label|content"
             ],
             "style": {
-              "width": 36,
-              "height": 16,
-              "borderRadius": 8
-            }
-          },
-          {
-            "if": [
-              "size:small"
-            ],
-            "style": {
-              "width": 44,
-              "height": 20,
-              "borderRadius": 10
-            }
-          },
-          {
-            "if": [
-              "size:large"
-            ],
-            "style": {
-              "width": 64,
-              "height": 28,
-              "borderRadius": 14
-            }
-          },
-          {
-            "if": [
-              "size:extra-large"
-            ],
-            "style": {
-              "width": 80,
-              "height": 36,
-              "borderRadius": 18
-            }
-          },
-          {
-            "if": [
-              "checked"
-            ],
-            "style": {
-              "background": "$switchOn"
-            }
-          },
-          {
-            "if": [
-              "checked",
-              "inactive"
-            ],
-            "style": {
-              "background": "$switchOnInactive"
-            }
-          },
-          {
-            "if": [
-              "disabled"
-            ],
-            "style": {
-              "background": "$switchOffDisabled"
-            }
-          },
-          {
-            "if": [
-              "checked",
-              "disabled"
-            ],
-            "style": {
-              "background": "$switchOnDisabled"
-            }
-          },
-          {
-            "if": [
-              "checked",
-              "disabled",
-              "inactive"
-            ],
-            "style": {
-              "background": "$switchOnDisabledInactive"
+              "gap": 8
             }
           }
         ],
         "parts": [
           {
-            "name": "knob",
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "track",
             "source": "measured",
             "style": {
-              "position": "absolute",
-              "background": "$switchKnob",
-              "boxShadow": "0px 3px 24px $switchShadowFar, 0px 1px 4px $switchShadowNear",
-              "top": 2.14,
-              "left": 2,
-              "width": 32,
-              "height": 19.72,
-              "borderRadius": 9.86
+              "position": "relative",
+              "background": "$switchOff",
+              "width": 54,
+              "height": 24,
+              "borderRadius": 12
             },
             "when": [
               {
@@ -25534,11 +26860,9 @@
                   "size:mini"
                 ],
                 "style": {
-                  "top": 1.59,
-                  "left": 1.5,
-                  "width": 21,
-                  "height": 12.83,
-                  "borderRadius": 6.42
+                  "width": 36,
+                  "height": 16,
+                  "borderRadius": 8
                 }
               },
               {
@@ -25546,10 +26870,9 @@
                   "size:small"
                 ],
                 "style": {
-                  "top": 2.11,
-                  "width": 26,
-                  "height": 15.78,
-                  "borderRadius": 7.89
+                  "width": 44,
+                  "height": 20,
+                  "borderRadius": 10
                 }
               },
               {
@@ -25557,10 +26880,9 @@
                   "size:large"
                 ],
                 "style": {
-                  "top": 2.17,
-                  "width": 38,
-                  "height": 23.67,
-                  "borderRadius": 11.84
+                  "width": 64,
+                  "height": 28,
+                  "borderRadius": 14
                 }
               },
               {
@@ -25568,11 +26890,9 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "top": 3.2,
-                  "left": 3,
-                  "width": 47,
-                  "height": 29.59,
-                  "borderRadius": 14.8
+                  "width": 80,
+                  "height": 36,
+                  "borderRadius": 18
                 }
               },
               {
@@ -25580,8 +26900,7 @@
                   "checked"
                 ],
                 "style": {
-                  "left": 20,
-                  "background": "$switchKnobOn"
+                  "background": "$switchOn"
                 }
               },
               {
@@ -25590,44 +26909,153 @@
                   "inactive"
                 ],
                 "style": {
-                  "background": "$switchKnobOnInactive"
+                  "background": "$switchOnInactive"
                 }
               },
               {
                 "if": [
-                  "size:mini",
-                  "checked"
+                  "disabled"
                 ],
                 "style": {
-                  "left": 13.5
+                  "background": "$switchOffDisabled"
                 }
               },
               {
                 "if": [
-                  "size:small",
-                  "checked"
+                  "checked",
+                  "disabled"
                 ],
                 "style": {
-                  "left": 16
+                  "background": "$switchOnDisabled"
                 }
               },
               {
                 "if": [
-                  "size:large",
-                  "checked"
+                  "checked",
+                  "disabled",
+                  "inactive"
                 ],
                 "style": {
-                  "left": 24
+                  "background": "$switchOnDisabledInactive"
                 }
-              },
+              }
+            ],
+            "parts": [
               {
-                "if": [
-                  "size:extra-large",
-                  "checked"
-                ],
+                "name": "knob",
+                "source": "measured",
                 "style": {
-                  "left": 30
-                }
+                  "position": "absolute",
+                  "background": "$switchKnob",
+                  "boxShadow": "0px 3px 24px $switchShadowFar, 0px 1px 4px $switchShadowNear",
+                  "top": 2.14,
+                  "left": 2,
+                  "width": 32,
+                  "height": 19.72,
+                  "borderRadius": 9.86
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "top": 1.59,
+                      "left": 1.5,
+                      "width": 21,
+                      "height": 12.83,
+                      "borderRadius": 6.42
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "top": 2.11,
+                      "width": 26,
+                      "height": 15.78,
+                      "borderRadius": 7.89
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "top": 2.17,
+                      "width": 38,
+                      "height": 23.67,
+                      "borderRadius": 11.84
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "top": 3.2,
+                      "left": 3,
+                      "width": 47,
+                      "height": 29.59,
+                      "borderRadius": 14.8
+                    }
+                  },
+                  {
+                    "if": [
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 20,
+                      "background": "$switchKnobOn"
+                    }
+                  },
+                  {
+                    "if": [
+                      "checked",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$switchKnobOnInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:mini",
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 13.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small",
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 16
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large",
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 24
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large",
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 30
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -29502,11 +30930,51 @@
           },
           {
             "if": [
+              "!variant:accessory-bar"
+            ],
+            "style": {
+              "background": "$borderedFill",
+              "color": "$borderedInk"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "inactive"
+            ],
+            "style": {
+              "background": "$buttonFill",
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "disabled"
+            ],
+            "style": {
+              "background": "$borderedFillDisabled",
+              "color": "$borderedInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "!variant:accessory-bar",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$buttonDisabled",
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
               "checked"
             ],
             "style": {
               "background": "$toggleOn",
-              "color": "$onAccent"
+              "color": "$toggleOnInk"
             }
           },
           {
@@ -29529,15 +30997,6 @@
           },
           {
             "if": [
-              "disabled"
-            ],
-            "style": {
-              "background": "$buttonDisabled",
-              "color": "$disabledControlText"
-            }
-          },
-          {
-            "if": [
               "checked",
               "disabled"
             ],
@@ -29555,6 +31014,27 @@
             "style": {
               "background": "$toggleOnDisabledInactive",
               "color": "$toggleOnTextDisabledInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "checked",
+              "disabled"
+            ],
+            "style": {
+              "color": "$toggleOnInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:swiftui",
+              "checked",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$toggleOnInkDisabledInactive"
             }
           }
         ],

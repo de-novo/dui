@@ -2505,6 +2505,7 @@
         },
         "SwiftUI.Toggle": {
           "kind": "checkbox",
+          "absent": {"toggleStyle": {"variant": "swiftui"}},
           "arguments": {
             "toggleStyle": {
               "kindWhen": {
@@ -2512,7 +2513,8 @@
                 "checkbox": "checkbox",
                 "switch": "switch",
                 "button": "toggle-button"
-              }
+              },
+              "variant": {"automatic": "swiftui", "checkbox": "swiftui", "switch": null, "button": "swiftui"}
             }
           }
         }
