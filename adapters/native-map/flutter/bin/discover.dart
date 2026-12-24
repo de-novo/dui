@@ -42,7 +42,7 @@ Future<Map<String, Object>> discover(String directory) async {
     );
   }
   final lib = Directory(p.join(root, 'lib'));
-  final scan = _Scan(root);
+  final scan = _Scan(root, manifest['name'] as String);
   if (!await lib.exists()) {
     scan.limitations.add('No lib directory found.');
     return scan.report();
@@ -226,8 +226,9 @@ class _Index extends RecursiveAstVisitor<void> {
 }
 
 class _Scan {
-  _Scan(this.root);
+  _Scan(this.root, this.package);
   final String root;
+  final String package;
   final units = <AstNode, ResolvedUnitResult>{};
   final initializers = <VariableElement, Expression>{};
   final classes = <ClassElement, ClassDeclaration>{};
@@ -324,9 +325,9 @@ class _Scan {
     final isRouter = routerTypes.contains(type);
     final library = element?.library?.uri.toString();
     if (library != null) {
-      if (!library.startsWith(
-        isRouter ? 'package:go_router/' : 'package:flutter/',
-      ))
+      if (isRouter
+          ? !library.startsWith('package:go_router/')
+          : !_isFlutterClass(element!))
         return null;
     } else {
       final prefix = at == 0 ? null : parts.first;
@@ -340,6 +341,8 @@ class _Scan {
                 'package:flutter/widgets.dart',
                 'package:flutter/material.dart',
                 'package:flutter/cupertino.dart',
+                'package:material_ui/material_ui.dart',
+                'package:cupertino_ui/cupertino_ui.dart',
               }.contains(uri);
         return matches &&
             import.prefix?.name == prefix &&
@@ -364,6 +367,22 @@ class _Scan {
           a.name.lexeme: a.argumentExpression,
       },
     );
+  }
+
+  /// Whether a resolved class belongs to Flutter: it is in the SDK's own package, or in another
+  /// package and extends a class of the SDK. New projects take `MaterialApp` from such a package.
+  /// A class of the project itself that has the same name is the project's own.
+  bool _isFlutterClass(Element element) {
+    bool inSdk(Element? part) =>
+        part?.library?.uri.toString().startsWith('package:flutter/') ?? false;
+    if (inSdk(element)) return true;
+    final owner = element is InterfaceElement
+        ? element
+        : element.enclosingElement;
+    return owner is InterfaceElement &&
+        !classes.containsKey(owner) &&
+        !owner.library.uri.toString().startsWith('package:$package/') &&
+        owner.allSupertypes.any((type) => inSdk(type.element));
   }
 
   VariableElement? variable(Expression? expression) {
