@@ -14,6 +14,7 @@ use crate::engine::{
     multicol,
     output::{BlockEllipsisAnchor, BoxNode, InlineBoxFragment, TextLineFragment},
     percentages::length_evidence::pending_calc_length_evidence,
+    relative_offset,
     tree_build::record::Record,
     tree_shift::translate_box_node,
 };
@@ -265,5 +266,6 @@ pub(in crate::engine) fn add_inline_content(
     add_lines(out, record, &content, lines);
     if !record.inline_items.is_empty() {
         add_item_boxes(out, record, &content, lines);
+        relative_offset::move_inline(out, &record.inline_items, &record.inline_tokens);
     }
 }

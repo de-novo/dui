@@ -23,7 +23,12 @@ impl Shaping {
         let mut features = font.features.clone();
         features.sort_by(|left, right| left.tag.cmp(&right.tag));
         features.dedup_by(|left, right| left.tag == right.tag);
+        // The rule of the face decides what becomes of the weight and slope that chose it.
+        let matched = |axis: &sm::FontVariationAxis| {
+            axis.origin == sm::FontVariationAxisOrigin::FontMatching && axis.tag != "wdth"
+        };
         let mut axes = font.variation_axes.clone();
+        axes.retain(|axis| !matched(axis));
         axes.sort_by(|left, right| left.tag.cmp(&right.tag));
         axes.dedup_by(|left, right| left.tag == right.tag);
         let mut key = String::new();
@@ -315,38 +320,12 @@ impl FontData {
         colr || cbdt_cblc || avar2 || self.raw_table(b"CFF2").is_some()
     }
 
-    fn face_for_shaping(
-        &self,
-        weight: u16,
-        variable: bool,
-        axes: &[sm::FontVariationAxis],
-    ) -> Option<Face<'_>> {
+    fn face_for_shaping(&self, weight: u16, axes: &[sm::FontVariationAxis]) -> Option<Face<'_>> {
         let mut face = self.face()?;
-        let tag = Tag::from_bytes(b"wght");
-        let wght_requested = axes.iter().any(|axis| axis.tag == "wght");
-        if !wght_requested {
-            // Legacy weight instantiation before the axis map existed: the strict
-            // range proof stays exactly as it was. A wght entry in the resolved
-            // axis map replaces it with the spec clamping rule below because the
-            // map value is the shaping request browsers instantiate.
-            if let Some(axis) = face
-                .variation_axes()
-                .into_iter()
-                .find(|axis| axis.tag == tag)
-            {
-                let value = f32::from(weight);
-                if !(axis.min_value..=axis.max_value).contains(&value)
-                    || (value != axis.def_value && face.tables().hvar.is_none())
-                {
-                    return None;
-                }
-                face.set_variation(tag, value)?;
-            } else if variable {
-                return None;
-            }
-        }
-        for axis_request in axes {
-            let bytes: &[u8; 4] = axis_request.tag.as_bytes().try_into().ok()?;
+        let asked = (axes.iter()).map(|axis| (axis.tag.as_str(), axis.value));
+        // An explicit weight axis comes after the weight of the text and replaces it.
+        for (tag, value) in std::iter::once(("wght", f64::from(weight))).chain(asked) {
+            let bytes: &[u8; 4] = tag.as_bytes().try_into().ok()?;
             let tag = Tag::from_bytes(bytes);
             let Some(fvar_axis) = face
                 .variation_axes()
@@ -354,21 +333,15 @@ impl FontData {
                 .find(|axis| axis.tag == tag)
             else {
                 // Browsers ignore variation axes the font does not provide, so the
-                // measurement without that axis is exactly what they shape. A weight
-                // request on a face selected as variable is the one exception: it
-                // keeps the legacy unproven rejection because the face cannot carry
-                // the weight the selection proof requires.
-                if axis_request.tag == "wght" && variable {
-                    return None;
-                }
+                // measurement without that axis is exactly what they shape.
                 continue;
             };
-            if !axis_request.value.is_finite() {
+            if !value.is_finite() {
                 return None;
             }
             // CSS Fonts 4 §7.4: variation values are clamped to the axis range the
             // font declares, after which instantiation is exact font machinery.
-            let value = (axis_request.value as f32).clamp(fvar_axis.min_value, fvar_axis.max_value);
+            let value = (value as f32).clamp(fvar_axis.min_value, fvar_axis.max_value);
             if value != fvar_axis.def_value && face.tables().hvar.is_none() {
                 // Without HVAR the harness cannot prove how instantiation changes
                 // advances (gvar phantom-point variation is outside its proof), so
@@ -383,11 +356,10 @@ impl FontData {
     pub(super) fn vertical_metrics(
         &self,
         weight: u16,
-        variable: bool,
         axes: &[sm::FontVariationAxis],
     ) -> Result<VerticalMetrics, Reason> {
         let face = self
-            .face_for_shaping(weight, variable, axes)
+            .face_for_shaping(weight, axes)
             .ok_or("unsupported-vertical-metrics")?;
         let units = f64::from(face.units_per_em());
         if units <= 0.0 {
@@ -430,11 +402,10 @@ impl FontData {
         &self,
         text: &str,
         weight: u16,
-        variable: bool,
         shaping: &Shaping,
         plans: &mut Plans,
     ) -> Option<f64> {
-        let face = self.face_for_shaping(weight, variable, &shaping.axes)?;
+        let face = self.face_for_shaping(weight, &shaping.axes)?;
         face.tables().hmtx?;
         let units = f64::from(face.units_per_em());
         let mut buf = rustybuzz::UnicodeBuffer::new();

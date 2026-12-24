@@ -46,6 +46,9 @@ impl BoxContainment {
             .unwrap_or("none")
             .split(' ')
             .collect();
+        // CSS Conditional 5 §container-type: a query container is contained on the axes its
+        // queries ask about.
+        let container = keyword(&style.values, P::ContainerType).unwrap_or("normal");
         let intrinsic = |property| {
             style
                 .values
@@ -55,12 +58,11 @@ impl BoxContainment {
         Self {
             layout: skipped || shown || kinds.contains(&"layout"),
             paint: skipped || shown || kinds.contains(&"paint"),
-            size: (skipped || kinds.contains(&"size")).then(|| Size {
+            size: (skipped || kinds.contains(&"size") || container == "size").then(|| Size {
                 width: intrinsic(P::ContainedIntrinsicWidth),
                 height: intrinsic(P::ContainedIntrinsicHeight),
             }),
-            inline: kinds
-                .contains(&"inline-size")
+            inline: (kinds.contains(&"inline-size") || container == "inline-size")
                 .then(|| intrinsic(P::ContainedIntrinsicWidth).unwrap_or(0.0)),
         }
     }

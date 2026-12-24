@@ -59,22 +59,24 @@ pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -
     ] {
         *corner = continuous_corner::plain(*corner);
     }
-    let mut scale = 1.0f32;
-    for (sum, available) in [
+    // Two radii of `calc(infinity * 1px)`, which Chrome clamps to the largest `f32`, only add
+    // up in `f64`.
+    let mut scale = 1.0f64;
+    for (one, other, available) in [
+        (radii.top_left.horizontal, radii.top_right.horizontal, width),
         (
-            radii.top_left.horizontal + radii.top_right.horizontal,
+            radii.bottom_left.horizontal,
+            radii.bottom_right.horizontal,
             width,
         ),
+        (radii.top_left.vertical, radii.bottom_left.vertical, height),
         (
-            radii.bottom_left.horizontal + radii.bottom_right.horizontal,
-            width,
-        ),
-        (radii.top_left.vertical + radii.bottom_left.vertical, height),
-        (
-            radii.top_right.vertical + radii.bottom_right.vertical,
+            radii.top_right.vertical,
+            radii.bottom_right.vertical,
             height,
         ),
     ] {
+        let (sum, available) = (f64::from(one) + f64::from(other), f64::from(available));
         if sum > available && sum > 0.0 {
             scale = scale.min(available / sum);
         }
@@ -85,8 +87,8 @@ pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        corner.horizontal *= scale;
-        corner.vertical *= scale;
+        corner.horizontal = (f64::from(corner.horizontal) * scale) as f32;
+        corner.vertical = (f64::from(corner.vertical) * scale) as f32;
     }
     continuous_corner::fit(radii, width, height)
 }
@@ -478,6 +480,18 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn endless_radii_make_a_circle() {
+        // What Chrome computes for `calc(infinity * 1px)`.
+        let radii = elliptical_radii(
+            &values_with_radius(crate::LengthValue::Px(3.402_82e38)),
+            rect(40.0, 40.0),
+        );
+        let corners = circular_radii(rect(40.0, 40.0), radii).expect("round corners");
+        assert_eq!(corners.top_left, px(20.0));
+        assert_eq!(corners.bottom_right, px(20.0));
     }
 
     #[test]
