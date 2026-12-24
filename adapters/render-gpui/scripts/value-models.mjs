@@ -135,13 +135,17 @@ export function valueCases(host, measured) {
   return { ...measured, colors: { window: measured.window }, cases: Object.fromEntries(found) };
 }
 
+/// What the look of a platform says of every text (`base`): an iPhone leaves the ascent of a font as it
+/// is and puts the baseline on the next device pixel.
+const BASE = { iphone: [declare("fontMetricsRounding", keyword("none")), declare("glyphPlacement", keyword("row-under"))] };
+
 /// The model of one case: the window's color with the case at the margin.
 export function valueModel(host, margin, background) {
   return (id, one, scene, width, height) => {
     const dark = scene.startsWith("dark");
     const { width: across, height: down } = one.geometry.frame;
     const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [rootOf(cases[host][id], PLATFORM[host])] };
-    const window = { kind: "element", id: "root", tag: "div", location, style: [declare("position", keyword("relative")), declare("width", px(width)), declare("height", px(height)), declare("background", { kind: "color", value: background(one, dark) })], children: [place] };
+    const window = { kind: "element", id: "root", tag: "div", location, style: [...(BASE[host] ?? []), declare("position", keyword("relative")), declare("width", px(width)), declare("height", px(height)), declare("background", { kind: "color", value: background(one, dark) })], children: [place] };
     return {
       schemaVersion: 1,
       extractor: { name: "value-models", version: "1" },

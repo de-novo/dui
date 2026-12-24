@@ -884,7 +884,7 @@ simple_styles! {
     GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
     GlyphPlacement, "glyphPlacement", true, false, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free"]);
+        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free", "row-under"]);
     LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     LensFocusOffsetY, "lensFocusOffsetY", false, false, SimpleInitial::Px(0.0),
