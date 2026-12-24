@@ -797,3 +797,67 @@ fn an_element_reports_the_same_reason_once() {
     let reasons: Vec<_> = report.unrenderable.iter().map(|i| &*i.reason).collect();
     assert_eq!(reasons, ["no native GPUI API", "no native GPUI API", other]);
 }
+
+/// A red line in a drawing, whose element has the copies of inherited styles that an executed
+/// page gives it, and `more` styles of its own.
+fn line_in_a_drawing(more: Value) -> Value {
+    let stroke = |copied: bool| {
+        let mut width = decl(
+            "strokeWidth",
+            json!({"kind":"length","value":2,"unit":"px"}),
+        );
+        let mut paint = decl("strokePaint", json!({"kind":"color","value":"#ff0000"}));
+        if copied {
+            width["provenance"] = json!("inherited");
+            paint["provenance"] = json!("inherited");
+        }
+        vec![width, paint]
+    };
+    let mut own = stroke(true);
+    own.extend(more.as_array().expect("styles").iter().cloned());
+    json!({
+        "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+        "components":[{"root":{"kind":"element","id":"svg","tag":"svg","style":stroke(false),
+            "props":{"width":{"kind":"literal","value":32},"height":{"kind":"literal","value":16}},
+            "children":[{"kind":"element","id":"line","tag":"path","children":[],"style":own,
+                "props":{"d":{"kind":"literal","value":"m9 18 6-6-6-6"}}}]}}]
+    })
+}
+
+fn reported(model: &Value) -> Vec<(String, String)> {
+    let report = analyze_model(model, &env());
+    let issues = report.unrenderable.into_iter().chain(report.unresolved);
+    issues.map(|item| (item.property, item.reason)).collect()
+}
+
+#[test]
+fn a_copy_of_an_inherited_stroke_is_drawn_and_not_reported() {
+    // Regression: every line of an icon was called unrenderable, though it was drawn.
+    assert_eq!(reported(&line_in_a_drawing(json!([]))), []);
+}
+
+#[test]
+fn an_outline_drawn_from_its_attribute_is_not_unresolved() {
+    let untyped = |text: &str| {
+        let value = json!({"kind":"unresolved","text":text,"reason":"Unsupported d value"});
+        line_in_a_drawing(json!([decl("pathData", value)]))
+    };
+    assert_eq!(reported(&untyped("m9 18 6-6-6-6")), []);
+    // Another outline than that of the attribute is not drawn.
+    let other = reported(&untyped("var(--outline)"));
+    assert_eq!(other.len(), 1, "{other:?}");
+    assert_eq!(other[0].0, "pathData");
+}
+
+#[test]
+fn styles_that_only_the_layout_reads_are_not_unresolved() {
+    let px = json!({"kind":"dimension","unit":"px","value":0});
+    let spacing = json!({"kind":"borderSpacing","horizontal":px,"vertical":px});
+    let axes = json!({"kind":"fontVariationAxes",
+        "axes":[{"tag":"opsz","value":16,"origin":"optical-sizing"}]});
+    let model = proven_model(json!([
+        decl("borderSpacing", spacing),
+        decl("fontVariationAxes", axes),
+    ]));
+    assert_eq!(reported(&model), []);
+}

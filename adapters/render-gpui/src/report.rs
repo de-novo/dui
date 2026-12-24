@@ -6,7 +6,7 @@ use crate::{
     document_inherited_values, drawn_children, effects, expanded_root_font_size, fill_layers,
     glyph_smoothing, group_opacity, inline_svg, model_root, render_env_for_model,
     resolve_style_value, settled, shared, simple_inherited, style_issues, svg_declaration,
-    svg_declarations, symbol, text_limits,
+    svg_declarations, svg_files, symbol, text_limits,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -404,6 +404,7 @@ pub(crate) fn collect_report_node(
         for item in &computed.issues {
             if shared::font_values::layout_resolves(node, &item.property)
                 || shared::marker_image::drawn_by_marker(&item.property)
+                || svg_files::is_outline_attribute(node, &item.property)
             {
                 continue;
             }
@@ -535,7 +536,8 @@ fn report_style_issue(
     let vector_style = shared::vector_values::INHERITED.contains(&item.property.as_str());
     let repeated = (simple_inherited(&item.property) || vector_style)
         && !(vector_style && in_svg && !in_drawing)
-        && !computed.declared.contains(item.property.as_str());
+        && (!computed.declared.contains(item.property.as_str())
+            || svg_files::is_inherited_copy(node, &item.property));
     if !(repeated
         || shared::paints_property(&computed.values, &item.property)
         || vector_style_handled(vector.unwrap_or(node), &item.property, in_svg, env))
