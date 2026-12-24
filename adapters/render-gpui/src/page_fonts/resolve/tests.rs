@@ -1,7 +1,7 @@
 use super::*;
 use crate::font_files::tests::fixture;
-use crate::page_fonts::descriptors::FaceRanges;
 use crate::page_fonts::plan::PlannedFace;
+use dui_layout::font_matching::FaceRanges;
 
 fn face(file: &str, weight: Option<&str>) -> (PageFace, Rc<FaceFile>) {
     let file =
