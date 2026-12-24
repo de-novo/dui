@@ -1285,6 +1285,10 @@
                     "style": {"minHeight": 40}
                   },
                   {"if": ["size:collapsed", "variant:outlined"], "style": {"paddingX": 4}},
+                  {
+                    "if": ["size:dense|collapsed", "slot:leading-icon|trailing-icon"],
+                    "style": {"minHeight": {"times": "density-vertical", "dp": 4, "plus": 48}}
+                  },
                   {"if": ["slot:leading-icon"], "style": {"paddingStart": 12}},
                   {"if": ["slot:trailing-icon"], "style": {"paddingEnd": 12}}
                 ],
@@ -1599,6 +1603,10 @@
                       }
                     ],
                     "when": [
+                      {
+                        "if": ["!variant:outlined", "slot:leading-icon|trailing-icon"],
+                        "style": {"alignSelf": "start"}
+                      },
                       {
                         "if": [
                           "!variant:outlined",
