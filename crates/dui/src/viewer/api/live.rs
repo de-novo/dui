@@ -1,5 +1,6 @@
 //! `/api/live`: the screens of a run as the developer's running server has them.
 
+use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
     live::{Frame, LiveServer, ScreenSource},
@@ -9,7 +10,11 @@ use crate::viewer::{
 };
 
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let live = server(request, state)?;
+    request.require_same_origin()?;
+    request.require_get()?;
+    let Some(live) = lock(state)?.live.clone() else {
+        return built::answer(request, state);
+    };
     let (frame, screen) = view(request)?;
     if live.draws(&frame) {
         live.show(&screen);

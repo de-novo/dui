@@ -268,17 +268,3 @@ pub(super) fn cascade_environment_key(
         .join(",");
     format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }
-
-pub(super) fn tree_cascade_environment_key(
-    tree: &ElementTree,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> String {
-    let sizes = tree
-        .container_inline_sizes
-        .iter()
-        .map(|(index, width)| format!("{index}={}", width.to_bits()))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{:?}:{sizes}", tree.scrollbar)
-}

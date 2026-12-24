@@ -151,6 +151,20 @@ pub(crate) struct Page {
     pub limited: RefCell<BTreeSet<(String, &'static str)>>,
     /// The page's `@font-palette-values` rules.
     pub palettes: Vec<super::palettes::PaletteRule>,
+    /// How many files the viewer had provided when the faces were loaded.
+    provided: usize,
+}
+
+impl Page {
+    /// Whether a face is missing whose file may have come since.
+    fn may_load_more(&self) -> bool {
+        self.provided != provided_count()
+            && self
+                .families
+                .iter()
+                .flat_map(|family| &family.faces)
+                .any(|face| face.file.is_err())
+    }
 }
 
 thread_local! {
@@ -166,16 +180,19 @@ thread_local! {
     static REGISTERED: Cell<usize> = const { Cell::new(0) };
 }
 
-/// Give the bytes of an archived font file, for a viewer that fetches files itself. Pages
-/// loaded before are read again.
-pub(crate) fn provide(asset: String, bytes: Arc<[u8]>) {
-    PROVIDED.with(|provided| provided.borrow_mut().insert(asset, bytes));
-    PAGES.with(|pages| pages.borrow_mut().clear());
+/// Give the bytes of an archived font file, for a viewer that fetches files itself. Whether
+/// they are new: the name of a file is the digest of its bytes.
+pub(crate) fn provide(asset: String, bytes: Arc<[u8]>) -> bool {
+    PROVIDED.with(|provided| provided.borrow_mut().insert(asset, bytes).is_none())
 }
 
-#[cfg(test)]
+/// Whether [`provide`] was given the file `asset`.
 pub(crate) fn provided(asset: &str) -> bool {
     PROVIDED.with(|provided| provided.borrow().contains_key(asset))
+}
+
+fn provided_count() -> usize {
+    PROVIDED.with(|provided| provided.borrow().len())
 }
 
 /// The archived font files `model` names, for a viewer that fetches them before layout.
@@ -206,7 +223,7 @@ pub(crate) fn page(
         return None;
     }
     let key = page_key(&[faces.as_slice(), palette_rules(model)].concat());
-    if let Some(page) = find(&key) {
+    if let Some(page) = find(&key).filter(|page| !page.may_load_more()) {
         return Some(page);
     }
     let plan = plan::plan(model);
@@ -232,6 +249,7 @@ pub(crate) fn page(
         unprepared: RefCell::default(),
         limited: RefCell::default(),
         palettes: super::palettes::rules(model),
+        provided: provided_count(),
     });
     PAGES.with(|pages| pages.borrow_mut().insert(key, Rc::downgrade(&page)));
     Some(page)
@@ -371,6 +389,7 @@ impl Source {
 mod tests {
     use super::*;
     use crate::font_files::tests::fixture;
+    use serde_json::json;
 
     #[test]
     fn only_colour_glyphs_of_colr_version_1_are_a_limit() {
@@ -382,5 +401,53 @@ mod tests {
         assert_eq!(limit("DuiTestColor-COLRv1.ttf"), Some(COLR_V1));
         assert_eq!(limit("DuiTestColor-COLRv0.ttf"), None);
         assert_eq!(limit("DuiTestSans-Regular.woff2"), None);
+    }
+
+    fn document(names: &[&str]) -> Value {
+        let faces = names.iter().map(|name| {
+            json!({
+                "family": name, "screenEvidence": {"status": "applies"},
+                "sources": [{"kind": "asset", "asset": asset(name)}],
+            })
+        });
+        json!({"documentStyle": {"fontFaces": faces.collect::<Vec<_>>()}})
+    }
+
+    fn asset(name: &str) -> String {
+        format!("asset-{:x}.ttf", Sha256::digest(fixture(name)))
+    }
+
+    fn give(name: &str) -> bool {
+        provide(asset(name), fixture(name).into())
+    }
+
+    fn loaded(page: &Page) -> Vec<bool> {
+        let faces = page.families.iter().flat_map(|family| &family.faces);
+        faces.map(|face| face.file.is_ok()).collect()
+    }
+
+    #[test]
+    fn a_drawn_page_keeps_its_fonts_while_the_next_picture_brings_them_again() {
+        assert!(give("DuiTestTall.ttf"));
+        let drawn = page(&document(&["DuiTestTall.ttf"]), &mut |_| None).expect("page");
+        assert!(!give("DuiTestTall.ttf"), "nothing new");
+        assert!(find(&drawn.key).is_some_and(|found| Rc::ptr_eq(&found, &drawn)));
+        // A file of another page.
+        assert!(give("DuiTestDigits.ttf"));
+        assert!(find(&drawn.key).is_some_and(|found| Rc::ptr_eq(&found, &drawn)));
+    }
+
+    #[test]
+    fn a_page_that_lacked_a_file_is_read_again_when_a_file_came() {
+        let model = document(&["DuiTestTall.ttf", "DuiTestDigits.ttf"]);
+        give("DuiTestTall.ttf");
+        let before = page(&model, &mut |_| None).expect("page");
+        assert_eq!(loaded(&before), [true, false]);
+        let same = page(&model, &mut |_| None).expect("page");
+        assert!(Rc::ptr_eq(&before, &same), "no file came");
+        give("DuiTestDigits.ttf");
+        assert!(find(&before.key).is_some(), "it is still drawn");
+        let after = page(&model, &mut |_| None).expect("page");
+        assert_eq!(loaded(&after), [true, true]);
     }
 }

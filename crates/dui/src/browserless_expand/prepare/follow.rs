@@ -15,7 +15,7 @@ use super::{
     plan::{ExecutionPlan, plan_execution},
     stop::Stop,
 };
-use crate::served_inputs::{ServedFacts, ServedInputs};
+use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
 use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowStep, Renderer as _};
 use serde_json::{Value, json};
@@ -107,6 +107,12 @@ pub(super) struct ServedDocument<'a> {
 
 impl<'a> ServedDocument<'a> {
     fn changed(&self, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
+        // Neither is a picture, whatever else the document came to.
+        let facts = ServedFacts::of(&result.output);
+        let refused_script = || lost(&facts.refused, &facts.inputs).map(refusal);
+        if let Some(reason) = facts.message.clone().or_else(refused_script) {
+            return refused(self.model, reason, None, &result.output);
+        }
         let received = Instant::now();
         let worker = result.output["metrics"]["follow"].clone();
         let converted = converted_output(

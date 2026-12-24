@@ -4,7 +4,8 @@
 use super::images::Cache;
 use serde_json::Value;
 
-/// Read every archived font file `document` names from beside the archive at `base`.
+/// Read every archived font file `document` names from beside the archive at `base`, but none
+/// that an earlier picture brought.
 /// A file that is missing or whose bytes do not have the digest of its name is left out;
 /// the page-font report then names its face as not loaded.
 pub(super) async fn load(
@@ -14,6 +15,9 @@ pub(super) async fn load(
     read: &mut impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>,
 ) {
     for name in crate::page_fonts::font_assets(document) {
+        if crate::page_fonts::provided(&name) {
+            continue;
+        }
         if let Some(bytes) = cache.fetch(base, &name, read).await {
             crate::page_fonts::provide_font_file(name, bytes);
         }
@@ -46,5 +50,20 @@ mod tests {
         assert_eq!(asked, [format!("dir/{bad}"), format!("dir/{good}")]);
         assert!(crate::page_fonts::provided(&good));
         assert!(!crate::page_fonts::provided(&bad));
+        asked.clear();
+        gpui::block_on(load(
+            &document,
+            "dir/",
+            &mut Cache::default(),
+            &mut async |path, _| {
+                asked.push(path.to_owned());
+                None
+            },
+        ));
+        assert_eq!(
+            asked,
+            [format!("dir/{bad}")],
+            "the other one is here already"
+        );
     }
 }

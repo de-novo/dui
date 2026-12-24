@@ -3,7 +3,13 @@
 use super::{LiveAnswer, LiveCondition, LiveQuery, ProjectEntry};
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
 use serde_json::{Value, json};
-use std::{cell::RefCell, collections::BTreeMap, future::Future, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    future::Future,
+    rc::Rc,
+    time::Duration,
+};
 
 /// How soon another selected screen is followed instead.
 const SELECTION_CHECK: Duration = Duration::from_millis(150);
@@ -64,6 +70,7 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
     let source = Rc::new(source);
     cx.spawn_in(window, async move |view, cx| {
         let heard = Rc::new(RefCell::new(Heard::default()));
+        let latest = Rc::new(Cell::new(0));
         let mut followed: Option<LiveQuery> = None;
         while let Ok(query) = view.update(cx, |view, _| view.live_query()) {
             if query != followed
@@ -76,7 +83,10 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
                         ..Heard::default()
                     };
                 }
+                latest.set(latest.get() + 1);
                 let shown = Shown {
+                    turn: latest.get(),
+                    latest: Rc::clone(&latest),
                     view: view.clone(),
                     source: Rc::clone(&source),
                     query,
@@ -93,6 +103,10 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
 
 /// One screen while the view shows it.
 struct Shown<V, S> {
+    /// The number of this one and of the latest. When the view comes back to a screen, the one
+    /// that followed it before may still wait for an answer.
+    turn: u64,
+    latest: Rc<Cell<u64>>,
     view: WeakEntity<V>,
     source: Rc<S>,
     query: LiveQuery,
@@ -100,9 +114,15 @@ struct Shown<V, S> {
 }
 
 impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
-    /// Ends when the view shows another screen; what it did not take in then is asked for again.
+    /// Ends when another one follows the view; what it did not take in then is asked for again.
+    /// Only [`follow`] decides that. A screen that is not shown now may be back before the next
+    /// look at the selection, which then finds nothing new and starts nobody.
     async fn follow(&self, cx: &mut AsyncWindowContext) {
-        while self.is_shown(cx) {
+        while self.turn == self.latest.get() && self.view.upgrade().is_some() {
+            if !self.is_shown(cx) {
+                cx.background_executor().timer(SELECTION_CHECK).await;
+                continue;
+            }
             let since = self.heard.borrow().revision;
             let Ok(answer) = self.ask(since).await else {
                 cx.background_executor().timer(RETRY).await;
@@ -146,9 +166,9 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
     }
 
     fn is_shown(&self, cx: &mut AsyncWindowContext) -> bool {
-        self.view
-            .update(cx, |view, _| view.live_query())
-            .is_ok_and(|shown| shown.as_ref() == Some(&self.query))
+        let shown = self.view.update(cx, |view, _| view.live_query());
+        self.turn == self.latest.get()
+            && shown.is_ok_and(|shown| shown.as_ref() == Some(&self.query))
     }
 
     /// Takes in what the server says about one screen.

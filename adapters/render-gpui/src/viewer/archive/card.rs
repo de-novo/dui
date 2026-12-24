@@ -57,9 +57,13 @@ pub struct Card {
 }
 
 pub fn location(loc: &Value) -> Option<String> {
+    // The record of an executed page stands where nobody knows who wrote an element.
+    let file = loc["file"].as_str()?;
+    if file.starts_with("browserless-dom") {
+        return None;
+    }
     Some(format!(
-        "{}:{}:{}",
-        loc["file"].as_str()?,
+        "{file}:{}:{}",
         loc["line"].as_u64()?,
         loc["column"].as_u64()?
     ))
@@ -438,6 +442,14 @@ mod tests {
         *,
     };
     use dui_core::source_model::SourceModel;
+
+    #[test]
+    fn the_record_of_an_executed_page_is_no_place_in_the_source() {
+        let place = |file: &str| location(&json!({"file": file, "line": 4, "column": 8}));
+        assert_eq!(place("src/a.tsx").as_deref(), Some("src/a.tsx:4:8"));
+        assert_eq!(place("browserless-dom.json"), None);
+        assert_eq!(place("browserless-dom-0123.json"), None);
+    }
 
     #[test]
     fn switch_rebinds_one_screen_without_mutating_archive() {

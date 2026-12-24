@@ -37,6 +37,8 @@ pub enum LiveCondition {
     Silent(String),
     /// The shown picture is not what the source says, and why.
     Failed(String),
+    /// Nothing runs the app, and its sources or its build are newer than the picture.
+    Unbuilt(String),
 }
 
 impl LiveCondition {
@@ -47,6 +49,7 @@ impl LiveCondition {
             "current" => Some(Self::Current),
             "silent" => Some(Self::Silent(reason())),
             "failed" => Some(Self::Failed(reason())),
+            "unbuilt" => Some(Self::Unbuilt(reason())),
             _ => None,
         }
     }
@@ -57,6 +60,7 @@ impl LiveCondition {
             Self::Current => "current",
             Self::Silent(_) => "silent",
             Self::Failed(_) => "failed",
+            Self::Unbuilt(_) => "unbuilt",
         }
     }
 }

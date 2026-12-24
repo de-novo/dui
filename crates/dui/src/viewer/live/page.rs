@@ -4,7 +4,7 @@ use super::{Condition, Frame, Inner, Outcome, ScreenSource, ended, screens::Rest
 use crate::{
     browserless_expand::{self, ExecuteOptions, KeptDocument, PrepareModelRequest, ServedStep},
     restyle::{Restyle, SheetSwaps},
-    served_inputs::ServedInputs,
+    served_inputs::{ServedInput, ServedInputs, ask},
     served_page::ServedPage,
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -24,6 +24,10 @@ use std::{
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
+/// How often a script that the server refuses is asked for.
+const REPAIR_CHECK: Duration = Duration::from_millis(250);
+/// How long. The script that names it may be the one that is repaired.
+const REPAIR_WAIT: Duration = Duration::from_secs(10);
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(
@@ -40,20 +44,32 @@ pub(super) fn follow(
         });
     };
     while !ended(cancel) {
+        let mut opened = false;
+        let mut lost = None;
         let end = source.work(screen, frame).and_then(|work| {
             let page = Page::open(&inner.origin, work, cancel)?;
             browserless_expand::served_model(page.model(), &page.request(), &mut |step| {
                 let outcome = page.outcome(step);
-                inner.change(cancel, |state| {
+                let goes_on = inner.change(cancel, |state| {
                     let revision = state.revision;
                     if let Some((outcome, sheets)) = outcome {
-                        state.screens.finish(screen, outcome, revision);
-                        state.sheets = sheets;
+                        let missing = state.screens.finish(screen, outcome, revision);
+                        // A page that is open already takes in the repair by itself.
+                        lost = missing.filter(|_| !opened);
+                        if lost.is_none() {
+                            state.sheets = sheets;
+                        }
                     }
                     state.server_spoke();
-                })
+                });
+                opened = true;
+                goes_on && lost.is_none()
             })
         });
+        if let Some(script) = lost {
+            wait_for_repair(&inner.origin, &script, cancel);
+            continue;
+        }
         match end {
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
@@ -71,6 +87,18 @@ pub(super) fn follow(
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
             }
+        }
+    }
+}
+
+/// Waits until the server answers `script`, for a while.
+fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &AtomicBool) {
+    let started = Instant::now();
+    while !ended(cancel) && started.elapsed() < REPAIR_WAIT {
+        thread::sleep(REPAIR_CHECK);
+        let answers = ask(origin, [script.clone()].into(), |_, _| ());
+        if answers.is_some_and(|answers| answers.get(script) == Some(&Some(()))) {
+            return;
         }
     }
 }
@@ -100,6 +128,7 @@ pub(super) fn load(
         || Outcome {
             picture: Err(reason),
             inputs: ServedInputs::default(),
+            refused: Vec::new(),
             kept: None,
         },
         |(outcome, _)| outcome,
@@ -210,6 +239,7 @@ impl Page {
         let outcome = Outcome {
             picture,
             inputs: served.inputs,
+            refused: served.refused,
             kept: None,
         };
         Some((outcome, served.sheets))
