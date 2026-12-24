@@ -49,6 +49,8 @@ import { selects, selectsTexts } from "./text-selection.mjs";
 import { output, pieces } from "./written-values.mjs";
 import { hiddenTextActions } from "./hidden-text.mjs";
 import { movedContentActions } from "./moved-content.mjs";
+import { pagingActions } from "./paging-view.mjs";
+import { sceneWindowActions } from "./scene-windows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -358,6 +360,8 @@ export const ACTIONS = {
   decorations,
   ...hiddenTextActions,
   ...collectionActions,
+  ...pagingActions,
+  ...sceneWindowActions,
   ...edgeActions,
   ...sizingActions,
   ...movedContentActions,

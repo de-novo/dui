@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "description": "The paging view of SwiftUI, an underscored type of the SDK: its pages, and how its configuration lays them out. Measured on macOS 26.5 with four pages in a view of 200 by 120.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "SwiftUI._PagingView": {
+          "views": {
+            "paging": true,
+            "config": "config",
+            "direction": "direction",
+            "page": "page"
+          },
+          "config": null,
+          "direction": null,
+          "page": null
+        }
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {
+        "verdict": "converted",
+        "where": "style",
+        "inputs": [
+          "SwiftUI._PagingView.page",
+          "SwiftUI._PagingView.views",
+          "SwiftUI._PagingViewConfig.direction",
+          "SwiftUI._PagingViewConfig.margin",
+          "SwiftUI._PagingViewConfig.size",
+          "SwiftUI._PagingViewConfig.spacing"
+        ]
+      },
+      {
+        "verdict": "needs-context",
+        "where": "scroll offset",
+        "note": "the speed of the finger that lets go of a page: a picture at rest is the same with it",
+        "inputs": [
+          "SwiftUI._PagingViewConfig.constrainedDeceleration"
+        ]
+      }
+    ]
+  }
+}
