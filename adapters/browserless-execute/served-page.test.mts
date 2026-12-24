@@ -129,6 +129,7 @@ test("a message that the update client puts over the page is its reason, not a p
           super();
           const line = document.createElement('pre');
           line.textContent = text;
+          line.style.cssText = 'position: fixed; inset: 0';
           this.attachShadow({ mode: 'open' }).append(line);
         }
       }
@@ -169,6 +170,7 @@ test("a message that the update client puts over the page is its reason, not a p
 test("in a bundle of named modules the update client is told from the application", async (context) => {
   const overlay = `window.overlay = (text) => {
       const frame = document.createElement('iframe');
+      frame.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%';
       frame.onload = () => { frame.contentDocument.body.innerHTML = '<div>' + text + '</div>'; };
       document.body.append(frame);
     };
@@ -199,4 +201,38 @@ test("in a bundle of named modules the update client is told from the applicatio
   const broken = await page.next();
   assert.equal(broken.follow, "broken");
   assert.equal(broken.reason, "app.js:2 missing bracket");
+});
+
+test("a script that the update client calls speaks for it, but only when it covers the page", async (context) => {
+  const server = await serve(context, {
+    "/": [
+      "text/html",
+      `<!doctype html><p>first</p><script src="/messages.js"></script><script src="/client.js"></script>`,
+    ],
+    "/messages.js": [
+      "text/javascript",
+      `window.show = (text, place) => {
+        const holder = document.createElement('script');
+        const message = document.createElement('div');
+        message.style.cssText = 'position: fixed;' + place;
+        message.textContent = text;
+        holder.type = 'text/plain'; holder.style.display = 'block';
+        holder.append(message); document.body.append(holder);
+      };`,
+    ],
+    "/client.js": [
+      "text/javascript",
+      `show('ready', 'bottom: 20px; left: 20px');
+      new EventSource('/events').onmessage = ({ data }) => {
+        if (data === 'badge') show('building', 'bottom: 20px; left: 20px'); else show(data, 'inset: 0');
+      };`,
+    ],
+  });
+  const page = open(context, server.origin, true);
+  assert.equal((await page.next()).follow, "opened");
+  assert.equal((await page.next()).follow, "unchanged");
+  server.send("badge");
+  assert.equal((await page.next()).follow, "changed");
+  server.send("main.js:1 missing bracket");
+  assert.equal((await page.next()).reason, "main.js:1 missing bracket");
 });

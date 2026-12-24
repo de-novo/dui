@@ -1,0 +1,288 @@
+//! A saved file of the project that the developer's running server said nothing about. A server
+//! that has to be restarted for a change does not say so, so this names what was seen: the save
+//! and the silence.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+    time::{Duration, Instant, SystemTime},
+};
+use url::Url;
+
+/// How often to look for saved files.
+pub(crate) const LOOK: Duration = Duration::from_secs(1);
+/// How long a server may take to its first word. A later word still takes the note away.
+const PATIENCE: Duration = Duration::from_secs(3);
+
+/// Watches the files that git does not ignore. An installed dependency is not among them.
+pub(crate) struct SaveWatch {
+    root: PathBuf,
+    files: ProjectFiles,
+    looked: Instant,
+    save: Option<Save>,
+}
+
+/// The newest save without an answer.
+struct Save {
+    file: String,
+    /// The file was still the old one at this time.
+    after: Instant,
+    noticed: Instant,
+}
+
+impl SaveWatch {
+    /// Nothing when `root` is not in a git repository.
+    pub(crate) fn open(root: &Path, now: Instant) -> Option<Self> {
+        let root = root.canonicalize().ok()?;
+        Some(Self {
+            files: ProjectFiles::read(&root)?,
+            root,
+            looked: now,
+            save: None,
+        })
+    }
+
+    /// The file that the server is silent about, given when it said its last word.
+    pub(crate) fn look(&mut self, now: Instant, last_word: Option<Instant>) -> Option<&str> {
+        if let Some(file) = self.files.newest_save(&self.root) {
+            self.save = Some(Save {
+                file,
+                after: self.looked,
+                noticed: now,
+            });
+        }
+        self.looked = now;
+        self.save
+            .take_if(|save| last_word.is_some_and(|word| word >= save.after));
+        let save = self.save.as_ref()?;
+        (now.duration_since(save.noticed) >= PATIENCE).then_some(save.file.as_str())
+    }
+
+    /// One line about `file`, for a page of the application in `project` that loaded `urls`.
+    pub(crate) fn note<'a>(
+        &self,
+        file: &str,
+        project: &Path,
+        urls: impl IntoIterator<Item = &'a str>,
+    ) -> String {
+        if self.is_loaded(file, project, urls) {
+            format!("{file} was saved and this page loaded it, but the server sent nothing.")
+        } else {
+            format!(
+                "{file} was saved, the server sent nothing. Restart it if the picture should change."
+            )
+        }
+    }
+
+    /// Whether an address names the file: below the application's folder, or by its whole path.
+    /// A file that is only a part of a served bundle has no address of its own.
+    fn is_loaded<'a>(
+        &self,
+        file: &str,
+        project: &Path,
+        urls: impl IntoIterator<Item = &'a str>,
+    ) -> bool {
+        let address = |path: &Path| Url::from_file_path(path).ok();
+        let Some(whole) = address(&self.root.join(file)) else {
+            return false;
+        };
+        let project = project.canonicalize().ok().and_then(|path| address(&path));
+        let below = project
+            .as_ref()
+            .and_then(|project| whole.path().strip_prefix(project.path()));
+        urls.into_iter()
+            .filter_map(|url| Url::parse(url).ok())
+            .any(|url| {
+                url.path().ends_with(whole.path())
+                    || below.is_some_and(|below| below.starts_with('/') && url.path() == below)
+            })
+    }
+}
+
+/// When a file or folder was changed last, and its length.
+type Stamp = (SystemTime, u64);
+
+struct ProjectFiles {
+    stamps: BTreeMap<String, Stamp>,
+    /// A file that comes or goes changes its folder.
+    folders: BTreeMap<PathBuf, Option<Stamp>>,
+}
+
+impl ProjectFiles {
+    fn read(root: &Path) -> Option<Self> {
+        let names = names(root)?;
+        let folders = names
+            .iter()
+            .flat_map(|name| Path::new(name).ancestors().skip(1))
+            .chain([Path::new("")])
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(|folder| root.join(folder))
+            .map(|folder| (folder.clone(), stamp(&folder)))
+            .collect();
+        let stamps = names
+            .into_iter()
+            .filter_map(|name| Some((name.clone(), stamp(&root.join(name))?)))
+            .collect();
+        Some(Self { stamps, folders })
+    }
+
+    /// The file that was saved last since the last call, new ones included.
+    fn newest_save(&mut self, root: &Path) -> Option<String> {
+        let now = if self
+            .folders
+            .iter()
+            .any(|(folder, before)| stamp(folder) != *before)
+        {
+            Self::read(root)?
+        } else {
+            let names = self.stamps.keys();
+            Self {
+                stamps: names
+                    .filter_map(|name| Some((name.clone(), stamp(&root.join(name))?)))
+                    .collect(),
+                folders: std::mem::take(&mut self.folders),
+            }
+        };
+        let before = std::mem::replace(self, now);
+        self.stamps
+            .iter()
+            .filter(|(name, stamp)| before.stamps.get(*name) != Some(stamp))
+            .max_by_key(|(_, stamp)| **stamp)
+            .map(|(name, _)| name.clone())
+    }
+}
+
+fn stamp(path: &Path) -> Option<Stamp> {
+    let metadata = fs::metadata(path).ok()?;
+    Some((metadata.modified().ok()?, metadata.len()))
+}
+
+/// Every file below `root` that git tracks or would offer to add, without what dui writes itself.
+fn names(root: &Path) -> Option<Vec<String>> {
+    let output = Command::new("git")
+        .arg("--no-optional-locks")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z", "--cached", "--others"])
+        .args(["--exclude-standard", "--exclude=.dui/"])
+        .output()
+        .ok()?;
+    output.status.success().then(|| {
+        String::from_utf8_lossy(&output.stdout)
+            .split_terminator('\0')
+            .map(str::to_owned)
+            .collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SECOND: Duration = LOOK;
+
+    /// A repository with an application, a package beside it and an ignored folder.
+    fn repository() -> tempfile::TempDir {
+        let folder = tempfile::tempdir().expect("folder");
+        let git = Command::new("git")
+            .arg("-C")
+            .arg(folder.path())
+            .args(["init", "--quiet"])
+            .status();
+        assert!(git.expect("git").success());
+        for (name, text) in [
+            (".gitignore", "installed/\n"),
+            ("app/tool.config", "1"),
+            ("app/src/a page.ts", "1"),
+            ("package/src/b.ts", "1"),
+            ("installed/c.js", "1"),
+        ] {
+            save(folder.path(), name, text);
+        }
+        folder
+    }
+
+    fn save(root: &Path, name: &str, text: &str) {
+        let path = root.join(name);
+        fs::create_dir_all(path.parent().expect("parent")).expect("folders");
+        fs::write(path, text).expect("file");
+    }
+
+    fn watch(root: &Path, start: Instant) -> SaveWatch {
+        SaveWatch::open(root, start).expect("repository")
+    }
+
+    #[test]
+    fn a_save_without_a_word_is_named_after_a_while_and_until_the_next_word() {
+        let folder = repository();
+        let start = Instant::now();
+        let mut watch = watch(folder.path(), start);
+        let early = Some(start - SECOND);
+        assert_eq!(watch.look(start + SECOND, early), None);
+        save(folder.path(), "app/tool.config", "22");
+        assert_eq!(watch.look(start + SECOND * 2, early), None);
+        assert_eq!(watch.look(start + SECOND * 4, early), None);
+        let silent = Some("app/tool.config");
+        assert_eq!(watch.look(start + SECOND * 5, early), silent);
+        assert_eq!(watch.look(start + SECOND * 60, early), silent);
+        let word = Some(start + SECOND * 60);
+        assert_eq!(watch.look(start + SECOND * 61, word), None);
+        assert_eq!(watch.look(start + SECOND * 90, word), None);
+    }
+
+    #[test]
+    fn a_word_between_the_save_and_the_look_is_an_answer() {
+        let folder = repository();
+        let start = Instant::now();
+        let mut watch = watch(folder.path(), start);
+        save(folder.path(), "app/tool.config", "22");
+        let word = Some(start + SECOND / 2);
+        assert_eq!(watch.look(start + SECOND, word), None);
+        assert_eq!(watch.look(start + SECOND * 30, word), None);
+    }
+
+    #[test]
+    fn only_the_newest_file_is_named_and_none_that_git_ignores_or_dui_writes() {
+        let folder = repository();
+        let start = Instant::now();
+        let mut watch = watch(folder.path(), start);
+        save(folder.path(), "installed/c.js", "22");
+        save(folder.path(), "app/.dui/state.json", "22");
+        fs::remove_file(folder.path().join("package/src/b.ts")).expect("removed");
+        watch.look(start + SECOND, None);
+        assert_eq!(watch.look(start + SECOND * 9, None), None);
+        save(folder.path(), "app/tool.config", "22");
+        watch.look(start + SECOND * 10, None);
+        save(folder.path(), "app/new.config", "1");
+        watch.look(start + SECOND * 11, None);
+        let named = watch.look(start + SECOND * 20, None);
+        assert_eq!(named, Some("app/new.config"));
+    }
+
+    #[test]
+    fn a_file_that_the_page_loaded_is_said_to_be_one() {
+        let folder = repository();
+        let root = folder.path().canonicalize().expect("root");
+        let watch = watch(&root, Instant::now());
+        let package = format!("http://127.0.0.1:1/any{}/package/src/b.ts", root.display());
+        let urls = ["http://127.0.0.1:1/src/a%20page.ts?t=5", package.as_str()];
+        let note = |file: &str| watch.note(file, &root.join("app"), urls);
+        for loaded in ["app/src/a page.ts", "package/src/b.ts"] {
+            assert!(note(loaded).contains("this page loaded it"), "{loaded}");
+        }
+        assert_eq!(
+            note("app/tool.config"),
+            "app/tool.config was saved, the server sent nothing. Restart it if the picture should change."
+        );
+        assert!(!note("src/a page.ts").contains("loaded"));
+    }
+
+    #[test]
+    fn a_folder_without_git_is_not_watched() {
+        let folder = tempfile::tempdir().expect("folder");
+        assert!(SaveWatch::open(folder.path(), Instant::now()).is_none());
+    }
+}
