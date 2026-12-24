@@ -1,6 +1,6 @@
 //! Small capitals a font does not have. CSS Fonts 4 §6.6 `font-variant-caps` lets a browser
 //! draw them as smaller capitals; the size is the one Chrome uses.
-use super::style_values::keyword;
+use super::{shared_style::SharedStyle, style_values::keyword};
 use crate::{
     measure::{TextMeasurer, TextStyle},
     style::ComputedStyle,
@@ -35,7 +35,7 @@ enum Which {
 /// The small capitals of a text, when its font lacks the ones the style asks for.
 pub(super) struct Faked {
     which: Which,
-    style: TextStyle,
+    style: SharedStyle,
 }
 
 const TAGS: [&str; 5] = ["smcp", "c2sc", "pcap", "c2pc", "unic"];
@@ -86,13 +86,13 @@ impl Faked {
         });
         Some(Self {
             which,
-            style: plain,
+            style: plain.into(),
         })
     }
 
     /// What a character is drawn as, when that is something smaller. `before` is whether the
     /// character before it became smaller, which an accent follows.
-    pub fn small(&self, ch: char, before: bool) -> Option<(std::char::ToUppercase, &TextStyle)> {
+    pub fn small(&self, ch: char, before: bool) -> Option<(std::char::ToUppercase, &SharedStyle)> {
         let accent = matches!(ch, '\u{300}'..='\u{36f}');
         let capital = ch.to_uppercase();
         let lowercase = !(capital.len() == 1 && capital.clone().next() == Some(ch));

@@ -110,6 +110,8 @@ final other = MaterialApp(routes: {'/unrelated': 0});
       'PASS Flutter app route maps, conditional entries, nested shells, cross-file source evidence and unresolved routes.',
     );
 
+    await newProjects();
+
     // Positive, conditional, helper-resolved, named, Navigator.pushNamed, and ambiguous/unresolved edges.
     final navRoot = await Directory.systemTemp.createTemp('dui-flutter-edges-');
     try {
@@ -276,5 +278,85 @@ final legacy = MaterialApp(routes: {
     print(
       'PASS Flutter Compass OSS app: ${list.length} routes, ${compassPairs.length} directed transitions with source evidence.',
     );
+  }
+}
+
+/// A project as `flutter create` writes it takes its app class from `material_ui`, a package that
+/// builds on the SDK. Its screen is found before and after the packages are resolved, and a class
+/// of the project with the same name is not mistaken for it.
+Future<void> newProjects() async {
+  final folder = await Directory.systemTemp.createTemp('dui-flutter-new-');
+  Future<void> write(String path, String text) async {
+    final file = File(p.join(folder.path, path));
+    await file.parent.create(recursive: true);
+    await file.writeAsString(text);
+  }
+
+  try {
+    await write('app/pubspec.yaml', '''
+name: first_app
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: any
+''');
+    await write('app/lib/main.dart', '''
+import 'package:material_ui/material_ui.dart';
+void main() => runApp(const MyApp());
+class MyApp extends StatelessWidget {
+  const MyApp();
+  Widget build(BuildContext context) => MaterialApp(home: const HomePage());
+}
+class HomePage extends StatelessWidget {
+  const HomePage();
+  Widget build(BuildContext context) => const Text('Home');
+}
+''');
+    await write('app/lib/own.dart', '''
+import 'package:flutter/widgets.dart';
+class CupertinoApp extends StatelessWidget {
+  const CupertinoApp({required this.routes});
+  final Map<String, Object> routes;
+}
+final own = CupertinoApp(routes: {'/own': 0});
+''');
+    Future<void> check(String when) async {
+      final found = await adapter.discover(p.join(folder.path, 'app'));
+      final list = screens(found);
+      expect(
+        list.length == 1 &&
+            list.single['path'] == '/' &&
+            list.single['source'] == 'lib/main.dart' &&
+            list.single['line'] == 5,
+        '$when: $found',
+      );
+    }
+
+    await check('unresolved packages');
+    await write('flutter/lib/widgets.dart', '''
+class BuildContext {}
+abstract class Widget { const Widget(); }
+abstract class StatelessWidget extends Widget { const StatelessWidget(); }
+class Text extends Widget { const Text(String data); }
+void runApp(Widget app) {}
+''');
+    await write('material_ui/lib/material_ui.dart', '''
+import 'package:flutter/widgets.dart';
+export 'package:flutter/widgets.dart';
+class MaterialApp extends StatelessWidget {
+  const MaterialApp({Widget? home});
+}
+''');
+    await write('app/.dart_tool/package_config.json', '''
+{"configVersion": 2, "packages": [
+  {"name": "first_app", "rootUri": "../", "packageUri": "lib/"},
+  {"name": "flutter", "rootUri": "../../flutter", "packageUri": "lib/"},
+  {"name": "material_ui", "rootUri": "../../material_ui", "packageUri": "lib/"}
+]}
+''');
+    await check('resolved packages');
+    print('PASS a new Flutter project whose app class comes from material_ui.');
+  } finally {
+    await folder.delete(recursive: true);
   }
 }

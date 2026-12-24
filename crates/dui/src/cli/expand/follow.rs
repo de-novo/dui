@@ -5,45 +5,27 @@ use super::{
     output::{ExecutionOutcome, ExpansionOutput},
 };
 use crate::{
-    browserless_expand::{self, PrepareModelRequest},
+    browserless_expand::{self, PrepareModelRequest, ServedStep},
     cli::options::Failure,
     ports::{Reply, failure},
+    served_page::{self, ServedPage},
 };
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
-use std::{fs, path::PathBuf, time::Instant};
+use std::{path::PathBuf, time::Instant};
 
-/// Selects the served page of the chosen route as the document to execute. The folder keeps what
-/// the server answers as long as the result is alive.
+/// Selects the served page of the chosen route as the document to execute.
 pub(super) fn open_page(
     arguments: &mut ExpandArguments<'_>,
-) -> Result<Option<tempfile::TempDir>, Failure> {
+) -> Result<Option<ServedPage>, Failure> {
     let Some(server) = &arguments.server else {
         return Ok(None);
     };
-    let origin = url::Url::parse(server).map_err(|error| failure(2, &error.to_string()))?;
-    let local = matches!(origin.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
-    if origin.scheme() != "http" || !local {
-        return Err(failure(
-            2,
-            "--server takes the http origin of a server on this computer",
-        ));
-    }
+    let origin = served_page::local_origin(server).map_err(|reason| failure(2, &reason))?;
     let route = arguments.execute.route.as_deref().unwrap_or("/");
-    let page = origin
-        .join(route)
-        .map_err(|error| failure(2, &error.to_string()))?;
-    let html = crate::html_map::page(origin.port().unwrap_or(80), page.path())
-        .map_err(|error| failure(3, &error.to_string()))?;
-    let directory = tempfile::tempdir().map_err(|error| failure(3, &error.to_string()))?;
-    let file = directory.path().join("index.html");
-    fs::write(&file, html).map_err(|error| failure(3, &error.to_string()))?;
-    arguments.execute.enabled = true;
-    arguments.execute.served = true;
-    arguments.execute.artifact_root = Some(directory.path().to_owned());
-    arguments.execute.html = Some(file);
-    arguments.execute.base_url = Some(page.to_string());
-    Ok(Some(directory))
+    let page = ServedPage::open(&origin, route).map_err(|reason| failure(3, &reason))?;
+    page.select(&mut arguments.execute);
+    Ok(Some(page))
 }
 
 /// Writes every settled state of the served page and says so on one line each.
@@ -56,7 +38,10 @@ pub(super) fn follow(
         .out
         .ok_or_else(|| failure(2, "--follow requires --out"))?;
     let mut number = 0;
-    let end = browserless_expand::follow_model(model, request, &mut |mut prepared, times| {
+    let end = browserless_expand::served_model(model, request, true, &mut |step| {
+        let ServedStep::Settled(mut prepared, times) = step else {
+            return true;
+        };
         let started = Instant::now();
         let file = numbered(out, number);
         number += 1;

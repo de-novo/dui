@@ -5,7 +5,9 @@ use crate::{
     engine::{
         atomic_baseline, bidi, glyph_space, inline_align,
         output::{BoxNode, EdgeSizes, LayoutFacts},
-        ruby, static_position, tab_stops,
+        ruby,
+        shared_style::SharedStyle,
+        static_position, tab_stops,
         table::BoxArea,
         text_fit, text_rules,
         text_style::specified_font_size_of,
@@ -98,7 +100,7 @@ pub(in crate::engine) struct InlineItem {
     pub(in crate::engine) inline_content_descent: f64,
     pub(in crate::engine) inline_content_line_height: f64,
     pub(in crate::engine) subtree: Option<InlineSubtree>,
-    pub(in crate::engine) style: TextStyle,
+    pub(in crate::engine) style: SharedStyle,
     /// How the box is aligned with the inline box around it.
     pub(in crate::engine) align: inline_align::Align,
     /// The font metrics and line height of a non-atomic box, for its strut.
@@ -258,9 +260,9 @@ pub(in crate::engine) struct InlineChar {
     pub(in crate::engine) ch: char,
     pub(in crate::engine) break_all: bool,
     pub(in crate::engine) item: Option<usize>,
-    pub(in crate::engine) node_id: Option<String>,
+    pub(in crate::engine) node_id: Option<std::sync::Arc<str>>,
     pub(in crate::engine) list_marker: bool,
-    pub(in crate::engine) style: TextStyle,
+    pub(in crate::engine) style: SharedStyle,
     /// The resolved bidi embedding level (UAX #9).
     pub(in crate::engine) bidi: bidi::Levels,
     pub(in crate::engine) glyph: glyph_space::Glyph,
@@ -268,7 +270,11 @@ pub(in crate::engine) struct InlineChar {
 
 impl InlineChar {
     /// A character without rules of its own.
-    pub(in crate::engine) fn mark(ch: char, item: Option<usize>, style: TextStyle) -> Self {
+    pub(in crate::engine) fn mark(
+        ch: char,
+        item: Option<usize>,
+        style: impl Into<SharedStyle>,
+    ) -> Self {
         Self {
             side: None,
             bidi: Default::default(),
@@ -282,7 +288,7 @@ impl InlineChar {
             item,
             node_id: None,
             list_marker: false,
-            style,
+            style: style.into(),
         }
     }
 }
@@ -290,7 +296,7 @@ impl InlineChar {
 #[derive(Clone, Debug)]
 pub(in crate::engine) struct InlineSegment {
     pub(in crate::engine) item: Option<usize>,
-    pub(in crate::engine) node_id: Option<String>,
+    pub(in crate::engine) node_id: Option<std::sync::Arc<str>>,
     pub(in crate::engine) list_marker: bool,
     pub(in crate::engine) text: String,
     pub(in crate::engine) width: f64,
@@ -298,7 +304,7 @@ pub(in crate::engine) struct InlineSegment {
     pub(in crate::engine) ascent: f64,
     pub(in crate::engine) layout_ascent: f64,
     pub(in crate::engine) layout_descent: f64,
-    pub(in crate::engine) style: TextStyle,
+    pub(in crate::engine) style: SharedStyle,
     pub(in crate::engine) break_widths: Vec<f64>,
     pub(in crate::engine) bidi: bidi::Levels,
     pub(in crate::engine) place: inline_align::Placement,

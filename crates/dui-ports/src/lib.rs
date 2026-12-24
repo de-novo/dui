@@ -252,6 +252,17 @@ pub struct BrowserlessExecutionOutput {
     pub stderr: String,
 }
 
+/// What a followed document came to after a change of the server.
+#[derive(Clone, Debug)]
+pub enum FollowStep {
+    /// The page took the change and is at rest again.
+    Settled(BrowserlessExecutionOutput),
+    /// The server said something that changed nothing in the page.
+    Unchanged,
+    /// The server says over the page why it cannot show the source.
+    Broken { reason: String },
+}
+
 /// Why a followed document ended.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FollowEnd {
@@ -349,12 +360,12 @@ pub trait Renderer {
     }
 
     /// Keep the served document of `job` open: `take` gets its settled result, and then a new
-    /// one after each change that the server sent and the page applied. Ends when `take` answers
-    /// false or the page asks for a full reload.
+    /// step after each change that the server sent. While `take` works, changes gather and only
+    /// the last one is given. Ends when `take` answers false or the page asks for a full reload.
     fn follow_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
-        take: &mut dyn FnMut(BrowserlessExecutionOutput) -> bool,
+        take: &mut dyn FnMut(FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn std::error::Error>> {
         let _ = (job, take);
         Err("this renderer does not follow a served document".into())

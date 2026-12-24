@@ -120,12 +120,12 @@ fn chrome_reference_font_shaping_widths_match() {
         let family = cases["fonts"][font_key]["family"].as_str().expect("family");
         let style = reference_style(case, family, size);
         let text = case["text"].as_str().expect("text");
-        let before_estimated = m.estimated;
+        let before_estimated = m.found.estimated;
         let measured = m.measure(text, &style, None);
         assert_eq!(
-            m.estimated, before_estimated,
+            m.found.estimated, before_estimated,
             "{id}: the run must shape with the archived face, not fall back ({:?})",
-            m.reasons
+            m.found.reasons
         );
         let expected = reference["widths"][id]["width"]
             .as_f64()
@@ -193,11 +193,11 @@ fn proven_first_face_wraps_by_advances_and_reuses_em_widths() {
     assert_eq!((a.width, a.height), (15., 12.));
     assert_eq!(m.measure("aa bb", &style, Some(14.)).height, 24.);
     assert_eq!(m.measure("aaaaaaaa", &style, Some(10.)).width, 24.);
-    let count = m.cache.len();
+    let count = m.found.cache.len();
     style.font.size = 20.;
     assert_eq!(m.measure("aaaaaaaa", &style, None).width, 48.);
-    assert_eq!(m.cache.len(), count);
-    assert_eq!(m.estimated, 0);
+    assert_eq!(m.found.cache.len(), count);
+    assert_eq!(m.found.estimated, 0);
     for run in ["한글", "aé", &"x".repeat(MAX_RUN_BYTES + 1)] {
         assert_eq!(
             m.measure(run, &style, None),
@@ -582,7 +582,7 @@ fn splits_only_at_proven_face_changes_and_wraps_with_combined_width() {
         assert_eq!(pass.measure("a 가", &style, Some(13.)).height, 24.);
         assert_eq!(pass.measure("a 가", &style, Some(15.)).height, 12.);
         assert_eq!(pass.report()["secondaryRuns"], 5);
-        assert_eq!(pass.estimated, 0);
+        assert_eq!(pass.found.estimated, 0);
         let unknown = "a나";
         assert_eq!(
             pass.measure(unknown, &style, None),

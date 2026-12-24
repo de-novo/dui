@@ -32,16 +32,15 @@ struct RunWidth {
     secondary: bool,
 }
 
-pub(crate) struct ArchiveText<'a, 's> {
-    session: &'a mut FontSession<'s>,
-    records: Vec<&'a sm::RemoteResource>,
-    families: BTreeMap<String, Vec<Candidate<'a>>>,
+/// What a measurer learned about the texts of a page. Another measurer of the same page goes
+/// on from it.
+#[derive(Default)]
+pub(crate) struct PageTexts {
     fonts: BTreeMap<usize, Option<Loaded>>,
     reused_assets: usize,
     choices: BTreeMap<(String, u16, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String, String), Option<f64>>,
     runs: BTreeMap<(String, u16, String, String), Result<RunWidth, Reason>>,
-    fallback: DeterministicTextMeasurer,
     shaped: usize,
     estimated: usize,
     secondary: usize,
@@ -50,8 +49,31 @@ pub(crate) struct ArchiveText<'a, 's> {
     reasons: BTreeMap<Reason, usize>,
 }
 
+impl PageTexts {
+    pub(crate) fn estimated_advances_only(&self) -> bool {
+        self.shaped == 0
+    }
+}
+
+pub(crate) struct ArchiveText<'a, 's> {
+    session: &'a mut FontSession<'s>,
+    records: Vec<&'a sm::RemoteResource>,
+    families: BTreeMap<String, Vec<Candidate<'a>>>,
+    fallback: DeterministicTextMeasurer,
+    found: PageTexts,
+}
+
 impl<'a, 's> ArchiveText<'a, 's> {
     pub(crate) fn new(model: &'a sm::SourceModel, session: &'a mut FontSession<'s>) -> Self {
+        Self::resuming(model, session, PageTexts::default())
+    }
+
+    /// A measurer that knows already what another one of the same page `found`.
+    pub(crate) fn resuming(
+        model: &'a sm::SourceModel,
+        session: &'a mut FontSession<'s>,
+        found: PageTexts,
+    ) -> Self {
         let mut families = BTreeMap::<String, Vec<Candidate>>::new();
         for (index, face) in model
             .document_style
@@ -97,18 +119,8 @@ impl<'a, 's> ArchiveText<'a, 's> {
             session,
             records,
             families,
-            fonts: BTreeMap::new(),
-            reused_assets: 0,
-            choices: BTreeMap::new(),
-            cache: BTreeMap::new(),
-            runs: BTreeMap::new(),
             fallback: Default::default(),
-            shaped: 0,
-            estimated: 0,
-            secondary: 0,
-            reused: 0,
-            verified: 0,
-            reasons: BTreeMap::new(),
+            found,
         }
     }
 
@@ -152,16 +164,20 @@ impl<'a, 's> ArchiveText<'a, 's> {
             })
     }
 
+    pub(crate) fn into_texts(self) -> PageTexts {
+        self.found
+    }
+
     pub(crate) fn estimated_advances_only(&self) -> bool {
-        self.shaped == 0
+        self.found.estimated_advances_only()
     }
 
     pub(crate) fn report(&self) -> serde_json::Value {
         serde_json::json!({
-            "archivedRuns":self.shaped, "estimatedRuns":self.estimated,
-            "secondaryRuns":self.secondary, "estimatedByReason":self.reasons,
-            "uniqueShapes":self.cache.len(), "reusedShapes":self.reused,
-            "shapingAttempts":self.cache.len()-self.reused, "verifiedAssets":self.verified,"reusedAssets":self.reused_assets,
+            "archivedRuns":self.found.shaped, "estimatedRuns":self.found.estimated,
+            "secondaryRuns":self.found.secondary, "estimatedByReason":self.found.reasons,
+            "uniqueShapes":self.found.cache.len(), "reusedShapes":self.found.reused,
+            "shapingAttempts":self.found.cache.len()-self.found.reused, "verifiedAssets":self.found.verified,"reusedAssets":self.found.reused_assets,
         })
     }
 
@@ -189,16 +205,17 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 continue;
             };
             let index = candidate.index;
-            if self.fonts.len() >= MAX_FACES && !self.fonts.contains_key(&index) {
+            if self.found.fonts.len() >= MAX_FACES && !self.found.fonts.contains_key(&index) {
                 return Err("face-limit");
             }
             let loaded = self
+                .found
                 .fonts
                 .entry(index)
                 .or_insert_with(|| {
                     let (loaded, hit) = self.session.load(candidate.face, &self.records)?;
-                    self.verified += 1;
-                    self.reused_assets += usize::from(hit);
+                    self.found.verified += 1;
+                    self.found.reused_assets += usize::from(hit);
                     Some(loaded)
                 })
                 .as_ref()
@@ -224,13 +241,14 @@ impl<'a, 's> ArchiveText<'a, 's> {
         shaping: &Shaping,
     ) -> Result<f64, Reason> {
         let key = (choice.index, weight, run.to_owned(), shaping.key.clone());
-        if let Some(result) = self.cache.get(&key) {
+        if let Some(result) = self.found.cache.get(&key) {
             return result.ok_or("unsupported-shaping");
         }
-        if self.cache.len() >= MAX_SHAPES {
+        if self.found.cache.len() >= MAX_SHAPES {
             return Err("shape-limit");
         }
         let font = self
+            .found
             .fonts
             .get_mut(&choice.index)
             .and_then(Option::as_mut)
@@ -243,7 +261,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             shaping.key.clone(),
         );
         let result = if let Some(em) = self.session.advances.get(&shared) {
-            self.reused += 1;
+            self.found.reused += 1;
             Some(*em)
         } else {
             let em = font
@@ -256,20 +274,20 @@ impl<'a, 's> ArchiveText<'a, 's> {
             }
             em
         };
-        self.cache.insert(key, result);
+        self.found.cache.insert(key, result);
         result.ok_or("unsupported-shaping")
     }
 
     fn choice_for(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
         let key = (family.to_owned(), weight, ch);
-        if let Some(cached) = self.choices.get(&key) {
+        if let Some(cached) = self.found.choices.get(&key) {
             return *cached;
         }
-        if self.choices.len() >= MAX_SHAPES {
+        if self.found.choices.len() >= MAX_SHAPES {
             return Err("selection-limit");
         }
         let result = self.select(family, weight, ch, true);
-        self.choices.insert(key, result);
+        self.found.choices.insert(key, result);
         result
     }
 
@@ -299,6 +317,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
         axes: &[sm::FontVariationAxis],
     ) -> Result<VerticalMetrics, Reason> {
         let font = self
+            .found
             .fonts
             .get(&choice.index)
             .and_then(Option::as_ref)
@@ -408,12 +427,12 @@ impl<'a, 's> ArchiveText<'a, 's> {
             run.to_owned(),
             shaping.key.clone(),
         );
-        if let Some(cached) = self.runs.get(&key) {
+        if let Some(cached) = self.found.runs.get(&key) {
             return *cached;
         }
         let result = self.shape_spans(family, weight, run, shaping);
-        if self.runs.len() < MAX_SHAPES {
-            self.runs.insert(key, result);
+        if self.found.runs.len() < MAX_SHAPES {
+            self.found.runs.insert(key, result);
         }
         result
     }
@@ -508,7 +527,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             },
         )
         .ok_or(failure)?;
-        self.secondary += usize::from(secondary);
+        self.found.secondary += usize::from(secondary);
         Ok(result)
     }
 }
@@ -629,12 +648,12 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
         match self.local(text, style, limit) {
             Ok(result) => {
-                self.shaped += 1;
+                self.found.shaped += 1;
                 result
             }
             Err(reason) => {
-                self.estimated += 1;
-                *self.reasons.entry(reason).or_default() += 1;
+                self.found.estimated += 1;
+                *self.found.reasons.entry(reason).or_default() += 1;
                 self.fallback.measure(text, style, limit)
             }
         }

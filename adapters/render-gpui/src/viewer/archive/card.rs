@@ -97,6 +97,22 @@ impl Card {
         }
     }
 
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Takes over what `executed` draws; the screen's name, states and selection stay.
+    pub(super) fn replace_picture(&mut self, executed: Card) {
+        self.component = executed.component;
+        self.metadata = executed.metadata;
+        self.images = executed.images;
+        self.item_schemas = executed.item_schemas;
+        self.choices = executed.choices;
+        self.lists = executed.lists;
+        self.slot_ids = executed.slot_ids;
+        self.slot_names = executed.slot_names;
+    }
+
     pub fn has_controls(&self) -> bool {
         !self.states.is_empty()
             || !self.overlays.is_empty()

@@ -11,6 +11,7 @@ use super::{
         white_space::wrapping_space,
     },
     phrases, ruby,
+    shared_style::SharedStyle,
     style_values::keyword,
     text_style::specified_font_size_of,
     words,
@@ -636,7 +637,7 @@ pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMea
     let kerned = |ch: &char| {
         ch.is_alphanumeric() || ch.is_ascii_punctuation() || matches!(ch, '\u{2010}'..='\u{2027}')
     };
-    let mut known: Vec<(char, bool, TextStyle, f64)> = Vec::new();
+    let mut known: Vec<(char, bool, SharedStyle, f64)> = Vec::new();
     let mut kerning = |ch: char, first: bool, space: &InlineSegment| {
         let style = &space.style;
         let old = known
@@ -645,11 +646,8 @@ pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMea
         if let Some(old) = old {
             return old.3;
         }
-        let shaped = TextStyle {
-            white_space: "pre".to_owned(),
-            ..style.clone()
-        };
-        let mut width = |text: &str| measurer.measure(text, &shaped, None).width;
+        let shaped = style.preserved();
+        let mut width = |text: &str| measurer.measure(text, shaped, None).width;
         let pair = if first {
             format!("{ch} ")
         } else {
