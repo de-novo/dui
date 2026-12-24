@@ -8160,6 +8160,18 @@
               {
                 "fr": 1
               }
+          },
+          {
+            "name": "tooltip",
+            "only": [
+              "slot:tooltip"
+            ],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
             ]
           },
           "paddingEnd": 1,
@@ -11329,6 +11341,19 @@
                   "borderRadius": 9999,
                   "justifyContent": "center",
                   "width": 56,
+          {
+            "name": "tooltip",
+            "only": [
+              "!variant:short|short-start|floating|floating-start",
+              "slot:tooltip"
+            ],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
+          },
                   "height": 32
                 },
                 "when": [

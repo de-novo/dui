@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
-  "description": "The tooltips of widgets. One shows only when the application or the producer says so (`shown`). `text` is the argument with its words on any class, `holder` the class that shows them, and `holders` the classes around a widget that have a tooltip for it: with the distance between the middle of the widget and the tooltip that holds without another one (`offset`), and the argument with the views that a builder made (`builder`). `entries` are the classes that are a part of another control, which has no place for their tooltip yet. `worded` are the classes with words of their own, which the language gives (`arguments` in flutter-words.v1.json).",
+  "description": "The tooltips of widgets. One shows only when the application or the producer says so (`shown`). `text` is the argument with its words on any class, `holder` the class that shows them, and `holders` the classes around a widget that have a tooltip for it: with the distance between the middle of the widget and the tooltip that holds without another one (`offset`), and the argument with the views that a builder made (`builder`). `entries` are the classes that are a part of another control, with what they say about the place of their tooltip and the argument that has its words when there is no other text (`label`). `part` is the argument that names the button inside a control whose tooltip shows, and `parts` those buttons, each with the argument that holds the tooltip and the one with words of the application (`words`). `worded` are the classes with words of their own, which the language gives (`arguments` in flutter-words.v1.json).",
   "sources": [
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/Tooltip-class.html", "facts": "the default place: 24 below the middle of the child; the room for the text on phones and on desktops"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/navigation_bar.dart", "facts": "the tooltip of a destination: its label unless it has other words, 42 over its middle"},
+    {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/MaterialLocalizations-class.html", "facts": "the words of the buttons inside calendars, clocks, tables, chips and search views"},
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/widgets/RawTooltip-class.html", "facts": "the views of the builder and their place"},
     {"platform": "flutter", "url": "https://api.flutter.dev/flutter/material/TooltipVisibility-class.html", "facts": "no tooltip shows in it while `visible` is false"}
   ],
@@ -13,7 +15,25 @@
         "text": "tooltip",
         "holder": "material.Tooltip",
         "names": {"message": "message", "of": "wordsOf", "offset": "verticalOffset", "below": "preferBelow", "enabled": "visible"},
-        "entries": ["material.ButtonSegment", "material.DataColumn", "material.NavigationDestination", "widgets.BottomNavigationBarItem"],
+        "entries": {
+          "material.ButtonSegment": {},
+          "material.NavigationDestination": {"label": "label", "verticalOffset": 42, "preferBelow": false}
+        },
+        "part": "visibleTooltip",
+        "parts": {
+          "previousMonth": {"argument": "previousMonthTooltip"},
+          "nextMonth": {"argument": "nextMonthTooltip"},
+          "inputDateMode": {"argument": "modeTooltip"},
+          "calendarMode": {"argument": "modeTooltip"},
+          "inputTimeMode": {"argument": "modeTooltip"},
+          "dialMode": {"argument": "modeTooltip"},
+          "firstPage": {"argument": "firstPageTooltip"},
+          "previousPage": {"argument": "previousPageTooltip"},
+          "nextPage": {"argument": "nextPageTooltip"},
+          "lastPage": {"argument": "lastPageTooltip"},
+          "clearButton": {"argument": "clearTooltip"},
+          "deleteButton": {"argument": "deleteTooltip", "words": "deleteButtonTooltipMessage"}
+        },
         "holders": {
           "material.Tooltip": {"offset": 24},
           "widgets.RawTooltip": {"offset": 0, "builder": "tooltipBuilder"}
@@ -22,12 +42,23 @@
       },
       "words": {
         "arguments": {
-          "material.Tooltip": {"message": {"by": "wordsOf", "of": {"BackButton": "material.backButtonTooltip", "CloseButton": "material.closeButtonTooltip", "DrawerButton": "material.openAppDrawerTooltip", "EndDrawerButton": "material.openAppDrawerTooltip", "PopupMenuButton": "material.showMenuTooltip"}, "unless": ["richMessage"]}}
+          "material.Tooltip": {"message": {"by": "wordsOf", "of": {"BackButton": "material.backButtonTooltip", "CloseButton": "material.closeButtonTooltip", "DrawerButton": "material.openAppDrawerTooltip", "EndDrawerButton": "material.openAppDrawerTooltip", "PopupMenuButton": "material.showMenuTooltip", "previousMonth": "material.previousMonthTooltip", "nextMonth": "material.nextMonthTooltip", "inputDateMode": "material.inputDateModeButtonLabel", "calendarMode": "material.calendarModeButtonLabel", "inputTimeMode": "material.inputTimeModeButtonLabel", "dialMode": "material.dialModeButtonLabel", "firstPage": "material.firstPageTooltip", "previousPage": "material.previousPageTooltip", "nextPage": "material.nextPageTooltip", "lastPage": "material.lastPageTooltip", "clearButton": "material.clearButtonTooltip", "deleteButton": "material.deleteButtonTooltip"}, "unless": ["richMessage"]}}
         }
       },
       "types": {
         "material.Tooltip": {"wordsOf": null, "tooltipRoom": {"amount": "small"}},
-        "widgets.RawTooltip": {"semanticsTooltip": null}
+        "widgets.RawTooltip": {"semanticsTooltip": null},
+        "material.ButtonSegment": {"entryTooltip": {"slot": "tooltip"}},
+        "material.NavigationDestination": {"entryTooltip": {"slot": "tooltip"}}
+      },
+      "kinds": {
+        "calendar": {"previousMonthTooltip": {"slot": "previous-tooltip"}, "nextMonthTooltip": {"slot": "next-tooltip"}},
+        "date-picker": {"previousMonthTooltip": {"slot": "previous-tooltip"}, "nextMonthTooltip": {"slot": "next-tooltip"}, "modeTooltip": {"slot": "mode-tooltip"}},
+        "time-picker": {"modeTooltip": {"slot": "mode-tooltip"}},
+        "time-input": {"modeTooltip": {"slot": "mode-tooltip"}},
+        "table": {"firstPageTooltip": {"slot": "first-page-tooltip"}, "previousPageTooltip": {"slot": "previous-page-tooltip"}, "nextPageTooltip": {"slot": "next-page-tooltip"}, "lastPageTooltip": {"slot": "last-page-tooltip"}},
+        "search-view": {"clearTooltip": {"slot": "clear-tooltip"}},
+        "chip": {"deleteTooltip": {"slot": "delete-tooltip"}}
       },
       "themes": {
         "defaults": {"tooltipRoom": {"by": "platform", "of": {"linux": true, "macOS": true, "windows": true}}},
@@ -44,7 +75,8 @@
   "inputs": {
     "flutter": [
       {"verdict": "not-visual", "note": "a screen reader says it", "inputs": ["*Semantics*.tooltip", "*.semanticsTooltip"]},
-      {"verdict": "needs-context", "where": "control tooltip beside a part of another control", "note": "the look has no place for the tooltip of one entry or of the button inside a chip", "inputs": ["material.ButtonSegment.tooltip", "material.DataColumn.tooltip", "material.NavigationDestination.tooltip", "widgets.BottomNavigationBarItem.tooltip", "*TooltipMessage"]},
+      {"verdict": "needs-context", "where": "control tooltip beside a part of another control", "note": "the look of a table has no place over one cell of its header, and the distance to a bar item depends on the icon and font size of its bar", "inputs": ["material.DataColumn.tooltip", "widgets.BottomNavigationBarItem.tooltip"]},
+      {"verdict": "converted", "where": "control tooltip in the slot `delete-tooltip` of a chip", "note": "drawn when the application says that it shows (`visibleTooltip`)", "inputs": ["*TooltipMessage"]},
       {"verdict": "converted", "where": "control tooltip", "note": "drawn when the application says that it shows (`isTooltipVisible`)", "inputs": ["*.tooltip"]}
     ]
   }

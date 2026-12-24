@@ -1770,7 +1770,8 @@
                       "square": 24
                     },
                     "glyph": "chevronLeft"
-                  }
+                  },
+                  {"name": "tooltip", "only": ["slot:previous-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "previous-tooltip"}
                 ]
               },
               {
@@ -1800,7 +1801,8 @@
                       "square": 24
                     },
                     "glyph": "chevronRight"
-                  }
+                  },
+                  {"name": "tooltip", "only": ["slot:next-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "next-tooltip"}
                 ]
               }
             ]
@@ -2283,7 +2285,8 @@
                           "square": 24
                         },
                         "slot": "mode-icon"
-                      }
+                      },
+                      {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                     ]
                   }
                 ]
@@ -2381,7 +2384,8 @@
                           "square": 24
                         },
                         "slot": "mode-icon"
-                      }
+                      },
+                      {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                     ]
                   }
                 ]
@@ -2418,6 +2422,8 @@
                 "last-enabled"
               ],
               "slots": {
+                "previous-tooltip": "previous-tooltip",
+                "next-tooltip": "next-tooltip",
                 "month": "month",
                 "weekdays": "weekdays",
                 "day-1": "day-1", "day-2": "day-2", "day-3": "day-3", "day-4": "day-4",
@@ -4344,7 +4350,8 @@
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
                   {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "keyboard"},
-                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"},
+                  {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                 ]
               },
               {"name": "space", "style": {"grow": 1}},
@@ -4599,7 +4606,8 @@
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 40, "marginStart": 4},
                 "parts": [
                   {"name": "i", "only": ["!slot:mode-icon"], "style": {"square": 24}, "glyph": "clock"},
-                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"}
+                  {"name": "own", "style": {"square": 24}, "slot": "mode-icon"},
+                  {"name": "tooltip", "only": ["slot:mode-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "mode-tooltip"}
                 ]
               },
               {"name": "space", "style": {"grow": 1}},
@@ -4672,26 +4680,38 @@
                     "name": "first-page", "only": ["has:end-buttons"],
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "firstPage"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "firstPage"},
+                      {"name": "tooltip", "only": ["slot:first-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "first-page-tooltip"}
+                    ]
                   },
                   {
                     "name": "previous-page",
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-start"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronLeft"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "chevronLeft"},
+                      {"name": "tooltip", "only": ["slot:previous-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "previous-page-tooltip"}
+                    ]
                   },
                     {"name": "gap", "style": {"width": 24, "shrink": 0}},
                   {
                     "name": "next-page",
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "chevronRight"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "chevronRight"},
+                      {"name": "tooltip", "only": ["slot:next-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "next-page-tooltip"}
+                    ]
                   },
                   {
                     "name": "last-page", "only": ["has:end-buttons"],
                     "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant/0.54"},
                     "when": [{"if": ["has:at-end"], "style": {"color": "$onSurface/0.205"}}],
-                    "parts": [{"name": "arrow", "style": {"square": 24}, "glyph": "lastPage"}]
+                    "parts": [
+                      {"name": "arrow", "style": {"square": 24}, "glyph": "lastPage"},
+                      {"name": "tooltip", "only": ["slot:last-page-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "last-page-tooltip"}
+                    ]
                   }
                 ]
               }
@@ -4761,7 +4781,10 @@
                 "name": "clear",
                 "only": ["!variant:page", "slot:text", "!slot:trailing-icon"],
                 "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "shrink": 0, "color": "$onSurfaceVariant"},
-                "parts": [{"name": "cross", "style": {"square": 24}, "glyph": "close"}]
+                "parts": [
+                  {"name": "cross", "style": {"square": 24}, "glyph": "close"},
+                  {"name": "tooltip", "only": ["slot:clear-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "clear-tooltip"}
+                ]
               }
             ]
           },
@@ -5717,13 +5740,17 @@
           },
           {
             "name": "trailing-icon",
+            "only": ["slot:trailing-icon"],
             "style": {
               "alignItems": "center",
               "justifyContent": "center",
               "square": 20,
               "overflow": "hidden"
             },
-            "slot": "trailing-icon"
+            "parts": [
+              {"name": "own", "slot": "trailing-icon"},
+              {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
+            ]
           },
           {
             "name": "remove",
@@ -5734,7 +5761,10 @@
               "square": 20,
               "overflow": "hidden"
             },
-            "parts": [{"name": "cross", "style": {"square": 18}, "glyph": "close"}]
+            "parts": [
+              {"name": "cross", "style": {"square": 18}, "glyph": "close"},
+              {"name": "tooltip", "only": ["slot:delete-tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "delete-tooltip"}
+            ]
           }
         ]
       }
@@ -8398,7 +8428,8 @@
               }
             ],
             "slot": "label"
-          }
+          },
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },
@@ -8612,7 +8643,8 @@
             "only": ["!variant:toggle"]
           },
           {"name": "content", "only": ["variant:toggle"], "slot": "content"},
-          {"name": "label", "only": ["variant:toggle"], "slot": "label"}
+          {"name": "label", "only": ["variant:toggle"], "slot": "label"},
+          {"name": "tooltip", "only": ["slot:tooltip"], "style": {"inset": 0, "alignItems": "center", "justifyContent": "center"}, "slot": "tooltip"}
         ]
       }
     },

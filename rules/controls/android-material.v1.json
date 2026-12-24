@@ -6915,6 +6915,16 @@
             "type": "labelLarge",
             "style": {"whiteSpace": "nowrap"},
             "slot": "label"
+          },
+          {
+            "name": "tooltip",
+            "only": ["slot:tooltip"],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
           }
         ]
       }
@@ -10075,6 +10085,16 @@
               }
             ],
             "slot": "label"
+          },
+          {
+            "name": "tooltip",
+            "only": ["slot:tooltip"],
+            "style": {
+              "inset": 0,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "slot": "tooltip"
           }
         ]
       }
