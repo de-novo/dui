@@ -25,7 +25,7 @@ pub(super) fn onto_plane(
 /// The content mask in local coordinates, for culling: the bounds of the screen mask
 /// mapped back through the warp.
 pub(crate) fn local_mask(window: &Window) -> Bounds<Pixels> {
-    let mask = window.content_mask().bounds;
+    let mask = crate::pen::window_mask(window);
     let Some(warp) = current() else {
         return mask;
     };
@@ -57,7 +57,7 @@ pub(crate) fn with_mask(
     paint: &mut dyn FnMut(&mut Window),
 ) {
     if !clip(window, warp_raster::corners(local_rect(rect)), paint) {
-        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| paint(window));
+        crate::pen::masked(window, rect, |window| paint(window));
     }
 }
 
@@ -140,7 +140,7 @@ fn polygon_path(
     warp: &Warp,
     contours: &[Vec<(f64, f64)>],
     scale: Option<f64>,
-) -> Option<gpui::Path> {
+) -> Option<crate::pen::Path> {
     let mut mapped = mapped(warp, contours);
     if let ([own], [shown], Some(scale)) = (contours, mapped.as_slice(), scale)
         && is_cut_plane(own)
@@ -150,15 +150,15 @@ fn polygon_path(
     if mapped.is_empty() {
         return None;
     }
-    let mut builder = gpui::PathBuilder::fill();
+    let mut builder = crate::pen::PathBuilder::fill();
     for contour in mapped {
         let points = contour
             .iter()
             .map(|&(x, y)| point(px(x as f32), px(y as f32)))
             .collect::<Vec<_>>();
-        builder.add_polygon(&points, true);
+        builder.add_polygon(&points);
     }
-    builder.build().ok()
+    builder.build()
 }
 
 pub(super) fn fill_contours(
@@ -168,7 +168,7 @@ pub(super) fn fill_contours(
     color: Hsla,
 ) {
     if let Some(path) = polygon_path(warp, contours, Some(f64::from(window.scale_factor()))) {
-        window.paint_path(path, color);
+        crate::pen::path(window, path, color);
     }
 }
 
@@ -229,7 +229,7 @@ pub(crate) fn clip(
     };
     if let Some((warp, bounds)) = clipped(warp, polygon) {
         with_warp(Some(warp), || {
-            window.with_content_mask(Some(ContentMask { bounds }), |window| paint(window));
+            crate::pen::masked(window, bounds, |window| paint(window));
         });
     }
     true
@@ -294,7 +294,7 @@ pub(super) fn convex_hull(mut points: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 
 /// Under a warp, the filled polygons as one mapped and clipped GPUI path (`Some(None)`
 /// when nothing remains); `None` without a warp, so the caller paints natively.
-pub(crate) fn polygons(contours: &[Vec<(f64, f64)>]) -> Option<Option<gpui::Path>> {
+pub(crate) fn polygons(contours: &[Vec<(f64, f64)>]) -> Option<Option<crate::pen::Path>> {
     let warp = current()?;
     Some(polygon_path(&warp, contours, None))
 }

@@ -166,12 +166,12 @@ pub(crate) fn with_clip(
     if crate::transform::clip(window, warp_contour(area, radii), &mut paint) {
         return;
     }
-    let visible = area.intersect(&window.content_mask().bounds);
+    let visible = area.intersect(&crate::pen::mask(window));
     if visible.is_empty() {
         return;
     }
     if radii == EllipticalRadii::default() {
-        return window.with_content_mask(Some(ContentMask { bounds: area }), paint);
+        return crate::pen::masked(window, area, paint);
     }
     let scale = window.scale_factor();
     let snap = |p: Pixels| (f32::from(p) * scale).round() as i32;
@@ -193,7 +193,7 @@ pub(crate) fn with_clip(
                 contour_point(previous.1 as f32 / scale, row as f32 / scale),
             );
             if !bounds.is_empty() {
-                window.with_content_mask(Some(ContentMask { bounds }), &mut paint);
+                crate::pen::masked(window, bounds, &mut paint);
             }
             start = row;
         }

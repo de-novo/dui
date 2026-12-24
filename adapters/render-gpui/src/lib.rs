@@ -39,6 +39,7 @@ mod minify;
 mod nearest;
 mod page_fonts;
 mod paint_order;
+mod pen;
 mod placement_limits;
 mod raster;
 mod settled;
@@ -98,7 +99,7 @@ mod shadow_list;
 mod svg_files;
 mod values;
 pub mod viewer;
-pub use card::{ArchiveFiles, Card, begin_frame, card_env, screen_model};
+pub use card::{ArchiveFiles, Card, Pace, begin_frame, card_env, screen_model};
 pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 #[cfg(test)]
 pub(crate) use computed_style::compute_style;

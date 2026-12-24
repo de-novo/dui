@@ -118,7 +118,9 @@ pub(crate) fn line(
         // Glyphs stand at quarters of a pixel. Halfway between two of them GPUI takes the left
         // one and Chrome the right one.
         let origin = point(origin.x + px(TIE / device), origin.y);
-        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
+        let above = (line_height - line.ascent - line.descent) / 2.0;
+        let baseline = point(origin.x, origin.y + (above + line.ascent));
+        crate::pen::line(window, line, baseline, color);
         return;
     };
     let Some(fonts) = crate::text_shadow::platform_fonts(cx) else {
@@ -215,7 +217,9 @@ fn upright_line(
                 return;
             }
             let height = line.ascent + line.descent;
-            let _ = line.paint(origin, height, TextAlign::Left, None, window, cx);
+            let above = (height - line.ascent - line.descent) / 2.0;
+            let baseline = point(origin.x, origin.y + (above + line.ascent));
+            crate::pen::line(window, &line, baseline, color);
         }
     };
     let Some(clip) = moved.clip else {
@@ -228,7 +232,7 @@ fn upright_line(
         corner(clip.left(), clip.top()),
         corner(clip.right(), clip.bottom()),
     );
-    window.with_content_mask(Some(gpui::ContentMask { bounds }), paint);
+    crate::pen::masked(window, bounds, paint);
 }
 
 /// Paints a line of plain glyphs at `k` times its size from their coverage, with the start of

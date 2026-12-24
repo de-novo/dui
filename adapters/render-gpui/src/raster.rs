@@ -416,9 +416,7 @@ pub(crate) fn paint_at(
         crate::transform::raster_image(window, bounds, image, sampling);
         return Some(());
     }
-    window
-        .paint_image(bounds, bounds, gpui::Corners::default(), image, 0, false)
-        .ok()
+    crate::pen::image(window, (bounds, bounds), gpui::Corners::default(), image).ok()
 }
 
 /// The colour of one paint across a tile.

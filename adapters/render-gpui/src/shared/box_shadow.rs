@@ -307,7 +307,7 @@ fn outside(
     (area, radii, cut): (Rect, EllipticalRadii, Cut),
     mut paint: impl FnMut(&mut Window),
 ) {
-    let mask = window.content_mask().bounds;
+    let mask = crate::pen::mask(window);
     let (left, right) = (f32::from(mask.left()), f32::from(mask.right()));
     let (top, bottom) = (f32::from(mask.top()), f32::from(mask.bottom()));
     let cut = (window.scale_factor(), cut);
@@ -322,7 +322,7 @@ fn outside(
     }
     for region in regions.into_iter().flatten() {
         if region.intersects(&mask) {
-            window.with_content_mask(Some(ContentMask { bounds: region }), &mut paint);
+            crate::pen::masked(window, region, &mut paint);
         }
     }
 }
@@ -346,9 +346,9 @@ fn inside(
 ) {
     for (y0, y1, x0, x1) in row_bands(area, radii, (window.scale_factor(), Cut::Touched)) {
         if let Some(region) = rect(x0, y0, x1, y1)
-            && region.intersects(&window.content_mask().bounds)
+            && region.intersects(&crate::pen::mask(window))
         {
-            window.with_content_mask(Some(ContentMask { bounds: region }), &mut paint);
+            crate::pen::masked(window, region, &mut paint);
         }
     }
 }
@@ -589,7 +589,7 @@ fn paint_square(window: &mut Window, mut shadow: Masked, source: &gpui::BoxShado
             spread_radius: px(0.0),
             ..gaussian(source)
         };
-        window.paint_drop_shadows(edges, Corners::default(), std::slice::from_ref(&placed));
+        crate::pen::shadow(window, edges, Corners::default(), placed);
     } else {
         shadow.shape.area = edges;
         shadow.paint(window);
@@ -675,7 +675,7 @@ pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui:
                 masked().paint(window);
             } else if shadow.blur_radius <= px(0.0) {
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
-                    window.paint_path(path, shadow.color);
+                    crate::pen::path(window, path, shadow.color);
                 }
             } else if rounded(shape_radii) || shaped(shape_radii) {
                 masked().paint(window);
@@ -721,7 +721,7 @@ fn paint_band(
     let Some(band) = super::box_shape::band(&area, shadow.spread_radius) else {
         return false;
     };
-    window.paint_path(band, shadow.color);
+    crate::pen::path(window, band, shadow.color);
     true
 }
 
@@ -775,20 +775,16 @@ pub(super) fn paint_inset(
             if sharp && !rounded(hole_radii) {
                 // Everything inside the padding box but outside the hole.
                 if hole.is_empty() {
-                    window.paint_quad(gpui::fill(padding_box, shadow.color));
+                    crate::pen::quad(window, gpui::fill(padding_box, shadow.color));
                 } else {
                     outside(window, (hole, hole_radii, Cut::Centre), |window| {
-                        window.paint_quad(gpui::fill(padding_box, shadow.color));
+                        crate::pen::quad(window, gpui::fill(padding_box, shadow.color));
                     });
                 }
             } else if let Some(circular) = circular_hole(radii, hole_radii, spread)
                 .filter(|_| !sharp && !hole.is_empty() && !rounded(hole_radii))
             {
-                window.paint_inset_shadows(
-                    padding_box,
-                    circular,
-                    std::slice::from_ref(&gaussian(shadow)),
-                );
+                crate::pen::shadow(window, padding_box, circular, gaussian(shadow));
             } else {
                 masked().paint(window);
             }

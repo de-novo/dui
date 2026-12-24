@@ -300,13 +300,13 @@ pub(super) fn warp_contour(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<
 pub(super) fn rounded_rectangle_path(
     rect: Bounds<Pixels>,
     radii: EllipticalRadii,
-) -> Option<gpui::Path> {
+) -> Option<crate::pen::Path> {
     if let Some(path) = crate::transform::polygons(&[warp_contour(rect, radii)]) {
         return path;
     }
-    let mut builder = gpui::PathBuilder::fill();
+    let mut builder = crate::pen::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
-    builder.build().ok()
+    builder.build()
 }
 
 fn inset_border_radii(
@@ -336,7 +336,7 @@ pub(super) fn rounded_border_path(
     rect: Bounds<Pixels>,
     radii: EllipticalRadii,
     widths: Edges<Pixels>,
-) -> Option<gpui::Path> {
+) -> Option<crate::pen::Path> {
     let left_width = f32::from(widths.left);
     let top_width = f32::from(widths.top);
     let right_width = f32::from(widths.right);
@@ -353,10 +353,10 @@ pub(super) fn rounded_border_path(
     {
         return path;
     }
-    let mut builder = gpui::PathBuilder::fill();
+    let mut builder = crate::pen::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
     rounded_rectangle_contour(&mut builder, inner, inner_radii);
-    builder.build().ok()
+    builder.build()
 }
 
 pub(super) fn inset(

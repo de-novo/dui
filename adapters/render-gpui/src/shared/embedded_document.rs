@@ -90,7 +90,7 @@ impl SharedPainter<'_> {
             origin: frame(node).origin + point(px(left as f32), px(top as f32)),
             size: size(px(width), px(height)),
         };
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        crate::pen::masked(window, bounds, |window| {
             card.paint_over(bounds.origin, self.scale, window, cx);
         });
     }

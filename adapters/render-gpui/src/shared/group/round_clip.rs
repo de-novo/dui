@@ -79,7 +79,7 @@ impl<'a> SharedPainter<'a> {
         if chain.is_none() || crate::transform::active() {
             return None;
         }
-        let mask = window.content_mask().bounds;
+        let mask = crate::pen::mask(window);
         let clips = self.round_clips(chain, mask)?;
         if !self.draws_alone(step) || check(self, std::slice::from_ref(step), 0, None).is_some() {
             return None;
@@ -346,8 +346,8 @@ fn outside(squares: &[Rect], window: &mut Window, paint: &mut dyn FnMut(&mut Win
     if squares.is_empty() {
         return paint(window);
     }
-    for bounds in around(window.content_mask().bounds, squares) {
-        window.with_content_mask(Some(ContentMask { bounds }), &mut *paint);
+    for bounds in around(crate::pen::mask(window), squares) {
+        crate::pen::masked(window, bounds, &mut *paint);
     }
 }
 

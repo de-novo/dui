@@ -626,7 +626,7 @@ fn with(window: &mut Window, area: &Area, paint: &mut dyn FnMut(&mut Window)) {
         return;
     }
     let scale = f64::from(window.scale_factor());
-    let mask = window.content_mask().bounds;
+    let mask = crate::pen::mask(window);
     let device = |value: gpui::Pixels| (f64::from(f32::from(value)) * scale).round() as i32;
     for band in bands(
         contours,
@@ -643,7 +643,7 @@ fn with(window: &mut Window, area: &Area, paint: &mut dyn FnMut(&mut Window)) {
         for (left, right) in band.spans {
             let bounds = Bounds::from_corners(at(left, band.rows.start), at(right, band.rows.end));
             if !bounds.intersect(&mask).is_empty() {
-                window.with_content_mask(Some(ContentMask { bounds }), &mut *paint);
+                crate::pen::masked(window, bounds, &mut *paint);
             }
         }
     }
