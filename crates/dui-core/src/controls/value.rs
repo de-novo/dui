@@ -281,21 +281,15 @@ fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V
         return Ok(whole_points(times * percent, fixed));
     }
     if let Some(percent) = linear.percent {
-        let term = |value, unit| Node::Dimension {
-            value: rounded(value),
-            unit,
-        };
-        return Ok(if fixed == 0.0 {
-            length(rounded(times * percent), LengthUnit::Percent)
+        let percent = rounded(times * percent);
+        let margin = linear.inside.as_deref();
+        let margin = margin.map_or(Ok(0.0), |margin| amount(margin, context))?;
+        return Ok(if margin != 0.0 {
+            sum(inside(percent, margin), fixed)
+        } else if fixed != 0.0 {
+            sum(dimension(percent, LengthUnit::Percent), fixed)
         } else {
-            V::LengthExpression {
-                expression: Node::Sum {
-                    terms: vec![
-                        term(times * percent, LengthUnit::Percent),
-                        term(fixed, LengthUnit::Dp),
-                    ],
-                },
-            }
+            length(percent, LengthUnit::Percent)
         });
     }
     let value = rounded(line(times, linear, context)?);
@@ -307,10 +301,38 @@ fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V
     })
 }
 
+fn dimension(value: f64, unit: LengthUnit) -> Node {
+    Node::Dimension { value, unit }
+}
+
+/// A length that the layout calculates, and a fixed one after it.
+fn sum(first: Node, fixed: f64) -> V {
+    let fixed = dimension(rounded(fixed), LengthUnit::Dp);
+    V::LengthExpression {
+        expression: Node::Sum {
+            terms: vec![first, fixed],
+        },
+    }
+}
+
+/// A share of the parent that stays this far from both of its ends.
+fn inside(percent: f64, margin: f64) -> Node {
+    let end = Node::Sum {
+        terms: vec![
+            dimension(100.0, LengthUnit::Percent),
+            dimension(-margin, LengthUnit::Dp),
+        ],
+    };
+    Node::Clamp {
+        min: Box::new(dimension(margin, LengthUnit::Dp)),
+        preferred: Box::new(dimension(percent, LengthUnit::Percent)),
+        max: Box::new(end),
+    }
+}
+
 /// A share of the parent and a fixed length, rounded down to whole points. Both keep all their
 /// digits, so that rounding does not lose a point to a rounded share.
 fn whole_points(percent: f64, fixed: f64) -> V {
-    let dimension = |value, unit| Node::Dimension { value, unit };
     let share = dimension(percent, LengthUnit::Percent);
     let value = if fixed == 0.0 {
         share
@@ -347,7 +369,9 @@ fn plus(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
 /// `times × by + plus`, where `by` is one unless written.
 fn line(times: f64, linear: &Linear, context: &dyn Context) -> Result<f64, String> {
     let value = times * linear.by.or(linear.dp).unwrap_or(1.0) + plus(linear, context)?;
-    Ok(value.min(linear.most.unwrap_or(f64::INFINITY)))
+    Ok(value
+        .min(linear.most.unwrap_or(f64::INFINITY))
+        .max(linear.least.unwrap_or(f64::NEG_INFINITY)))
 }
 
 /// A number of a look, with those of the control in it.
@@ -394,8 +418,14 @@ fn over(top: &str, under: &str) -> String {
     }
 }
 
-/// Colour tokens inside a complete model value, such as the stops of a gradient.
+/// Colour tokens, and numbers that follow one of the control's, inside a complete model value,
+/// such as the stops of a gradient.
 fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
+    if value.get("times").is_some() {
+        let linear: Linear = serde_json::from_value(value.take()).map_err(|e| e.to_string())?;
+        *value = rounded(line(times(&linear, context)?, &linear, context)?).into();
+        return Ok(());
+    }
     match value {
         Value::String(text) if text.starts_with('$') => *text = color(text, context)?,
         Value::Array(items) => {

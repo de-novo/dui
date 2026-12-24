@@ -66,7 +66,7 @@ fn crossing(
             let (Some(pa), Some(pb)) = (&projected[a.plane], &projected[b.plane]) else {
                 continue;
             };
-            if a.plane == b.plane {
+            if a.plane == b.plane || pa.empty || pb.empty {
                 continue;
             }
             let overlap = clip(&a.polygon, &b.polygon);

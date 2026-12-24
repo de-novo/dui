@@ -1,86 +1,22 @@
 """Derived dui 0.4 render-cell inventory and fixture generation helpers."""
 
 import json
-import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "render-web/model-validator"))
+from acceptance import value_kinds
 
 ROOT = Path(__file__).resolve().parents[3]
 ADAPTER = ROOT / "adapters/render-macos"
 SCHEMA = json.loads((ROOT / "schemas/source-model.v1.schema.json").read_text())
-VALIDATE_RS = (ROOT / "crates/dui-core/src/source_model/validate.rs").read_text()
 
 UNITS = SCHEMA["$defs"]["length"]["properties"]["unit"]["enum"]
 PROPERTIES = SCHEMA["$defs"]["styleProperty"]["enum"]
 ROLES = SCHEMA["$defs"]["elementRole"]["enum"]
 
 
-def _tuple_end(text: str, start: int) -> int:
-    depth = 0
-    for index in range(start, len(text)):
-        char = text[index]
-        if char in "([{":
-            depth += 1
-        elif char in ")]}":
-            depth -= 1
-            if depth == 0:
-                return index + 1
-    raise ValueError("unclosed tuple in accepts")
-
-
-def parse_accepts() -> dict:
-    """Parse the regular Rust table in validate.rs into value-kind flags.
-
-    The parser is intentionally strict: an unrecognized tuple shape is an error, so a
-    schema or validate.rs change cannot silently produce a stale cell inventory.
-    """
-    marker = "let (length, number, color, keywords): (bool, bool, bool, Option<&[&str]>) = match property {"
-    start = VALIDATE_RS.index(marker) + len(marker)
-    end = VALIDATE_RS.index("\n    };", start)
-    body = VALIDATE_RS[start:end]
-    result = {}
-    pos = 0
-    pattern = re.compile(r"(P::[A-Za-z]+(?:\s*\|\s*P::[A-Za-z]+)*)\s*=>\s*\{?\s*\(", re.M)
-    while True:
-        match = pattern.search(body, pos)
-        if not match:
-            break
-        tuple_start = match.end() - 1
-        tuple_stop = _tuple_end(body, tuple_start)
-        tuple_text = body[tuple_start:tuple_stop]
-        pos = tuple_stop
-        scalar = tuple_text.strip()[1:-1].strip()
-        if scalar.startswith("SIZE") or "SIZE" in scalar:
-            scalar = scalar.replace("SIZE", '&["auto","fill","fit"]')
-        parts = [part.strip() for part in re.split(r",\s*(?![^\[]*\])", scalar) if part.strip()]
-        while len(parts) < 4:
-            parts.append("")
-        length = parts[0] == "true"
-        number = parts[1] == "true"
-        color = parts[2] == "true"
-        kwpart = parts[3]
-        if kwpart.startswith("None"):
-            keywords = None
-        else:
-            keywords = re.findall(r'"([^"]+)"', kwpart)
-        names = re.findall(r"P::([A-Za-z]+)", match.group(1))
-        for rust_name in names:
-            camel = rust_name[0].lower() + rust_name[1:]
-            result[camel] = {"length": length, "number": number, "color": color, "keywords": keywords}
-    # The early returns in accepts are intentionally regular and are part of the parsed source.
-    for prop in ("gridTemplateColumns", "gridTemplateRows"):
-        result[prop] = {"tracks": True, "length": False, "number": False, "color": False, "keywords": []}
-    result["transform"] = {"transforms": True, "length": False, "number": False, "color": False, "keywords": []}
-    for prop in ("gridColumnStart", "gridRowStart"):
-        result[prop] = {"length": False, "number": True, "color": False, "keywords": ["auto"], "integer": True}
-    for prop in ("gridColumnSpan", "gridRowSpan"):
-        result[prop] = {"length": False, "number": True, "color": False, "keywords": [], "integer": True}
-    missing = sorted(set(PROPERTIES) - set(result))
-    extra = sorted(set(result) - set(PROPERTIES))
-    if missing or extra:
-        raise SystemExit(f"accepts parser mismatch missing={missing} extra={extra}")
-    return result
-
-ACCEPTS = parse_accepts()
+ACCEPTS = value_kinds(PROPERTIES)
 TRACK_KINDS = ["length", "fr", "auto", "min-content", "max-content", "minmax"]
 TRANSFORM_OPS = ["translate", "scale", "rotate"]
 WHEN_KINDS = ["minWidth", "maxWidth", "interaction", "colorScheme", "expr"]
@@ -92,25 +28,25 @@ def derive_cells() -> list[str]:
     cells = []
     for prop in PROPERTIES:
         accepted = ACCEPTS[prop]
-        if accepted.get("length"):
+        if accepted["length"]:
             for unit in UNITS:
                 cells.append(f"style.{prop}=length:{unit}")
             cells.append(f"style.{prop}=clamp")
-        if accepted.get("number"):
+        if accepted["number"]:
             cells.append(f"style.{prop}=number")
-        if accepted.get("color"):
+        if accepted["color"]:
             cells.append(f"style.{prop}=color")
-        if accepted.get("keywords") is None:
+        if accepted["text"]:
             cells.append(f"style.{prop}=text")
-        if accepted.get("tracks"):
+        if accepted["tracks"]:
             cells.append(f"style.{prop}=tracks")
             for kind in TRACK_KINDS:
                 cells.append(f"style.{prop}=tracks:{kind}")
-        if accepted.get("transforms"):
+        if accepted["transforms"]:
             cells.append(f"style.{prop}=transforms")
             for operation in TRANSFORM_OPS:
                 cells.append(f"style.{prop}=transforms:{operation}")
-        for keyword in accepted.get("keywords") or []:
+        for keyword in accepted["keywords"]:
             cells.append(f"style.{prop}={keyword}")
         cells.extend([f"style.{prop}=inherit", f"style.{prop}=token", f"style.{prop}=unresolved"])
     cells.extend(f"when.{kind}" for kind in WHEN_KINDS)

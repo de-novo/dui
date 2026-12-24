@@ -236,7 +236,19 @@ fn text(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<Ren
     let rules: [(&'static str, &[&str], &str, &str); 2] = [
         (
             "textAlign",
-            &["center", "right", "end", "left", "start", "justify"],
+            // dui-layout places the lines; the `-webkit-*` words also align the block
+            // children (CSS Text 4 §7.1).
+            &[
+                "center",
+                "right",
+                "end",
+                "left",
+                "start",
+                "justify",
+                "-webkit-left",
+                "-webkit-center",
+                "-webkit-right",
+            ],
             "unknown text alignment",
             "expected a keyword",
         ),

@@ -22,15 +22,22 @@ const imageNetworkLedger = new Set();
 function imageEvidenceState(element) {
   return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
 }
-function resolvedImageUrl(src) {
+// The window whose document an image belongs to; a frame has one of its own.
+const windowOf = (element) => element.ownerDocument.defaultView ?? window;
+// The address `src` names in the document of the image, which for a frame is not the one of the page.
+function resolvedImageUrl(element, src) {
   if (!src) return undefined;
-  try { return new URL(src, documentBaseUrl()).href; } catch { return undefined; }
+  const bases = windowOf(element) === window ? [] : [element.baseURI];
+  for (const base of [...bases, documentBaseUrl()]) {
+    try { return new URL(src, base).href; } catch { /* A blank frame resolves against its page. */ }
+  }
+  return undefined;
 }
 // The URL a loaded image was fetched from, resolved against the document base URL (which
 // honours `<base href>`) as a browser resolves `src`.
-function loadedImageUrl(state) {
+function loadedImageUrl(element, state) {
   if (state.status !== 'loaded') return undefined;
-  return state.currentSrc || resolvedImageUrl(state.src);
+  return state.currentSrc || resolvedImageUrl(element, state.src);
 }
 function imageComplete(state) {
   return (!state.src && !state.srcset) || state.status === 'loaded' || state.status === 'failed';
@@ -39,7 +46,7 @@ export function serializedImageEvidence(element) {
   const state = imageEvidenceState(element);
   return {
     src: state.src,
-    url: loadedImageUrl(state),
+    url: loadedImageUrl(element, state),
     ...(assetPrefix ? { assetPrefix, servedPath: state.servedPath } : {}),
     srcset: state.srcset,
     loading: state.loading,
@@ -76,9 +83,9 @@ function imageBytesFromDataUrl(src) {
     return null;
   }
 }
-function imageEncodingError() {
+function imageEncodingError(view) {
   try {
-    return new window.DOMException('The image could not be decoded.', 'EncodingError');
+    return new view.DOMException('The image could not be decoded.', 'EncodingError');
   } catch {
     const error = new Error('The image could not be decoded.');
     error.name = 'EncodingError';
@@ -88,7 +95,7 @@ function imageEncodingError() {
 function rejectImageDecodeWaiters(state) {
   const waiters = state?.decodeWaiters?.splice(0) ?? [];
   for (const waiter of waiters) {
-    scheduleVirtual(() => waiter.reject(imageEncodingError()), 0, [], false);
+    scheduleVirtual(() => waiter.reject(imageEncodingError(state.view)), 0, [], false);
   }
 }
 function settleImageDecodeWaiters(state, loaded) {
@@ -96,17 +103,18 @@ function settleImageDecodeWaiters(state, loaded) {
   for (const waiter of waiters) {
     scheduleVirtual(() => {
       if (loaded) waiter.resolve();
-      else waiter.reject(imageEncodingError());
+      else waiter.reject(imageEncodingError(state.view));
     }, 0, [], false);
   }
 }
 function decodeImage() {
   const element = this;
-  return new window.Promise((resolve, reject) => {
+  const view = windowOf(element);
+  return new view.Promise((resolve, reject) => {
     queueMicrotask(() => {
       const state = imageStates.get(element);
       if (!state || (!state.src && !state.srcset) || state.status === 'failed') {
-        scheduleVirtual(() => reject(imageEncodingError()), 0, [], false);
+        scheduleVirtual(() => reject(imageEncodingError(view)), 0, [], false);
         return;
       }
       if (state.status === 'loaded') {
@@ -128,12 +136,12 @@ function settleImage(element, token, outcome) {
     state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
     state.orientation = outcome.dimensions?.orientation;
     state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
-    element.dispatchEvent(new window.Event('load'));
+    element.dispatchEvent(new state.view.Event('load'));
     settleImageDecodeWaiters(state, true);
   } else if (outcome.failed) {
     state.status = 'failed';
     state.reason = outcome.reason ?? 'failed';
-    element.dispatchEvent(new window.Event('error'));
+    element.dispatchEvent(new state.view.Event('error'));
     settleImageDecodeWaiters(state, false);
   }
 }
@@ -217,8 +225,8 @@ function startImageRequest(element, state) {
     return;
   }
   state.density = selection.density;
-  state.currentSrc = resolvedImageUrl(selection.url) ?? '';
-  requestImage(element, selection.url, state.token);
+  state.currentSrc = resolvedImageUrl(element, selection.url) ?? '';
+  requestImage(element, state.view === window ? selection.url : state.currentSrc, state.token);
 }
 function reconsiderLazyImage(element) {
   const state = imageStates.get(element);
@@ -226,6 +234,11 @@ function reconsiderLazyImage(element) {
   if (!element.isConnected) {
     state.intersection = 'not-intersecting';
     state.reason = 'not-connected';
+    return;
+  }
+  if (state.view !== window) {
+    // No layout of a frame says whether the image is near the viewport.
+    state.reason = 'intersection-unknown';
     return;
   }
   const intersection = computeIntersection(element, null, '0px', 'lazy-image');
@@ -269,6 +282,7 @@ function processImage(element) {
   rejectImageDecodeWaiters(prior);
   const state = {
     token,
+    view: windowOf(element),
     ...input,
     status: 'pending',
     intersection: input.loading === 'lazy' ? 'unknown' : 'not-applicable',
@@ -282,7 +296,8 @@ function processImage(element) {
     decodeWaiters: [],
   };
   imageStates.set(element, state);
-  trackedImages.add(element);
+  // The report lists the images of the document; those of a frame are in none of its elements.
+  if (state.view === window) trackedImages.add(element);
   if (!input.src && !input.srcset) return;
   if (input.loading === 'lazy') {
     state.lazyWaiting = true;
@@ -302,85 +317,87 @@ function processInsertedImage(element) {
   }
   processImage(element);
 }
-export function installImages() {
-  if (window.HTMLImageElement) {
-    for (const [name, pick] of Object.entries({
-      complete(element, state) { return imageComplete(state); },
-      naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
-      naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
-      currentSrc(element, state) { return state.currentSrc ?? ''; },
-    })) {
-      Object.defineProperty(window.HTMLImageElement.prototype, name, {
-        configurable: true,
-        get() { return pick(this, imageEvidenceState(this)); },
-      });
-    }
-    if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
-      Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
-        configurable: true,
-        enumerable: true,
-        writable: true,
-        value: decodeImage,
-      });
-    }
-    try {
-      const imagePrototype = window.HTMLImageElement.prototype;
-      const patchImageSourceSetter = (name) => {
-        const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
-        if (!descriptor || typeof descriptor.set !== 'function') return;
-        const originalSet = descriptor.set;
-        Object.defineProperty(imagePrototype, name, {
-          ...descriptor,
-          set(value) {
-            const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
-            const before = this.getAttribute(attributeName);
-            originalSet.call(this, value);
-            if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
-            processImage(this);
-          },
-        });
-      };
-      for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
-      const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
-      const patchImageAttributeMethod = (name) => {
-        const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
-        if (!descriptor || typeof descriptor.value !== 'function') return;
-        const original = descriptor.value;
-        Object.defineProperty(window.Element.prototype, name, {
-          ...descriptor,
-          value(...args) {
-            const attributeName = String(args[0] ?? '').toLowerCase();
-            const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
-            const before = tracked ? this.getAttribute(attributeName) : null;
-            const result = original.apply(this, args);
-            if (tracked) {
-              if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
-              processImage(this);
-            }
-            return result;
-          },
-        });
-      };
-      for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
-    } catch (error) {
-      missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    const imageObserver = new window.MutationObserver((records) => {
-      for (const record of records) {
-        if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
-        for (const node of record.addedNodes ?? []) {
-          if (node?.nodeType !== 1) continue;
-          if (node.localName === 'img') processInsertedImage(node);
-          if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
-        }
-      }
+// What an application reads from an image and asks of it.
+function installImageState(prototype) {
+  for (const [name, pick] of Object.entries({
+    complete(state) { return imageComplete(state); },
+    naturalWidth(state) { return state.status === 'loaded' ? state.width : 0; },
+    naturalHeight(state) { return state.status === 'loaded' ? state.height : 0; },
+    currentSrc(state) { return state.currentSrc ?? ''; },
+  })) {
+    Object.defineProperty(prototype, name, {
+      configurable: true,
+      get() { return pick(imageEvidenceState(this)); },
     });
-    imageObserver.observe(window.document, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
-    });
-    for (const image of window.document.querySelectorAll('img')) processImage(image);
   }
+  if (Object.hasOwn(prototype, 'decode')) return;
+  Object.defineProperty(prototype, 'decode', { configurable: true, enumerable: true, writable: true, value: decodeImage });
+}
+
+const imageAttributeNames = ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'];
+function noteImageWrite(element, attribute, before) {
+  if (element.getAttribute(attribute) !== before) noteStyleInputChange();
+  processImage(element);
+}
+function trackImageProperty(prototype, name) {
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+  if (typeof descriptor?.set !== 'function') return;
+  const attribute = name.toLowerCase();
+  Object.defineProperty(prototype, name, {
+    ...descriptor,
+    set(value) {
+      const before = this.getAttribute(attribute);
+      descriptor.set.call(this, value);
+      noteImageWrite(this, attribute, before);
+    },
+  });
+}
+function trackAttributeMethod(prototype, name) {
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+  if (typeof descriptor?.value !== 'function') return;
+  const original = descriptor.value;
+  Object.defineProperty(prototype, name, {
+    ...descriptor,
+    value(...args) {
+      const attribute = String(args[0] ?? '').toLowerCase();
+      const tracked = this.localName === 'img' && imageAttributeNames.includes(attribute);
+      const before = tracked ? this.getAttribute(attribute) : null;
+      const result = original.apply(this, args);
+      if (tracked) noteImageWrite(this, attribute, before);
+      return result;
+    },
+  });
+}
+// An assignment starts its request at once, before the observer hears of it.
+function trackImageWrites(target) {
+  try {
+    for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) trackImageProperty(target.HTMLImageElement.prototype, name);
+    for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) trackAttributeMethod(target.Element.prototype, name);
+  } catch (error) {
+    missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+function observeImages(target) {
+  const observer = new target.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
+      for (const node of record.addedNodes ?? []) {
+        if (node?.nodeType !== 1) continue;
+        if (node.localName === 'img') processInsertedImage(node);
+        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
+      }
+    }
+  });
+  observer.observe(target.document, {
+    childList: true, subtree: true, attributes: true, attributeFilter: imageAttributeNames,
+  });
+}
+
+/** Loads the images of a window, that of the document or of a frame, on the virtual clock. */
+export function installImages(target = window) {
+  if (!target.HTMLImageElement) return;
+  installImageState(target.HTMLImageElement.prototype);
+  trackImageWrites(target);
+  observeImages(target);
+  for (const image of target.document.querySelectorAll('img')) processImage(image);
 }

@@ -119,6 +119,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "repeatedCopyBlueStep",
     "repeatedCopyOpacityStep",
     "repeatedCopyColor",
+    // Motion sampling writes the copies that differ.
+    "repeatedCopyDelay",
     // dui-layout already placed the boxes and text lines these styles move.
     "borderCollapse",
     "borderSpacing",
@@ -222,6 +224,10 @@ pub(super) const PROPERTIES: &[&str] = &[
     "minimumLinesAfterBreak",
     "wrapShape",
     "wrapShapeMargin",
+    "wrapShapeImageThreshold",
+    // CSS Sizing 4 frame-sizing: Chrome 161 never resizes a frame by it, so a frame keeps
+    // the size dui-layout gives it with every value.
+    "embeddedContentSizing",
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",

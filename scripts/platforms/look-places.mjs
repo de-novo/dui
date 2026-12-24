@@ -8,7 +8,10 @@ const OWN_PLACE = ["number index", "number count"];
 // Conditions that compare a repetition with a number of the control.
 const COMPARED = ["below", "at", "current", "before", "after"];
 
-function ofCondition(condition, repeated = true) {
+// `focused or slot:text`: one of several conditions is enough.
+const ofCondition = (condition, repeated = true) => condition.split(" or ").flatMap((one) => ofOne(one, repeated));
+
+function ofOne(condition, repeated) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
   if (names === undefined && !repeated && (field === "first" || field === "last")) return OWN_PLACE;
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
@@ -34,7 +37,8 @@ function placeOf(field, name) {
 
 // The numbers of the control that a computed number of a look comes from.
 const NUMBERS = { rest: ["value"], span: ["start"], secondaryShare: ["secondary"], whole: ["value"], each: [], hue: [], saturation: [], brightness: [], level: ["value"], units: ["minimum", "maximum"] };
-const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
+// `interval/divisions` divides one number by another, so both of them decide it.
+const numberPlaces = (name) => name.split("/").flatMap((one) => NUMBERS[one] ?? [one]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {
   if (!value || typeof value !== "object") return;

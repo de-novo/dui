@@ -2,7 +2,7 @@
 
 use super::{
     context::{SharedPaintContext, first_line_color},
-    glyph_baseline, glyph_ink, marker_image,
+    formula_text, glyph_baseline, glyph_ink, marker_image,
     marker_symbol::paint_marker_symbol,
     native_paint,
     painter::SharedPainter,
@@ -250,8 +250,11 @@ impl SharedPainter<'_> {
         let mut baseline = (node.y + fragment.baseline) as f32;
         if !crate::transform::active() {
             // Under a transform the row is that of the baseline on the screen.
-            baseline =
-                glyph_baseline::snapped(baseline, window.scale_factor(), node.pixel_snapping);
+            let (exact, device) = (baseline, window.scale_factor());
+            baseline = glyph_baseline::snapped(exact, device, node.pixel_snapping);
+            if !fragment.glyphs.is_empty() {
+                *line = Arc::new(formula_text::on_rows(&line, (exact, baseline), device));
+            }
         }
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
@@ -367,6 +370,7 @@ impl SharedPainter<'_> {
             None,
         );
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
+        formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);
         let plain = (*line).clone();
         let font = &fragment.style.font;

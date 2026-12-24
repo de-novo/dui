@@ -19,34 +19,16 @@ pub(super) struct ServerDocumentBudget {
     pub(super) cancellation: Option<Arc<AtomicBool>>,
 }
 
-pub(super) fn server_document_html(
+/// What the server worker needs to know of the build, the route and the selected state.
+fn server_worker_state(
     project: &Path,
     route: &str,
     server: &Value,
     inputs: Option<&Value>,
     state: Option<&str>,
-    budget: ServerDocumentBudget,
-) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
-    let ServerDocumentBudget {
-        timeout,
-        memory_cap_bytes,
-        cancellation,
-    } = budget;
-    let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
-        format!("execution-input-missing: route {route}: built server entry is not recorded")
-    })?;
-    let server_entry = path_in_project(project, entry);
-    if !server_entry.is_file() {
-        return Err(format!(
-            "execution-input-missing: route {route}: built server entry is missing at {entry}"
-        ));
-    }
-    let build_output = server
-        .get("buildOutput")
-        .and_then(Value::as_str)
-        .unwrap_or(".next");
-    let build_output = path_in_project(project, build_output);
-    let mut read_roots = vec![build_output.clone()];
+    build_output: &Path,
+) -> Result<Value, String> {
+    let mut read_roots = vec![build_output.to_path_buf()];
     if let Some(values) = server.get("dependencyRoots").and_then(Value::as_array) {
         for value in values.iter().filter_map(Value::as_str) {
             read_roots.push(path_in_project(project, value));
@@ -88,7 +70,12 @@ pub(super) fn server_document_html(
         let target = worker_state
             .get_mut("request")
             .and_then(Value::as_object_mut)
-            .expect("request object");
+            .ok_or_else(|| {
+                format!(
+                    "execution-input-missing: route {route}: the state gives \
+                     execution.server.request without the execution.request it extends"
+                )
+            })?;
         merge_objects(target, server_request);
     }
     if let Some(provenance) = layered_state(inputs, state).and_then(|(_, entry)| {
@@ -100,21 +87,56 @@ pub(super) fn server_document_html(
     }) {
         worker_state["requestProvenance"] = provenance;
     }
+    Ok(worker_state)
+}
+
+pub(super) fn server_document_html(
+    project: &Path,
+    route: &str,
+    server: &Value,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    budget: ServerDocumentBudget,
+) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
+    let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
+        format!("execution-input-missing: route {route}: built server entry is not recorded")
+    })?;
+    let server_entry = path_in_project(project, entry);
+    if !server_entry.is_file() {
+        return Err(format!(
+            "execution-input-missing: route {route}: built server entry is missing at {entry}"
+        ));
+    }
+    let build_output = server
+        .get("buildOutput")
+        .and_then(Value::as_str)
+        .unwrap_or(".next");
+    let build_output = path_in_project(project, build_output);
+    let worker_state = server_worker_state(project, route, server, inputs, state, &build_output)?;
     let request_url = route.to_owned();
     let job = BrowserlessServerRenderJob {
         build_output_root: build_output.canonicalize().unwrap_or(build_output),
         server_entry,
         request_url,
         state: worker_state,
-        timeout,
-        memory_cap_bytes,
+        timeout: budget.timeout,
+        memory_cap_bytes: budget.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
-        cancellation,
+        cancellation: budget.cancellation,
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let rendered = dui_ports::Renderer::render_browserless_server(&mut renderer, &job)
         .map_err(|error| error.to_string())?;
     let output = rendered.output;
+    let html = rendered_html(route, &output)?;
+    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let path = directory.path().join("index.html");
+    fs::write(&path, html).map_err(|error| error.to_string())?;
+    Ok((directory, path, output))
+}
+
+/// The document of a server render, or why it proves none.
+fn rendered_html<'a>(route: &str, output: &'a Value) -> Result<&'a str, String> {
     if let Some(message) = output
         .get("error")
         .and_then(|error| error.get("message"))
@@ -170,8 +192,47 @@ pub(super) fn server_document_html(
             "execution-input-missing: route {route}: built server returned no HTML document"
         ));
     }
-    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
-    let path = directory.path().join("index.html");
-    fs::write(&path, html).map_err(|error| error.to_string())?;
-    Ok((directory, path, output))
+    Ok(html)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn worker_state_for(execution: Value) -> Result<Value, String> {
+        let directory = tempfile::tempdir().expect("project");
+        let inputs = json!({"defaultState":"default","states":{"default":{"execution":execution}}});
+        server_worker_state(
+            directory.path(),
+            "/account",
+            &json!({}),
+            Some(&inputs),
+            None,
+            directory.path(),
+        )
+    }
+
+    #[test]
+    fn server_request_fields_extend_the_request_of_the_state() {
+        let state = worker_state_for(json!({
+            "request":{"method":"GET"},
+            "server":{"request":{"headers":{"x-tenant":"one"}}},
+        }))
+        .expect("state");
+        assert_eq!(
+            state["request"],
+            json!({"method":"GET","headers":{"x-tenant":"one"}})
+        );
+    }
+
+    #[test]
+    fn server_request_fields_without_a_request_are_an_error_with_a_reason() {
+        let reason = worker_state_for(json!({"server":{"request":{"method":"GET"}}}))
+            .expect_err("nothing to extend");
+        assert!(
+            reason.starts_with("execution-input-missing: route /account:"),
+            "{reason}"
+        );
+        assert!(reason.contains("execution.server.request"), "{reason}");
+    }
 }

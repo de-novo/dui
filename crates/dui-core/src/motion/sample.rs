@@ -1,5 +1,6 @@
 //! From a model and a moment to the model of that moment.
 
+use crate::motion::copies::{Lag, Later};
 use crate::motion::cut::Cutting;
 use crate::motion::defaults;
 use crate::motion::effect;
@@ -47,14 +48,33 @@ pub enum MotionNoteKind {
 pub fn sample(
     model: &SourceModel,
     moment: &Moment,
+    layout: impl FnMut(&SourceModel) -> Places,
+) -> Sample {
+    let Some(later) = Later::of(model, moment) else {
+        return stages(model, moment, &BTreeMap::new(), layout);
+    };
+    let mut sample = stages(&later.model, &later.moment, &later.lags, layout);
+    for note in &mut sample.notes {
+        later.name_source(&mut note.animation);
+        later.name_source(&mut note.target);
+    }
+    sample.notes.sort();
+    sample.notes.dedup();
+    sample
+}
+
+fn stages(
+    model: &SourceModel,
+    moment: &Moment,
+    lags: &BTreeMap<String, Lag>,
     mut layout: impl FnMut(&SourceModel) -> Places,
 ) -> Sample {
     let places = if moment.boxes.is_empty() {
         Places::new()
     } else {
-        layout(&screen(model, moment, Stage::Draft).model)
+        layout(&screen(model, moment, lags, Stage::Draft).model)
     };
-    screen(model, moment, Stage::Drawn(&places))
+    screen(model, moment, lags, Stage::Drawn(&places))
 }
 
 /// What a screen is made for.
@@ -66,10 +86,15 @@ pub(super) enum Stage<'a> {
     Drawn(&'a Places),
 }
 
-fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
+fn screen(
+    model: &SourceModel,
+    moment: &Moment,
+    lags: &BTreeMap<String, Lag>,
+    stage: Stage<'_>,
+) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
-    let running = running(model, moment, &tokens, &mut notes);
+    let running = running(model, moment, lags, &tokens, &mut notes);
     let mut targets: BTreeMap<&str, Vec<&Running>> = BTreeMap::new();
     for running in &running {
         let target = running.animation.target.as_str();
@@ -362,7 +387,7 @@ fn holds_painted(own: &[StyleDeclaration]) -> bool {
 }
 
 /// The children and the boxes a renderer draws beside them.
-fn drawn_children(node: &Node) -> Vec<&Node> {
+pub(super) fn drawn_children(node: &Node) -> Vec<&Node> {
     let mut children = node.children();
     if let Node::Element(element) = node {
         if let Some(boxes) = &element.generated_boxes {

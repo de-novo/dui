@@ -77,6 +77,7 @@ export const WITHOUT_PROOF: Group[] = [
       "repeatedCopyBlueStep",
       "repeatedCopyOpacityStep",
       "repeatedCopyColor",
+      "repeatedCopyDelay",
     ],
   },
   {
@@ -234,16 +235,6 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
-      "the model holds no embedded document: an iframe's content is neither extracted nor loaded, so no frame has a content size to take",
-    properties: ["embeddedContentSizing"],
-  },
-  {
-    reason:
-      "the model's wrapShape has no image form, so no float area comes from an image's alpha for the threshold to cut",
-    properties: ["wrapShapeImageThreshold"],
-  },
-  {
-    reason:
       "CSS anchor positioning keeps an overflowing box inside its original containing block, whose edges no property moves in, and the room to them also decides the fallback and the size from the area, which only a second placement could follow",
     properties: [
       "placementMarginTop",
@@ -276,4 +267,22 @@ const byProperty = new Map(
 /** The reason a property's cells have no proof, if they have none. */
 export function withoutProofReason(property: string): string | undefined {
   return byProperty.get(property)?.reason;
+}
+
+/** Single values of a property whose other values are proved. */
+const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
+  {
+    reason:
+      "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
+    cells: ["style.textMask=text"],
+  },
+];
+
+const byCell = new Map(
+  WITHOUT_PROOF_CELLS.flatMap((group) => group.cells.map((cell) => [cell, group] as const)),
+);
+
+/** The reason one cell has no proof while other values of its property have. */
+export function withoutProofCellReason(cell: string): string | undefined {
+  return byCell.get(cell)?.reason;
 }

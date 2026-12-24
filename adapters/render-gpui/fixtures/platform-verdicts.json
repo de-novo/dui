@@ -1,0 +1,31 @@
+{
+"hosts": {
+  "android": {"source":"Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059)","options":[]},
+  "android-material": {"source":"Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)","options":[]},
+  "android-material2": {"source":"Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)","options":[]},
+  "compose": {"source":"Measured by scripts/platforms/compose-host with ImageComposeScene, Compose Multiplatform 1.13.0, Kotlin 2.5.0, JDK 21.0.13.1+2-LTS","options":[]},
+  "flutter": {"source":"Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4","options":[]},
+  "gtk": {"source":"Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0","options":[]},
+  "gtk-default": {"source":"Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1","options":[]}
+},
+"cells": {
+  "android style.fontExtentPadding=font-extents": "shown in alert-dialog (dark)",
+  "android style.fontExtentPadding=none": "shown in date-picker (dark)",
+  "android-material style.elevationUnderBox=band": "shown in list-row-hovered (light)",
+  "android-material style.fontExtentPadding=font-extents": "shown in alert-dialog (dark)",
+  "android-material style.fontExtentPadding=none": "no visible effect in badge-8 (dark)",
+  "android-material2 style.fontExtentPadding=font-extents": "shown in alert-dialog (dark)",
+  "android-material2 style.fontExtentPadding=none": "no visible effect in badge-8 (dark)",
+  "compose style.pixelSnapping=round": "no visible effect in button-compose (dark)",
+  "flutter style.pixelSnapping=none": "no visible effect in button-material3 (dark)",
+  "flutter style.wheelCompactness=number": "shown in date-picker+long-time-cupertino (dark)",
+  "flutter style.wheelCurvature=number": "shown in date-picker+long-time-cupertino (dark)",
+  "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
+  "gtk style.truncationPosition=end": "no visible effect in text-label-overflow-end (dark-inactive)",
+  "gtk style.truncationPosition=middle": "shown in text-label-overflow-middle (dark-inactive)",
+  "gtk style.truncationPosition=start": "shown in text-label-overflow-start (dark-inactive)",
+  "gtk-default style.truncationPosition=end": "no visible effect in text-label-overflow-end (dark-inactive)",
+  "gtk-default style.truncationPosition=middle": "shown in text-label-overflow-middle (dark-inactive)",
+  "gtk-default style.truncationPosition=start": "shown in text-label-overflow-start (dark-inactive)"
+}
+}

@@ -5,7 +5,7 @@ use super::{
     container_fixed_point::cascade_decisions,
     measurement_reads::{limit_measurement_evidence, mark_absent_read_paths, unknown_read_target},
     model_queries::{collect_expanded_elements, element_style_value, literal_string},
-    visual_rects::collect_visual_rects,
+    visual_rects::{VisualRect, collect_visual_rects},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{LayoutInput, layout_model_with_inline_containment};
@@ -109,6 +109,118 @@ pub(super) struct MeasurementViewport {
     pub(super) empty_cascade_complete: bool,
 }
 
+impl MeasurementViewport {
+    fn layout_input(&self, component: &str) -> LayoutInput {
+        LayoutInput {
+            component: component.to_owned(),
+            width: self.width,
+            height: self.height,
+            root_font_size: self.root_font_size,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        }
+    }
+}
+
+/// The rectangles of the texts a probe asks about.
+fn probe_feedback(
+    model: &sm::SourceModel,
+    root: &sm::Node,
+    reads: &Value,
+    texts: &[Value],
+    input: &LayoutInput,
+    measurer: &mut impl dui_layout::TextMeasurer,
+) -> Value {
+    // A text mutation can change selector matching through :empty,
+    // including inside :has(). Do not extrapolate across that boundary.
+    let depends_on_empty = model.built_css_cascade.as_ref().is_some_and(|cascade| {
+        cascade
+            .rules
+            .iter()
+            .any(|rule| rule.selector.to_ascii_lowercase().contains(":empty"))
+    });
+    let mut probes = reads["reads"][0]["xpath"]
+        .as_str()
+        .and_then(|path| probe_rectangles(root, path, texts, input, measurer));
+    if depends_on_empty && let Some(probes) = probes.as_mut().and_then(Value::as_object_mut) {
+        probes.remove("");
+    }
+    json!({"probes": probes})
+}
+
+/// A laid-out page with what its painted rectangles depend on.
+struct LaidOutPage<'a> {
+    tree: &'a dui_layout::BoxTree,
+    facts: &'a dui_layout::LayoutFacts,
+    elements: std::collections::BTreeMap<String, &'a sm::Element>,
+    viewport: &'a MeasurementViewport,
+}
+
+type Translations = std::collections::BTreeMap<String, Option<(f64, f64)>>;
+
+impl LaidOutPage<'_> {
+    /// The painted rectangle of every element, moved by its animation.
+    fn visual_rects(
+        &self,
+        animation_translations: &Translations,
+    ) -> std::collections::BTreeMap<String, Option<VisualRect>> {
+        let mut visuals = std::collections::BTreeMap::new();
+        collect_visual_rects(
+            &self.tree.root,
+            None,
+            false,
+            &self.elements,
+            self.facts,
+            animation_translations,
+            self.viewport.width,
+            self.viewport.height,
+            self.viewport.root_font_size.unwrap_or(16.0),
+            &mut visuals,
+        );
+        visuals
+    }
+}
+
+fn read_visual(rect: VisualRect) -> dui_layout_reads::VisualRect {
+    dui_layout_reads::VisualRect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        matrix: rect.matrix.map(|matrix| dui_layout_reads::VisualMatrix {
+            a: matrix.a,
+            b: matrix.b,
+            c: matrix.c,
+            d: matrix.d,
+            e: matrix.e,
+            f: matrix.f,
+        }),
+    }
+}
+
+/// Adds the rectangles at the exact clock origin to the boxes without a settled one.
+/// Ordinary boxes stay for later reads of this same DOM digest.
+fn add_initial_visuals(
+    boxes: &mut serde_json::Map<String, Value>,
+    xpaths: &std::collections::BTreeMap<String, String>,
+    sampled: std::collections::BTreeMap<String, Option<VisualRect>>,
+) {
+    for (id, rect) in sampled {
+        if let Some(rect) = rect
+            && let Some(path) = xpaths.get(&id)
+            && let Some(entry) = boxes.get_mut(path)
+            && entry["visualStatus"] == "unresolved"
+            && entry["sizeOnly"] != true
+            && [rect.x, rect.y, rect.width, rect.height]
+                .iter()
+                .all(|v| v.is_finite())
+        {
+            entry["initialVisual"] = json!([rect.x, rect.y, rect.width, rect.height]);
+        }
+    }
+}
+
 pub(super) fn measurement_feedback(
     fonts: &mut crate::archive_text::FontSession<'_>,
     reads: &mut Value,
@@ -117,21 +229,7 @@ pub(super) fn measurement_feedback(
     viewport: MeasurementViewport,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
 ) -> Result<MeasurementFeedback, String> {
-    let MeasurementViewport {
-        width,
-        height,
-        root_font_size,
-        empty_cascade_complete,
-    } = viewport;
-    let input = LayoutInput {
-        component: component.to_owned(),
-        width,
-        height,
-        root_font_size,
-        font_scale: None,
-        zoom: None,
-        color_scheme: None,
-    };
+    let input = viewport.layout_input(component);
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
     let root = &model
         .components
@@ -140,23 +238,10 @@ pub(super) fn measurement_feedback(
         .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
         .root;
     if let Some(texts) = reads["probeTexts"].as_array() {
-        // A text mutation can change selector matching through :empty,
-        // including inside :has(). Do not extrapolate across that boundary.
-        let depends_on_empty = model.built_css_cascade.as_ref().is_some_and(|cascade| {
-            cascade
-                .rules
-                .iter()
-                .any(|rule| rule.selector.to_ascii_lowercase().contains(":empty"))
-        });
-        let probes = reads["reads"][0]["xpath"]
-            .as_str()
-            .and_then(|path| probe_rectangles(root, path, texts, &input, &mut measurer));
-        let mut probes = probes;
-        if depends_on_empty && let Some(probes) = probes.as_mut().and_then(Value::as_object_mut) {
-            probes.remove("");
-        }
-        return Ok((json!({"probes":probes}), Default::default()));
+        let probes = probe_feedback(model, root, reads, texts, &input, &mut measurer);
+        return Ok((probes, Default::default()));
     }
+    let cascade = model.built_css_cascade.as_ref();
     let execution_time = model
         .executed_document
         .as_ref()
@@ -164,15 +249,14 @@ pub(super) fn measurement_feedback(
     let evidence = dui_layout_reads::geometry_evidence(root);
     let index = dui_layout_reads::measurement_elements(
         &evidence,
-        model.built_css_cascade.as_ref(),
+        cascade,
         cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
-    let animation_translations =
-        index.transform_animation_elements(model.built_css_cascade.as_ref(), None);
+    let settled_translations = index.transform_animation_elements(cascade, None);
     let initial_translations = reads["initialRem"]
         .as_f64()
-        .map(|rem| index.transform_animation_elements(model.built_css_cascade.as_ref(), Some(rem)));
+        .map(|rem| index.transform_animation_elements(cascade, Some(rem)));
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -185,40 +269,16 @@ pub(super) fn measurement_feedback(
     mark_absent_read_paths(reads, &xpaths);
     let mut elements = std::collections::BTreeMap::new();
     collect_expanded_elements(root, &mut elements);
-    let mut visuals = std::collections::BTreeMap::new();
-    collect_visual_rects(
-        &tree.root,
-        None,
-        false,
-        &elements,
-        &facts,
-        &animation_translations,
-        width,
-        height,
-        root_font_size.unwrap_or(16.0),
-        &mut visuals,
-    );
-    let visuals = visuals
+    let page = LaidOutPage {
+        tree: &tree,
+        facts: &facts,
+        elements,
+        viewport: &viewport,
+    };
+    let visuals = page
+        .visual_rects(&settled_translations)
         .into_iter()
-        .map(|(id, rect)| {
-            (
-                id,
-                rect.map(|rect| dui_layout_reads::VisualRect {
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                    matrix: rect.matrix.map(|matrix| dui_layout_reads::VisualMatrix {
-                        a: matrix.a,
-                        b: matrix.b,
-                        c: matrix.c,
-                        d: matrix.d,
-                        e: matrix.e,
-                        f: matrix.f,
-                    }),
-                }),
-            )
-        })
+        .map(|(id, rect)| (id, rect.map(read_visual)))
         .collect();
     let (mut boxes, mut unresolved, invariance) =
         dui_layout_reads::measurement_boxes_with_invariance(
@@ -228,8 +288,8 @@ pub(super) fn measurement_feedback(
                 facts: &facts,
                 visuals: &visuals,
                 estimated_advances_only: measurer.estimated_advances_only(),
-                cascade: model.built_css_cascade.as_ref(),
-                empty_cascade_complete,
+                cascade,
+                empty_cascade_complete: viewport.empty_cascade_complete,
                 read_targets: &reads["reads"]
                     .as_array()
                     .into_iter()
@@ -239,35 +299,8 @@ pub(super) fn measurement_feedback(
             },
             |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
         );
-    // Compose a second visual matrix only for the exact clock origin.
-    // Preserve ordinary boxes for later reads of this same DOM digest.
-    if let Some(initial) = initial_translations.filter(|t| t != &animation_translations) {
-        let mut sampled = std::collections::BTreeMap::new();
-        collect_visual_rects(
-            &tree.root,
-            None,
-            false,
-            &elements,
-            &facts,
-            &initial,
-            width,
-            height,
-            root_font_size.unwrap_or(16.0),
-            &mut sampled,
-        );
-        for (id, rect) in sampled {
-            if let Some(rect) = rect
-                && let Some(path) = xpaths.get(&id)
-                && let Some(entry) = boxes.get_mut(path)
-                && entry["visualStatus"] == "unresolved"
-                && entry["sizeOnly"] != true
-                && [rect.x, rect.y, rect.width, rect.height]
-                    .iter()
-                    .all(|v| v.is_finite())
-            {
-                entry["initialVisual"] = json!([rect.x, rect.y, rect.width, rect.height]);
-            }
-        }
+    if let Some(initial) = initial_translations.filter(|t| t != &settled_translations) {
+        add_initial_visuals(&mut boxes, &xpaths, page.visual_rects(&initial));
     }
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
@@ -281,7 +314,7 @@ pub(super) fn measurement_feedback(
     Ok((
         json!({
             "version": 2,
-            "viewport": {"width": width, "height": height},
+            "viewport": {"width": viewport.width, "height": viewport.height},
             "boxes": boxes,
             "invariance": invariance,
             "fontAdvances": measurer.report(),
@@ -290,6 +323,76 @@ pub(super) fn measurement_feedback(
         }),
         canvas_sizes,
     ))
+}
+
+/// The custom properties with a non-finite value that a geometry declaration still waits for,
+/// each with the live path of its element.
+fn blocking_custom_properties<'a>(
+    elements: &std::collections::BTreeMap<String, &'a sm::Element>,
+) -> BTreeSet<(&'a str, &'a str)> {
+    let mut dependencies = BTreeSet::new();
+    for element in elements.values() {
+        let Some(path) = element
+            .props
+            .get("data-dui-execution-xpath")
+            .and_then(literal_string)
+        else {
+            continue;
+        };
+        for declaration in &element.style {
+            let sm::StyleValue::Unresolved { text, .. } = &declaration.value else {
+                continue;
+            };
+            if !dui_layout::property_affects_geometry(declaration.property)
+                || !(text.contains("NaN") || text.contains("Infinity"))
+            {
+                continue;
+            }
+            for part in declaration.from.text.split("var(").skip(1) {
+                if let Some((key, _)) = part.split_once([',', ')']) {
+                    dependencies.insert((path, key.trim()));
+                }
+            }
+        }
+    }
+    dependencies
+}
+
+/// The first write that a blocked geometry declaration reads, or the first of all.
+fn blocking_write(writes: &[Value], model: &SourceModel, component: &str) -> Option<usize> {
+    if writes.len() <= 1 {
+        return Some(0);
+    }
+    let root = &model.components.iter().find(|c| c.id == component)?.root;
+    let mut elements = std::collections::BTreeMap::new();
+    collect_expanded_elements(root, &mut elements);
+    let dependencies = blocking_custom_properties(&elements);
+    let blocks = |write: &Value| {
+        let Some(path) = write["snapshotXpath"].as_str() else {
+            return false;
+        };
+        write["property"]
+            .as_str()
+            .is_some_and(|name| dependencies.contains(&(path, name)))
+    };
+    Some(writes.iter().position(blocks).unwrap_or(0))
+}
+
+/// The unknown rectangle reads among `rows`, with `null` for every other read.
+fn unknown_rectangle_reads(rows: &[Value]) -> Value {
+    let row = |row: &Value| {
+        if unknown_read_target(row).is_some()
+            && matches!(
+                row["api"].as_str(),
+                Some("getBoundingClientRect" | "getClientRects")
+            )
+        {
+            json!({"api":row["api"],"xpath":row["xpath"]})
+        } else {
+            Value::Null
+        }
+    };
+    Value::Array(rows.iter().map(row).collect())
 }
 
 /// Choose a snapshot, never an answer. An earlier non-finite write can be
@@ -303,49 +406,7 @@ pub(super) fn rectangle_request(
     component: &str,
 ) -> Option<Value> {
     let writes = reads.pointer("/nonFiniteDimensions/writes")?.as_array()?;
-    let selected = if writes.len() > 1 {
-        let root = &model.components.iter().find(|c| c.id == component)?.root;
-        let mut elements = std::collections::BTreeMap::new();
-        collect_expanded_elements(root, &mut elements);
-        let mut dependencies = BTreeSet::new();
-        for element in elements.values() {
-            let Some(path) = element
-                .props
-                .get("data-dui-execution-xpath")
-                .and_then(literal_string)
-            else {
-                continue;
-            };
-            for declaration in &element.style {
-                let sm::StyleValue::Unresolved { text, .. } = &declaration.value else {
-                    continue;
-                };
-                if !dui_layout::property_affects_geometry(declaration.property)
-                    || !(text.contains("NaN") || text.contains("Infinity"))
-                {
-                    continue;
-                }
-                for part in declaration.from.text.split("var(").skip(1) {
-                    if let Some((key, _)) = part.split_once([',', ')']) {
-                        dependencies.insert((path, key.trim()));
-                    }
-                }
-            }
-        }
-        writes
-            .iter()
-            .position(|write| {
-                let Some(path) = write["snapshotXpath"].as_str() else {
-                    return false;
-                };
-                write["property"]
-                    .as_str()
-                    .is_some_and(|name| dependencies.contains(&(path, name)))
-            })
-            .unwrap_or(0)
-    } else {
-        0
-    };
+    let selected = blocking_write(writes, model, component)?;
     let write = writes.get(selected)?;
     let index = usize::try_from(write["precedingNonFiniteRead"].as_u64()?)
         .ok()?
@@ -387,23 +448,7 @@ pub(super) fn rectangle_request(
         // A later settled box can depend on this replay. Do not use it to
         // replace a missing earlier answer and invalidate the sampled state.
         let prefix = &rows[..first - usize::from(request.get("previousXpath").is_some())];
-        request["unknownPrefix"] = Value::Array(
-            prefix
-                .iter()
-                .map(|row| {
-                    if unknown_read_target(row).is_some()
-                        && matches!(
-                            row["api"].as_str(),
-                            Some("getBoundingClientRect" | "getClientRects")
-                        )
-                    {
-                        json!({"api":row["api"],"xpath":row["xpath"]})
-                    } else {
-                        Value::Null
-                    }
-                })
-                .collect(),
-        );
+        request["unknownPrefix"] = unknown_rectangle_reads(prefix);
     }
     Some(request)
 }

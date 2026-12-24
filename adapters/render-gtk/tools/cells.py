@@ -1,9 +1,12 @@
-import json, re, subprocess
+import json, subprocess, sys
 from pathlib import Path
 
 ADAPTER = Path(__file__).resolve().parents[1]
 REPO = ADAPTER.parents[1]
 VALIDATOR = ADAPTER / "tools/model-validator/target/debug/dui-render-gtk-model-validator"
+
+sys.path.insert(0, str(REPO / "adapters/render-web/model-validator"))
+from acceptance import keywords as model_keywords
 
 def schema():
     return json.loads((REPO / "schemas/source-model.v1.schema.json").read_text())
@@ -18,9 +21,7 @@ def derive_acceptance():
     properties = s["$defs"]["styleProperty"]["enum"]
     units = s["$defs"]["length"]["properties"]["unit"]["enum"]
     roles = s["$defs"]["elementRole"]["enum"]
-    source = (REPO / "crates/dui-core/src/source_model/validate.rs").read_text()
-    accepts = source[source.index("fn accepts"):]
-    keywords = sorted(set(re.findall(r'"([A-Za-z][A-Za-z0-9-]*)"', accepts)))
+    keywords = sorted({word for words in model_keywords(properties) for word in words})
     cases, keys = [], []
     def add(property, kind, value, extra=None):
         keys.append((property, kind, extra)); cases.append({"property": property, "value": value})

@@ -362,6 +362,7 @@ function convertValue(kind, value, unit, values, options = {}) {
       if (!Number.isInteger(value) || value < 0) return;
       break;
     case "number":
+      value *= options.factor ?? 1;
       break;
     case "opacity":
       value *= options.factor ?? 1;
@@ -567,6 +568,7 @@ function convertCompound(rule, fact) {
             ...write,
             siblings: fact.siblings,
             direction: fact.direction,
+            size: fact.size,
             yAxis: fact.yAxis,
             owner: fact.owner,
             container: fact.container,
@@ -639,17 +641,17 @@ function failed(rule, input, from, reason) {
 }
 
 // `siblings` reads another resolved input of the same element by its defining name.
-export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, parent, swapSides, yAxis, siblings }) {
+export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }) {
   const input = platform + "/" + path;
   // UIKit coordinates grow downwards. A macOS fact says so when its superview is flipped.
   yAxis = platform === "iOS" ? "down" : yAxis;
   const rule = ruleFor(input);
   if (rule?.writes) {
-    const given = { value, unit, owner, container, direction, parent, swapSides, yAxis, siblings };
+    const given = { value, unit, owner, container, direction, size, parent, swapSides, yAxis, siblings };
     const results = convertCompound(rule, given);
     if (!results) {
       const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
-      return failed(rule, input, from, sided ? DIRECTION_REASON : (modelGap(value) ?? "Unresolved native style value or unit"));
+      return failed(rule, input, from, sided ? DIRECTION_REASON : (modelGap(value, size) ?? "Unresolved native style value or unit"));
     }
     const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
@@ -673,7 +675,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     return output;
   }
   const converted =
-    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, owner, container, parent });
+    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent });
   if (converted === NOTHING) return [];
   if (!converted) {
     const reason = !rule
@@ -682,7 +684,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
         : namedValues.has(input) || namedCalls.has(input)
           ? "A named value sets nothing by itself; another input reads it"
           : "Unmapped native style input"
-      : (modelGap(value) ?? "Unresolved native style value or unit");
+      : (modelGap(value, size) ?? "Unresolved native style value or unit");
     return failed(rule, input, from, reason);
   }
   return [

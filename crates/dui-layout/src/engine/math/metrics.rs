@@ -24,26 +24,27 @@ pub(super) struct Place {
 pub(super) struct Arrangement {
     pub(super) size: Metrics,
     pub(super) places: Vec<Place>,
-    /// The bar of a fraction.
+    /// The bar of a fraction or the line of a root.
     pub(super) bar: Option<Bar>,
     /// The content is in the middle of a wider box, not at its start.
     pub(super) centred: bool,
 }
 
-/// A bar as wide as the content box.
+/// A line drawn for a part.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Bar {
     pub(super) thickness: f64,
+    /// Its start and its width, or nothing when it is as wide as the content box.
+    pub(super) span: Option<(f64, f64)>,
     /// The middle of the bar above the baseline.
     pub(super) up: f64,
 }
 
 impl Metrics {
-    /// The metrics that hold every part at its place.
+    /// The metrics that hold every part at its place, and the baseline.
     pub(super) fn around(width: f64, parts: &[(Metrics, Place)]) -> Self {
-        let most = |edge: &dyn Fn(&(Metrics, Place)) -> f64| {
-            parts.iter().map(edge).reduce(f64::max).unwrap_or(0.0)
-        };
+        let most =
+            |edge: &dyn Fn(&(Metrics, Place)) -> f64| parts.iter().map(edge).fold(0.0, f64::max);
         Self {
             width,
             ascent: most(&|(part, place)| part.ascent - place.down),

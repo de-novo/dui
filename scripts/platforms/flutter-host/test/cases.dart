@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 
 import 'decorated.dart';
 import 'entries.dart';
+import 'options.dart';
+import 'ranges.dart';
+import 'surfaces.dart';
 import 'wheels.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
@@ -20,6 +23,7 @@ class Spec {
   const Spec({
     required this.kind,
     this.variant,
+    this.size,
     this.name,
     required this.look,
     required this.source,
@@ -32,10 +36,15 @@ class Spec {
     this.window = const Size(800, 600),
     this.describes = false,
     this.raised = false,
+    this.margin = 8,
+    this.touch,
   });
 
   final String kind;
   final String? variant;
+
+  /// The size of the model that the arguments give.
+  final String? size;
 
   /// What sets this case apart from others of the same kind and variant.
   final String? name;
@@ -69,6 +78,12 @@ class Spec {
   /// Whether the case is the raised surface in the widget, such as a dialog without the room
   /// it keeps from the edges of the window.
   final bool raised;
+
+  /// Points of window around the widget in the picture, more for one that draws outside itself.
+  final double margin;
+
+  /// Where a finger rests on the widget in the state `pressed`.
+  final Offset? touch;
 }
 
 void noop() {}
@@ -109,6 +124,9 @@ final List<Spec> specs = [
   ...entrySpecs,
   ...decoratedSpecs,
   ...wheelSpecs,
+  ...optionSpecs,
+  ...rangeSpecs,
+  ...surfaceSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

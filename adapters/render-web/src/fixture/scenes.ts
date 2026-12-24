@@ -64,7 +64,10 @@ export function sceneArtifacts(
     "reference",
   );
   const baselineScene = clone(prepared.scene);
-  for (const target of collectCellTargets(baselineScene)) target.style?.pop();
+  for (const target of collectCellTargets(baselineScene)) {
+    target.style?.pop();
+    target.style = [...(target.style ?? []), ...(target.baselineStyle ?? [])];
+  }
   const baselineHtml = scopeIds(
     referenceHtmlNode(baselineScene, {}, tokens, view),
     ids,

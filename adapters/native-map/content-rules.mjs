@@ -1,5 +1,6 @@
 // The rules of rules/input/content.v1.json: what each argument of a native widget means.
 import { readFileSync } from "node:fs";
+import { constructed } from "./named-constructors.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/input/content.v1.json", import.meta.url), "utf8"),
@@ -26,6 +27,7 @@ function tableOf(platform) {
     modifiers: { ...base.modifiers, ...table.modifiers },
     entries: { ...base.entries, ...table.entries },
     composes: { ...base.composes, ...table.composes },
+    themes: table.themes ?? base.themes,
   };
 }
 const tables = new Map();
@@ -40,16 +42,29 @@ export const changeRules = (platform) => table(platform) ?? {};
 /** What the platform's own names of one kind show, such as those of the system tab items. */
 export const namedEntries = (platform, kind) => own(table(platform)?.entries, kind);
 
+/** What the themes of a platform decide for the widgets in them (theme-arguments.mjs). */
+export const themeRules = (platform) => table(platform)?.themes;
+
 /** The control that a class builds into itself (composed-widgets.mjs). */
 export const composedRule = (platform, type) => own(table(platform)?.composes, type);
+
+/** The names a class can have in a table: its own, and those with and without a known package.
+ * What a named constructor makes has the names of its class after them. */
+function namesOf(platform, type) {
+  const made = constructed(platform, type);
+  const { prefixes = [] } = table(platform) ?? {};
+  const bare = prefixes.filter((prefix) => type?.startsWith(prefix)).map((prefix) => type.slice(prefix.length));
+  return [type, ...bare, ...[type, ...bare].flatMap((short) => prefixes.map((prefix) => prefix + short)), ...(made ? namesOf(platform, made.type) : [])];
+}
+
+/** What a class is called in `rules`, or its own name. */
+export const nameIn = (platform, type, rules) => namesOf(platform, type).find((name) => own(rules, name)) ?? type;
 
 /** The rules of one class, by its full name or its name in a known package, and those of
  * every class that is the same `kind` of control. */
 export function contentRules(platform, type, kind) {
-  const { types = {}, kinds = {}, prefixes = [] } = table(platform) ?? {};
-  const bare = prefixes.filter((prefix) => type?.startsWith(prefix)).map((prefix) => type.slice(prefix.length));
-  const full = [type, ...bare].flatMap((short) => prefixes.map((prefix) => prefix + short));
-  const name = [type, ...bare, ...full].find((candidate) => own(types, candidate) && candidate !== "*");
+  const { types = {}, kinds = {} } = table(platform) ?? {};
+  const name = namesOf(platform, type).find((candidate) => own(types, candidate) && candidate !== "*");
   return { exact: own(types, name), any: { ...types["*"], ...own(kinds, kind) } };
 }
 

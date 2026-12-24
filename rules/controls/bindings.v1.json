@@ -588,7 +588,7 @@
         "ContainedLoadingIndicator": {
           "kind": "progress-ring",
           "variant": "morphing-contained",
-          "arguments": {"progress": {"number": "value"}},
+          "arguments": {"progress": {"number": "value"}, "polygons": {"named": {"DeterminateIndicatorPolygons": null, "IndeterminateIndicatorPolygons": null}}},
           "absent": {"progress": {"state": "indeterminate"}}
         },
         "DatePicker": {"kind": "date-picker"},
@@ -757,7 +757,7 @@
         "LoadingIndicator": {
           "kind": "progress-ring",
           "variant": "morphing",
-          "arguments": {"progress": {"number": "value"}},
+          "arguments": {"progress": {"number": "value"}, "polygons": {"named": {"DeterminateIndicatorPolygons": null, "IndeterminateIndicatorPolygons": null}}},
           "absent": {"progress": {"state": "indeterminate"}}
         },
         "MediumExtendedFloatingActionButton": {
@@ -1079,6 +1079,60 @@
     },
     "flutter": {
       "look": "flutter",
+      "constructors": {
+        "cupertino.CupertinoAdaptiveTextSelectionToolbar.buttonItems": {},
+        "cupertino.CupertinoAdaptiveTextSelectionToolbar.editable": {},
+        "cupertino.CupertinoAdaptiveTextSelectionToolbar.editableText": {},
+        "cupertino.CupertinoAdaptiveTextSelectionToolbar.selectable": {},
+        "cupertino.CupertinoButton.filled": {"variant": "filled"},
+        "cupertino.CupertinoButton.tinted": {"variant": "tinted"},
+        "cupertino.CupertinoContextMenu.builder": {},
+        "cupertino.CupertinoFormSection.insetGrouped": {"variant": "inset-grouped"},
+        "cupertino.CupertinoListSection.insetGrouped": {"variant": "inset-grouped"},
+        "cupertino.CupertinoListTile.notched": {"variant": "notched"},
+        "cupertino.CupertinoNavigationBar.large": {"variant": "large"},
+        "cupertino.CupertinoPicker.builder": {},
+        "material.AboutDialog.adaptive": {},
+        "material.AdaptiveTextSelectionToolbar.buttonItems": {},
+        "material.AdaptiveTextSelectionToolbar.editable": {},
+        "material.AdaptiveTextSelectionToolbar.editableText": {},
+        "material.AdaptiveTextSelectionToolbar.selectable": {},
+        "material.AdaptiveTextSelectionToolbar.selectableRegion": {},
+        "material.AlertDialog.adaptive": {},
+        "material.Card.filled": {"variant": "filled"},
+        "material.Card.outlined": {"variant": "outlined"},
+        "material.CarouselView.builder": {},
+        "material.CarouselView.weighted": {},
+        "material.CarouselView.weightedBuilder": {},
+        "material.Checkbox.adaptive": {},
+        "material.CheckboxListTile.adaptive": {},
+        "material.CircularProgressIndicator.adaptive": {},
+        "material.ElevatedButton.icon": {},
+        "material.ExpansionPanelList.radio": {},
+        "material.FilledButton.icon": {},
+        "material.FilledButton.tonal": {"variant": "tonal"},
+        "material.FilledButton.tonalIcon": {"variant": "tonal"},
+        "material.FloatingActionButton.extended": {},
+        "material.FloatingActionButton.large": {"size": "large"},
+        "material.FloatingActionButton.small": {"size": "small"},
+        "material.IconButton.filled": {"variant": "filled"},
+        "material.IconButton.filledTonal": {"variant": "tonal"},
+        "material.IconButton.outlined": {"variant": "outlined"},
+        "material.OutlinedButton.icon": {},
+        "material.Radio.adaptive": {},
+        "material.RadioListTile.adaptive": {},
+        "material.RefreshIndicator.adaptive": {},
+        "material.RefreshIndicator.noSpinner": {},
+        "material.ReorderableListView.builder": {},
+        "material.SearchAnchor.bar": {},
+        "material.SelectableText.rich": {},
+        "material.Slider.adaptive": {},
+        "material.Switch.adaptive": {},
+        "material.SwitchListTile.adaptive": {},
+        "material.TextButton.icon": {},
+        "widgets.ListWheelScrollView.useDelegate": {},
+        "widgets.Text.rich": {}
+      },
       "classes": {
         "cupertino.CupertinoActionSheet": {
           "kind": "action-sheet",
@@ -1100,7 +1154,7 @@
           "look": "cupertino",
           "arguments": {"content": {"slot": "text"}}
         },
-        "cupertino.CupertinoButton": {"kind": "button", "look": "cupertino"},
+        "cupertino.CupertinoButton": {"kind": "button", "look": "cupertino", "arguments": {"sizeStyle": {"size": {"small": "small", "medium": "medium", "large": null}}}},
         "cupertino.CupertinoCheckbox": {"kind": "checkbox", "look": "cupertino"},
         "cupertino.CupertinoContextMenu": {"kind": "menu", "look": "cupertino"},
         "cupertino.CupertinoContextMenuAction": {"kind": "menu-item", "look": "cupertino", "variant": "context"},
@@ -1134,7 +1188,7 @@
         "cupertino.CupertinoListSection": {
           "kind": "list-section",
           "look": "cupertino",
-          "arguments": {"header": {"slot": "title"}}
+          "arguments": {"header": {"slot": "title"}, "type": {"variant": {"insetGrouped": "inset-grouped", "base": null}}}
         },
         "cupertino.CupertinoListTile": {
           "kind": "list-row",
@@ -1162,9 +1216,9 @@
           "arguments": {"navigationBar": {"slot": "navigation-bar"}}
         },
         "cupertino.CupertinoPicker": {"kind": "picker-wheel", "look": "cupertino"},
-        "cupertino.CupertinoPickerDefaultSelectionOverlay": {"kind": "picker-overlay", "look": "cupertino"},
+        "cupertino.CupertinoPickerDefaultSelectionOverlay": {"kind": "picker-overlay", "look": "cupertino", "arguments": {"capStartEdge": {"numberWhen": ["open-start", false]}, "capEndEdge": {"numberWhen": ["open-end", false]}}},
         "cupertino.CupertinoPopupSurface": {"kind": "popover", "look": "cupertino"},
-        "cupertino.CupertinoRadio": {"kind": "radio-button", "look": "cupertino"},
+        "cupertino.CupertinoRadio": {"kind": "radio-button", "look": "cupertino", "arguments": {"useCheckmarkStyle": {"variantWhen": "checkmark"}}},
         "cupertino.CupertinoScrollbar": {"kind": "scrollbar", "look": "cupertino"},
         "cupertino.CupertinoSearchTextField": {"kind": "search-field", "look": "cupertino"},
         "cupertino.CupertinoSegmentedControl": {
@@ -1183,7 +1237,7 @@
         },
         "cupertino.CupertinoSliverRefreshControl": {"kind": "refresh-indicator", "look": "cupertino"},
         "cupertino.CupertinoSpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "look": "cupertino"},
-        "cupertino.CupertinoSwitch": {"kind": "switch", "look": "cupertino"},
+        "cupertino.CupertinoSwitch": {"kind": "switch", "look": "cupertino", "arguments": {"applyTheme": {"variantWhen": "themed"}}},
         "cupertino.CupertinoTabBar": {"kind": "tab-bar", "look": "cupertino"},
         "cupertino.CupertinoTabScaffold": {"kind": "page", "look": "cupertino"},
         "cupertino.CupertinoTextField": {"kind": "text-field", "look": "cupertino"},
@@ -1223,7 +1277,11 @@
         "material.CircleAvatar": {"kind": "avatar"},
         "material.CircularProgressIndicator": {
           "kind": "progress-ring",
-          "arguments": {"value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}}},
+          "arguments": {
+            "value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}},
+            "year2023": {"named": {"false": {"year-2024": 1}, "true": null}},
+            "trackGap": {"number": "track-gap"}
+          },
           "absent": {"value": {"state": "indeterminate"}}
         },
         "material.CloseButton": {"kind": "icon-button"},
@@ -1244,13 +1302,13 @@
         "material.DropdownMenuItem": {"kind": "menu-item"},
         "material.ElevatedButton": {"kind": "button", "variant": "elevated"},
         "material.EndDrawerButton": {"kind": "icon-button"},
-        "material.ExpandIcon": {"kind": "expander"},
+        "material.ExpandIcon": {"kind": "icon-button", "variant": "expand", "arguments": {"isExpanded": {"state": "expanded"}}},
         "material.ExpansionPanelList": {"kind": "expander"},
         "material.ExpansionTile": {"kind": "expander"},
         "material.FilledButton": {"kind": "button"},
         "material.FilterChip": {"kind": "chip", "variant": "filter"},
         "material.FlexibleSpaceBar": {"kind": "navigation-bar"},
-        "material.FloatingActionButton": {"kind": "floating-action-button"},
+        "material.FloatingActionButton": {"kind": "floating-action-button", "arguments": {"mini": {"size": {"true": "small", "false": null}}}},
         "material.GridTileBar": {"kind": "grid-cell"},
         "material.IconButton": {"kind": "icon-button"},
         "material.InputChip": {"kind": "chip", "variant": "input"},
@@ -1267,13 +1325,17 @@
         },
         "material.LinearProgressIndicator": {
           "kind": "progress-bar",
-          "arguments": {"value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}}},
+          "arguments": {
+            "value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}},
+            "year2023": {"named": {"false": {"year-2024": 1}, "true": null}},
+            "trackGap": {"number": "track-gap"}
+          },
           "absent": {"value": {"state": "indeterminate"}}
         },
         "material.ListTile": {"kind": "list-row"},
         "material.Magnifier": {"kind": "text-magnifier"},
         "material.Material": {"kind": "surface"},
-        "material.MaterialBanner": {"kind": "message-bar", "arguments": {"leading": {"slot": "leading"}}},
+        "material.MaterialBanner": {"kind": "message-bar", "arguments": {"leading": {"slot": "leading"}, "forceActionsBelow": {"numberWhen": ["actions-below", true]}}},
         "material.MaterialButton": {"kind": "button", "variant": "text"},
         "material.MenuAnchor": {"kind": "menu"},
         "material.MenuBar": {"kind": "menu-bar"},
@@ -1285,7 +1347,7 @@
         "material.NavigationDrawer": {"kind": "navigation-drawer"},
         "material.NavigationDrawerDestination": {"kind": "navigation-drawer-item"},
         "material.NavigationIndicator": {"kind": "navigation-indicator"},
-        "material.NavigationRail": {"kind": "navigation-rail"},
+        "material.NavigationRail": {"kind": "navigation-rail", "arguments": {"leadingAtTop": {"numberWhen": ["leading-at-top", true]}, "trailingAtBottom": {"numberWhen": ["trailing-at-bottom", true]}, "labelType": {"named": {"all": {"labels": 1}, "selected": {"labels": 2}, "none": null}}, "groupAlignment": {"number": "group-alignment"}}},
         "material.NavigationRailDestination": {"kind": "navigation-rail-item"},
         "material.OutlinedButton": {"kind": "button", "variant": "outlined"},
         "material.PaginatedDataTable": {"kind": "table"},
@@ -1294,7 +1356,19 @@
         "material.PopupMenuItem": {"kind": "menu-item"},
         "material.Radio": {"kind": "radio-button", "arguments": {"checked": {"state": "checked"}}},
         "material.RadioListTile": {"kind": "list-row"},
-        "material.RangeSlider": {"kind": "range-slider"},
+        "material.RangeSlider": {
+          "kind": "range-slider",
+          "arguments": {
+            "year2023": {"usual": {"false": {"year-2024": 1, "track-height": 16, "track-inset": 8, "tick-radius": 2}, "true": null}},
+            "trackGap": {"number": "track-gap"},
+            "rangeTrackShape": {"named": {"RectangularRangeSliderTrackShape": {"track-rectangular": 1, "track-inset": 0}, "RoundedRectRangeSliderTrackShape": {"track-rounded": 1}, "GappedRangeSliderTrackShape": {"track-gapped": 1}}},
+            "rangeThumbShape": {"named": {"RoundRangeSliderThumbShape": {"thumb-round": 1}, "HandleRangeSliderThumbShape": {"thumb-handle": 1}, "noThumb": {"thumb-none": 1}}, "fields": {"enabledThumbRadius": "thumb-radius", "elevation": "thumb-elevation"}},
+            "rangeTickMarkShape": {"named": {"noTickMark": {"ticks-none": 1}}, "fields": {"tickMarkRadius": "tick-radius"}},
+            "overlayShape": {"named": {"RoundSliderOverlayShape": {}, "noOverlay": {"overlay-radius": 0}}, "fields": {"overlayRadius": "overlay-radius"}},
+            "rangeValueIndicatorShape": {"named": {"DropRangeSliderValueIndicatorShape": {"label-drop": 1}, "RoundedRectRangeSliderValueIndicatorShape": {"label-round": 1}, "RectangularRangeSliderValueIndicatorShape": {"label-box": 1}, "PaddleRangeSliderValueIndicatorShape": {"label-paddle": 1}}},
+            "showValueIndicator": {"named": {"always": {"label-always": 1}, "onDrag": {"label-always": 1}, "onlyForContinuous": {"label-continuous": 1}, "onlyForDiscrete": null, "alwaysVisible": {"label-visible": 1}, "never": {"label-never": 1}}}
+          }
+        },
         "material.RefreshIndicator": {"kind": "refresh-indicator"},
         "material.RefreshProgressIndicator": {"kind": "refresh-indicator", "state": ["indeterminate"]},
         "material.ReorderableListView": {"kind": "list"},
@@ -1306,9 +1380,21 @@
         "material.SelectableText": {"kind": "text-label"},
         "material.SimpleDialog": {"kind": "dialog"},
         "material.SimpleDialogOption": {"kind": "menu-item"},
-        "material.Slider": {"kind": "slider"},
-        "material.SnackBar": {"kind": "snack-bar"},
-        "material.SnackBarAction": {"kind": "snack-bar"},
+        "material.Slider": {
+          "kind": "slider",
+          "arguments": {
+            "year2023": {"usual": {"false": {"year-2024": 1, "track-height": 16, "track-inset": 8, "tick-radius": 2}, "true": null}},
+            "trackGap": {"number": "track-gap"},
+            "trackShape": {"named": {"RectangularSliderTrackShape": {"track-rectangular": 1, "track-inset": 0}, "RoundedRectSliderTrackShape": {"track-rounded": 1}, "GappedSliderTrackShape": {"track-gapped": 1}}},
+            "thumbShape": {"named": {"RoundSliderThumbShape": {"thumb-round": 1}, "HandleThumbShape": {"thumb-handle": 1}, "noThumb": {"thumb-none": 1}}, "fields": {"enabledThumbRadius": "thumb-radius", "elevation": "thumb-elevation"}},
+            "tickMarkShape": {"named": {"noTickMark": {"ticks-none": 1}}, "fields": {"tickMarkRadius": "tick-radius"}},
+            "overlayShape": {"named": {"RoundSliderOverlayShape": {}, "noOverlay": {"overlay-radius": 0}}, "fields": {"overlayRadius": "overlay-radius"}},
+            "valueIndicatorShape": {"named": {"DropSliderValueIndicatorShape": {"label-drop": 1}, "RoundedRectSliderValueIndicatorShape": {"label-round": 1}, "RectangularSliderValueIndicatorShape": {"label-box": 1}, "PaddleSliderValueIndicatorShape": {"label-paddle": 1}}},
+            "showValueIndicator": {"named": {"always": {"label-always": 1}, "onDrag": {"label-always": 1}, "onlyForContinuous": {"label-continuous": 1}, "onlyForDiscrete": null, "alwaysVisible": {"label-visible": 1}, "never": {"label-never": 1}}}
+          }
+        },
+        "material.SnackBar": {"kind": "snack-bar", "arguments": {"behavior": {"named": {"floating": {"floating": 1}, "fixed": null}}, "showCloseIcon": {"numberWhen": ["close", true]}}},
+        "material.SnackBarAction": {"kind": "button", "variant": "snack-bar"},
         "material.SpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "variant": "suggestions"},
         "material.Step": {
           "kind": "step",
@@ -1336,7 +1422,7 @@
         "material.TextMagnifier": {"kind": "text-magnifier"},
         "material.TextSelectionToolbar": {"kind": "text-selection-toolbar"},
         "material.TimePickerDialog": {"kind": "time-picker"},
-        "material.ToggleButtons": {"kind": "segmented-control"},
+        "material.ToggleButtons": {"kind": "segmented-control", "variant": "toggle", "arguments": {"renderBorder": {"numberWhen": ["borderless", false]}}},
         "material.Tooltip": {"kind": "tooltip"},
         "material.VerticalDivider": {"kind": "divider", "variant": "vertical"},
         "material.YearPicker": {"kind": "calendar", "variant": "years"},
@@ -1366,7 +1452,7 @@
             "curve": null
           }
         },
-        "widgets.GridPaper": {"kind": "grid-paper"},
+        "widgets.GridPaper": {"kind": "grid-paper", "arguments": {"interval": {"number": "interval"}, "divisions": {"number": "divisions"}, "subdivisions": {"number": "subdivisions"}}},
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
         "widgets.PlatformMenuBar": {"kind": "menu-bar"},
@@ -1410,6 +1496,20 @@
         "helperText": {"slot": "supporting-text"},
         "errorText": {"slot": "supporting-text", "state": "error"},
         "header": {"slot": "header"},
+        "dense": {"size": {"true": "dense", "false": null}},
+        "isDense": {"size": {"true": "dense", "false": null}},
+        "isCollapsed": {"size": {"true": "collapsed", "false": null}},
+        "isThreeLine": {"numberWhen": ["three-line", true]},
+        "floatingLabelBehavior": {"named": {"always": {"label-raised": 1}, "never": {"label-raised": 0}, "auto": null}},
+        "materialTapTargetSize": {"size": {"shrinkWrap": "shrink-wrap", "padded": null}},
+        "visualDensity": {
+          "fields": {"horizontal": "density-horizontal", "vertical": "density-vertical"},
+          "named": {
+            "comfortable": {"density-horizontal": -1, "density-vertical": -1},
+            "compact": {"density-horizontal": -2, "density-vertical": -2},
+            "standard": null
+          }
+        },
         "values": {"range": ["start", "value"]}
       }
     },

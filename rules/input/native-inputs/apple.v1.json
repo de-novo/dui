@@ -3984,13 +3984,6 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "where a popover goes that finds no room beside its source: the header allows it over the source and names no place",
-     "inputs": [
-      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
-     ]
-    },
-    {
      "reason": "element",
      "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
@@ -5411,7 +5404,13 @@
       "SwiftUICore.Color.headroom(_:)",
       "UIKit.UIColor.init(red:green:blue:alpha:exposure:)",
       "UIKit.UIColor.init(red:green:blue:alpha:linearExposure:)",
-      "UIKit.UIColor.applyingContentHeadroom(_:)",
+      "UIKit.UIColor.applyingContentHeadroom(_:)"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it limits how far above white a color goes; colors up to white are drawn the same under every limit (Mac Catalyst 26.5)",
+     "inputs": [
       "UIKit.UITraitCollection.init(HDRHeadroomUsageLimit:)",
       "UIKit.UITraitCollection.init(hdrHeadroomUsageLimit:)",
       "UIKit.UIMutableTraits.headroomUsageLimit"
@@ -7684,8 +7683,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "underscored, not public API: a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
+     "reason": "context",
+     "needs": "which paint `_ForegroundLayerViewModifier` marks: marked paint takes `foreground` and all other paint takes `background`, each in place, as `filter` with a `colorMatrix` like `SwiftUICore._ColorMatrixEffect.matrix` (measured on macOS 26.5)",
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
@@ -8623,8 +8622,8 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "how far above white the display goes at the moment",
+     "reason": "not-visual",
+     "needs": "the app reads it from a color",
      "inputs": [
       "SwiftUICore.Color.headroom"
      ]

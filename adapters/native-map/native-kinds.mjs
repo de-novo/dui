@@ -7,7 +7,7 @@ import { typeOf } from "./value-types.mjs";
 import { replicatorStep } from "./repeated-copies.mjs";
 import { unitRect } from "./unit-rect.mjs";
 import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
-import { reservedMargin } from "./anchored-boxes.mjs";
+import { popoverRoom, reservedMargin } from "./anchored-boxes.mjs";
 import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
 import { tabStopSet } from "./tab-stops.mjs";
 import { pathOutline, vectorViewport } from "./vector-outline.mjs";
@@ -391,6 +391,7 @@ const KINDS = {
   safeAreaRegions,
   extendedEdges,
   reservedMargin,
+  popoverRoom,
   pathOutline,
   ...OPEN_PROPERTY_KINDS,
   ...OPEN_FLUTTER_KINDS,

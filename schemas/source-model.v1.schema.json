@@ -143,6 +143,30 @@
     }
   },
   "$defs": {
+    "imageAlpha": {
+      "description": "One byte of alpha per pixel of a decoded picture at its natural size, rows from the top, in standard padded base64. The producer that wrote the asset gives it; a float area from the image (wrapShape) reads it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "values"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "values": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        }
+      }
+    },
     "documentAncestryIdentity": {
       "enum": [
         "build-element-mapping"
@@ -1954,6 +1978,10 @@
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9-]*$"
     },
+    "controlColor": {
+      "type": "string",
+      "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+    },
     "control": {
       "type": "object",
       "description": "The platform control this element stands for. The expansion replaces the element's children with drawn parts and then writes open.",
@@ -2004,6 +2032,27 @@
           "type": "object",
           "additionalProperties": {
             "type": "number"
+          }
+        },
+        "colors": {
+          "type": "object",
+          "description": "Colors that the theme of the app sets, by the color of the look that each replaces. A scheme that a color leaves out keeps the color of the look.",
+          "propertyNames": {
+            "maxLength": 64,
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "light": {
+                "$ref": "#/$defs/controlColor"
+              },
+              "dark": {
+                "$ref": "#/$defs/controlColor"
+              }
+            }
           }
         },
         "slots": {
@@ -3338,6 +3387,7 @@
         "borderBottomRightRadiusY",
         "borderBottomLeftRadiusY",
         "repeatedCopyColor",
+        "repeatedCopyDelay",
         "surfaceReflection",
         "surfaceRelief",
         "surfaceLightingBlend",
@@ -6905,6 +6955,9 @@
         "clip": {
           "type": "boolean"
         },
+        "clipsFading": {
+          "type": "boolean"
+        },
         "clipRadii": {
           "type": "array",
           "minItems": 4,
@@ -8745,6 +8798,9 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 8388608
+                    },
+                    "alpha": {
+                      "$ref": "#/$defs/imageAlpha"
                     }
                   }
                 },
@@ -9336,6 +9392,9 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "maximum": 8388608
+                              },
+                              "alpha": {
+                                "$ref": "#/$defs/imageAlpha"
                               }
                             }
                           },

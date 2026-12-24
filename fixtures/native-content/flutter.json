@@ -134,7 +134,7 @@
     {
       "widget": {"type":"material.ToggleButtons","arguments":{"children":[{"type":"widgets.Icon","arguments":{"icon":"Icons.format_bold"}},{"type":"widgets.Icon","arguments":{"icon":"Icons.format_italic"}}],"isSelected":[false,true]}},
       "proves": {"":["material.ToggleButtons"],"arguments/isSelected":["material.ToggleButtons.isSelected"]},
-      "gives": {"tag":"material.ToggleButtons","control":{"kind":"segmented-control","look":"flutter"},"content":[{"tag":"segment","control":{"look":"flutter","kind":"segment"},"content":[{"tag":"widgets.Icon","symbol":"format_bold of MaterialIcons","style":{"fontSize":24}}]},{"tag":"segment","control":{"look":"flutter","kind":"segment","state":["selected"]},"content":[{"tag":"widgets.Icon","symbol":"format_italic of MaterialIcons","style":{"fontSize":24}}]}]}
+      "gives": {"tag":"material.ToggleButtons","control":{"kind":"segmented-control","look":"flutter","variant":"toggle"},"content":[{"tag":"segment","control":{"look":"flutter","kind":"segment"},"content":[{"tag":"widgets.Icon","symbol":"format_bold of MaterialIcons","style":{"fontSize":24}}]},{"tag":"segment","control":{"look":"flutter","kind":"segment","state":["selected"]},"content":[{"tag":"widgets.Icon","symbol":"format_italic of MaterialIcons","style":{"fontSize":24}}]}]}
     },
     {
       "widget": {"type":"material.CalendarDatePicker","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"firstDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":3}},"lastDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":30}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}}}},
@@ -339,22 +339,22 @@
     {
       "widget": {"type":"material.SwitchListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":true,"thumbIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.check"}},"secondary":{"type":"widgets.Icon","arguments":{"icon":"Icons.wifi"}}}},
       "proves": {"":["material.SwitchListTile"],"arguments/value":["material.SwitchListTile.value"],"arguments/thumbIcon":["material.SwitchListTile.thumbIcon"]},
-      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"widgets.Icon","symbol":"wifi of MaterialIcons","style":{"fontSize":24}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","state":["checked"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"check of MaterialIcons","style":{"fontSize":24}}]}}]}}
+      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"widgets.Icon","symbol":"wifi of MaterialIcons","style":{"fontSize":24}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","size":"shrink-wrap","state":["checked"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"check of MaterialIcons","style":{"fontSize":24}}]}}]}}
     },
     {
       "widget": {"type":"material.CheckboxListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":true}},
       "proves": {"":["material.CheckboxListTile"],"arguments/value":["material.CheckboxListTile.value"]},
-      "gives": {"tag":"material.CheckboxListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"]}}]}}
+      "gives": {"tag":"material.CheckboxListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","size":"shrink-wrap","state":["checked"]}}]}}
     },
     {
       "widget": {"type":"material.RadioListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":1,"groupValue":1}},
       "proves": {"":["material.RadioListTile"],"arguments/value":["material.RadioListTile.value"],"arguments/groupValue":["material.RadioListTile.groupValue"]},
-      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
+      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","size":"shrink-wrap","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
     },
     {
       "widget": {"type":"material.RadioListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"checked":true}},
       "proves": {"":["material.RadioListTile"],"arguments/checked":["material.RadioListTile.checked"]},
-      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
+      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","size":"shrink-wrap","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
     },
     {
       "widget": {"type":"cupertino.CupertinoTextFormFieldRow","arguments":{"prefix":{"type":"widgets.Text","arguments":{"data":"Name"}},"initialValue":"Ada"}},
@@ -370,6 +370,376 @@
       "widget": {"type":"material.SegmentedButton","arguments":{"segments":[{"type":"material.ButtonSegment","arguments":{"value":"Day","label":{"type":"widgets.Text","arguments":{"data":"Day"}},"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},{"type":"material.ButtonSegment","arguments":{"value":"Week","label":{"type":"widgets.Text","arguments":{"data":"Week"}},"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}}],"selected":["Week"],"selectedIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.star"}}}},
       "proves": {"":["material.SegmentedButton"],"arguments/selectedIcon":["material.SegmentedButton.selectedIcon"]},
       "gives": {"tag":"material.SegmentedButton","control":{"kind":"segmented-control","look":"flutter"},"content":[{"tag":"material.ButtonSegment","control":{"look":"material3","kind":"segment"},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Day"]}]}},{"tag":"material.ButtonSegment","control":{"look":"material3","kind":"segment","state":["selected"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Week"]}],"selected-icon":[{"tag":"widgets.Icon","symbol":"star of MaterialIcons","style":{"fontSize":24}}]}}]}
+    },
+    {
+      "widget": {"type":"material.ListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}},"dense":true,"isThreeLine":true,"visualDensity":{"type":"material.VisualDensity","arguments":{"horizontal":-2,"vertical":-1}}}},
+      "proves": {"arguments/dense":["material.ListTile.dense"],"arguments/isThreeLine":["material.ListTile.isThreeLine"],"arguments/visualDensity":["material.ListTile.visualDensity"],"arguments/visualDensity/arguments/horizontal":["material.VisualDensity.horizontal"],"arguments/visualDensity/arguments/vertical":["material.VisualDensity.vertical"]},
+      "gives": {"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-1,"three-line":1}},"slots":{"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.SwitchListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}},"dense":true,"isThreeLine":true,"visualDensity":{"type":"material.VisualDensity","arguments":{"horizontal":-2,"vertical":-1}},"value":true}},
+      "proves": {"arguments/dense":["material.SwitchListTile.dense"],"arguments/isThreeLine":["material.SwitchListTile.isThreeLine"],"arguments/visualDensity":["material.SwitchListTile.visualDensity"]},
+      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-1,"three-line":1}},"slots":{"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","size":"shrink-wrap","state":["checked"]}}]}}
+    },
+    {
+      "widget": {"type":"material.CheckboxListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}},"dense":true,"isThreeLine":true,"visualDensity":{"type":"material.VisualDensity","arguments":{"horizontal":-2,"vertical":-1}},"value":true}},
+      "proves": {"arguments/dense":["material.CheckboxListTile.dense"],"arguments/isThreeLine":["material.CheckboxListTile.isThreeLine"],"arguments/visualDensity":["material.CheckboxListTile.visualDensity"]},
+      "gives": {"tag":"material.CheckboxListTile","control":{"kind":"list-row","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-1,"three-line":1}},"slots":{"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}],"trailing":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","size":"shrink-wrap","state":["checked"]}}]}}
+    },
+    {
+      "widget": {"type":"material.RadioListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}},"dense":true,"isThreeLine":true,"visualDensity":{"type":"material.VisualDensity","arguments":{"horizontal":-2,"vertical":-1}},"value":1}},
+      "proves": {"arguments/dense":["material.RadioListTile.dense"],"arguments/isThreeLine":["material.RadioListTile.isThreeLine"],"arguments/visualDensity":["material.RadioListTile.visualDensity"]},
+      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-1,"three-line":1}},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","size":"shrink-wrap"}}],"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.AboutListTile","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"About"}},"dense":true}},
+      "proves": {"arguments/dense":["material.AboutListTile.dense"]},
+      "gives": {"tag":"material.AboutListTile","control":{"kind":"list-row","look":"flutter","size":"dense"},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["About"]}]}
+    },
+    {
+      "widget": {"type":"material.ExpansionTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"dense":true,"visualDensity":{"type":"material.VisualDensity","arguments":{"horizontal":-2,"vertical":-2}}}},
+      "proves": {"arguments/dense":["material.ExpansionTile.dense"],"arguments/visualDensity":["material.ExpansionTile.visualDensity"]},
+      "gives": {"tag":"material.ExpansionTile","control":{"kind":"expander","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.ActionChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.ActionChip.visualDensity"]},
+      "gives": {"tag":"material.ActionChip","control":{"kind":"chip","look":"flutter","variant":"assist","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.Chip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.Chip.visualDensity","material.ChipAttributes.visualDensity"]},
+      "gives": {"tag":"material.Chip","control":{"kind":"chip","look":"flutter","variant":"input","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.ChoiceChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.ChoiceChip.visualDensity"]},
+      "gives": {"tag":"material.ChoiceChip","control":{"kind":"chip","look":"flutter","variant":"filter","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.FilterChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.FilterChip.visualDensity"]},
+      "gives": {"tag":"material.FilterChip","control":{"kind":"chip","look":"flutter","variant":"filter","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.InputChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.InputChip.visualDensity"]},
+      "gives": {"tag":"material.InputChip","control":{"kind":"chip","look":"flutter","variant":"input","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+    },
+    {
+      "widget": {"type":"material.IconButton","arguments":{"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.add"}},"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.IconButton.visualDensity"]},
+      "gives": {"tag":"material.IconButton","control":{"kind":"icon-button","look":"flutter","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"add of MaterialIcons","style":{"fontSize":24}}]}}
+    },
+    {
+      "widget": {"type":"material.FilledButton","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"OK"}},"style":{"type":"material.ButtonStyle","arguments":{"visualDensity":"VisualDensity.compact"}}}},
+      "proves": {"arguments/style/arguments/visualDensity":["material.ButtonStyle.visualDensity"]},
+      "gives": {"tag":"material.FilledButton","control":{"kind":"button","look":"flutter","numbers":{"density-horizontal":-2,"density-vertical":-2}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["OK"]}]}
+    },
+    {
+      "widget": {"type":"material.Checkbox","arguments":{"value":true,"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.Checkbox.visualDensity"]},
+      "gives": {"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"],"numbers":{"density-horizontal":-2,"density-vertical":-2}}}
+    },
+    {
+      "widget": {"type":"material.CheckboxTheme","arguments":{"data":{"type":"material.CheckboxThemeData","arguments":{"visualDensity":"VisualDensity.compact"}},"child":{"type":"material.Checkbox","arguments":{"value":true}}}},
+      "proves": {"arguments/data/arguments/visualDensity":["material.CheckboxThemeData.visualDensity"]},
+      "gives": {"tag":"material.CheckboxTheme","content":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"],"numbers":{"density-horizontal":-2,"density-vertical":-2}}}]}
+    },
+    {
+      "widget": {"type":"material.Radio","arguments":{"value":1,"visualDensity":"VisualDensity.compact"}},
+      "proves": {"arguments/visualDensity":["material.Radio.visualDensity"]},
+      "gives": {"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","numbers":{"density-horizontal":-2,"density-vertical":-2}}}
+    },
+    {
+      "widget": {"type":"material.RadioTheme","arguments":{"data":{"type":"material.RadioThemeData","arguments":{"visualDensity":"VisualDensity.compact"}},"child":{"type":"material.Radio","arguments":{"value":1}}}},
+      "proves": {"arguments/data/arguments/visualDensity":["material.RadioThemeData.visualDensity"]},
+      "gives": {"tag":"material.RadioTheme","content":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","numbers":{"density-horizontal":-2,"density-vertical":-2}}}]}
+    },
+    {
+      "widget": {"type":"material.Switch","arguments":{"value":true,"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"}},
+      "proves": {"arguments/materialTapTargetSize":["material.Switch.materialTapTargetSize"]},
+      "gives": {"tag":"material.Switch","control":{"kind":"switch","look":"flutter","size":"shrink-wrap","state":["checked"]}}
+    },
+    {
+      "widget": {"type":"material.SwitchListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"value":true,"materialTapTargetSize":"MaterialTapTargetSize.padded"}},
+      "proves": {"arguments/materialTapTargetSize":["material.SwitchListTile.materialTapTargetSize"]},
+      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","state":["checked"]}}]}}
+    },
+    {
+      "widget": {"type":"material.SwitchTheme","arguments":{"data":{"type":"material.SwitchThemeData","arguments":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"}},"child":{"type":"material.Switch","arguments":{"value":true}}}},
+      "proves": {"arguments/data/arguments/materialTapTargetSize":["material.SwitchThemeData.materialTapTargetSize"]},
+      "gives": {"tag":"material.SwitchTheme","content":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","size":"shrink-wrap","state":["checked"]}}]}
+    },
+    {
+      "widget": {"type":"material.Theme","arguments":{"data":{"type":"material.ThemeData","arguments":{"visualDensity":"VisualDensity.compact"}},"child":{"type":"material.Checkbox","arguments":{"value":true}}}},
+      "proves": {"arguments/data/arguments/visualDensity":["material.ThemeData.visualDensity"]},
+      "gives": {"tag":"material.Theme","content":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"],"numbers":{"density-horizontal":-2,"density-vertical":-2},"scheme":"light"}}]}
+    },
+    {
+      "widget": {"type":"material.ListTileTheme","arguments":{"dense":true,"child":{"type":"material.ListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}}}}}},
+      "proves": {"arguments/dense":["material.ListTileTheme.dense"]},
+      "gives": {"tag":"material.ListTileTheme","content":[{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter","size":"dense"},"slots":{"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}]}
+    },
+    {
+      "widget": {"type":"material.ListTileTheme","arguments":{"data":{"type":"material.ListTileThemeData","arguments":{"dense":true,"isThreeLine":true,"visualDensity":"VisualDensity.compact"}},"child":{"type":"material.ListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"One"}},"subtitle":{"type":"widgets.Text","arguments":{"data":"Two"}}}}}},
+      "proves": {"arguments/data/arguments/dense":["material.ListTileThemeData.dense"],"arguments/data/arguments/isThreeLine":["material.ListTileThemeData.isThreeLine"],"arguments/data/arguments/visualDensity":["material.ListTileThemeData.visualDensity"]},
+      "gives": {"tag":"material.ListTileTheme","content":[{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-2,"three-line":1}},"slots":{"supporting-text":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}]}
+    },
+    {
+      "widget": {"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name","isDense":true,"floatingLabelBehavior":"FloatingLabelBehavior.always","visualDensity":"VisualDensity.compact"}}}},
+      "proves": {"arguments/decoration/arguments/isDense":["material.InputDecoration.isDense"],"arguments/decoration/arguments/floatingLabelBehavior":["material.InputDecoration.floatingLabelBehavior"],"arguments/decoration/arguments/visualDensity":["material.InputDecoration.visualDensity"]},
+      "gives": {"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-2,"label-raised":1}},"slots":{"label":["Name"]}}
+    },
+    {
+      "widget": {"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"hintText":"Name","isCollapsed":true}}}},
+      "proves": {"arguments/decoration/arguments/isCollapsed":["material.InputDecoration.isCollapsed"]},
+      "gives": {"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"collapsed"},"slots":{"placeholder":["Name"]}}
+    },
+    {
+      "widget": {"type":"material.InputDecorationTheme","arguments":{"isDense":true,"floatingLabelBehavior":"FloatingLabelBehavior.always","visualDensity":"VisualDensity.compact","child":{"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name"}}}}}},
+      "proves": {"arguments/isDense":["material.InputDecorationTheme.isDense"],"arguments/floatingLabelBehavior":["material.InputDecorationTheme.floatingLabelBehavior"],"arguments/visualDensity":["material.InputDecorationTheme.visualDensity"]},
+      "gives": {"tag":"material.InputDecorationTheme","content":[{"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-2,"label-raised":1}},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"material.InputDecorationTheme","arguments":{"isCollapsed":true,"child":{"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name"}}}}}},
+      "proves": {"arguments/isCollapsed":["material.InputDecorationTheme.isCollapsed"]},
+      "gives": {"tag":"material.InputDecorationTheme","content":[{"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"collapsed"},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"material.InputDecorationTheme","arguments":{"data":{"type":"material.InputDecorationThemeData","arguments":{"isDense":true,"floatingLabelBehavior":"FloatingLabelBehavior.always","visualDensity":"VisualDensity.compact"}},"child":{"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name"}}}}}},
+      "proves": {"arguments/data/arguments/isDense":["material.InputDecorationThemeData.isDense"],"arguments/data/arguments/floatingLabelBehavior":["material.InputDecorationThemeData.floatingLabelBehavior"],"arguments/data/arguments/visualDensity":["material.InputDecorationThemeData.visualDensity"]},
+      "gives": {"tag":"material.InputDecorationTheme","content":[{"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"dense","numbers":{"density-horizontal":-2,"density-vertical":-2,"label-raised":1}},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"material.InputDecorationTheme","arguments":{"data":{"type":"material.InputDecorationThemeData","arguments":{"isCollapsed":true}},"child":{"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name"}}}}}},
+      "proves": {"arguments/data/arguments/isCollapsed":["material.InputDecorationThemeData.isCollapsed"]},
+      "gives": {"tag":"material.InputDecorationTheme","content":[{"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"collapsed"},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"material.Slider","arguments":{"value":0.5,"year2023":false}},
+      "proves": {"arguments/year2023":["material.Slider.year2023"]},
+      "gives": {"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"tick-radius":2,"track-height":16,"track-inset":8,"value":0.5,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"year2023":false}},
+      "proves": {"arguments/year2023":["material.RangeSlider.year2023"]},
+      "gives": {"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"tick-radius":2,"track-height":16,"track-inset":8,"value":0.6,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4,"labels":{"type":"material.RangeLabels","arguments":{"start":"2","end":"6"}}}},
+      "proves": {"arguments/labels":["material.RangeSlider.labels"]},
+      "gives": {"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"value":0.6,"steps":3}},"slots":{"label":["6"],"start-label":["2"]}}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"trackGap":4,"trackShape":{"type":"material.RectangularSliderTrackShape","arguments":{}},"thumbShape":{"type":"material.RoundSliderThumbShape","arguments":{"enabledThumbRadius":6}},"overlayShape":{"type":"material.RoundSliderOverlayShape","arguments":{"overlayRadius":14}},"tickMarkShape":{"type":"material.RoundSliderTickMarkShape","arguments":{"tickMarkRadius":1.5}},"valueIndicatorShape":{"type":"material.DropSliderValueIndicatorShape","arguments":{}}}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/trackGap":["material.SliderThemeData.trackGap"],"arguments/data/arguments/trackShape":["material.SliderThemeData.trackShape"],"arguments/data/arguments/thumbShape":["material.SliderThemeData.thumbShape"],"arguments/data/arguments/overlayShape":["material.SliderThemeData.overlayShape"],"arguments/data/arguments/tickMarkShape":["material.SliderThemeData.tickMarkShape"],"arguments/data/arguments/valueIndicatorShape":["material.SliderThemeData.valueIndicatorShape"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"label-drop":1,"overlay-radius":14,"thumb-radius":6,"thumb-round":1,"tick-radius":1.5,"track-gap":4,"track-height":16,"track-inset":0,"track-rectangular":1,"value":0.5,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"trackShape":{"type":"material.RoundedRectSliderTrackShape","arguments":{}},"thumbShape":"SliderComponentShape.noThumb","overlayShape":"SliderComponentShape.noOverlay","tickMarkShape":"SliderTickMarkShape.noTickMark"}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/trackShape":["material.RoundedRectSliderTrackShape.isRounded"],"arguments/data/arguments/thumbShape":["material.SliderComponentShape.noThumb"],"arguments/data/arguments/overlayShape":["material.SliderComponentShape.noOverlay"],"arguments/data/arguments/tickMarkShape":["material.SliderTickMarkShape.noTickMark"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"overlay-radius":0,"thumb-none":1,"ticks-none":1,"track-rounded":1,"value":0.5,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"trackShape":{"type":"material.GappedSliderTrackShape","arguments":{}}}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/trackShape":["material.GappedSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"tick-radius":2,"track-gapped":1,"track-height":16,"track-inset":8,"value":0.5,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"rangeTrackShape":{"type":"material.RectangularRangeSliderTrackShape","arguments":{}},"rangeThumbShape":{"type":"material.RoundRangeSliderThumbShape","arguments":{"enabledThumbRadius":6}},"rangeTickMarkShape":{"type":"material.RoundRangeSliderTickMarkShape","arguments":{"tickMarkRadius":1.5}},"rangeValueIndicatorShape":{"type":"material.RectangularRangeSliderValueIndicatorShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/rangeTrackShape":["material.SliderThemeData.rangeTrackShape"],"arguments/data/arguments/rangeThumbShape":["material.SliderThemeData.rangeThumbShape"],"arguments/data/arguments/rangeTickMarkShape":["material.SliderThemeData.rangeTickMarkShape"],"arguments/data/arguments/rangeValueIndicatorShape":["material.SliderThemeData.rangeValueIndicatorShape"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"label-box":1,"start":0.2,"thumb-radius":6,"thumb-round":1,"tick-radius":1.5,"track-inset":0,"track-rectangular":1,"value":0.6,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"rangeTrackShape":{"type":"material.RoundedRectRangeSliderTrackShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/rangeTrackShape":["material.RoundedRectRangeSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"track-rounded":1,"value":0.6,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"rangeTrackShape":{"type":"material.GappedRangeSliderTrackShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/rangeTrackShape":["material.GappedRangeSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"tick-radius":2,"track-gapped":1,"track-height":16,"track-inset":8,"value":0.6,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.LinearProgressIndicator","arguments":{"value":0.4,"year2023":false,"trackGap":2}},
+      "proves": {"arguments/year2023":["material.LinearProgressIndicator.year2023"],"arguments/trackGap":["material.LinearProgressIndicator.trackGap"]},
+      "gives": {"tag":"material.LinearProgressIndicator","control":{"kind":"progress-bar","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.CircularProgressIndicator","arguments":{"value":0.4,"year2023":false,"trackGap":2}},
+      "proves": {"arguments/year2023":["material.CircularProgressIndicator.year2023"],"arguments/trackGap":["material.CircularProgressIndicator.trackGap"]},
+      "gives": {"tag":"material.CircularProgressIndicator","control":{"kind":"progress-ring","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.ProgressIndicatorTheme","arguments":{"data":{"type":"material.ProgressIndicatorThemeData","arguments":{"year2023":false,"trackGap":2}},"child":{"type":"material.LinearProgressIndicator","arguments":{"value":0.4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.ProgressIndicatorThemeData.year2023"],"arguments/data/arguments/trackGap":["material.ProgressIndicatorThemeData.trackGap"]},
+      "gives": {"tag":"material.ProgressIndicatorTheme","content":[{"tag":"material.LinearProgressIndicator","control":{"kind":"progress-bar","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}]}
+    },
+    {
+      "widget": {"type":"material.SnackBar","arguments":{"content":"Saved","action":{"type":"material.SnackBarAction","arguments":{"label":"Undo"}},"showCloseIcon":true,"behavior":"SnackBarBehavior.floating"}},
+      "proves": {"arguments/behavior":["material.SnackBar.behavior"]},
+      "gives": {"tag":"material.SnackBar","control":{"kind":"snack-bar","look":"flutter","numbers":{"close":1,"floating":1}},"slots":{"action":[{"tag":"material.SnackBarAction","control":{"kind":"button","look":"flutter","variant":"snack-bar"},"slots":{"label":["Undo"]}}]},"content":["Saved"]}
+    },
+    {
+      "widget": {"type":"material.Theme","arguments":{"data":{"type":"material.ThemeData","arguments":{"snackBarTheme":{"type":"material.SnackBarThemeData","arguments":{"behavior":"SnackBarBehavior.floating"}}}},"child":{"type":"material.SnackBar","arguments":{"content":"Saved"}}}},
+      "proves": {"arguments/data/arguments/snackBarTheme/arguments/behavior":["material.SnackBarThemeData.behavior"]},
+      "gives": {"tag":"material.Theme","content":[{"tag":"material.SnackBar","control":{"kind":"snack-bar","look":"flutter","numbers":{"floating":1},"scheme":"light"},"content":["Saved"]}]}
+    },
+    {
+      "widget": {"type":"material.MaterialBanner","arguments":{"content":"Saved","actions":[{"type":"material.TextButton","arguments":{"child":"OK"}}],"forceActionsBelow":true}},
+      "proves": {"arguments/forceActionsBelow":["material.MaterialBanner.forceActionsBelow"]},
+      "gives": {"tag":"material.MaterialBanner","control":{"kind":"message-bar","look":"flutter","numbers":{"actions-below":1}},"slots":{"actions":[{"tag":"material.TextButton","control":{"kind":"button","look":"flutter","variant":"text"},"content":["OK"]}]},"content":["Saved"]}
+    },
+    {
+      "widget": {"type":"material.ToggleButtons","arguments":{"children":["A","B"],"isSelected":[true,false],"renderBorder":false}},
+      "proves": {"arguments/renderBorder":["material.ToggleButtons.renderBorder"]},
+      "gives": {"tag":"material.ToggleButtons","control":{"kind":"segmented-control","look":"flutter","variant":"toggle","numbers":{"borderless":1}},"content":[{"tag":"segment","control":{"look":"flutter","kind":"segment","state":["selected"]},"content":["A"]},{"tag":"segment","control":{"look":"flutter","kind":"segment"},"content":["B"]}]}
+    },
+    {
+      "widget": {"type":"material.NavigationRail","arguments":{"destinations":[{"type":"material.NavigationRailDestination","arguments":{"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.home"}},"label":"Home"}},{"type":"material.NavigationRailDestination","arguments":{"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.star"}},"label":"Stars"}}],"selectedIndex":0,"leading":"A","trailing":"B","leadingAtTop":true,"trailingAtBottom":true,"labelType":"NavigationRailLabelType.all","groupAlignment":0}},
+      "proves": {"arguments/leadingAtTop":["material.NavigationRail.leadingAtTop"],"arguments/trailingAtBottom":["material.NavigationRail.trailingAtBottom"]},
+      "gives": {"tag":"material.NavigationRail","control":{"kind":"navigation-rail","look":"flutter","numbers":{"group-alignment":0,"labels":1,"leading-at-top":1,"trailing-at-bottom":1}},"slots":{"leading":["A"],"trailing":["B"]},"content":[{"tag":"material.NavigationRailDestination","control":{"kind":"navigation-rail-item","look":"flutter","state":["selected"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"home of MaterialIcons","style":{"fontSize":24}}],"label":["Home"]}},{"tag":"material.NavigationRailDestination","control":{"kind":"navigation-rail-item","look":"flutter"},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"star of MaterialIcons","style":{"fontSize":24}}],"label":["Stars"]}}]}
+    },
+    {
+      "widget": {"type":"material.FloatingActionButton","arguments":{"mini":true,"child":{"type":"widgets.Icon","arguments":{"icon":"Icons.add"}}}},
+      "proves": {"arguments/mini":["material.FloatingActionButton.mini"]},
+      "gives": {"tag":"material.FloatingActionButton","control":{"kind":"floating-action-button","look":"flutter","size":"small"},"content":[{"tag":"widgets.Icon","symbol":"add of MaterialIcons","style":{"fontSize":24}}]}
+    },
+    {
+      "widget": {"type":"material.ExpandIcon","arguments":{"isExpanded":true}},
+      "proves": {"arguments/isExpanded":["material.ExpandIcon.isExpanded"]},
+      "gives": {"tag":"material.ExpandIcon","control":{"kind":"icon-button","look":"flutter","variant":"expand","state":["expanded"]}}
+    },
+    {
+      "widget": {"type":"material.CircleAvatar","arguments":{"backgroundImage":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"foregroundImage":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/backgroundImage":["material.CircleAvatar.backgroundImage"],"arguments/foregroundImage":["material.CircleAvatar.foregroundImage"]},
+      "gives": {"tag":"material.CircleAvatar","control":{"kind":"avatar","look":"flutter"},"slots":{"background-image":[{"tag":"widgets.Image","image":"a.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}],"foreground-image":[{"tag":"widgets.Image","image":"b.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}]}}
+    },
+    {
+      "widget": {"type":"material.Switch","arguments":{"value":true,"activeThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"inactiveThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/activeThumbImage":["material.Switch.activeThumbImage"],"arguments/inactiveThumbImage":["material.Switch.inactiveThumbImage"]},
+      "gives": {"tag":"material.Switch","control":{"kind":"switch","look":"flutter","state":["checked"]},"slots":{"active-image":[{"tag":"widgets.Image","image":"a.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}],"inactive-image":[{"tag":"widgets.Image","image":"b.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}]}}
+    },
+    {
+      "widget": {"type":"material.SwitchListTile","arguments":{"title":"A","value":true,"activeThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"inactiveThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/activeThumbImage":["material.SwitchListTile.activeThumbImage"],"arguments/inactiveThumbImage":["material.SwitchListTile.inactiveThumbImage"]},
+      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":["A"],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","size":"shrink-wrap","state":["checked"]},"slots":{"active-image":[{"tag":"widgets.Image","image":"a.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}],"inactive-image":[{"tag":"widgets.Image","image":"b.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}]}}]}}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoSwitch","arguments":{"value":true,"activeThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"inactiveThumbImage":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/activeThumbImage":["cupertino.CupertinoSwitch.activeThumbImage"],"arguments/inactiveThumbImage":["cupertino.CupertinoSwitch.inactiveThumbImage"]},
+      "gives": {"tag":"cupertino.CupertinoSwitch","control":{"kind":"switch","look":"cupertino","state":["checked"]},"slots":{"active-image":[{"tag":"widgets.Image","image":"a.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}],"inactive-image":[{"tag":"widgets.Image","image":"b.png","style":{"width":100,"height":100,"replacedContentFit":"cover"}}]}}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoButton","arguments":{"child":"A","sizeStyle":"CupertinoButtonSize.small"}},
+      "proves": {"arguments/sizeStyle":["cupertino.CupertinoButton.sizeStyle"]},
+      "gives": {"tag":"cupertino.CupertinoButton","control":{"kind":"button","look":"cupertino","size":"small"},"content":["A"]}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoRadio","arguments":{"value":1,"groupValue":1,"useCheckmarkStyle":true}},
+      "proves": {"arguments/useCheckmarkStyle":["cupertino.CupertinoRadio.useCheckmarkStyle"]},
+      "gives": {"tag":"cupertino.CupertinoRadio","control":{"kind":"radio-button","look":"cupertino","variant":"checkmark","state":["checked"]}}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoPickerDefaultSelectionOverlay","arguments":{"capStartEdge":false,"capEndEdge":false}},
+      "proves": {"arguments/capStartEdge":["cupertino.CupertinoPickerDefaultSelectionOverlay.capStartEdge"],"arguments/capEndEdge":["cupertino.CupertinoPickerDefaultSelectionOverlay.capEndEdge"]},
+      "gives": {"tag":"cupertino.CupertinoPickerDefaultSelectionOverlay","control":{"kind":"picker-overlay","look":"cupertino","numbers":{"open-end":1,"open-start":1}}}
+    },
+    {
+      "widget": {"type":"widgets.GridPaper","arguments":{"interval":60,"divisions":3,"subdivisions":2,"child":"A"}},
+      "proves": {"arguments/interval":["widgets.GridPaper.interval"],"arguments/divisions":["widgets.GridPaper.divisions"],"arguments/subdivisions":["widgets.GridPaper.subdivisions"]},
+      "gives": {"tag":"widgets.GridPaper","control":{"kind":"grid-paper","look":"flutter","numbers":{"divisions":3,"interval":60,"subdivisions":2}},"content":["A"]}
+    },
+    {
+      "widget": {"type":"widgets.Image","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}}}},
+      "proves": {"arguments/image":["widgets.Image.image"]},
+      "gives": {"tag":"widgets.Image","image":"a.png"}
+    },
+    {
+      "widget": {"type":"widgets.RawImage","arguments":{"image":"a.png"}},
+      "proves": {"arguments/image":["widgets.RawImage.image"]},
+      "gives": {"tag":"widgets.RawImage","image":"a.png"}
+    },
+    {
+      "widget": {"type":"widgets.ImageIcon","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}}}},
+      "proves": {"arguments/image":["widgets.ImageIcon.image"]},
+      "gives": {"tag":"widgets.ImageIcon","image":"a.png","style":{"width":24,"height":24}}
+    },
+    {
+      "widget": {"type":"widgets.FadeInImage","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"placeholder":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/image":["widgets.FadeInImage.image"]},
+      "gives": {"tag":"widgets.FadeInImage","image":"a.png"}
+    },
+    {
+      "widget": {"type":"material.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
+      "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
+      "gives": {"tag":"material.FlutterLogo","open":["The argument size of material.FlutterLogo is not converted","The argument style of material.FlutterLogo is not converted"]}
+    },
+    {
+      "widget": {"type":"widgets.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
+      "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
+      "gives": {"tag":"widgets.FlutterLogo","control":{"kind":"brand-logo","look":"flutter","variant":"horizontal","numbers":{"size":48}}}
+    },
+    {
+      "widget": {"type":"widgets.Banner","arguments":{"message":"NEW","location":"BannerLocation.topStart","child":"A"}},
+      "proves": {"arguments/location":["widgets.Banner.location"]},
+      "gives": {"tag":"widgets.Banner","control":{"kind":"corner-ribbon","look":"flutter","variant":"top-start"},"slots":{"label":["NEW"]},"content":["A"]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"colorScheme":{"type":"material.ColorScheme.light","arguments":{"primary":"#c32222","onPrimary":"#c34b22","primaryContainer":"#c37322","onPrimaryContainer":"#c39b22","secondary":"#c3c322","secondaryContainer":"#9bc322","onSecondaryContainer":"#73c322","tertiaryContainer":"#4bc322","onTertiaryContainer":"#22c322","error":"#22c34b","onError":"#22c373","surface":"#22c39b","surfaceVariant":"#22c3c3","surfaceContainer":"#229bc3","surfaceContainerLow":"#2273c3","surfaceContainerHigh":"#224bc3","surfaceContainerHighest":"#2222c3","onSurface":"#4b22c3","onSurfaceVariant":"#7322c3","inverseSurface":"#9b22c3","onInverseSurface":"#c322c3","inversePrimary":"#c3229b","outline":"#c32273","outlineVariant":"#c3224b"}}}},"home":{"type":"widgets.Column","arguments":{"children":[{"type":"material.Switch","arguments":{"value":true}},{"type":"material.ElevatedButton","arguments":{"child":"OK"}},{"type":"material.PopupMenuDivider","arguments":{}},{"type":"material.SnackBar","arguments":{"content":{"type":"widgets.Text","arguments":{"data":"Saved"}}}},{"type":"material.Badge","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"3"}}}},{"type":"material.Checkbox","arguments":{"value":true,"isError":true}},{"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"material.TimeOfDay","arguments":{"hour":9,"minute":30}}}},{"type":"material.AlertDialog","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"A"}}}},{"type":"material.ActionChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"A"}}}},{"type":"material.Card","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"A"}}}},{"type":"material.NavigationIndicator","arguments":{}},{"type":"material.Autocomplete","arguments":{}},{"type":"material.BottomAppBar","arguments":{}},{"type":"material.TabPageSelector","arguments":{}}]}}}},
+      "proves": {"arguments/theme/arguments/colorScheme/arguments/primary":["material.ColorScheme.primary"],"arguments/theme/arguments/colorScheme/arguments/onPrimary":["material.ColorScheme.onPrimary"],"arguments/theme/arguments/colorScheme/arguments/primaryContainer":["material.ColorScheme.primaryContainer"],"arguments/theme/arguments/colorScheme/arguments/onPrimaryContainer":["material.ColorScheme.onPrimaryContainer"],"arguments/theme/arguments/colorScheme/arguments/secondary":["material.ColorScheme.secondary"],"arguments/theme/arguments/colorScheme/arguments/secondaryContainer":["material.ColorScheme.secondaryContainer"],"arguments/theme/arguments/colorScheme/arguments/onSecondaryContainer":["material.ColorScheme.onSecondaryContainer"],"arguments/theme/arguments/colorScheme/arguments/tertiaryContainer":["material.ColorScheme.tertiaryContainer"],"arguments/theme/arguments/colorScheme/arguments/onTertiaryContainer":["material.ColorScheme.onTertiaryContainer"],"arguments/theme/arguments/colorScheme/arguments/error":["material.ColorScheme.error"],"arguments/theme/arguments/colorScheme/arguments/onError":["material.ColorScheme.onError"],"arguments/theme/arguments/colorScheme/arguments/surface":["material.ColorScheme.surface"],"arguments/theme/arguments/colorScheme/arguments/surfaceVariant":["material.ColorScheme.surfaceVariant"],"arguments/theme/arguments/colorScheme/arguments/surfaceContainer":["material.ColorScheme.surfaceContainer"],"arguments/theme/arguments/colorScheme/arguments/surfaceContainerLow":["material.ColorScheme.surfaceContainerLow"],"arguments/theme/arguments/colorScheme/arguments/surfaceContainerHigh":["material.ColorScheme.surfaceContainerHigh"],"arguments/theme/arguments/colorScheme/arguments/surfaceContainerHighest":["material.ColorScheme.surfaceContainerHighest"],"arguments/theme/arguments/colorScheme/arguments/onSurface":["material.ColorScheme.onSurface"],"arguments/theme/arguments/colorScheme/arguments/onSurfaceVariant":["material.ColorScheme.onSurfaceVariant"],"arguments/theme/arguments/colorScheme/arguments/inverseSurface":["material.ColorScheme.inverseSurface"],"arguments/theme/arguments/colorScheme/arguments/onInverseSurface":["material.ColorScheme.onInverseSurface"],"arguments/theme/arguments/colorScheme/arguments/inversePrimary":["material.ColorScheme.inversePrimary"],"arguments/theme/arguments/colorScheme/arguments/outline":["material.ColorScheme.outline"],"arguments/theme/arguments/colorScheme/arguments/outlineVariant":["material.ColorScheme.outlineVariant"],"arguments/theme/arguments/colorScheme":["material.ThemeData.colorScheme"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"widgets.Column","content":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","state":["checked"],"scheme":"light","colors":{"onPrimary":{"light":"#c34b22"},"onPrimaryContainer":{"light":"#c39b22"},"onSurface":{"light":"#4b22c3"},"outline":{"light":"#c32273"},"primary":{"light":"#c32222"},"primaryContainer":{"light":"#c37322"},"surface":{"light":"#22c39b"},"surfaceContainerHighest":{"light":"#2222c3"}}}},{"tag":"material.ElevatedButton","control":{"kind":"button","look":"flutter","variant":"elevated","scheme":"light","colors":{"inversePrimary":{"light":"#c3229b"},"onPrimary":{"light":"#c34b22"},"onSecondaryContainer":{"light":"#73c322"},"onSurface":{"light":"#4b22c3"},"outline":{"light":"#c32273"},"primary":{"light":"#c32222"},"secondaryContainer":{"light":"#9bc322"},"surfaceContainerLow":{"light":"#2273c3"}}},"content":["OK"]},{"tag":"material.PopupMenuDivider","control":{"kind":"menu-separator","look":"flutter","scheme":"light","colors":{"surfaceVariant":{"light":"#22c3c3"}}}},{"tag":"material.SnackBar","control":{"kind":"snack-bar","look":"flutter","scheme":"light","colors":{"inverseOnSurface":{"light":"#c322c3"},"inverseSurface":{"light":"#9b22c3"}}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter","scheme":"light"},"content":["Saved"]}]},{"tag":"material.Badge","control":{"kind":"badge","look":"flutter","scheme":"light","colors":{"error":{"light":"#22c34b"},"onError":{"light":"#22c373"}}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter","scheme":"light"},"content":["3"]}]}},{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked","error"],"scheme":"light","colors":{"error":{"light":"#22c34b"},"onError":{"light":"#22c373"},"onPrimary":{"light":"#c34b22"},"onSurface":{"light":"#4b22c3"},"onSurfaceVariant":{"light":"#7322c3"},"primary":{"light":"#c32222"},"surface":{"light":"#22c39b"}}}},{"tag":"material.TimePickerDialog","control":{"kind":"time-picker","look":"flutter","numbers":{"hour":9},"scheme":"light","colors":{"inversePrimary":{"light":"#c3229b"},"onPrimary":{"light":"#c34b22"},"onPrimaryContainer":{"light":"#c39b22"},"onSecondaryContainer":{"light":"#73c322"},"onSurface":{"light":"#4b22c3"},"onSurfaceVariant":{"light":"#7322c3"},"onTertiaryContainer":{"light":"#22c322"},"outline":{"light":"#c32273"},"primary":{"light":"#c32222"},"primaryContainer":{"light":"#c37322"},"secondaryContainer":{"light":"#9bc322"},"surfaceContainerHigh":{"light":"#224bc3"},"surfaceContainerHighest":{"light":"#2222c3"},"surfaceContainerLow":{"light":"#2273c3"},"tertiaryContainer":{"light":"#4bc322"}}},"slots":{"hour":["9"],"minute":["30"]}},{"tag":"material.AlertDialog","control":{"kind":"alert-dialog","look":"flutter","scheme":"light","colors":{"onSurface":{"light":"#4b22c3"},"onSurfaceVariant":{"light":"#7322c3"},"secondary":{"light":"#c3c322"},"surfaceContainerHigh":{"light":"#224bc3"}}},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter","scheme":"light"},"content":["A"]}]}},{"tag":"material.ActionChip","control":{"kind":"chip","look":"flutter","variant":"assist","scheme":"light","colors":{"onSecondaryContainer":{"light":"#73c322"},"onSurface":{"light":"#4b22c3"},"onSurfaceVariant":{"light":"#7322c3"},"outlineVariant":{"light":"#c3224b"},"primary":{"light":"#c32222"},"secondaryContainer":{"light":"#9bc322"}}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter","scheme":"light"},"content":["A"]}]}},{"tag":"material.Card","control":{"kind":"card","look":"flutter","scheme":"light","colors":{"onSurface":{"light":"#4b22c3"},"outlineVariant":{"light":"#c3224b"},"surface":{"light":"#22c39b"},"surfaceContainerHighest":{"light":"#2222c3"},"surfaceContainerLow":{"light":"#2273c3"}}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter","scheme":"light"},"content":["A"]}]},{"tag":"material.NavigationIndicator","control":{"kind":"navigation-indicator","look":"flutter","scheme":"light","colors":{"secondary":{"light":"#c3c322"}}}},{"tag":"material.Autocomplete","control":{"kind":"autocomplete-field","look":"flutter","scheme":"light","colors":{"error":{"light":"#22c34b"},"onSurface":{"light":"#4b22c3"},"onSurfaceVariant":{"light":"#7322c3"},"outline":{"light":"#c32273"},"primary":{"light":"#c32222"},"surface":{"light":"#22c39b"},"surfaceContainerHighest":{"light":"#2222c3"}}}},{"tag":"material.BottomAppBar","control":{"kind":"toolbar","look":"flutter","scheme":"light","colors":{"onSurfaceVariant":{"light":"#7322c3"},"surfaceContainer":{"light":"#229bc3"}}}},{"tag":"material.TabPageSelector","control":{"kind":"page-indicator","look":"flutter","scheme":"light","colors":{"secondary":{"light":"#c3c322"}}}}]}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"disabledColor":"#ff0000"}},"home":{"type":"material.ListTile","arguments":{"title":"A","enabled":false}}}},
+      "proves": {"arguments/theme/arguments/disabledColor":["material.ThemeData.disabledColor"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"material.ListTile","control":{"kind":"list-row","look":"flutter","state":["disabled"],"scheme":"light","colors":{"disabledColor":{"light":"#ff0000"}}},"slots":{"title":["A"]}}]}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoApp","arguments":{"theme":{"type":"cupertino.CupertinoThemeData","arguments":{"primaryContrastingColor":"#ff0000"}},"home":{"type":"cupertino.CupertinoButton.filled","arguments":{"child":"Go"}}}},
+      "proves": {"arguments/theme/arguments/primaryContrastingColor":["cupertino.CupertinoThemeData.primaryContrastingColor"]},
+      "gives": {"tag":"cupertino.CupertinoApp","content":[{"tag":"cupertino.CupertinoButton.filled","control":{"kind":"button","look":"cupertino","variant":"filled","colors":{"onTint":{"light":"#ff0000","dark":"#ff0000"}}},"content":["Go"]}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"cupertinoOverrideTheme":{"type":"cupertino.NoDefaultCupertinoThemeData","arguments":{"primaryContrastingColor":"#ff0000"}}}},"home":{"type":"cupertino.CupertinoButton.filled","arguments":{"child":"Go"}}}},
+      "proves": {"arguments/theme/arguments/cupertinoOverrideTheme/arguments/primaryContrastingColor":["cupertino.NoDefaultCupertinoThemeData.primaryContrastingColor"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"cupertino.CupertinoButton.filled","control":{"kind":"button","look":"cupertino","variant":"filled","scheme":"light","colors":{"onTint":{"light":"#ff0000"},"tint":{"light":"#6750a4"}}},"content":["Go"]}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"home":{"type":"cupertino.CupertinoTheme","arguments":{"data":{"type":"material.MaterialBasedCupertinoThemeData.copyWith","arguments":{"primaryContrastingColor":"#ff0000"}},"child":{"type":"cupertino.CupertinoButton.filled","arguments":{"child":"Go"}}}}}},
+      "proves": {"arguments/home/arguments/data/arguments/primaryContrastingColor":["material.MaterialBasedCupertinoThemeData.primaryContrastingColor"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"cupertino.CupertinoTheme","content":[{"tag":"cupertino.CupertinoButton.filled","control":{"kind":"button","look":"cupertino","variant":"filled","scheme":"light","colors":{"onTint":{"light":"#ff0000"},"tint":{"light":"#6750a4"}}},"content":["Go"]}]}]}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoApp","arguments":{"theme":{"type":"cupertino.CupertinoThemeData","arguments":{"primaryColor":"#2e7d32"}},"home":{"type":"cupertino.CupertinoSwitch","arguments":{"value":true,"applyTheme":true}}}},
+      "proves": {"arguments/home/arguments/applyTheme":["cupertino.CupertinoSwitch.applyTheme"]},
+      "gives": {"tag":"cupertino.CupertinoApp","content":[{"tag":"cupertino.CupertinoSwitch","control":{"kind":"switch","look":"cupertino","variant":"themed","state":["checked"],"colors":{"tint":{"light":"#2e7d32","dark":"#2e7d32"}}}}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"platform":"TargetPlatform.iOS"}},"home":{"type":"material.Radio.adaptive","arguments":{"value":1,"groupValue":1,"useCupertinoCheckmarkStyle":true}}}},
+      "proves": {"arguments/home/arguments/useCupertinoCheckmarkStyle":["material.Radio.useCupertinoCheckmarkStyle"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"cupertino.CupertinoRadio","control":{"kind":"radio-button","look":"cupertino","variant":"checkmark","state":["checked"],"scheme":"light"}}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"platform":"TargetPlatform.iOS"}},"home":{"type":"material.RadioListTile.adaptive","arguments":{"value":1,"groupValue":1,"title":"A","useCupertinoCheckmarkStyle":true}}}},
+      "proves": {"arguments/home/arguments/useCupertinoCheckmarkStyle":["material.RadioListTile.useCupertinoCheckmarkStyle"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"material.RadioListTile.adaptive","control":{"kind":"list-row","look":"flutter","scheme":"light"},"slots":{"leading":[{"tag":"cupertino.CupertinoRadio","control":{"kind":"radio-button","look":"cupertino","variant":"checkmark","state":["checked"],"scheme":"light"}}],"title":["A"]}}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"platform":"TargetPlatform.iOS"}},"home":{"type":"material.Switch.adaptive","arguments":{"value":true,"applyCupertinoTheme":true}}}},
+      "proves": {"arguments/home/arguments/applyCupertinoTheme":["material.Switch.applyCupertinoTheme"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"box","style":{"width":60,"height":48,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"cupertino.CupertinoSwitch","control":{"kind":"switch","look":"cupertino","variant":"themed","state":["checked"],"scheme":"light","colors":{"tint":{"light":"#6750a4"}}}}]}]}
+    },
+    {
+      "widget": {"type":"material.MaterialApp","arguments":{"theme":{"type":"material.ThemeData","arguments":{"platform":"TargetPlatform.iOS"}},"home":{"type":"material.SwitchListTile.adaptive","arguments":{"value":true,"title":"A","applyCupertinoTheme":true}}}},
+      "proves": {"arguments/home/arguments/applyCupertinoTheme":["material.SwitchListTile.applyCupertinoTheme"]},
+      "gives": {"tag":"material.MaterialApp","content":[{"tag":"material.SwitchListTile.adaptive","control":{"kind":"list-row","look":"flutter","scheme":"light"},"slots":{"title":["A"],"trailing":[{"tag":"box","style":{"width":60,"height":40,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"cupertino.CupertinoSwitch","control":{"kind":"switch","look":"cupertino","variant":"themed","state":["checked"],"scheme":"light","colors":{"tint":{"light":"#6750a4"}}}}]}]}}]}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoListSection","arguments":{"type":"CupertinoListSectionType.insetGrouped","children":[{"type":"cupertino.CupertinoListTile","arguments":{"title":"A"}}]}},
+      "proves": {"arguments/type":["cupertino.CupertinoListSection.type"]},
+      "gives": {"tag":"cupertino.CupertinoListSection","control":{"kind":"list-section","look":"cupertino","variant":"inset-grouped"},"content":[{"tag":"cupertino.CupertinoListTile","control":{"kind":"list-row","look":"cupertino"},"slots":{"title":["A"]}}]}
     }
   ]
 }

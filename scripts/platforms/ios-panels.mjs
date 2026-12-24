@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const HOST = path("scripts/platforms/ios-panels-host/");
+/// Every Swift file of the application; `caseIds` reads the cases from the same list.
+const SOURCES = ["Cases.swift", "main.swift"].map((file) => `${HOST}${file}`);
 const TARGET = path("target/ios-panels/");
 const APP = "dui.reference.ios-panels";
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...options });
@@ -26,12 +28,12 @@ export function build() {
   const bundle = `${TARGET}ios-panels.app`;
   mkdirSync(bundle, { recursive: true });
   copyFileSync(`${HOST}Info.plist`, `${bundle}/Info.plist`);
-  run("xcrun", ["--sdk", "iphonesimulator", "swiftc", "-Onone", "-j", "2", "-target", "arm64-apple-ios26.0-simulator", `${HOST}Cases.swift`, `${HOST}main.swift`, "-o", `${bundle}/ios-panels`]);
+  run("xcrun", ["--sdk", "iphonesimulator", "swiftc", "-Onone", "-j", "2", "-target", "arm64-apple-ios26.0-simulator", ...SOURCES, "-o", `${bundle}/ios-panels`]);
   run("codesign", ["--sign", "-", "--force", bundle]);
   return bundle;
 }
 
-const caseIds = () => [...readFileSync(`${HOST}Cases.swift`, "utf8").matchAll(/PanelCase\(id: "([^"]+)"/g)].map(([, id]) => id);
+const caseIds = () => [...SOURCES.map((file) => readFileSync(file, "utf8")).join("\n").matchAll(/PanelCase\(id: "([^"]+)"/g)].map(([, id]) => id);
 
 const pictureOf = (id, scheme) => `${TARGET}screens/${id}-${scheme}.png`;
 

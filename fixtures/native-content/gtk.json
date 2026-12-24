@@ -162,9 +162,9 @@
       "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita","variant":"editor"}}
     },
     {
-      "widget": {"type":"GtkColorChooserDialog","arguments":{"title":"Pick a color"}},
+      "widget": {"type":"GtkColorChooserDialog","arguments":{"rgba":"#3584e4"}},
       "proves": {"":["ColorChooserDialog"]},
-      "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita"},"slots":{"title":["Pick a color"]}}
+      "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita"},"style":{"accentColor":"#3584e4"}}
     },
     {
       "widget": {"type":"GtkColorChooserWidget","arguments":{"show-editor":true}},
@@ -172,9 +172,9 @@
       "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita","variant":"editor"}}
     },
     {
-      "widget": {"type":"GtkColorChooserWidget","arguments":{"title":"Pick a color"}},
+      "widget": {"type":"GtkColorChooserWidget","arguments":{"rgba":"#3584e4"}},
       "proves": {"":["ColorChooserWidget"]},
-      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita"},"slots":{"title":["Pick a color"]}}
+      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita"},"style":{"accentColor":"#3584e4"}}
     },
     {
       "widget": {"type":"GtkFontChooserDialog","arguments":{"title":"Pick a font"}},
@@ -285,6 +285,41 @@
       "widget": {"type":"GtkStackSwitcher","arguments":{"stack":{"type":"GtkStack","arguments":{"pages":[{"type":"GtkStackPage","arguments":{"name":"one","title":"One"}},{"type":"GtkStackPage","arguments":{"name":"two","title":"Two","needs-attention":true}}],"visible-child-name":"one"}}}},
       "proves": {"arguments/stack/arguments/pages/1/arguments/needs-attention":["StackPage.needs-attention"]},
       "gives": {"tag":"GtkStackSwitcher","control":{"kind":"segmented-control","look":"adwaita"},"content":[{"tag":"GtkStackPage.button","control":{"look":"adwaita","kind":"segment","state":["selected"]},"slots":{"label":["One"]}},{"tag":"GtkStackPage.button","control":{"look":"adwaita","kind":"segment","numbers":{"attention":1}},"slots":{"label":["Two"]}}]}
+    },
+    {
+      "widget": {"type":"GtkButton","arguments":{"icon-name":"edit-find-symbolic"}},
+      "proves": {"arguments/icon-name":["Button.icon-name"]},
+      "gives": {"tag":"GtkButton","control":{"kind":"button","look":"adwaita"},"slots":{"icon":[{"tag":"GtkImage","symbol":"edit-find-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"icon-name":"edit-find-symbolic"}},
+      "proves": {"arguments/icon-name":["CellRendererPixbuf.icon-name"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","symbol":"edit-find-symbolic"}
+    },
+    {
+      "widget": {"type":"GtkImage","arguments":{"icon-name":"edit-find-symbolic"}},
+      "proves": {"arguments/icon-name":["Image.icon-name"]},
+      "gives": {"tag":"GtkImage","symbol":"edit-find-symbolic","style":{"fontSize":16}}
+    },
+    {
+      "widget": {"type":"GtkMenuButton","arguments":{"icon-name":"edit-find-symbolic"}},
+      "proves": {"arguments/icon-name":["MenuButton.icon-name"]},
+      "gives": {"tag":"GtkMenuButton","control":{"kind":"menu-button","look":"adwaita"},"slots":{"icon":[{"tag":"GtkImage","symbol":"edit-find-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkLevelBar","arguments":{"value":3,"min-value":1,"max-value":5}},
+      "proves": {"arguments/min-value":["LevelBar.min-value"],"arguments/max-value":["LevelBar.max-value"]},
+      "gives": {"tag":"GtkLevelBar","control":{"kind":"gauge","look":"adwaita","numbers":{"maximum":5,"minimum":1,"value":3}}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserWidget","arguments":{"show-editor":true,"rgba":"#3584e4"}},
+      "proves": {"arguments/show-editor":["ColorChooserWidget.show-editor"]},
+      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita","variant":"editor"},"style":{"accentColor":"#3584e4"}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserDialog","arguments":{"show-editor":true,"rgba":"#3584e4"}},
+      "proves": {"arguments/show-editor":["ColorChooserDialog.show-editor"]},
+      "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita","variant":"editor"},"style":{"accentColor":"#3584e4"}}
     }
   ]
 }

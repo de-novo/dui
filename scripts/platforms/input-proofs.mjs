@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { bindingFor, controlTree } from "../../adapters/native-map/controls.mjs";
+import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
 import { placesOf } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";
@@ -33,7 +34,9 @@ function without(widget, path) {
 
 const placesByControl = new Map();
 function hasPlace([look, kind, place]) {
-  if (!look) return true;
+  // A look draws every control in both schemes, and with the colors of a theme that it uses.
+  if (!look || place === "scheme") return true;
+  if (place.startsWith("color ")) return colorsOf(look, kind).has(place.slice("color ".length));
   const key = `${look}/${kind}`;
   if (!placesByControl.has(key)) {
     const found = controlOf(tables, look, kind);

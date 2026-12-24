@@ -52,8 +52,8 @@
           "total": 20
         },
         "gpui": {
-          "supported": 3,
-          "total": 21
+          "supported": 25,
+          "total": 26
         },
         "gtk": {
           "supported": 4,
@@ -119,7 +119,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -186,7 +186,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 9
         },
         "gtk": {
@@ -272,8 +272,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -348,7 +348,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -442,7 +442,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -536,7 +536,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 2,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -621,7 +621,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 4,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -706,7 +706,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 6,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -800,7 +800,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 5,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -894,7 +894,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -988,7 +988,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -1082,8 +1082,8 @@
           "total": 26
         },
         "gpui": {
-          "supported": 0,
-          "total": 38
+          "supported": 41,
+          "total": 42
         },
         "gtk": {
           "supported": 23,
@@ -1176,8 +1176,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -1279,8 +1279,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -1373,7 +1373,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -1467,8 +1467,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -1534,7 +1534,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -1610,7 +1610,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -1697,7 +1697,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -1771,8 +1771,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -1956,8 +1956,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -2141,8 +2141,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -2335,8 +2335,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -2529,8 +2529,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 18,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 18,
@@ -2714,8 +2714,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 18,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 18,
@@ -2899,8 +2899,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 18,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 18,
@@ -3093,8 +3093,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 18,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 18,
@@ -3287,8 +3287,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 18,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 18,
@@ -3390,8 +3390,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 38
+          "supported": 41,
+          "total": 42
         },
         "gtk": {
           "supported": 18,
@@ -3493,8 +3493,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 38
+          "supported": 41,
+          "total": 42
         },
         "gtk": {
           "supported": 18,
@@ -3596,8 +3596,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 38
+          "supported": 41,
+          "total": 42
         },
         "gtk": {
           "supported": 18,
@@ -3699,8 +3699,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 39
+          "supported": 42,
+          "total": 43
         },
         "gtk": {
           "supported": 18,
@@ -3802,8 +3802,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 38
+          "supported": 41,
+          "total": 42
         },
         "gtk": {
           "supported": 18,
@@ -3905,8 +3905,8 @@
           "total": 24
         },
         "gpui": {
-          "supported": 18,
-          "total": 39
+          "supported": 42,
+          "total": 43
         },
         "gtk": {
           "supported": 18,
@@ -3972,7 +3972,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -4040,7 +4040,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4118,7 +4118,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4447,7 +4447,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4524,7 +4524,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4600,7 +4600,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4676,8 +4676,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 43
+          "supported": 47,
+          "total": 48
         },
         "gtk": {
           "supported": 0,
@@ -4752,7 +4752,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -4828,7 +4828,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -4904,8 +4904,8 @@
           "total": 23
         },
         "gpui": {
-          "supported": 7,
-          "total": 35
+          "supported": 38,
+          "total": 39
         },
         "gtk": {
           "supported": 0,
@@ -4971,8 +4971,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -5038,8 +5038,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -5106,7 +5106,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -5126,8 +5126,8 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
-          "total": 3
+          "supported": 3,
+          "total": 4
         }
       },
       "viewerCssProperty": null
@@ -5173,7 +5173,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 0,
+          "supported": 11,
           "total": 12
         },
         "gtk": {
@@ -5193,8 +5193,8 @@
           "total": 9
         },
         "web": {
-          "supported": 8,
-          "total": 9
+          "supported": 11,
+          "total": 12
         }
       },
       "viewerCssProperty": null
@@ -5250,7 +5250,7 @@
           "total": 7
         },
         "gpui": {
-          "supported": 3,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -5317,7 +5317,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -5384,7 +5384,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -5451,8 +5451,8 @@
           "total": 11
         },
         "gpui": {
-          "supported": 0,
-          "total": 41
+          "supported": 47,
+          "total": 48
         },
         "gtk": {
           "supported": 0,
@@ -5518,8 +5518,8 @@
           "total": 7
         },
         "gpui": {
-          "supported": 0,
-          "total": 7
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -5585,7 +5585,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 9
         },
         "gtk": {
@@ -5652,8 +5652,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 6
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -5730,7 +5730,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -5798,8 +5798,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 46,
+          "total": 48
         },
         "gtk": {
           "supported": 0,
@@ -5865,7 +5865,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -6005,8 +6005,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -6163,8 +6163,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -6303,8 +6303,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -6461,8 +6461,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -6528,7 +6528,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -6606,8 +6606,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -6684,7 +6684,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -6771,8 +6771,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -6858,8 +6858,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -6935,8 +6935,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -7012,8 +7012,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -7089,8 +7089,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -7166,8 +7166,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -7243,7 +7243,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -7320,7 +7320,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -7558,8 +7558,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -7796,8 +7796,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -8034,8 +8034,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -8272,8 +8272,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -8420,7 +8420,7 @@
           "total": 13
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -8658,8 +8658,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -8897,7 +8897,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -9135,7 +9135,7 @@
           "total": 13
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -9409,8 +9409,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -9684,7 +9684,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -9958,7 +9958,7 @@
           "total": 13
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -10196,8 +10196,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -10435,7 +10435,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -10673,7 +10673,7 @@
           "total": 13
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -10947,8 +10947,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -11222,7 +11222,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -11496,7 +11496,7 @@
           "total": 13
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -11833,8 +11833,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 17,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -12161,8 +12161,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 16,
-          "total": 33
+          "supported": 35,
+          "total": 37
         },
         "gtk": {
           "supported": 7,
@@ -12255,7 +12255,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -12322,7 +12322,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -12398,7 +12398,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -12484,7 +12484,7 @@
           "total": 10
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 10
         },
         "gtk": {
@@ -12570,7 +12570,7 @@
           "total": 10
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 10
         },
         "gtk": {
@@ -12656,8 +12656,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 4
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -12733,8 +12733,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 6,
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -12810,7 +12810,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 10
         },
         "gtk": {
@@ -12887,7 +12887,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 10
         },
         "gtk": {
@@ -12972,8 +12972,8 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -13057,8 +13057,8 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -13111,7 +13111,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -13196,8 +13196,8 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -13281,8 +13281,8 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -13335,7 +13335,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -13442,7 +13442,7 @@
           "total": 7
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -13546,8 +13546,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -13650,8 +13650,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -13718,7 +13718,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -13760,8 +13760,8 @@
           "total": 22
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -13802,8 +13802,8 @@
           "total": 21
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -13945,7 +13945,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 4,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -14021,8 +14021,8 @@
           "total": 9
         },
         "gpui": {
-          "supported": 5,
-          "total": 9
+          "supported": 9,
+          "total": 10
         },
         "gtk": {
           "supported": 5,
@@ -14106,8 +14106,8 @@
           "total": 9
         },
         "gpui": {
-          "supported": 0,
-          "total": 9
+          "supported": 9,
+          "total": 10
         },
         "gtk": {
           "supported": 5,
@@ -14191,7 +14191,7 @@
           "total": 11
         },
         "gpui": {
-          "supported": 0,
+          "supported": 10,
           "total": 11
         },
         "gtk": {
@@ -14370,7 +14370,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 2,
           "total": 4
         },
         "gtk": {
@@ -14457,7 +14457,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -14533,7 +14533,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -14600,7 +14600,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -14667,8 +14667,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -14744,7 +14744,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -14821,8 +14821,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 4
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -14841,8 +14841,8 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
-          "total": 4
+          "supported": 7,
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -14898,7 +14898,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -14974,7 +14974,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -15016,7 +15016,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -15058,7 +15058,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -15126,8 +15126,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -15202,7 +15202,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -15269,7 +15269,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -15336,7 +15336,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -15423,7 +15423,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 10,
           "total": 11
         },
         "gtk": {
@@ -15491,7 +15491,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -15559,7 +15559,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -15627,7 +15627,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -15783,8 +15783,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 3
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -15867,8 +15867,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 3
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -15944,7 +15944,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -16021,7 +16021,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 5,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -16098,8 +16098,8 @@
           "total": 33
         },
         "gpui": {
-          "supported": 2,
-          "total": 33
+          "supported": 36,
+          "total": 39
         },
         "gtk": {
           "supported": 0,
@@ -16166,8 +16166,8 @@
           "total": 34
         },
         "gpui": {
-          "supported": 2,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -16234,7 +16234,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 1,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -16302,7 +16302,7 @@
           "total": 6
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -16370,8 +16370,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -16456,8 +16456,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 3
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -16524,8 +16524,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 8
+          "supported": 9,
+          "total": 10
         },
         "gtk": {
           "supported": 0,
@@ -16592,7 +16592,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -16650,7 +16650,7 @@
           "total": 5
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -16718,7 +16718,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -16786,7 +16786,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -16854,7 +16854,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -16922,8 +16922,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -16990,7 +16990,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -17058,7 +17058,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -17126,7 +17126,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -17194,7 +17194,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -17262,8 +17262,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -17330,7 +17330,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -17407,7 +17407,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -17484,8 +17484,8 @@
           "total": 12
         },
         "gpui": {
-          "supported": 0,
-          "total": 12
+          "supported": 12,
+          "total": 13
         },
         "gtk": {
           "supported": 0,
@@ -17561,8 +17561,8 @@
           "total": 32
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -17629,8 +17629,8 @@
           "total": 32
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -17751,8 +17751,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -17854,8 +17854,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -17921,8 +17921,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -17989,7 +17989,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18057,7 +18057,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18125,7 +18125,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18193,7 +18193,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -18260,7 +18260,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -18328,7 +18328,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 6,
+          "supported": 8,
           "total": 9
         },
         "gtk": {
@@ -18396,7 +18396,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -18464,7 +18464,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18532,7 +18532,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18667,7 +18667,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 11,
           "total": 12
         },
         "gtk": {
@@ -18734,7 +18734,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 11,
           "total": 12
         },
         "gtk": {
@@ -18802,7 +18802,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -18870,7 +18870,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -18938,7 +18938,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -19006,7 +19006,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -19074,7 +19074,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -19142,7 +19142,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -19209,8 +19209,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -19276,8 +19276,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -19343,8 +19343,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -19410,8 +19410,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -19477,8 +19477,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -19544,8 +19544,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -19611,8 +19611,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -19678,7 +19678,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -19720,7 +19720,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -19762,7 +19762,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -19804,7 +19804,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -19881,8 +19881,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -19958,8 +19958,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -20035,8 +20035,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -20111,7 +20111,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -20477,7 +20477,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -20843,7 +20843,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -21209,7 +21209,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -21575,7 +21575,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 7
         },
         "gtk": {
@@ -21688,8 +21688,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -21783,8 +21783,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -21896,7 +21896,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -21991,7 +21991,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 13
         },
         "gtk": {
@@ -22104,7 +22104,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -22199,7 +22199,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -22321,8 +22321,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 36,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -22443,8 +22443,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 36,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -22565,8 +22565,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -22687,8 +22687,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -22809,8 +22809,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 36,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -22931,8 +22931,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 36,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -23053,8 +23053,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -23175,8 +23175,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -23252,7 +23252,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -23329,7 +23329,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -23406,7 +23406,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -23483,7 +23483,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -23551,7 +23551,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -23618,7 +23618,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -23660,7 +23660,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -23702,8 +23702,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -23745,7 +23745,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -23811,7 +23811,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -23887,8 +23887,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -23929,8 +23929,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -23971,8 +23971,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -24047,7 +24047,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -24123,7 +24123,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -24227,8 +24227,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -24303,7 +24303,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -24379,8 +24379,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 4,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -24446,7 +24446,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 8,
           "total": 9
         },
         "gtk": {
@@ -24522,7 +24522,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 9
         },
         "gtk": {
@@ -24589,7 +24589,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -24656,7 +24656,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -24741,7 +24741,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 17
         },
         "gtk": {
@@ -24826,7 +24826,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 12,
           "total": 17
         },
         "gtk": {
@@ -24893,8 +24893,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -24960,7 +24960,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -25027,7 +25027,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -25094,8 +25094,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
-          "total": 10
+          "supported": 8,
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -25198,8 +25198,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -25302,8 +25302,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -25369,7 +25369,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -25436,7 +25436,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -25456,7 +25456,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         }
       },
@@ -25503,7 +25503,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -25579,8 +25579,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -25655,7 +25655,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -25675,7 +25675,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -25731,8 +25731,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 15,
+          "total": 16
         },
         "gtk": {
           "supported": 0,
@@ -25751,8 +25751,8 @@
           "total": 0
         },
         "web": {
-          "supported": 11,
-          "total": 12
+          "supported": 15,
+          "total": 16
         }
       },
       "viewerCssProperty": null
@@ -25798,8 +25798,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -25840,8 +25840,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -25882,8 +25882,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -25949,8 +25949,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 10,
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -26016,7 +26016,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -26084,8 +26084,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 22,
+          "total": 23
         },
         "gtk": {
           "supported": 0,
@@ -26104,8 +26104,8 @@
           "total": 0
         },
         "web": {
-          "supported": 21,
-          "total": 22
+          "supported": 22,
+          "total": 23
         }
       },
       "viewerCssProperty": null
@@ -26151,8 +26151,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -26194,7 +26194,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 12
         },
         "gtk": {
           "supported": 0,
@@ -26261,8 +26261,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 8,
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -26329,8 +26329,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 18,
+          "total": 19
         },
         "gtk": {
           "supported": 0,
@@ -26433,8 +26433,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -26546,8 +26546,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -26650,8 +26650,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -26763,8 +26763,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -26867,8 +26867,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -26980,8 +26980,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -27084,8 +27084,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -27197,8 +27197,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -27265,7 +27265,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -27331,8 +27331,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -27398,8 +27398,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -27465,8 +27465,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -27532,8 +27532,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 22,
+          "total": 23
         },
         "gtk": {
           "supported": 0,
@@ -27608,8 +27608,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 27,
+          "total": 28
         },
         "gtk": {
           "supported": 0,
@@ -27684,8 +27684,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -27753,7 +27753,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -27820,7 +27820,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 19,
           "total": 34
         },
         "gtk": {
@@ -27888,7 +27888,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 8
         },
         "gtk": {
@@ -27955,7 +27955,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 12
         },
         "gtk": {
@@ -27998,7 +27998,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -28201,7 +28201,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -28278,8 +28278,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -28355,7 +28355,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -28422,7 +28422,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 8
         },
         "gtk": {
@@ -28443,7 +28443,7 @@
         },
         "web": {
           "supported": 6,
-          "total": 7
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -28489,7 +28489,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -28565,7 +28565,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -28585,8 +28585,8 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
-          "total": 4
+          "supported": 4,
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -28642,7 +28642,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         },
         "gtk": {
@@ -28709,7 +28709,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -28729,8 +28729,8 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
-          "total": 4
+          "supported": 4,
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -29120,8 +29120,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -29162,8 +29162,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -29306,7 +29306,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 6,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -29373,7 +29373,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 6,
           "total": 9
         },
         "gtk": {
@@ -29415,7 +29415,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 10
         },
         "gtk": {
@@ -29457,8 +29457,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 5,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -29499,8 +29499,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 34
+          "supported": 5,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -29575,7 +29575,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -29651,7 +29651,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 9,
           "total": 24
         },
         "gtk": {
@@ -29745,7 +29745,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 14,
           "total": 15
         },
         "gtk": {
@@ -29765,8 +29765,8 @@
           "total": 0
         },
         "web": {
-          "supported": 13,
-          "total": 14
+          "supported": 14,
+          "total": 15
         }
       },
       "viewerCssProperty": null
@@ -29840,7 +29840,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -29916,7 +29916,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -29959,7 +29959,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 34
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -30001,7 +30001,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 34
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -30067,7 +30067,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 11
         },
         "gtk": {
@@ -30176,7 +30176,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -30218,7 +30218,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -30285,7 +30285,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -30352,7 +30352,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -30419,7 +30419,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -30486,7 +30486,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -30553,7 +30553,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -30620,8 +30620,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -30662,8 +30662,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 4,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -30704,7 +30704,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -30746,7 +30746,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -30788,8 +30788,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31040,7 +31040,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 5
         },
         "gtk": {
@@ -31082,8 +31082,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -31124,8 +31124,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -31167,7 +31167,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -31208,8 +31208,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31228,8 +31228,8 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
       "viewerCssProperty": null
@@ -31250,8 +31250,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -31293,7 +31293,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -31335,7 +31335,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31376,8 +31376,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31418,8 +31418,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -31460,8 +31460,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31502,8 +31502,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -31544,7 +31544,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 5
         },
         "gtk": {
@@ -31586,7 +31586,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 6
         },
         "gtk": {
@@ -31628,7 +31628,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -31670,8 +31670,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 32
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -31712,7 +31712,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -31754,7 +31754,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -31838,7 +31838,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 10,
           "total": 11
         },
         "gtk": {
@@ -31880,8 +31880,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 5
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -31965,7 +31965,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 33
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -32216,8 +32216,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -32258,8 +32258,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 33
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -32301,7 +32301,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 33
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -32426,7 +32426,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -32510,7 +32510,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -32552,7 +32552,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 6,
+          "supported": 8,
           "total": 9
         },
         "gtk": {
@@ -32594,7 +32594,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 1,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -32814,8 +32814,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 2,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -32891,8 +32891,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 12,
+          "total": 14
         },
         "gtk": {
           "supported": 0,
@@ -32945,8 +32945,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 11,
+          "total": 12
         },
         "gtk": {
           "supported": 0,
@@ -33021,8 +33021,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -33063,8 +33063,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -33105,8 +33105,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -33147,8 +33147,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -33189,8 +33189,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -33231,8 +33231,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 39
         },
         "gtk": {
           "supported": 0,
@@ -33273,8 +33273,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 39
         },
         "gtk": {
           "supported": 0,
@@ -33316,7 +33316,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -33358,7 +33358,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -33400,7 +33400,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -33420,7 +33420,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -33442,7 +33442,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -33462,7 +33462,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 8
+          "total": 9
         }
       },
       "viewerCssProperty": null
@@ -33484,7 +33484,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -33526,7 +33526,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -33568,7 +33568,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -33588,7 +33588,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -33610,7 +33610,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 12
         },
         "gtk": {
           "supported": 0,
@@ -33652,7 +33652,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -33694,7 +33694,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -33736,7 +33736,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -33778,7 +33778,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -33846,7 +33846,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -33888,7 +33888,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 10
         },
         "gtk": {
           "supported": 0,
@@ -33930,7 +33930,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -33972,7 +33972,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34014,7 +34014,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34056,7 +34056,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34098,7 +34098,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34140,7 +34140,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34182,7 +34182,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34224,7 +34224,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -34266,7 +34266,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -34308,7 +34308,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 11
         },
         "gtk": {
           "supported": 0,
@@ -34349,8 +34349,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 1,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -34391,8 +34391,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 1,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -34433,8 +34433,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 1,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -34476,7 +34476,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -34540,7 +34540,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 39
         },
         "gtk": {
           "supported": 0,
@@ -34582,7 +34582,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -34623,8 +34623,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -34699,8 +34699,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -34764,7 +34764,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -34828,7 +34828,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -34892,7 +34892,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -34934,7 +34934,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -34976,7 +34976,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -35018,7 +35018,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -35060,7 +35060,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -35102,7 +35102,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -35144,7 +35144,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -35186,7 +35186,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -35228,7 +35228,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -35295,7 +35295,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -35337,7 +35337,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -35379,7 +35379,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -35421,7 +35421,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -35489,7 +35489,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -35557,7 +35557,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -35599,7 +35599,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -35641,7 +35641,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -35683,7 +35683,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -35725,7 +35725,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 10
         },
         "gtk": {
           "supported": 0,
@@ -35767,7 +35767,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -35809,7 +35809,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -35851,7 +35851,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -35892,8 +35892,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -35960,8 +35960,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36002,8 +36002,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36044,8 +36044,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 3,
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36086,8 +36086,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36128,8 +36128,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36170,8 +36170,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -36212,8 +36212,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 36,
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -36254,8 +36254,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36296,8 +36296,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36338,8 +36338,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36380,8 +36380,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 35,
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36423,7 +36423,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36465,7 +36465,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -36507,7 +36507,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36549,7 +36549,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36591,7 +36591,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36633,7 +36633,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36675,7 +36675,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36717,7 +36717,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -36945,8 +36945,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -37174,8 +37174,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -37403,8 +37403,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -37632,8 +37632,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 37,
+          "total": 38
         },
         "gtk": {
           "supported": 0,
@@ -37668,6 +37668,48 @@
       "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "repeatedCopyColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "repeatedCopyDelay",
       "renderers": {
         "android": {
           "supported": 0,
@@ -37717,7 +37759,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -37737,7 +37779,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -37759,7 +37801,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -37779,7 +37821,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -37801,7 +37843,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 20
         },
         "gtk": {
           "supported": 0,
@@ -37843,7 +37885,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -37885,7 +37927,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -37927,7 +37969,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -37969,7 +38011,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38011,7 +38053,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38053,7 +38095,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38095,7 +38137,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38137,7 +38179,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -38157,7 +38199,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -38179,7 +38221,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -38221,7 +38263,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38263,7 +38305,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -38305,7 +38347,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -38347,7 +38389,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -38367,7 +38409,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -38389,7 +38431,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -38431,7 +38473,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -38473,7 +38515,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -38515,7 +38557,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -38557,7 +38599,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -38599,7 +38641,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -38641,7 +38683,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -38683,7 +38725,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -38725,7 +38767,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -38767,7 +38809,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -38809,7 +38851,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -38851,7 +38893,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38893,7 +38935,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -38935,7 +38977,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -38977,7 +39019,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39019,7 +39061,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -39061,7 +39103,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39103,7 +39145,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -39145,7 +39187,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39187,7 +39229,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39229,7 +39271,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39271,7 +39313,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -39313,7 +39355,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39355,7 +39397,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39397,7 +39439,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39439,7 +39481,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39481,7 +39523,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39523,7 +39565,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39565,7 +39607,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -39607,7 +39649,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39627,7 +39669,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -39649,7 +39691,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -39691,7 +39733,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39733,7 +39775,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -39775,7 +39817,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39817,7 +39859,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39859,7 +39901,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39901,7 +39943,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -39943,7 +39985,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -39985,7 +40027,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -40027,7 +40069,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40069,7 +40111,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -40111,7 +40153,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -40153,7 +40195,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 36
         },
         "gtk": {
           "supported": 0,
@@ -40195,7 +40237,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -40237,7 +40279,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 37
         },
         "gtk": {
           "supported": 0,
@@ -40279,7 +40321,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40299,7 +40341,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 4
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -40321,7 +40363,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 4
         },
         "gtk": {
           "supported": 0,
@@ -40363,7 +40405,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -40405,7 +40447,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40447,7 +40489,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40489,7 +40531,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40531,7 +40573,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 0
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40572,8 +40614,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40614,8 +40656,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 1,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -40656,8 +40698,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40698,8 +40740,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -40740,8 +40782,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 8
         },
         "gtk": {
           "supported": 0,
@@ -40782,8 +40824,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40824,8 +40866,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 5
         },
         "gtk": {
           "supported": 0,
@@ -40855,6 +40897,9 @@
     {
       "cell": "input.text-decoration=full",
       "renderers": {
+        "gpui": {
+          "status": "supported"
+        },
         "web": {
           "status": "supported"
         }
@@ -40863,6 +40908,10 @@
     {
       "cell": "input.text-decoration=line-only",
       "renderers": {
+        "gpui": {
+          "reason": "no-official-renderer-proof",
+          "status": "unsupported"
+        },
         "web": {
           "status": "supported"
         }
@@ -40871,6 +40920,10 @@
     {
       "cell": "input.text-decoration=none",
       "renderers": {
+        "gpui": {
+          "reason": "no-official-renderer-proof",
+          "status": "unsupported"
+        },
         "web": {
           "status": "supported"
         }
@@ -40884,8 +40937,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -40916,8 +40968,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -40948,8 +40999,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -40980,8 +41030,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41012,8 +41061,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41044,8 +41092,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41076,8 +41123,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41108,8 +41154,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41140,8 +41185,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41172,8 +41216,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41203,8 +41246,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41235,8 +41277,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41267,8 +41308,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41299,8 +41339,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41331,8 +41370,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41363,8 +41401,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41395,8 +41432,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41423,8 +41459,7 @@
       "cell": "role.routeOutlet",
       "renderers": {
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "web": {
           "status": "supported"
@@ -41439,8 +41474,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41471,8 +41505,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41503,8 +41536,7 @@
           "status": "unsupported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41534,8 +41566,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41565,8 +41596,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41596,8 +41626,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41627,8 +41656,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -41658,8 +41686,7 @@
           "status": "supported"
         },
         "gpui": {
-          "reason": "not-implemented",
-          "status": "unsupported"
+          "status": "supported"
         },
         "gtk": {
           "reason": "not-implemented",
@@ -42627,16 +42654,16 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 175,
+    "modelProperties": 539,
+    "modelPropertiesWithoutRendererSupport": 167,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 472,
-        "total": 4816
+        "supported": 5718,
+        "total": 8708
       },
       "gtk": {
         "supported": 448,
@@ -42655,8 +42682,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5680,
-        "total": 8681
+        "supported": 5710,
+        "total": 8712
       }
     },
     "unmappedChromeProperties": 134

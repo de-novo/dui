@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "tonal": "https://github.com/material-foundation/material-color-utilities (Apache-2.0), version 0.13.0: scheme_*.dart for the palettes and material_dynamic_colors.dart for the tones at contrast 0",
+    "compose": "https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#lightColorScheme: every color that is left out is the baseline one, and surfaceTint is primary",
+    "flutter": "https://api.flutter.dev/flutter/material/ColorScheme-class.html: the constructors and what each getter gives when a color is left out; https://api.flutter.dev/flutter/material/ThemeData/ThemeData.html",
+    "cupertino": "https://api.flutter.dev/flutter/cupertino/CupertinoThemeData-class.html, https://api.flutter.dev/flutter/material/MaterialBasedCupertinoThemeData-class.html (what a Cupertino widget takes from a Material theme) and https://api.flutter.dev/flutter/material/CupertinoBasedMaterialThemeData-class.html (what a Material widget takes from a Cupertino theme); a Theme keeps the CupertinoTheme that is already around it"
+  },
+  "tonal": {
+    "usual": {
+      "error": {"hue": 25, "chroma": 84}
+    },
+    "styles": {
+      "tonalSpot": {
+        "primary": {"chroma": 36},
+        "secondary": {"chroma": 16},
+        "tertiary": {"turn": 60, "chroma": 24},
+        "neutral": {"chroma": 6},
+        "neutralVariant": {"chroma": 8}
+      },
+      "neutral": {
+        "primary": {"chroma": 12},
+        "secondary": {"chroma": 8},
+        "tertiary": {"chroma": 16},
+        "neutral": {"chroma": 2},
+        "neutralVariant": {"chroma": 2}
+      },
+      "rainbow": {
+        "primary": {"chroma": 48},
+        "secondary": {"chroma": 16},
+        "tertiary": {"turn": 60, "chroma": 24},
+        "neutral": {"chroma": 0},
+        "neutralVariant": {"chroma": 0}
+      },
+      "fruitSalad": {
+        "primary": {"turn": -50, "chroma": 48},
+        "secondary": {"turn": -50, "chroma": 36},
+        "tertiary": {"chroma": 36},
+        "neutral": {"chroma": 10},
+        "neutralVariant": {"chroma": 16}
+      },
+      "vibrant": {
+        "primary": {"chroma": 200},
+        "secondary": {
+          "turns": [
+            {"after": 0, "before": 41, "turn": 18},
+            {"after": 41, "before": 61, "turn": 15},
+            {"after": 61, "before": 101, "turn": 10},
+            {"after": 101, "before": 131, "turn": 12},
+            {"after": 131, "before": 181, "turn": 15},
+            {"after": 181, "before": 251, "turn": 18},
+            {"after": 251, "before": 301, "turn": 15},
+            {"after": 301, "before": 360, "turn": 12}
+          ],
+          "chroma": 24
+        },
+        "tertiary": {
+          "turns": [
+            {"after": 0, "before": 41, "turn": 35},
+            {"after": 41, "before": 61, "turn": 30},
+            {"after": 61, "before": 101, "turn": 20},
+            {"after": 101, "before": 131, "turn": 25},
+            {"after": 131, "before": 181, "turn": 30},
+            {"after": 181, "before": 251, "turn": 35},
+            {"after": 251, "before": 301, "turn": 30},
+            {"after": 301, "before": 360, "turn": 25}
+          ],
+          "chroma": 32
+        },
+        "neutral": {"chroma": 10},
+        "neutralVariant": {"chroma": 12}
+      },
+      "expressive": {
+        "primary": {"turn": 240, "chroma": 40},
+        "secondary": {
+          "turns": [
+            {"after": 0, "before": 21, "turn": 45},
+            {"after": 21, "before": 51, "turn": 95},
+            {"after": 51, "before": 121, "turn": 45},
+            {"after": 121, "before": 151, "turn": 20},
+            {"after": 151, "before": 191, "turn": 45},
+            {"after": 191, "before": 271, "turn": 90},
+            {"after": 271, "before": 321, "turn": 45},
+            {"after": 321, "before": 360, "turn": 45}
+          ],
+          "chroma": 24
+        },
+        "tertiary": {
+          "turns": [
+            {"after": 0, "before": 21, "turn": 120},
+            {"after": 21, "before": 51, "turn": 120},
+            {"after": 51, "before": 121, "turn": 20},
+            {"after": 121, "before": 151, "turn": 45},
+            {"after": 151, "before": 191, "turn": 20},
+            {"after": 191, "before": 271, "turn": 15},
+            {"after": 271, "before": 321, "turn": 20},
+            {"after": 321, "before": 360, "turn": 120}
+          ],
+          "chroma": 32
+        },
+        "neutral": {"turn": 15, "chroma": 8},
+        "neutralVariant": {"turn": 15, "chroma": 12}
+      }
+    },
+    "roles": {
+      "background": {"of": "neutral", "light": 98, "dark": 6},
+      "onBackground": {"of": "neutral", "light": 10, "dark": 90},
+      "surface": {"of": "neutral", "light": 98, "dark": 6},
+      "surfaceDim": {"of": "neutral", "light": 87, "dark": 6},
+      "surfaceBright": {"of": "neutral", "light": 98, "dark": 24},
+      "surfaceContainerLowest": {"of": "neutral", "light": 100, "dark": 4},
+      "surfaceContainerLow": {"of": "neutral", "light": 96, "dark": 10},
+      "surfaceContainer": {"of": "neutral", "light": 94, "dark": 12},
+      "surfaceContainerHigh": {"of": "neutral", "light": 92, "dark": 17},
+      "surfaceContainerHighest": {"of": "neutral", "light": 90, "dark": 22},
+      "onSurface": {"of": "neutral", "light": 10, "dark": 90},
+      "surfaceVariant": {"of": "neutralVariant", "light": 90, "dark": 30},
+      "onSurfaceVariant": {"of": "neutralVariant", "light": 30, "dark": 80},
+      "inverseSurface": {"of": "neutral", "light": 20, "dark": 90},
+      "inverseOnSurface": {"of": "neutral", "light": 95, "dark": 20},
+      "outline": {"of": "neutralVariant", "light": 50, "dark": 60},
+      "outlineVariant": {"of": "neutralVariant", "light": 80, "dark": 30},
+      "shadow": {"of": "neutral", "light": 0, "dark": 0},
+      "scrim": {"of": "neutral", "light": 0, "dark": 0},
+      "surfaceTint": {"of": "primary", "light": 40, "dark": 80},
+      "inversePrimary": {"of": "primary", "light": 80, "dark": 40},
+      "primary": {"of": "primary", "light": 40, "dark": 80},
+      "onPrimary": {"of": "primary", "light": 100, "dark": 20},
+      "primaryContainer": {"of": "primary", "light": 90, "dark": 30},
+      "onPrimaryContainer": {"of": "primary", "light": 30, "dark": 90},
+      "primaryFixed": {"of": "primary", "light": 90, "dark": 90},
+      "primaryFixedDim": {"of": "primary", "light": 80, "dark": 80},
+      "onPrimaryFixed": {"of": "primary", "light": 10, "dark": 10},
+      "onPrimaryFixedVariant": {"of": "primary", "light": 30, "dark": 30},
+      "secondary": {"of": "secondary", "light": 40, "dark": 80},
+      "onSecondary": {"of": "secondary", "light": 100, "dark": 20},
+      "secondaryContainer": {"of": "secondary", "light": 90, "dark": 30},
+      "onSecondaryContainer": {"of": "secondary", "light": 30, "dark": 90},
+      "secondaryFixed": {"of": "secondary", "light": 90, "dark": 90},
+      "secondaryFixedDim": {"of": "secondary", "light": 80, "dark": 80},
+      "onSecondaryFixed": {"of": "secondary", "light": 10, "dark": 10},
+      "onSecondaryFixedVariant": {"of": "secondary", "light": 30, "dark": 30},
+      "tertiary": {"of": "tertiary", "light": 40, "dark": 80},
+      "onTertiary": {"of": "tertiary", "light": 100, "dark": 20},
+      "tertiaryContainer": {"of": "tertiary", "light": 90, "dark": 30},
+      "onTertiaryContainer": {"of": "tertiary", "light": 30, "dark": 90},
+      "tertiaryFixed": {"of": "tertiary", "light": 90, "dark": 90},
+      "tertiaryFixedDim": {"of": "tertiary", "light": 80, "dark": 80},
+      "onTertiaryFixed": {"of": "tertiary", "light": 10, "dark": 10},
+      "onTertiaryFixedVariant": {"of": "tertiary", "light": 30, "dark": 30},
+      "error": {"of": "error", "light": 40, "dark": 80},
+      "onError": {"of": "error", "light": 100, "dark": 20},
+      "errorContainer": {"of": "error", "light": 90, "dark": 30},
+      "onErrorContainer": {"of": "error", "light": 30, "dark": 90}
+    }
+  },
+  "platforms": {
+    "flutter": {
+      "source": "flutter",
+      "names": {
+        "onInverseSurface": "inverseOnSurface"
+      },
+      "scheme": "colorScheme",
+      "seed": "colorSchemeSeed",
+      "brightness": "brightness",
+      "own": ["disabledColor"],
+      "follows": {
+        "selectionToolbar": "surface",
+        "ink": "onSurface"
+      },
+      "themes": {
+        "material.ThemeData.light": "light",
+        "material.ThemeData.dark": "dark"
+      },
+      "absent": {
+        "primaryContainer": "primary",
+        "onPrimaryContainer": "onPrimary",
+        "primaryFixed": "primary",
+        "primaryFixedDim": "primary",
+        "onPrimaryFixed": "onPrimary",
+        "onPrimaryFixedVariant": "onPrimary",
+        "secondaryContainer": "secondary",
+        "onSecondaryContainer": "onSecondary",
+        "secondaryFixed": "secondary",
+        "secondaryFixedDim": "secondary",
+        "onSecondaryFixed": "onSecondary",
+        "onSecondaryFixedVariant": "onSecondary",
+        "tertiary": "secondary",
+        "onTertiary": "onSecondary",
+        "tertiaryContainer": "tertiary",
+        "onTertiaryContainer": "onTertiary",
+        "tertiaryFixed": "tertiary",
+        "tertiaryFixedDim": "tertiary",
+        "onTertiaryFixed": "onTertiary",
+        "onTertiaryFixedVariant": "onTertiary",
+        "errorContainer": "error",
+        "onErrorContainer": "onError",
+        "surfaceVariant": "surface",
+        "surfaceDim": "surface",
+        "surfaceBright": "surface",
+        "surfaceContainerLowest": "surface",
+        "surfaceContainerLow": "surface",
+        "surfaceContainer": "surface",
+        "surfaceContainerHigh": "surface",
+        "surfaceContainerHighest": "surface",
+        "onSurfaceVariant": "onSurface",
+        "background": "surface",
+        "onBackground": "onSurface",
+        "outline": "onBackground",
+        "outlineVariant": "onBackground",
+        "inverseSurface": "onSurface",
+        "inverseOnSurface": "surface",
+        "inversePrimary": "onPrimary",
+        "surfaceTint": "primary"
+      },
+      "makes": {
+        "material.ColorScheme": {},
+        "material.ColorScheme.light": {
+          "scheme": "light",
+          "colors": {
+            "primary": "#6200ee",
+            "onPrimary": "#ffffff",
+            "secondary": "#03dac6",
+            "onSecondary": "#000000",
+            "error": "#b00020",
+            "onError": "#ffffff",
+            "surface": "#ffffff",
+            "onSurface": "#000000",
+            "background": "#ffffff",
+            "onBackground": "#000000"
+          }
+        },
+        "material.ColorScheme.dark": {
+          "scheme": "dark",
+          "colors": {
+            "primary": "#bb86fc",
+            "onPrimary": "#000000",
+            "secondary": "#03dac6",
+            "onSecondary": "#000000",
+            "error": "#cf6679",
+            "onError": "#000000",
+            "surface": "#121212",
+            "onSurface": "#ffffff",
+            "background": "#121212",
+            "onBackground": "#ffffff"
+          }
+        },
+        "material.ColorScheme.highContrastLight": {
+          "scheme": "light",
+          "colors": {
+            "primary": "#0000ba",
+            "onPrimary": "#ffffff",
+            "secondary": "#66fff9",
+            "onSecondary": "#000000",
+            "error": "#790000",
+            "onError": "#ffffff",
+            "surface": "#ffffff",
+            "onSurface": "#000000",
+            "background": "#ffffff",
+            "onBackground": "#000000"
+          }
+        },
+        "material.ColorScheme.highContrastDark": {
+          "scheme": "dark",
+          "colors": {
+            "primary": "#efb7ff",
+            "onPrimary": "#000000",
+            "secondary": "#66fff9",
+            "onSecondary": "#000000",
+            "error": "#9b374d",
+            "onError": "#000000",
+            "surface": "#121212",
+            "onSurface": "#ffffff",
+            "background": "#121212",
+            "onBackground": "#ffffff"
+          }
+        },
+        "material.ColorScheme.fromSeed": {
+          "seed": "seedColor",
+          "style": "dynamicSchemeVariant",
+          "contrast": "contrastLevel"
+        }
+      },
+      "beside": {
+        "look": "cupertino",
+        "source": "cupertino",
+        "names": {"primaryColor": "tint", "primaryContrastingColor": "onTint", "barBackgroundColor": "bar"},
+        "constants": {"of": "CupertinoColors", "same": {"activeBlue": "systemBlue", "activeGreen": "systemGreen", "activeOrange": "systemOrange", "destructiveRed": "systemRed"}},
+        "dynamic": {
+          "cupertino.CupertinoDynamicColor.withBrightness": {"light": "color", "dark": "darkColor"},
+          "cupertino.CupertinoDynamicColor.withBrightnessAndContrast": {"light": "color", "dark": "darkColor"}
+        },
+        "inside": {"argument": "cupertinoOverrideTheme", "look": "material3", "takes": {"tint": "primary", "onTint": "onPrimary"}},
+        "outside": {"seed": "tint", "takes": {"primary": "tint", "onPrimary": "onTint"}}
+      }
+    },
+    "compose": {
+      "source": "compose",
+      "scheme": "colorScheme",
+      "absent": {
+        "surfaceTint": "primary"
+      },
+      "makes": {
+        "lightColorScheme": {
+          "scheme": "light"
+        },
+        "darkColorScheme": {
+          "scheme": "dark"
+        }
+      }
+    }
+  }
+}

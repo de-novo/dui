@@ -20,7 +20,8 @@ every run: the font's dates are fixed.
   character, inked from the baseline to 0.7em. A superscript is raised 0.6em, or 0.2em when
   cramped (`math-shift: compact`), and no other constant raises it further. Its line
   metrics are its own: an ascent of 1.1em and a descent of 0.4em, so a strut of this family
-  makes lines 1.5em high.
+  makes lines 1.5em high. The signs a formula enlarges (cell_math_forms.py) have larger
+  forms and pieces: a root sign, a pair of brackets, a sum, an integral, a brace and an arrow.
 
 Usage: python generate-cell-fonts.py OUT_DIR
 """
@@ -28,6 +29,7 @@ Usage: python generate-cell-fonts.py OUT_DIR
 import sys
 from pathlib import Path
 
+import cell_math_forms
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import newTable
@@ -69,18 +71,27 @@ def boxes_font(
     ascender: int,
     descender: int,
     ink: tuple[int, int] | None = None,
+    more: dict[str, cell_math_forms.Shape] | None = None,
 ) -> object:
-    """A font of one box per character; the ink runs inside the line metrics unless given."""
+    """A font of one box per character; the ink runs inside the line metrics unless given.
+
+    `more` has further glyphs by name. A name that is `uni` and a code point gets that character.
+    """
+    more = more or {}
     names = {char: f"uni{ord(char):04X}" for char in sorted(set(characters)) if char != " "}
     order = [".notdef", "space", *names.values()]
     advances = {name: advance for name in order}
     advances["space"] = UPEM // 4
     fb = FontBuilder(UPEM, isTTF=True)
-    fb.setupGlyphOrder(order)
-    fb.setupCharacterMap({0x20: "space", **{ord(char): name for char, name in names.items()}})
+    fb.setupGlyphOrder([*order, *more])
+    signs = {int(name[3:], 16): name for name in more if "." not in name}
+    characters = {ord(char): name for char, name in names.items()}
+    fb.setupCharacterMap({0x20: "space", **characters, **signs})
     bottom, top = ink or (descender + 40, ascender - 80)
-    fb.setupGlyf({name: box_glyph(advances[name], bottom, top) for name in order})
-    fb.setupHorizontalMetrics({name: (advances[name], 60) for name in order})
+    boxes = {name: box_glyph(advances[name], bottom, top) for name in order}
+    fb.setupGlyf(boxes | {name: cell_math_forms.outline(shape[1]) for name, shape in more.items()})
+    bearings = {name: (shape[0], min(box[0] for box in shape[1])) for name, shape in more.items()}
+    fb.setupHorizontalMetrics({name: (advances[name], 60) for name in order} | bearings)
     fb.setupHorizontalHeader(ascent=ascender, descent=descender, lineGap=0)
     fb.setupNameTable(
         {
@@ -170,7 +181,8 @@ MATH_CONSTANTS = {
 
 def build_math(out: Path) -> None:
     ascii = "".join(chr(code) for code in range(0x21, 0x7F))
-    font = boxes_font(ascii, "DuiCellMath", 600, 1100, -400, ink=(0, 700))
+    signs = cell_math_forms.glyphs()
+    font = boxes_font(ascii, "DuiCellMath", 600, 1100, -400, ink=(0, 700), more=signs)
     constants = otTables.MathConstants()
     for name, value in MATH_CONSTANTS.items():
         if name in ("ScriptPercentScaleDown", "ScriptScriptPercentScaleDown"):
@@ -180,28 +192,17 @@ def build_math(out: Path) -> None:
         elif name == "RadicalDegreeBottomRaisePercent":
             setattr(constants, name, value)
         else:
-            record = otTables.MathValueRecord()
-            record.Value = value
-            record.DeviceTable = None
-            setattr(constants, name, record)
+            setattr(constants, name, cell_math_forms.value_record(value))
     glyph_info = otTables.MathGlyphInfo()
-    glyph_info.MathItalicsCorrectionInfo = None
+    glyph_info.MathItalicsCorrectionInfo = cell_math_forms.leans()
     glyph_info.MathTopAccentAttachment = None
     glyph_info.ExtendedShapeCoverage = None
     glyph_info.MathKernInfo = None
-    variants = otTables.MathVariants()
-    variants.MinConnectorOverlap = 0
-    variants.VertGlyphCoverage = None
-    variants.HorizGlyphCoverage = None
-    variants.VertGlyphCount = 0
-    variants.HorizGlyphCount = 0
-    variants.VertGlyphConstruction = []
-    variants.HorizGlyphConstruction = []
     math = otTables.MATH()
     math.Version = 0x00010000
     math.MathConstants = constants
     math.MathGlyphInfo = glyph_info
-    math.MathVariants = variants
+    math.MathVariants = cell_math_forms.variants()
     table = newTable("MATH")
     table.table = math
     font["MATH"] = table

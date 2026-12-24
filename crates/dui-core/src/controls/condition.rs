@@ -17,18 +17,33 @@ fn one_of(value: Option<&String>, names: &str) -> bool {
     value.is_some_and(|value| names.split('|').any(|name| name == value))
 }
 
+/// The conditions of which one has to hold.
+pub(super) fn alternatives(condition: &str) -> impl Iterator<Item = &str> {
+    condition.split(" or ")
+}
+
 impl Scene<'_> {
     pub(super) fn holds(&self, conditions: &[String], slots: &Slots) -> Result<bool, String> {
         for condition in conditions {
-            let (wanted, condition) = match condition.strip_prefix('!') {
-                Some(condition) => (false, condition),
-                None => (true, condition.as_str()),
-            };
-            if self.condition(condition, slots)? != wanted {
+            if !self.one_holds(condition, slots)? {
                 return Ok(false);
             }
         }
         Ok(true)
+    }
+
+    /// `focused or slot:text`: one of these is enough.
+    fn one_holds(&self, condition: &str, slots: &Slots) -> Result<bool, String> {
+        for one in alternatives(condition) {
+            let (wanted, one) = match one.strip_prefix('!') {
+                Some(one) => (false, one),
+                None => (true, one),
+            };
+            if self.condition(one, slots)? == wanted {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     pub(super) fn condition(&self, condition: &str, slots: &Slots) -> Result<bool, String> {

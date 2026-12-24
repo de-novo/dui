@@ -119,3 +119,38 @@ test('the size of a frame is that of its element, once it is measured', () => {
     ['300', '150', true, true, false, true, true, false], false,
   ]);
 });
+
+const svg = (width, height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"></svg>`;
+
+test('the images of a frame load, decode and tell their size', () => {
+  const files = { 'one.svg': svg(30, 20) };
+  assert.deepEqual(evaluateInDocument(`${frames}
+    return Promise.all(all.map(async (frame) => {
+      const image = new frame.Image();
+      const loaded = new Promise((resolve) => { image.onload = (event) => resolve(event instanceof frame.Event); });
+      image.src = '/one.svg';
+      const before = image.complete;
+      const decoded = await image.decode().then(() => 'decoded');
+      const missing = await new frame.Image().decode().catch((error) => [error.name, error instanceof frame.DOMException]);
+      return [before, decoded, await loaded, image.complete, image.naturalWidth, image.naturalHeight, new URL(image.currentSrc).pathname.endsWith('/one.svg'), missing];
+    }));
+  `, { files }), Array(3).fill([false, 'decoded', true, true, 30, 20, true, ['EncodingError', true]]));
+});
+
+test('the images of a page in a frame are requested from its address and are no images of the document', () => {
+  const files = {
+    'folder/page.html': '<!doctype html><body><img src="two.svg"><img src="two.svg" loading="lazy"><img srcset="two.svg 100w"></body>',
+    'folder/two.svg': svg(7, 5),
+  };
+  const report = runWorker(`<!doctype html><body><iframe src="/folder/page.html"></iframe><script>
+    addEventListener('load', () => setTimeout(() => {
+      const { images } = document.querySelector('iframe').contentDocument;
+      document.body.dataset.result = JSON.stringify([...images].map((image) => [image.complete, image.naturalWidth, image.naturalHeight]));
+    }, 10));
+  </script></body>`, { files });
+  assert.deepEqual(JSON.parse(report.tree.children.find(({ tag }) => tag === 'body').attributes['data-result']), [
+    [true, 7, 5], [false, 0, 0], [false, 0, 0],
+  ]);
+  assert.deepEqual(report.network.answered.filter(({ type }) => type === 'img').map(({ url }) => new URL(url).pathname.split('/').slice(-2).join('/')), ['folder/two.svg']);
+  assert.deepEqual(report.images, []);
+});

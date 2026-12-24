@@ -416,4 +416,5 @@ fn a_node_painted_over_the_screen_does_not_move_with_its_parent() {
     }
 }
 
+mod fading;
 mod nested;

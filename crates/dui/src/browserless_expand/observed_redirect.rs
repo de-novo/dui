@@ -193,59 +193,96 @@ fn observed_state_context(
     context
 }
 
-#[allow(clippy::too_many_arguments)]
-fn execute_observed_state(
-    base: &ProbeContext,
-    model: &SourceModel,
-    component: &str,
-    inputs: Option<&Value>,
-    state: &str,
-    default_state: &str,
-    forced_language: Option<&str>,
-    requested_route: &str,
-) -> Value {
-    let context = observed_state_context(base, inputs, state, default_state, forced_language);
-    match execute_probe(&context, model, component, None, "observed-state-input") {
-        Ok((output, _)) => {
-            observed_navigation_entry(state, requested_route, Some(&output), None, &base.base_url)
-        }
-        Err(failure) => observed_navigation_entry(
+/// The route whose states are executed to see where each of them settles.
+pub(super) struct ObservedRoute<'a> {
+    pub(super) context: &'a ProbeContext,
+    pub(super) model: &'a SourceModel,
+    pub(super) component: &'a str,
+    pub(super) inputs: Option<&'a Value>,
+    pub(super) default_state: &'a str,
+    pub(super) forced_language: Option<&'a str>,
+    /// The requested route, normalized.
+    pub(super) requested: String,
+}
+
+impl ObservedRoute<'_> {
+    fn navigation(
+        &self,
+        state: &str,
+        output: Option<&Value>,
+        proof_failure: Option<&str>,
+    ) -> Value {
+        observed_navigation_entry(
             state,
-            requested_route,
-            failure.output.as_ref(),
-            Some(&failure.reason),
-            &base.base_url,
-        ),
+            &self.requested,
+            output,
+            proof_failure,
+            &self.context.base_url,
+        )
+    }
+
+    fn unavailable(&self, state: &str, reason: &str) -> Value {
+        json!({
+            "state": state,
+            "requestedRoute": self.requested,
+            "outcome": "unavailable",
+            "reason": reason,
+        })
+    }
+
+    fn runnable(&self, state: &str) -> bool {
+        observed_state_runnable(self.inputs, state, self.default_state)
+    }
+
+    fn execute(&self, state: &str) -> Value {
+        let context = observed_state_context(
+            self.context,
+            self.inputs,
+            state,
+            self.default_state,
+            self.forced_language,
+        );
+        self.execute_in(&context, state)
+    }
+
+    /// Execute the generated redirect-recovery candidate as one state of the deterministic
+    /// set. The worker input is the default execution input plus the candidate material,
+    /// exactly the input session recovery would execute for it.
+    fn execute_candidate(&self, candidate: &SessionExecutionCandidate) -> Value {
+        let context = context_with_execution(self.context, &candidate.material);
+        self.execute_in(&context, &candidate.name)
+    }
+
+    fn execute_in(&self, context: &ProbeContext, state: &str) -> Value {
+        match execute_probe(
+            context,
+            self.model,
+            self.component,
+            None,
+            "observed-state-input",
+        ) {
+            Ok((output, _)) => self.navigation(state, Some(&output), None),
+            Err(failure) => self.navigation(state, failure.output.as_ref(), Some(&failure.reason)),
+        }
+    }
+
+    /// The names of the route's deterministic states, the default one first.
+    fn state_names(&self) -> Vec<String> {
+        crate::source_inputs::deterministic_state_names_for_route(
+            self.inputs,
+            self.model,
+            self.component,
+        )
     }
 }
 
-/// Execute the generated redirect-recovery candidate as one state of the deterministic
-/// set. The worker input is the default execution input plus the candidate material,
-/// exactly the input session recovery would execute for it.
-fn execute_observed_candidate(
-    base: &ProbeContext,
-    model: &SourceModel,
-    component: &str,
-    candidate: &SessionExecutionCandidate,
-    requested_route: &str,
-) -> Value {
-    let context = context_with_execution(base, &candidate.material);
-    match execute_probe(&context, model, component, None, "observed-state-input") {
-        Ok((output, _)) => observed_navigation_entry(
-            &candidate.name,
-            requested_route,
-            Some(&output),
-            None,
-            &base.base_url,
-        ),
-        Err(failure) => observed_navigation_entry(
-            &candidate.name,
-            requested_route,
-            failure.output.as_ref(),
-            Some(&failure.reason),
-            &base.base_url,
-        ),
-    }
+/// Adds a state in name order, but never before the default one.
+fn insert_state_name(names: &mut Vec<String>, name: &str) {
+    let position = names
+        .iter()
+        .position(|other| other.as_str() > name)
+        .unwrap_or(names.len());
+    names.insert(position.max(1), name.to_owned());
 }
 
 /// The generated session state execution recovery would construct for this navigation, or
@@ -266,15 +303,6 @@ fn observed_redirect_candidate(
         }
         RedirectedFixtureSelection::Ambiguous => None,
     }
-}
-
-fn unavailable_observed_state(state: &str, requested_route: &str, reason: &str) -> Value {
-    json!({
-        "state": state,
-        "requestedRoute": requested_route,
-        "outcome": "unavailable",
-        "reason": reason,
-    })
 }
 
 /// Storage keys of one execution material whose seeded value shape no compiler proof
@@ -421,193 +449,199 @@ fn revise_model_for_observed_redirect(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn prove_observed_redirect(
-    context: &ProbeContext,
-    model: &SourceModel,
-    component: &str,
-    requested_route: &str,
-    inputs: Option<&Value>,
-    default_state: &str,
-    forced_language: Option<&str>,
+/// The states of the route in name order, and the candidate among them that no archive names.
+///
+/// The generated or fixture-selected session state execution recovery would run for this
+/// navigation belongs to the deterministic state set: it is the same for the same app and
+/// model, and it is exactly the state that separates a gate from an unconditional
+/// navigation. When the archive already names it, the archive definition is the state and the
+/// candidate adds nothing.
+fn states_with_candidate(
+    route: &ObservedRoute<'_>,
     initial_output: Option<&Value>,
-    initial_failure: Option<&str>,
-) -> ObservedRedirectDecision {
-    let requested_route = normalize_route_path(requested_route);
-    let mut state_names =
-        crate::source_inputs::deterministic_state_names_for_route(inputs, model, component);
-    // The generated or fixture-selected session state execution recovery would run for
-    // this navigation belongs to the deterministic state set: it is the same for the same
-    // app and model, and it is exactly the state that separates a gate from an
-    // unconditional navigation. When the archive already names it, the archive definition
-    // is the state and the candidate adds nothing.
+) -> (Vec<String>, Option<SessionExecutionCandidate>) {
+    let mut names = route.state_names();
     let candidate = initial_output
-        .and_then(|output| observed_redirect_candidate(inputs, model, component, context, output))
-        .filter(|candidate| !state_names.contains(&candidate.name));
-    if let Some(candidate) = &candidate {
-        let position = state_names
-            .iter()
-            .position(|name| name.as_str() > candidate.name.as_str())
-            .unwrap_or(state_names.len());
-        state_names.insert(position.max(1), candidate.name.clone());
-    }
-    let runnable_count = state_names
-        .iter()
-        .filter(|state| {
-            observed_state_runnable(inputs, state, default_state)
-                || candidate
-                    .as_ref()
-                    .is_some_and(|candidate| candidate.name.as_str() == state.as_str())
+        .and_then(|output| {
+            observed_redirect_candidate(
+                route.inputs,
+                route.model,
+                route.component,
+                route.context,
+                output,
+            )
         })
-        .count();
-    let insufficient = runnable_count < 2;
-    let over_limit = state_names.len() > OBSERVED_REDIRECT_MAX_STATES;
-    let mut states = Vec::new();
-    for state in &state_names {
-        if state == default_state {
-            states.push(observed_navigation_entry(
-                state,
-                &requested_route,
-                initial_output,
-                initial_failure,
-                &context.base_url,
-            ));
-        } else if let Some(candidate) = candidate
-            .as_ref()
-            .filter(|candidate| candidate.name == *state)
-        {
-            if insufficient || over_limit {
-                states.push(unavailable_observed_state(
-                    state,
-                    &requested_route,
-                    "not run because the state set cannot prove a redirect",
-                ));
-            } else {
-                states.push(execute_observed_candidate(
-                    context,
-                    model,
-                    component,
-                    candidate,
-                    &requested_route,
-                ));
-            }
-        } else if !observed_state_runnable(inputs, state, default_state) {
-            states.push(unavailable_observed_state(
-                state,
-                &requested_route,
-                "the state supplies no execution environment",
-            ));
-        } else if insufficient || over_limit {
-            states.push(unavailable_observed_state(
-                state,
-                &requested_route,
-                "not run because the state set cannot prove a redirect",
-            ));
-        } else {
-            states.push(execute_observed_state(
-                context,
-                model,
-                component,
-                inputs,
-                state,
-                default_state,
-                forced_language,
-                &requested_route,
-            ));
-        }
+        .filter(|candidate| !names.contains(&candidate.name));
+    if let Some(candidate) = &candidate {
+        insert_state_name(&mut names, &candidate.name);
     }
-    // A state counts toward "every state settles at the same target" only when every
-    // seeded input in it has a proven value shape: a declared fixture, or a generated
-    // value backed by a compiler shape proof. An unproven opaque seed failing the app's
-    // own gate says nothing about the values the application actually writes, so the
-    // proof must fail closed. The per-state entries still carry their outcomes.
-    let mut unproven: Vec<(String, Vec<String>)> = Vec::new();
-    for (index, state) in state_names.iter().enumerate() {
-        let keys = observed_state_unproven_inputs(model, inputs, state, candidate.as_ref());
-        if keys.is_empty() {
+    (names, candidate)
+}
+
+/// Adds the unproven inputs of each state to its entry and returns those of the first state
+/// that has any.
+///
+/// A state counts toward "every state settles at the same target" only when every seeded
+/// input in it has a proven value shape: a declared fixture, or a generated value backed by a
+/// compiler shape proof. An unproven opaque seed failing the app's own gate says nothing about
+/// the values the application actually writes, so the proof must fail closed. The per-state
+/// entries still carry their outcomes.
+fn note_unproven_inputs(
+    route: &ObservedRoute<'_>,
+    names: &[String],
+    candidate: Option<&SessionExecutionCandidate>,
+    states: &mut [Value],
+) -> Option<(String, String)> {
+    let mut first = None;
+    for (state, entry) in names.iter().zip(states) {
+        let keys = observed_state_unproven_inputs(route.model, route.inputs, state, candidate);
+        let Some(key) = keys.first() else {
             continue;
-        }
-        if let Some(entry) = states.get_mut(index)
-            && let Some(object) = entry.as_object_mut()
-        {
+        };
+        first.get_or_insert_with(|| (state.clone(), key.clone()));
+        if let Some(object) = entry.as_object_mut() {
             object.insert("unprovenInputs".into(), json!(keys));
         }
-        unproven.push((state.clone(), keys));
     }
-    let reject = |reason: &str, target: Option<&str>| {
-        ObservedRedirectDecision::Rejected(observed_redirect_report(
-            "rejected",
-            Some(reason),
-            &requested_route,
-            target,
-            states.clone(),
-            context,
-        ))
-    };
-    if over_limit {
-        return reject("state-set-limit-exceeded", None);
+    first
+}
+
+/// The one route at which every state settled, or why there is none.
+fn common_settled_route(states: &[Value]) -> Result<String, &'static str> {
+    fn outcome(state: &Value) -> Option<&str> {
+        state.get("outcome").and_then(Value::as_str)
     }
-    if insufficient {
-        return reject("single-runnable-state", None);
-    }
-    if let Some((state, keys)) = unproven.first()
-        && let Some(key) = keys.first()
-    {
-        return reject(
-            &format!("state-input-unproven: {state}: {key} has no proven value shape"),
-            None,
-        );
-    }
-    if states
-        .iter()
-        .any(|state| state.get("outcome").and_then(Value::as_str) == Some("unavailable"))
-    {
-        return reject("state-execution-unavailable", None);
+    if (states.iter()).any(|state| outcome(state) == Some("unavailable")) {
+        return Err("state-execution-unavailable");
     }
     if states.iter().any(|state| {
         matches!(
-            state.get("outcome").and_then(Value::as_str),
+            outcome(state),
             Some("failed-before-settle" | "cross-origin" | "unknown")
         )
     }) {
-        return reject("state-failed-before-settling", None);
+        return Err("state-failed-before-settling");
     }
     let routes: Vec<&str> = states
         .iter()
         .filter_map(|state| state.get("settledRoute").and_then(Value::as_str))
         .collect();
     let Some(first) = routes.first().copied() else {
-        return reject("state-failed-before-settling", None);
+        return Err("state-failed-before-settling");
     };
     if routes.len() != states.len() || routes.iter().any(|route| *route != first) {
-        return reject("states-disagree", None);
+        return Err("states-disagree");
     }
-    let target = normalize_route_path(first);
-    if target == requested_route {
-        return reject("no-navigation-observed", Some(&target));
-    }
-    match revise_model_for_observed_redirect(model, component, &requested_route, &target) {
-        Ok((revised, target_component)) => {
-            let report = observed_redirect_report(
-                "proven",
-                None,
-                &requested_route,
-                Some(&target),
-                states,
-                context,
-            );
+    Ok(normalize_route_path(first))
+}
+
+pub(super) fn prove_observed_redirect(
+    route: &ObservedRoute<'_>,
+    initial_output: Option<&Value>,
+    initial_failure: Option<&str>,
+) -> ObservedRedirectDecision {
+    let (names, candidate) = states_with_candidate(route, initial_output);
+    let candidate_named = |state: &str| {
+        candidate
+            .as_ref()
+            .filter(|candidate| candidate.name == state)
+    };
+    let runnable_count = names
+        .iter()
+        .filter(|state| route.runnable(state) || candidate_named(state).is_some())
+        .count();
+    let insufficient = runnable_count < 2;
+    let over_limit = names.len() > OBSERVED_REDIRECT_MAX_STATES;
+    let run = |state: &String| {
+        let named = candidate_named(state);
+        if state == route.default_state {
+            route.navigation(state, initial_output, initial_failure)
+        } else if named.is_none() && !route.runnable(state) {
+            route.unavailable(state, "the state supplies no execution environment")
+        } else if insufficient || over_limit {
+            route.unavailable(
+                state,
+                "not run because the state set cannot prove a redirect",
+            )
+        } else if let Some(candidate) = named {
+            route.execute_candidate(candidate)
+        } else {
+            route.execute(state)
+        }
+    };
+    let mut states: Vec<Value> = names.iter().map(run).collect();
+    let unproven = note_unproven_inputs(route, &names, candidate.as_ref(), &mut states);
+    let settled = if over_limit {
+        Err("state-set-limit-exceeded".to_owned())
+    } else if insufficient {
+        Err("single-runnable-state".to_owned())
+    } else if let Some((state, key)) = unproven {
+        Err(format!(
+            "state-input-unproven: {state}: {key} has no proven value shape"
+        ))
+    } else {
+        common_settled_route(&states).map_err(str::to_owned)
+    };
+    let report = |status: &str, reason: Option<&str>, target: Option<&str>| {
+        observed_redirect_report(
+            status,
+            reason,
+            &route.requested,
+            target,
+            states,
+            route.context,
+        )
+    };
+    let target = match settled {
+        Ok(target) => target,
+        Err(reason) => {
+            return ObservedRedirectDecision::Rejected(report("rejected", Some(&reason), None));
+        }
+    };
+    let revised = if target == route.requested {
+        Err("no-navigation-observed".to_owned())
+    } else {
+        revise_model_for_observed_redirect(route.model, route.component, &route.requested, &target)
+    };
+    match revised {
+        Ok((model, target_component)) => {
             ObservedRedirectDecision::Proven(Box::new(ObservedRedirectProof {
-                model: revised,
+                model,
                 target_component,
-                report,
+                report: report("proven", None, Some(&target)),
             }))
         }
-        Err(reason) => reject(&reason, Some(&target)),
+        Err(reason) => {
+            ObservedRedirectDecision::Rejected(report("rejected", Some(&reason), Some(&target)))
+        }
     }
 }
 
 pub(super) fn attach_observed_redirect_report(output: &mut Value, report: &Value) {
     record_evidence(output, "observedRedirect", report.clone());
+}
+
+/// Where the default run settled, as session recovery recorded it.
+fn recorded_default_navigation(route: &ObservedRoute<'_>, evidence: &Value) -> Value {
+    let mut entry = json!({
+        "state": route.default_state,
+        "requestedRoute": route.requested,
+    });
+    if let Some(url) = evidence.get("defaultSettledUrl").and_then(Value::as_str) {
+        entry["settledUrl"] = json!(url);
+    }
+    if let Some(settled) = evidence.get("defaultSettledRoute").and_then(Value::as_str) {
+        entry["settledRoute"] = json!(settled);
+        entry["outcome"] = json!(if settled == route.requested {
+            "stayed"
+        } else {
+            "navigated"
+        });
+    } else {
+        entry["outcome"] = json!("unknown");
+        entry["reason"] = json!("the default run's settled route was not recorded");
+    }
+    entry
 }
 
 /// When session recovery proves the screen of a route the default run left, the recovered
@@ -634,92 +668,53 @@ pub(super) fn report_observed_gate_states(
     let Some(recovered_state) = evidence.get("state").and_then(Value::as_str) else {
         return;
     };
-    let Some(requested_route) = route_from_url(&context.base_url)
-        .or_else(|| {
-            execution_output
-                .pointer("/routeProvenance/expectedRoute")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .map(|route| normalize_route_path(&route))
-    else {
+    let Some(requested) = route_from_url(&context.base_url).or_else(|| {
+        execution_output
+            .pointer("/routeProvenance/expectedRoute")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    }) else {
         return;
     };
-    let default_state = inputs
-        .and_then(|inputs| inputs.get("defaultState"))
-        .and_then(Value::as_str)
-        .unwrap_or("default")
-        .to_owned();
-    let mut state_names =
-        crate::source_inputs::deterministic_state_names_for_route(inputs, model, component);
-    let recovered_in_archive = state_names.iter().any(|name| name == recovered_state);
+    let route = ObservedRoute {
+        context,
+        model,
+        component,
+        inputs,
+        default_state: inputs
+            .and_then(|inputs| inputs.get("defaultState"))
+            .and_then(Value::as_str)
+            .unwrap_or("default"),
+        forced_language,
+        requested: normalize_route_path(&requested),
+    };
+    let mut names = route.state_names();
+    let recovered_in_archive = names.iter().any(|name| name == recovered_state);
     if !recovered_in_archive {
-        let position = state_names
-            .iter()
-            .position(|name| name.as_str() > recovered_state)
-            .unwrap_or(state_names.len());
-        state_names.insert(position.max(1), recovered_state.to_owned());
+        insert_state_name(&mut names, recovered_state);
     }
-    let bounded = state_names.len() <= OBSERVED_REDIRECT_MAX_STATES;
-    let mut states = Vec::new();
-    for state in &state_names {
-        if *state == default_state {
-            let mut entry = json!({
-                "state": state,
-                "requestedRoute": requested_route,
-            });
-            if let Some(url) = evidence.get("defaultSettledUrl").and_then(Value::as_str) {
-                entry["settledUrl"] = json!(url);
-            }
-            if let Some(route) = evidence.get("defaultSettledRoute").and_then(Value::as_str) {
-                entry["settledRoute"] = json!(route);
-                entry["outcome"] = json!(if route == requested_route {
-                    "stayed"
-                } else {
-                    "navigated"
-                });
-            } else {
-                entry["outcome"] = json!("unknown");
-                entry["reason"] = json!("the default run's settled route was not recorded");
-            }
-            states.push(entry);
+    let bounded = names.len() <= OBSERVED_REDIRECT_MAX_STATES;
+    let run = |state: &String| {
+        if state == route.default_state {
+            recorded_default_navigation(&route, &evidence)
         } else if state == recovered_state && !recovered_in_archive {
-            states.push(observed_navigation_entry(
-                state,
-                &requested_route,
-                Some(execution_output),
-                None,
-                &context.base_url,
-            ));
+            route.navigation(state, Some(execution_output), None)
         } else if !bounded {
-            states.push(unavailable_observed_state(
+            route.unavailable(
                 state,
-                &requested_route,
                 "not run because the state set exceeds the report bound",
-            ));
-        } else if !observed_state_runnable(inputs, state, &default_state) {
-            states.push(unavailable_observed_state(
-                state,
-                &requested_route,
-                "the state supplies no execution environment",
-            ));
+            )
+        } else if !route.runnable(state) {
+            route.unavailable(state, "the state supplies no execution environment")
         } else {
-            states.push(execute_observed_state(
-                context,
-                model,
-                component,
-                inputs,
-                state,
-                &default_state,
-                forced_language,
-                &requested_route,
-            ));
+            route.execute(state)
         }
-    }
+    };
+    let states = names.iter().map(run).collect();
     let report = observed_redirect_report(
         "rejected",
         Some("states-disagree"),
-        &requested_route,
+        &route.requested,
         None,
         states,
         context,

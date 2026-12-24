@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -23,6 +24,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
@@ -31,12 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
 
-private fun Bitmap.painted(xs: Iterable<Int>, at: (Int) -> Pair<Int, Int>): List<Int>? {
+internal fun Bitmap.painted(xs: Iterable<Int>, at: (Int) -> Pair<Int, Int>): List<Int>? {
     val painted = xs.filter { at(it).let { (x, y) -> getColor(x, y) and 0xffffff } != 0xffffff }
     return if (painted.isEmpty()) null else listOf(painted.first(), painted.last())
 }
@@ -78,6 +81,10 @@ fun layerCuts(): Map<String, Any?> = mapOf(
     "shape clip" to cut(Modifier.graphicsLayer(alpha = 0.5f, shape = CircleShape, clip = true)),
     "scale alpha 0.5" to cut(Modifier.graphicsLayer(alpha = 0.5f, scaleX = 1.5f, scaleY = 1.5f)),
     "alpha outside scale" to cut(Modifier.alpha(0.5f).scale(1.5f)),
+    "alpha outside move" to cut(Modifier.alpha(0.5f).graphicsLayer(translationX = 30f)),
+    "alpha outside scale and move right" to cut(Modifier.alpha(0.5f).graphicsLayer(scaleX = 2f, translationX = 50f, transformOrigin = TransformOrigin(0f, 0f))),
+    "alpha outside scale and move left" to cut(Modifier.alpha(0.5f).graphicsLayer(scaleX = 2f, translationX = -90f, transformOrigin = TransformOrigin(0f, 0f))),
+    "clip outside small scale" to cut(Modifier.clip(RoundedCornerShape(4.dp)).scale(0.75f)),
     "scale outside alpha" to cut(Modifier.scale(1.5f).alpha(0.5f)),
     "layer shadow" to cut(Modifier.graphicsLayer(shadowElevation = 12f)),
     "layer shadow alpha 0.5" to cut(Modifier.graphicsLayer(alpha = 0.5f, shadowElevation = 12f)),

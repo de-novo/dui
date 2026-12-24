@@ -35,6 +35,7 @@ mod font_containers;
 mod font_face;
 mod font_palette;
 mod grid_areas;
+mod image_alpha;
 mod item_schema;
 mod json;
 mod length;
@@ -94,7 +95,7 @@ pub use clip_shape::{
 };
 pub use component::Component;
 pub use condition::Interaction;
-pub use control::{Control, ControlState};
+pub use control::{Control, ControlState, ThemeColor};
 pub use declaration::{
     BuiltCssCascadeIncompleteness, BuiltCssCascadeProof, BuiltCssCascadeReference,
     FontSizeEvidence, StyleDeclarationProvenance, StyleSource, StyleSyntax, UnmodeledStyle,
@@ -144,6 +145,7 @@ pub use font_palette::{FontPaletteValues, PaletteOverride};
 pub use grid_areas::{
     GridAreaBounds, grid_template_area_rects, is_valid_grid_area_cell_name, is_valid_grid_line_name,
 };
+pub use image_alpha::ImageAlpha;
 pub use item_schema::{Field, ItemSchema};
 pub use json::ScreenEdge;
 pub use length::{Length, LengthExpressionNode, LengthUnit, RoundStrategy, anchor_side_valid};
@@ -200,7 +202,7 @@ pub use transform::{
 pub use tree::{
     Arm, BindingPattern, Branch, CallerClassSource, Condition, CreateElement, Element,
     ElementClassEvidence, ElementClassFact, ElementClassPresence, Expr, Fragment,
-    GENERATED_AFTER_TAG, GENERATED_BEFORE_TAG, GENERATED_FIRST_LETTER_TAG,
+    GENERATED_AFTER_TAG, GENERATED_BEFORE_TAG, GENERATED_COPY_TAG, GENERATED_FIRST_LETTER_TAG,
     GENERATED_FIRST_LINE_TAG, GeneratedBoxes, GeneratedString, GeneratedText, Instance, Invoke,
     Layer, List, Match, Node, OmittedComponentAncestor, Outlet, Placeholder, ProgramStatement,
     ProvidedValue, RegistryClass, RegistryClassConfig, RegistryClassHelper,
@@ -208,7 +210,7 @@ pub use tree::{
     shows_no_children,
 };
 pub use type_ref::TypeRef;
-pub use validate::{ModelError, validate, validate_and_find_node};
+pub use validate::{ModelError, style_keywords, validate, validate_and_find_node};
 pub use value::{
     FractionTrack, GridTrack, GridTrackKeyword, MinMaxTrack, NineSliceAmount, NineSliceEdges,
     NineSliceKeyword, NineSliceRepeat, NineSliceRepeatAxes, PENDING_CSS_CALCULATION,

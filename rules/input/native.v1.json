@@ -2906,6 +2906,11 @@
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
           "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -3023,6 +3028,11 @@
         {
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
+          "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
           "field": "shape"
         }
       ],
@@ -5860,6 +5870,10 @@
         {
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline"
         }
       ]
     },
@@ -7423,6 +7437,11 @@
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
           "field": "edgeTreatment"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
+          "field": "edgeTreatment"
         }
       ],
       "accepts": {
@@ -7693,6 +7712,11 @@
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
           "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -7798,6 +7822,11 @@
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
           "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -7890,6 +7919,11 @@
         {
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
+          "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
           "field": "shape"
         },
         {
@@ -8163,6 +8197,23 @@
         {
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
+          "fields": {
+            "shape": "shape",
+            "elevation": "shadowElevation"
+          },
+          "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
+            "elevation": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
           "fields": {
             "shape": "shape",
             "elevation": "shadowElevation"
@@ -8934,6 +8985,11 @@
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
           "field": "surfaceGeometrySpec.shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
+          "field": "surfaceGeometrySpec.shape"
         }
       ],
       "ignore": [
@@ -9027,6 +9083,11 @@
         {
           "property": "cornerRadiusBasis",
           "kind": "composeCornerBasis",
+          "field": "shape"
+        },
+        {
+          "property": "boxShape",
+          "kind": "composeOutline",
           "field": "shape"
         }
       ]
@@ -23531,6 +23592,12 @@
       "kind": "positiveInteger"
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+      "property": "repeatedCopyDelay",
+      "kind": "number",
+      "factor": 1000
+    },
+    {
       "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
       "property": "repeatedCopyGreenStep",
       "kind": "number",
@@ -29512,6 +29579,21 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "popoverRoom",
+          "axis": "x"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "popoverRoom",
+          "axis": "y"
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
       "writes": [
         {
@@ -32278,6 +32360,12 @@
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
       "property": "repeatedCopies",
       "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+      "property": "repeatedCopyDelay",
+      "kind": "number",
+      "factor": 1000
     },
     {
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",

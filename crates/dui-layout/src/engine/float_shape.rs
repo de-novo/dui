@@ -16,12 +16,15 @@
 //! Chrome rasterizes `path()` shapes and its margin of a path does not follow the margin
 //! distance, so a path with a margin stays unresolved; a path without one uses its exact
 //! outline, which can differ from Chrome's raster by less than a pixel.
+//!
+//! An image or a gradient is read pixel by pixel in `float_image_shape`.
 
 use std::{collections::BTreeMap, sync::Arc};
 
 use dui_core::source_model as sm;
 
 use super::{
+    float_image_shape::{ImageBoxes, RasterArea},
     inline_align::layout_unit,
     output::{BoxNode, EdgeSizes},
 };
@@ -32,6 +35,7 @@ use crate::{corner_radii::CornerRadii, style::LayoutEnvironment};
 pub(super) struct WrapInput {
     value: sm::StyleValue,
     margin: Option<sm::StyleValue>,
+    threshold: Option<sm::StyleValue>,
     radii: CornerRadii,
     square_corners: bool,
     env: LayoutEnvironment,
@@ -59,6 +63,9 @@ impl WrapInput {
         Some(Self {
             value: value.clone(),
             margin: values.get(&sm::StyleProperty::WrapShapeMargin).cloned(),
+            threshold: values
+                .get(&sm::StyleProperty::WrapShapeImageThreshold)
+                .cloned(),
             radii: CornerRadii::of(values),
             square_corners: CORNER_SHAPES.iter().all(|corner| match values.get(corner) {
                 None => true,
@@ -86,7 +93,8 @@ impl WrapInput {
         containing_width: Option<f64>,
     ) -> Result<FloatShape, String> {
         let clip = match &self.value {
-            sm::StyleValue::ClipShape { clips } if clips.len() == 1 => &clips[0],
+            sm::StyleValue::ClipShape { clips } if clips.len() == 1 => Some(&clips[0]),
+            sm::StyleValue::Image { .. } => None,
             sm::StyleValue::Unresolved { reason, .. } => return Err(reason.clone()),
             _ => return Err("wrapShape: the value is not a shape".to_owned()),
         };
@@ -137,6 +145,19 @@ impl WrapInput {
                     return Err("wrapShape: an SVG box is not a float shape box".to_owned());
                 }
             })
+        };
+        let Some(clip) = clip else {
+            let content = reference(Some(sm::ClipShapeReferenceBox::ContentBox))?;
+            let boxes = ImageBoxes {
+                content: (content.x, content.y, content.width, content.height),
+                margin_box: (width, height),
+            };
+            return Ok(FloatShape {
+                area: Area::Raster(Arc::new(self.raster(node, boxes, shape_margin)?)),
+                margin: shape_margin,
+                width,
+                height,
+            });
         };
         let area = self.area(&clip.shape, reference(clip.reference_box)?, &reference)?;
         let area = match (area, shape_margin > 0.0) {
@@ -190,6 +211,26 @@ impl WrapInput {
             }
             sm::ClipShape::Ray(_) => Err("wrapShape: a ray is a path, not an area".to_owned()),
         }
+    }
+
+    /// The area of an image or a gradient, cut by the threshold.
+    fn raster(
+        &self,
+        node: &BoxNode,
+        boxes: ImageBoxes,
+        shape_margin: f64,
+    ) -> Result<RasterArea, String> {
+        // Chrome draws the image of an image element in its replaced content rectangle.
+        if matches!(node.tag.as_deref(), Some("img" | "video")) {
+            return Err("wrapShape: an image area on an image element is not modeled".to_owned());
+        }
+        let threshold = match &self.threshold {
+            None => 0.0,
+            Some(sm::StyleValue::Number { value }) if value.is_finite() => *value,
+            Some(_) => return Err("wrapShapeImageThreshold: the value is unresolved".to_owned()),
+        };
+        let lengths = |length: &sm::LengthSum, basis: f64| self.length(length, basis).ok();
+        super::float_image_shape::raster_area(&self.value, threshold, boxes, shape_margin, &lengths)
     }
 
     /// A box with the element's own border radii.
@@ -454,6 +495,8 @@ enum Area {
     },
     /// The straight edges of a polygon or a flattened path.
     Edges(Vec<((f64, f64), (f64, f64))>),
+    /// One interval per pixel row, from an image or a gradient, with its margin.
+    Raster(Arc<RasterArea>),
 }
 
 impl Area {
@@ -490,7 +533,7 @@ impl Area {
             return self;
         }
         match self {
-            Area::Empty | Area::Edges(_) => self,
+            Area::Empty | Area::Edges(_) | Area::Raster(_) => self,
             Area::Ellipse { cx, cy, rx, ry } => Area::Ellipse {
                 cx,
                 cy,
@@ -530,6 +573,7 @@ impl FloatShape {
         }
         let (low, high) = match &self.area {
             Area::Empty => return None,
+            Area::Raster(rows) => rows.excluded(a, b)?,
             Area::Ellipse { cx, cy, rx, ry } => {
                 if *rx <= 0.0 || *ry <= 0.0 || a >= cy + ry || b <= cy - ry {
                     return None;

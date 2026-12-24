@@ -3,6 +3,7 @@ import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
 import { installBlobStreams } from '../dom/blob-streams.mjs';
 import { installInnerOuterText } from '../dom/inner-text.mjs';
 import { installFramePopovers } from '../dom/popover-host.mjs';
+import { installImages } from '../images/image-loading.mjs';
 import { installFrameGeometry } from '../layout/frame-geometry.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
@@ -52,6 +53,7 @@ function installElementAdditions(frame) {
   installScriptAnimations(frame);
   installFrameScrolling(frame);
   installFrameGeometry(frame);
+  installImages(frame);
 }
 
 function prepareFrame(frame) {
