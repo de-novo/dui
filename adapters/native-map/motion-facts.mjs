@@ -28,7 +28,9 @@
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
-//   (motion-navigation.mjs), and `windowTransition`: its views do by the transition of a side of
+//   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
+//   (motion-backdrops.mjs), `windowMove`: a shown window whose frame moves (motion-window-moves.mjs),
+//   and `windowTransition`: its views do by the transition of a side of
 //   the navigation (motion-window-transitions.mjs);
 // - `sceneTransition`: the views of an Android scene root change to those of another scene
 //   (motion-scene-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
@@ -63,6 +65,8 @@ import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
+import { backdropMotion } from "./motion-backdrops.mjs";
+import { windowMoveMotion } from "./motion-window-moves.mjs";
 import { layoutDelay } from "./motion-layout-delays.mjs";
 import { windowTransitionMotion } from "./motion-window-transitions.mjs";
 import { popupTransitionMotion } from "./motion-popup-transitions.mjs";
@@ -377,7 +381,9 @@ const sceneTransition = (fact, options) => sceneMotion(fact, { animate: (inner) 
 
 const popupTransition = (fact, options) => popupTransitionMotion(fact, { animate: (inner) => animate(inner, options) });
 
-const KINDS = { change, animate, started, navigation, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const windowMove = (fact, options) => windowMoveMotion(fact, { effect: (inner) => effect(inner, options) });
+
+const KINDS = { change, animate, started, navigation, navigationBackdrop: backdropMotion, windowMove, windowTransition, sceneTransition, popupTransition, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

@@ -15,6 +15,9 @@ TRANSITION_ITEMS = ["windowActivityTransitions", "windowContentTransitions", "wi
 POPUP_STYLES = ["popupWindowStyle", "listPopupWindowStyle", "popupMenuStyle", "contextPopupMenuStyle", "dropDownSpinnerStyle", "autoCompleteTextViewStyle"]
 POPUP_ITEMS = ["popupEnterTransition", "popupExitTransition", "popupElevation", "popupAnimationStyle"]
 STYLES = ["Animation.Activity", "Animation.Dialog", "Animation.Toast", "Animation.InputMethod", "Animation.Translucent", "Animation.DropDownDown", "Animation.DropDownUp"]
+# The animation whose duration and interpolator the window manager takes to move a window whose
+# frame moves (WindowState.MoveAnimationSpec).
+MOVES = ["@android:anim/window_move_from_decor"]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 OUT = Path(__file__).resolve().parents[2] / "rules/input/android-windows.v1.json"
 
@@ -143,7 +146,7 @@ def main(res):
     named = styles(res)
     resources = {}
     themed = themes(res)
-    for items in [*named.values(), *themed.values()]:
+    for items in [*named.values(), *themed.values(), dict(enumerate(MOVES))]:
         for resource in items.values():
             for folder in ("anim", "animator"):
                 if isinstance(resource, str) and resource.startswith(f"@android:{folder}/"):
@@ -151,7 +154,7 @@ def main(res):
     transitions = {f"@android:transition/{path.stem}": effect(elements(path), numbers) for path in sorted((res / "transition").glob("*.xml"))}
     rules = {
         "schemaVersion": 1,
-        "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes and the extract animations of its input method themes, with those of their parents, `popups` the popup items of the styles that each theme names for its kinds of popup (elevations in dp), and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+        "description": "The window animation styles of Android's themes and the animation and animator resources they name (and the one that moves a window, `window_move_from_decor`), as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes and the extract animations of its input method themes, with those of their parents, `popups` the popup items of the styles that each theme names for its kinds of popup (elevations in dp), and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
         "sources": {"styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml", "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/", "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml", "popups": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles_material.xml", "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/transition/"},
         "themes": themed,
         "popups": popups(res),

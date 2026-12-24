@@ -128,3 +128,41 @@ test("an input method's theme names the fades of its fullscreen area as the extr
   assert.deepEqual(shown("imeExtractExitAnimation", "exit"), [["exit", 200, "power", "opacity", 1, 0]]);
   assert.equal(themes["Theme.DeviceDefault.InputMethod"].imeExtractEnterAnimation, "@android:anim/input_method_extract_enter");
 });
+
+test("the screen has the backdrop that a window animation shows, of the first color that the navigation gives", () => {
+  const resources = {
+    "@anim/open": { type: "set", arguments: { showBackdrop: true, backdropColor: "#ff102030" }, children: [{ type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 200 } }] },
+    "@anim/plain": { type: "set", arguments: { showBackdrop: true }, children: [{ type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 200 } }] },
+    "@anim/close": { type: "alpha", arguments: { fromAlpha: 1, toAlpha: 0, duration: 450 } },
+  };
+  const styles = { "Animation.Mine": { activityOpenEnterAnimation: "@anim/open", activityOpenExitAnimation: "@anim/close", taskOpenEnterAnimation: "@anim/open" }, "Animation.Plain": { activityOpenEnterAnimation: "@anim/plain", activityOpenExitAnimation: "@anim/close" } };
+  const windows = [{ attribute: "activityOpenEnterAnimation" }, { attribute: "activityOpenExitAnimation" }];
+  const backdrop = (more) => convertMotion([{ from, platform: "Android", motion: "navigationBackdrop", windowAnimationStyle: "Animation.Mine", styles, resources, windows, ...more }], { target: "screen" });
+  const shown = (more) => {
+    const { animations, unresolved } = backdrop(more);
+    assert.deepEqual(unresolved, []);
+    return animations.map(({ timing, tracks }) => [timing.durationMs, tracks[0].property, tracks[0].keyframes[0].value.value]);
+  };
+  // The backdrop stays until the window that goes has finished too.
+  assert.deepEqual(shown({}), [[450, "background", "#102030"]]);
+  assert.deepEqual(shown({ optionsColor: "#80aabbcc" }), [[450, "background", "#aabbcc"]]);
+  // Without its own color the backdrop takes the theme's, where it is opaque.
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Plain", colorBackground: "#fffafafa" }), [[450, "background", "#fafafa"]]);
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Plain", colorBackground: "#80fafafa" }), []);
+  assert.deepEqual(shown({ windowAnimationStyle: "Animation.Activity" }), []);
+  assert.match(backdrop({ windowAnimationStyle: "Animation.Plain" }).unresolved[0].reason, /colorBackground/);
+  assert.match(backdrop({ windows: [{ attribute: "taskOpenEnterAnimation" }] }).unresolved[0].reason, /overview background/);
+  assert.deepEqual(shown({ windows: [{ attribute: "taskOpenEnterAnimation" }], translucent: true }), [[200, "background", "#102030"]]);
+});
+
+test("a shown window whose frame moves slides from its old place, unless its theme or a pinned window says not", () => {
+  const moved = (more) => convertMotion([{ from, platform: "Android", motion: "windowMove", theme: "Theme.Material", before: [20, 300], after: [20, 120], ...more }], { target: "dialog" });
+  const { animations, unresolved } = moved({});
+  assert.deepEqual(unresolved, []);
+  const [{ timing, tracks }] = animations;
+  // window_move_from_decor: config_mediumAnimTime, decelerate_quint.
+  assert.deepEqual([timing.durationMs, timing.easing], [400, { kind: "flipped", easing: { kind: "power", exponent: 5 } }]);
+  assert.deepEqual(tracks[0].keyframes.map(({ value }) => value.operations[0].translate.y.value), [180, 0]);
+  assert.deepEqual([moved({ windowNoMoveAnimation: true }).animations, moved({ pinned: true }).animations, moved({ after: [20, 300] }).animations], [[], [], []]);
+  assert.match(moved({ theme: undefined }).unresolved[0].reason, /windowNoMoveAnimation/);
+});
