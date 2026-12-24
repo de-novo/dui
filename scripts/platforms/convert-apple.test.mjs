@@ -866,7 +866,7 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
     2,
   );
   assert.equal(
-    reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length,
+    reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("sideways") }]).length,
     1,
   );
   assert.equal(
@@ -895,7 +895,8 @@ test("ignoresSafeArea names its regions, then its edges, both .all by default", 
   );
   assert.equal(drawn([[call, { edges: v(["leading", "top"]) }]]).safeAreaInsets, "all top start");
   assert.equal(reasons([call, { regions: v("everything") }]).length, 1);
-  assert.equal(reasons([V + "edgesIgnoringSafeArea(_:)", v("all")]).length, 1);
+  // The older modifier leaves out the safe area of the screen, not that of the keyboard.
+  assert.equal(drawn([[V + "edgesIgnoringSafeArea(_:)", "all"]]).safeAreaInsets, "container");
 });
 
 test("a permitted popover arrow direction names the arrow edge and the side of the source", () => {

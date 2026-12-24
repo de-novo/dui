@@ -25270,13 +25270,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage",
         "label"
@@ -25289,13 +25299,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage"
       ]
@@ -29700,6 +29720,21 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIImage.imageOrientation",
+      "property": "imageOrientation",
+      "kind": "keyword",
+      "values": {
+        "up": "none",
+        "right": "rotate-90",
+        "down": "rotate-180",
+        "left": "rotate-270",
+        "upMirrored": "flip",
+        "leftMirrored": "flip-rotate-90",
+        "downMirrored": "flip-rotate-180",
+        "rightMirrored": "flip-rotate-270"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
       "writes": [
         {
@@ -29717,13 +29752,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "CGImage"
       ]
@@ -29735,13 +29780,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "CIImage"
       ]
@@ -29753,13 +29808,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "cgImage"
       ]
@@ -29771,13 +29836,23 @@
           "property": "imageResolution",
           "kind": "positive",
           "field": "scale"
+        },
+        {
+          "property": "imageOrientation",
+          "kind": "keyword",
+          "field": "orientation",
+          "values": {
+            "up": "none",
+            "right": "rotate-90",
+            "down": "rotate-180",
+            "left": "rotate-270",
+            "upMirrored": "flip",
+            "leftMirrored": "flip-rotate-90",
+            "downMirrored": "flip-rotate-180",
+            "rightMirrored": "flip-rotate-270"
+          }
         }
       ],
-      "accepts": {
-        "orientation": [
-          "up"
-        ]
-      },
       "ignore": [
         "ciImage"
       ]
@@ -29924,7 +29999,11 @@
           "unspecified",
           "medium"
         ]
-      }
+      },
+      "ignore": [
+        "ownWeight",
+        "styleWeight"
+      ]
     },
     {
       "input": "iOS/UIKit.UIImageView.tintColor",

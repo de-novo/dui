@@ -3811,8 +3811,7 @@
       "UIKit.UITableViewCell.focusStyle",
       "UIKit.UITableViewCell.selectionStyle",
       "UIKit.UITableViewCell.showsReorderControl",
-      "UIKit.UIView.focusEffect",
-      "UIKit.UIView.tintAdjustmentMode"
+      "UIKit.UIView.focusEffect"
      ]
     },
     {
@@ -3860,14 +3859,6 @@
       "UIKit.UITraitCollection.preferredContentSizeCategory",
       "UIKit.UIView.maximumContentSizeCategory",
       "UIKit.UIView.minimumContentSizeCategory"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the text style's size for the current text size setting",
-     "inputs": [
-      "UIKit.UIImage.SymbolConfiguration.init(textStyle:)",
-      "UIKit.UIImage.SymbolConfiguration.init(textStyle:scale:)"
      ]
     },
     {
@@ -5082,8 +5073,6 @@
       "UIKit.UIBarButtonItemStateAppearance.backgroundImage",
       "UIKit.UIButton.setBackgroundImage(_:for:)",
       "UIKit.UIColor.init(patternImage:)",
-      "UIKit.UIImage.imageOrientation",
-      "UIKit.UIImage.withHorizontallyFlippedOrientation()",
       "UIKit.UINavigationBar.backIndicatorImage",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:)",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:barMetrics:)",
@@ -5123,13 +5112,6 @@
      ]
     },
     {
-     "reason": "no-recipe",
-     "needs": "which safe-area regions the deprecated modifier ignores",
-     "inputs": [
-      "SwiftUICore.View.edgesIgnoringSafeArea(_:)"
-     ]
-    },
-    {
      "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
@@ -5156,14 +5138,7 @@
      "needs": "the scale of the image, which turns its cap insets in points into image pixels",
      "inputs": [
       "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:duration:)",
-      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:resizingMode:duration:)",
-      "UIKit.UIImage.capInsets",
-      "UIKit.UIImage.leftCapWidth",
-      "UIKit.UIImage.resizableImage(withCapInsets:)",
-      "UIKit.UIImage.resizableImage(withCapInsets:resizingMode:)",
-      "UIKit.UIImage.resizingMode",
-      "UIKit.UIImage.stretchableImage(withLeftCapWidth:topCapHeight:)",
-      "UIKit.UIImage.topCapHeight"
+      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:resizingMode:duration:)"
      ]
     },
     {
@@ -5197,7 +5172,6 @@
       "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
       "UIKit.UITableView.separatorInsetReference",
-      "UIKit.UIView.preservesSuperviewLayoutMargins",
       "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
      ]
     },
@@ -5266,16 +5240,6 @@
       "UIKit.UITraitCollection.init(HDRHeadroomUsageLimit:)",
       "UIKit.UITraitCollection.init(hdrHeadroomUsageLimit:)",
       "UIKit.UIMutableTraits.headroomUsageLimit"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the symbol configuration it is called on",
-     "inputs": [
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutPointSizeAndWeight()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
      ]
     },
     {
@@ -7515,7 +7479,6 @@
      "reason": "context",
      "needs": "the superview's y axis: a flipped layer places its children from the top",
      "inputs": [
-      "AppKit.NSView.boundsRotation",
       "QuartzCore.CALayer.geometryFlipped"
      ]
     },
@@ -8358,33 +8321,10 @@
      ]
     },
     {
-     "reason": "no-recipe",
-     "needs": "which safe-area regions the deprecated modifier ignores",
-     "inputs": [
-      "SwiftUICore.View.edgesIgnoringSafeArea(_:)"
-     ]
-    },
-    {
      "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "AppKit.NSPopover.positioningRect"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the scale of the image, which turns its cap insets in points into image pixels",
-     "inputs": [
-      "AppKit.NSImage.capInsets",
-      "AppKit.NSImage.resizingMode",
-      "SwiftUICore.Image.resizable(capInsets:)"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the size of the image, which turns its alignment rectangle into insets",
-     "inputs": [
-      "AppKit.NSImage.alignmentRect"
      ]
     },
     {

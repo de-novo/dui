@@ -3419,6 +3419,49 @@
      ]
     },
     {
+     "make": "symbolConfiguration",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.init(textStyle:)",
+      "UIKit.UIImage.SymbolConfiguration.init(textStyle:scale:)"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "pointSizeAndWeight"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutPointSizeAndWeight()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "scale"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "textStyle"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()"
+     ]
+    },
+    {
+     "make": "symbolConfiguration",
+     "given": {
+      "without": "weight"
+     },
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
+     ]
+    },
+    {
      "make": "textTab",
      "inputs": [
       "UIKit.NSTextTab.init(textAlignment:location:options:)"

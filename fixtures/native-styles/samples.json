@@ -44889,6 +44889,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
   "value": {
    "scale": {
@@ -44901,6 +44919,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -55249,6 +55285,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.imageOrientation",
+  "value": "up",
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
   "value": {},
   "style": [
@@ -55281,6 +55331,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
   "value": {
    "scale": {
@@ -55293,6 +55361,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -55317,6 +55403,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
   "value": {
    "scale": {
@@ -55329,6 +55433,24 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+  "value": {
+   "orientation": {
+    "value": "up"
+   }
+  },
+  "style": [
+   [
+    "imageOrientation",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],

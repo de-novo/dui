@@ -16,6 +16,7 @@ import { throughFamilies } from "./native-inputs.mjs";
 import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
+import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
@@ -176,6 +177,7 @@ const RECIPES = {
   record: (args, { type }) => typed(type, args),
   textTab,
   ...FONT_RECIPES,
+  ...SYMBOL_RECIPES,
   // A record whose members all take one argument.
   uniform: ({ value }, { type, members }) =>
     value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),
@@ -221,28 +223,6 @@ const RECIPES = {
     const radius = optional(maximumRadius) ?? dp(9999);
     if (radius.unit !== "dp" || radius.value < 0) return;
     return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: radius });
-  },
-  // `UIImage.SymbolConfiguration` as one record. Settings add up, and the later one wins.
-  symbolConfiguration: (args) => {
-    const { self, other, font: given, textStyle: styled, paletteColors, hierarchicalColor, mode, ...rest } = args;
-    const base = [self, other].filter(Boolean).map((arg) => (typeOf(arg.value) === "symbolConfiguration" ? arg.value : undefined));
-    if (base.includes(undefined)) return;
-    const members = Object.assign({}, ...base, rest);
-    const from = given ?? styled;
-    if (from) {
-      if (typeOf(from.value) !== "font") return;
-      members.pointSize = from.value.size;
-      members.weight = from.value.weight ?? { value: "regular" };
-    }
-    if (hierarchicalColor) Object.assign(members, { mode: { value: "hierarchical" }, primary: hierarchicalColor });
-    if (paletteColors) {
-      const list = paletteColors.value;
-      if (!Array.isArray(list) || !list.length || list.length > 3 || !list.every(isColor)) return;
-      members.mode = { value: "palette" };
-      ["primary", "secondary", "tertiary"].forEach((name, k) => list[k] && (members[name] = { value: list[k] }));
-    }
-    if (mode) members.mode = mode;
-    return typed("symbolConfiguration", members);
   },
   affine: (args) => {
     const values = ["a", "b", "c", "d", "tx", "ty"].map((n) => finite(args[n]) ?? (args[n]?.unit === "dp" ? args[n].value : undefined));

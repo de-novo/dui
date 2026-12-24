@@ -1150,6 +1150,11 @@
       "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"containerBackground","arguments":{"for":"navigation","alignment":"top","content":{"type":"SwiftUICore.Color"}}}]},
       "proves": {"modifiers/0":["SwiftUI.SwiftUICore.View.containerBackground(for:alignment:)"]},
       "gives": {"tag":"modified","content":[{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","justifyContent":"center","alignItems":"start"},"content":[{"tag":"SwiftUICore.Color","style":{"width":100,"height":100}}]},{"tag":"content","style":{"position":"relative"},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSMenu","arguments":{"itemArray":[{"type":"AppKit.NSMenuItem","arguments":{"title":"Copy","indentationLevel":2}}]}},
+      "proves": {"arguments/itemArray/0/arguments/indentationLevel":["AppKit.NSMenuItem.indentationLevel"]},
+      "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit"},"content":[{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","numbers":{"indentation":2}},"slots":{"label":["Copy"]}}]}
     }
   ]
 }

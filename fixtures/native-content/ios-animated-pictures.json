@@ -50,6 +50,16 @@
       "widget": {"type":"UIKit.UIActivityIndicatorView","arguments":{"isAnimating":false},"calls":[{"name":"startAnimating","arguments":{}}]},
       "proves": {"calls/0":["UIKit.UIActivityIndicatorView.startAnimating()"]},
       "gives": {"tag":"UIKit.UIActivityIndicatorView","control":{"kind":"progress-ring","look":"uikit"}}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Image","arguments":{"_":"signal","variableValue":0.4,"label":"Signal"}},
+      "proves": {"arguments/variableValue":["SwiftUICore.Image.init(_:variableValue:bundle:label:)"]},
+      "gives": {"tag":"SwiftUICore.Image","image":"signal","style":{"fontSize":17,"symbolVariableValue":0.4}}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Image","arguments":{"decorative":"signal","variableValue":0.4}},
+      "proves": {"arguments/variableValue":["SwiftUICore.Image.init(decorative:variableValue:bundle:)"]},
+      "gives": {"tag":"SwiftUICore.Image","image":"signal","style":{"fontSize":17,"symbolVariableValue":0.4}}
     }
   ]
 }
