@@ -17,12 +17,15 @@ function cardsOf(panels, isOpen) {
 }
 
 export const panelListActions = {
-  /** `opened` is the argument that names the open panel of a list with one at most, by the `value` of the panel. */
-  panels(found, value, { platform, rule: { panels: rule }, given }) {
+  /** `hands` are the style facts of the list that count for each card.
+   * `opened` is the argument that names the open panel of a list with one at most, by the `value` of the panel. */
+  panels(found, value, { platform, rule: { panels: rule }, given, facts }) {
     if (!Array.isArray(value) || !value.every(isNode)) return false;
     const open = own(given, rule.opened);
     const panels = open == null ? value : value.map((panel) => ({ ...panel, arguments: { ...panel.arguments, [rule.open]: own(panel.arguments, rule.value) === open } }));
     const cards = cardsOf(panels, (panel) => own(panel.arguments, rule.open) === true);
-    (found.slots.content ??= []).push(...cards.map((content) => ({ control: { kind: rule.card }, content, platform })));
+    const handed = facts.filter(({ path }) => rule.hands.includes(path));
+    found.handed.push(...handed);
+    (found.slots.content ??= []).push(...cards.map((content) => ({ control: { kind: rule.card }, content, facts: handed, platform })));
   },
 };

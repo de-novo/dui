@@ -361,7 +361,7 @@ export function controlScreen(root, convert) {
     const others = read ? Object.fromEntries(read.unresolved.map((name) => [name, own.rest[name]])) : own.rest;
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
-    const facts = [...(node.facts ?? []), ...factsInside({ ...node, kind })];
+    const facts = [...(node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
     const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = facts.length ? convert(facts) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
