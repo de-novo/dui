@@ -115,7 +115,16 @@ pub(crate) fn group(paint: impl FnOnce() -> bool) -> bool {
     match turn() {
         Turn::Free => paint(),
         Turn::Now => {
+            let t0 = std::time::Instant::now();
+            let slow = std::env::var_os("SLOWSTEP").is_some();
+            if slow {
+                crate::pen::span::report();
+            }
             let painted = alone(paint);
+            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            if slow && ms > 10.0 {
+                eprintln!("STEP {ms:.1} | {}", crate::pen::span::report());
+            }
             RUN.with_borrow_mut(|run| run.as_mut().map(|run| run.follow(painted.into())));
             painted
         }

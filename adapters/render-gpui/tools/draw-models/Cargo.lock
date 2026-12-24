@@ -1357,6 +1357,7 @@ dependencies = [
  "dui-render-gpui",
  "gpui",
  "gpui_platform",
+ "gpui_platform_apple",
  "serde_json",
 ]
 

@@ -23,6 +23,16 @@ fn folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../render-web/fixtures/pictures")
 }
 
+#[cfg(target_os = "macos")]
+fn fonts() -> Arc<dyn PlatformTextSystem> {
+    Arc::new(gpui_platform_apple::AppleTextSystem::new())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn fonts() -> Arc<dyn PlatformTextSystem> {
+    gpui_platform::current_platform(true).text_system()
+}
+
 struct Screen {
     cx: HeadlessAppContext,
     window: WindowHandle<Sheet>,
@@ -30,7 +40,7 @@ struct Screen {
 
 impl Screen {
     fn new() -> Self {
-        let mut cx = headless(gpui_platform::current_platform(true).text_system());
+        let mut cx = headless(fonts());
         let window = cx
             .open_window(size(px(400.0), px(300.0)), |_, cx| {
                 cx.new(|_| Sheet::default())
