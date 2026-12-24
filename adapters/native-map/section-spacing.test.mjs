@@ -17,6 +17,6 @@ test("a section says its own space, and a title has none over it", () => {
 });
 
 test("the margins of a section are the edges they name", () => {
-  assert.deepEqual(told([section({ listSectionMargins: { edges: "horizontal", length: 24 } })]), [{ paddingStart: 24, paddingEnd: 24 }]);
-  assert.deepEqual(told([section({ listSectionMargins: {} })]), [{}]);
+  assert.deepEqual(told([section({ listSectionMargins: { type: "SwiftUI.SectionMargins", arguments: { edges: "horizontal", length: 24 } } })]), [{ paddingStart: 24, paddingEnd: 24 }]);
+  assert.deepEqual(told([section({ listSectionMargins: { type: "SwiftUI.SectionMargins", arguments: {} } })]), [{}]);
 });

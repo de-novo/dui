@@ -30,10 +30,13 @@ function joined(items) {
   return runs.flatMap((run) => (run.length < 2 ? run : [{ control: { kind: "button-group", variant: "joined" }, content: run.map((item) => withRole(item, "joined")) }]));
 }
 
-/** The items of an `NSToolbar`. Its labels stand under the items unless it shows icons only. */
+/** What an item leaves out when the toolbar shows only icons, or only labels. */
+const UNSEEN = { iconOnly: "label", labelOnly: "image" };
+
+/** The items of an `NSToolbar`. Its labels stand under the items unless it shows only one of both. */
 function toolbar({ content = [], ...slots }, { displayMode, selectedItemIdentifier: chosen }) {
-  const isPlain = lastName(displayMode) === "iconOnly";
-  const items = content.map((item) => (isPlain && isItem(item) ? { ...item, arguments: without(given(item), "label") } : item));
+  const unseen = UNSEEN[lastName(displayMode)];
+  const items = content.map((item) => (unseen && isItem(item) ? { ...item, arguments: without(given(item), unseen) } : item));
   if (chosen === undefined || chosen === null) return { slots: { ...slots, content: joined(items) } };
   const selected = items.map((item) => (isItem(item) ? withRole(item, "selectable", { isSelected: given(item).itemIdentifier === chosen }) : item));
   return { slots: { ...slots, content: selected } };

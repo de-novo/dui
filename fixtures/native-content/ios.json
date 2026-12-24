@@ -964,7 +964,7 @@
     {
       "widget": {"type":"UIKit.UISwipeActionsConfiguration","arguments":{"actions":[{"type":"UIKit.UIContextualAction","arguments":{"title":"Archive"}}]}},
       "proves": {"":["UIKit.UISwipeActionsConfiguration"]},
-      "gives": {"tag":"UIKit.UISwipeActionsConfiguration","control":{"kind":"swipe-actions","look":"uikit"},"content":[{"tag":"UIKit.UIContextualAction","control":{"look":"cupertino","kind":"button"},"slots":{"label":["Archive"]}}]}
+      "gives": {"tag":"UIKit.UISwipeActionsConfiguration","control":{"kind":"swipe-actions","look":"uikit"},"content":[{"tag":"UIKit.UIContextualAction","control":{"look":"uikit","kind":"swipe-action"},"slots":{"label":["Archive"]}}]}
     },
     {
       "widget": {"type":"UIKit.UITextField","arguments":{"text":"Tea"}},

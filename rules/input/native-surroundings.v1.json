@@ -352,6 +352,30 @@
         {"by": "layerSource", "size": "Item.size", "inputs": ["Item.layer.sourceRect"]},
         {"by": "anchors", "inputs": ["Item.anchors", "Item.anchors.left", "Item.anchors.right", "Item.anchors.top", "Item.anchors.bottom", "Item.anchors.baseline", "Item.anchors.horizontalCenter", "Item.anchors.verticalCenter", "Item.anchors.baselineOffset", "Item.anchors.horizontalCenterOffset", "Item.anchors.verticalCenterOffset", "Item.anchors.centerIn"]}
       ]
+    },
+    "iOS": {
+      "source": "measured with Xcode 26.6 on macOS 26 and Mac Catalyst (iPad idiom) by drawing the view with and without the value",
+      "values": {},
+      "rules": [
+        {"by": "scenePadding", "length": 16, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.View.scenePadding(_:)"]},
+        {"by": "scenePadding", "length": 16, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.View.scenePadding(_:edges:)"]},
+        {"by": "unclipped", "gives": "UIKit.UIView.clipsToBounds", "inputs": ["SwiftUI.View.scrollClipDisabled(_:)"]},
+        {"by": "barButtonFont", "size": 17, "weights": {"plain": "medium", "prominent": "semibold", "done": "semibold"}, "gives": "UIKit.UIBarButtonItemStateAppearance.titleTextAttributes", "inputs": ["UIKit.UIBarButtonItemAppearance.init(style:)"]},
+        {"by": "barButtonFont", "size": 17, "weights": {"plain": "medium", "prominent": "semibold", "done": "semibold"}, "gives": "UIKit.UIBarButtonItemStateAppearance.titleTextAttributes", "inputs": ["UIKit.UIBarButtonItemAppearance.configureWithDefault(for:)"]},
+        {"by": "highlightedText", "color": "highlightedTextColor", "gives": "UIKit.UILabel.textColor", "inputs": ["UIKit.UILabel.isHighlighted"]},
+        {"by": "disabledText", "scheme": "SwiftUICore.EnvironmentValues.colorScheme", "colors": {"light": [0, 0, 0, 66], "dark": [255, 255, 255, 64]}, "gives": "UIKit.UILabel.textColor", "inputs": ["UIKit.UILabel.isEnabled"]}
+      ]
+    },
+    "macOS": {
+      "source": "measured with Xcode 26.6 on macOS 26 and Mac Catalyst (iPad idiom) by drawing the view with and without the value",
+      "values": {},
+      "rules": [
+        {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:)"]},
+        {"by": "scenePadding", "length": 20, "gives": "SwiftUICore.View.padding(_:_:)", "inputs": ["SwiftUI.SwiftUICore.View.scenePadding(_:edges:)"]},
+        {"by": "unclipped", "gives": "AppKit.NSView.clipsToBounds", "inputs": ["SwiftUI.SwiftUICore.View.scrollClipDisabled(_:)"]},
+        {"by": "viewShadow", "usual": [0, 0, 0, 85], "gives": "SwiftUICore.View.shadow(color:white:opacity:)", "inputs": ["AppKit.NSView.shadow"]},
+        {"by": "borderType", "scheme": "SwiftUICore.EnvironmentValues.colorScheme", "width": 1, "types": {"noBorder": null, "lineBorder": {"light": [192, 192, 192, 255], "dark": [86, 86, 86, 255]}, "bezelBorder": {"light": [229, 229, 229, 255], "dark": [53, 53, 53, 255]}}, "gives": {"box": {"AppKit.NSBox.boxType": "custom"}, "width": "AppKit.NSBox.borderWidth", "color": "AppKit.NSBox.borderColor"}, "inputs": ["AppKit.NSScrollView.borderType"]}
+      ]
     }
   }
 }

@@ -18,7 +18,7 @@ function between(spacing) {
 }
 
 /** The margins an application gives a section, by edge. */
-function marginsOf({ edges = "all", length } = {}) {
+function marginsOf({ arguments: { edges = "all", length } = {} } = {}) {
   if (!Number.isFinite(length)) return {};
   return Object.fromEntries([edges].flat().flatMap((edge) => EDGES[lastName(edge)] ?? []).map((edge) => [edge, length]));
 }

@@ -1880,17 +1880,7 @@
           "kind": "button",
           "absent": {"buttonStyle": {"variant": "borderless"}},
           "arguments": {
-            "buttonStyle": {
-              "variant": {
-                "automatic": "borderless",
-                "borderless": "borderless",
-                "plain": "undecorated",
-                "bordered": "bordered-accent",
-                "borderedProminent": "prominent",
-                "glass": "glass",
-                "glassProminent": "prominent-glass"
-              }
-            },
+            "buttonStyle": {"variant": {"automatic": "borderless", "borderless": "borderless", "plain": "undecorated", "bordered": "bordered-accent", "borderedProminent": "prominent", "glass": "glass", "glassProminent": "prominent-glass"}, "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}},
             "buttonBorderShape": {"numberWhen": {"automatic": null, "capsule": null, "roundedRectangle": "rectangle"}},
             "role": {"numberWhen": {"cancel": null, "destructive": "destructive"}}
           }
@@ -1920,7 +1910,7 @@
         "SwiftUI.DocumentGroupLaunchScene": {"kind": "document-launch-screen"},
         "SwiftUI.DocumentLaunchView": {"kind": "document-launch-screen"},
         "SwiftUI.EditButton": {"like": "SwiftUI.Button"},
-        "SwiftUI.Form": {"kind": "list"},
+        "SwiftUI.Form": {"kind": "list", "arguments": {"formStyle": {"kindWhen": {"automatic": null, "grouped": null, "columns": "form"}}}},
         "SwiftUI.Gauge": {
           "kind": "gauge",
           "arguments": {
@@ -2009,7 +1999,7 @@
         "UIKit.UIActionSheet": {"kind": "action-sheet"},
         "UIKit.UIActivityIndicatorView": {"kind": "progress-ring", "arguments": {"style": {"size": {"medium": null, "white": null, "gray": null, "large": "large", "whiteLarge": "large"}}}},
         "UIKit.UIActivityViewController": {"kind": "share-sheet"},
-        "UIKit.UIAlertController": {"kind": "alert-dialog"},
+        "UIKit.UIAlertController": {"kind": "alert-dialog", "arguments": {"preferredStyle": {"kindWhen": {"alert": null, "actionSheet": "action-sheet"}}}},
         "UIKit.UIAlertView": {"kind": "alert-dialog"},
         "UIKit.UIBarButtonItem": {"kind": "toolbar-button"},
         "UIKit.UIButton": {
@@ -2028,7 +2018,12 @@
             }
           }
         },
-        "UIKit.UICalendarView": {"kind": "calendar"},
+        "UIKit.UICalendarView": {
+          "kind": "calendar",
+          "arguments": {
+            "fontDesign": {"numberWhen": {"default": null, "rounded": "rounded-font", "serif": "serif-font", "monospaced": "monospaced-font"}}
+          }
+        },
         "UIKit.UICollectionViewListCell": {"kind": "list-row"},
         "UIKit.UIColorPickerViewController": {"kind": "color-picker"},
         "UIKit.UIColorWell": {"kind": "color-button"},
@@ -2055,23 +2050,53 @@
         "UIKit.UINavigationBar": {"kind": "navigation-bar"},
         "UIKit.UINavigationController": {"kind": "page"},
         "UIKit.UIPageControl": {"kind": "page-indicator"},
-        "UIKit.UIPasteControl": {"kind": "paste-button"},
+        "UIKit.UIPasteControl": {
+          "kind": "paste-button",
+          "arguments": {
+            "displayMode": {"numberWhen": {"iconAndLabel": null, "iconOnly": "icon-only", "labelOnly": "label-only"}},
+            "cornerStyle": {"numberWhen": {"dynamic": null, "fixed": "fixed-corners", "capsule": "capsule", "large": "large-corners", "medium": "medium-corners", "small": "small-corners"}}
+          }
+        },
         "UIKit.UIPickerView": {"kind": "picker-wheel"},
         "UIKit.UIPopoverController": {"kind": "popover"},
         "UIKit.UIPopoverPresentationController": {"kind": "popover"},
         "UIKit.UIPrintInteractionController": {"kind": "print-dialog"},
         "UIKit.UIPrinterPickerController": {"kind": "print-dialog"},
-        "UIKit.UIProgressView": {"kind": "progress-bar", "arguments": {"progress": {"number": "value"}}},
+        "UIKit.UIProgressView": {
+          "kind": "progress-bar",
+          "arguments": {
+            "progress": {"number": "value"},
+            "progressViewStyle": {"variant": {"default": null, "bar": "bar"}}
+          }
+        },
         "UIKit.UIReferenceLibraryViewController": {"kind": "dictionary-panel"},
         "UIKit.UIRefreshControl": {"kind": "refresh-indicator"},
         "UIKit.UIScrollView": {"kind": "scrollbar"},
-        "UIKit.UISearchBar": {"kind": "search-field", "variant": "bar"},
+        "UIKit.UISearchBar": {
+          "kind": "search-field",
+          "variant": "bar",
+          "arguments": {
+            "searchBarStyle": {"numberWhen": {"default": null, "prominent": null, "minimal": "minimal"}},
+            "barStyle": {"numberWhen": {"default": null, "black": "dark", "blackOpaque": "dark", "blackTranslucent": "dark"}},
+            "isTranslucent": {"numberWhen": ["opaque", false]}
+          }
+        },
         "UIKit.UISearchController": {"kind": "search-field", "variant": "bar"},
         "UIKit.UISearchTextField": {"kind": "search-field"},
         "UIKit.UISearchToken": {"kind": "chip"},
-        "UIKit.UISegmentedControl": {"kind": "segmented-control"},
+        "UIKit.UISegmentedControl": {
+          "kind": "segmented-control",
+          "arguments": {
+            "apportionsSegmentWidthsByContent": {"numberWhen": ["by-content", true]}
+          }
+        },
         "UIKit.UISheetPresentationController": {"kind": "bottom-sheet"},
-        "UIKit.UISlider": {"kind": "slider"},
+        "UIKit.UISlider": {
+          "kind": "slider",
+          "arguments": {
+            "sliderStyle": {"numberWhen": {"default": null, "thumbless": "no-thumb"}}
+          }
+        },
         "UIKit.UISplitViewController": {"kind": "split-view"},
         "UIKit.UIStandardTextCursorView": {"kind": "text-cursor"},
         "UIKit.UIStepper": {"kind": "stepper"},
@@ -2087,7 +2112,10 @@
         "UIKit.UITextField": {
           "kind": "text-field",
           "variant": "borderless",
-          "arguments": {"borderStyle": {"variant": {"none": null, "roundedRect": "rounded"}}}
+          "arguments": {
+            "borderStyle": {"variant": {"none": null, "roundedRect": "rounded", "line": "line", "bezel": "bezel"}},
+            "clearButtonMode": {"numberWhen": {"never": null, "always": "clear-button", "whileEditing": "clear-button-editing", "unlessEditing": "clear-button-resting"}}
+          }
         },
         "UIKit.UITextFormattingViewController": {"kind": "text-format-panel"},
         "UIKit.UITextFormattingViewController.Component": {
@@ -2103,7 +2131,12 @@
         "UIKit.UITextFormattingViewController.FormattingStyle": {"kind": "text-format-style"},
         "UIKit.UITextLoupeSession": {"kind": "text-magnifier"},
         "UIKit.UITextSelectionDisplayInteraction": {"kind": "text-cursor"},
-        "UIKit.UITextView": {"kind": "text-area"},
+        "UIKit.UITextView": {
+          "kind": "text-area",
+          "arguments": {
+            "borderStyle": {"variant": {"none": null, "roundedRect": "rounded", "line": "line", "bezel": "bezel"}}
+          }
+        },
         "UIKit.UIToolTipInteraction": {"kind": "tooltip"},
         "UIKit.UIToolbar": {"kind": "toolbar"},
         "UIKit.UIVideoEditorController": {"kind": "video-editor"}
@@ -2311,6 +2344,18 @@
         "AppKit.NSScrubber": {"kind": "carousel"},
         "AppKit.NSSearchField": {"kind": "search-field"},
         "AppKit.NSSecureTextField": {"kind": "password-field"},
+        "AppKit.NSSecureTextFieldCell": {
+          "kind": "password-field",
+          "arguments": {
+            "echosBullets": {"hides": {"true": null, "false": "text"}}
+          }
+        },
+        "AppKit.NSTokenFieldCell": {
+          "kind": "token-field",
+          "arguments": {
+            "tokenStyle": {"variant": {"default": null, "rounded": null, "none": "plain", "squared": "squared", "plainSquared": "plain-squared"}}
+          }
+        },
         "AppKit.NSSegmentedCell": {"kind": "segmented-control"},
         "AppKit.NSSegmentedControl": {
           "kind": "segmented-control",
@@ -2356,7 +2401,12 @@
             "tabViewBorderType": {"over": true, "per": "tabPosition", "of": {"none": {"variant": {"line": "line", "bezel": "bezel"}}}}
           }
         },
-        "AppKit.NSTabViewController": {"kind": "page"},
+        "AppKit.NSTabViewController": {
+          "kind": "page",
+          "arguments": {
+            "tabStyle": {"variant": {"segmentedControlOnTop": null, "segmentedControlOnBottom": "bottom", "toolbar": null, "unspecified": null}}
+          }
+        },
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
         "AppKit.NSTableColumn": {"kind": "table-column"},
         "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"default": null, "medium": null, "small": "small", "large": "large"}}}},
@@ -2436,20 +2486,7 @@
         "SwiftUI.Button": {
           "kind": "button",
           "arguments": {
-            "buttonStyle": {
-              "variant": {
-                "automatic": null,
-                "bordered": null,
-                "accessoryBarAction": null,
-                "borderedProminent": "default",
-                "borderless": "borderless",
-                "plain": "undecorated",
-                "link": "link",
-                "accessoryBar": "accessory-bar",
-                "glass": "glass",
-                "glassProminent": "prominent-glass"
-              }
-            },
+            "buttonStyle": {"variant": {"automatic": null, "bordered": null, "accessoryBarAction": null, "borderedProminent": "default", "borderless": "borderless", "plain": "undecorated", "link": "link", "accessoryBar": "accessory-bar", "glass": "glass", "glassProminent": "prominent-glass"}, "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}},
             "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule", "circle": "circle"}},
             "role": {"variant": {"cancel": null, "destructive": null}}
           }
@@ -2524,6 +2561,13 @@
         "SwiftUI.SecureField": {"kind": "password-field"},
         "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
+        "SwiftUI.Form": {"kind": "form", "arguments": {"formStyle": {"variant": {"automatic": null, "columns": null, "grouped": "grouped"}}}},
+        "SwiftUI.MenuButton": {
+          "kind": "menu-button",
+          "arguments": {
+            "menuButtonStyle": {"variant": {"automatic": null, "pullDown": null, "borderlessPullDown": "borderless", "borderlessButton": "borderless-plain"}}
+          }
+        },
         "SwiftUI.Table": {"kind": "table"},
         "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {

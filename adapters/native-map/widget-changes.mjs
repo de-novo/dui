@@ -5,6 +5,7 @@
 import { handedDown } from "./environment-values.mjs";
 import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, overlay } from "./overlays.mjs";
+import { styleWords } from "./style-classes.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -147,7 +148,8 @@ function withModifiers(node, rules, environment) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
-  for (const { name, arguments: given = {} } of modifiers) {
+  for (const { name, arguments: written = {} } of modifiers) {
+    const given = styleWords(name, written);
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
