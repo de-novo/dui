@@ -5810,6 +5810,17 @@
               "minHeight": 22,
               "paddingX": 2
             }
+          },
+          {
+            "if": ["has:cell"],
+            "style": {
+              "minHeight": 20,
+              "height": 20,
+              "width": "fill",
+              "borderRadius": 0,
+              "paddingStart": 2,
+              "paddingY": 0
+            }
           }
         ],
         "parts": [
@@ -5869,6 +5880,10 @@
                       "!above:0"
                     ],
                     "style": {"opacity": 0.3}
+                  },
+                  {
+                    "if": ["has:cell"],
+                    "style": {"height": 20}
                   }
                 ],
                 "parts": [
@@ -5898,6 +5913,10 @@
                   {
                     "if": ["is:value=1"],
                     "style": {"opacity": 0.3}
+                  },
+                  {
+                    "if": ["has:cell"],
+                    "style": {"height": 20}
                   }
                 ],
                 "parts": [
@@ -10224,6 +10243,22 @@
                     "style": {
                       "alignItems": "stretch"
                     }
+                  },
+                  {
+                    "if": ["item:number-field"],
+                    "style": {
+                      "paddingX": 0,
+                      "minHeight": 22,
+                      "alignItems": "start"
+                    }
+                  },
+                  {
+                    "if": ["item:drop-down-list"],
+                    "style": {
+                      "paddingX": 0,
+                      "minHeight": 22,
+                      "alignItems": "start"
+                    }
                   }
                 ],
                 "repeat": "slot:cells",
@@ -10307,6 +10342,24 @@
                           "justifyContent": "center",
                           "paddingY": 1
                         }
+                      },
+                      {
+                        "if": [
+                          "item:number-field"
+                        ],
+                        "style": {
+                          "height": 0,
+                          "paddingY": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:drop-down-list"
+                        ],
+                        "style": {
+                          "height": 0,
+                          "paddingY": 0
+                        }
                       }
                     ],
                     "slot": "item"
@@ -10379,7 +10432,8 @@
                     "name": "icon",
                     "style": {
                       "square": 16,
-                      "marginEnd": 4
+                      "marginStart": -2,
+                      "marginEnd": 2
                     },
                     "slot": "icon"
                   },

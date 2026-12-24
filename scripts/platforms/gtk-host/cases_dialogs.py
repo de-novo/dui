@@ -235,6 +235,18 @@ def flat(cell):
     return piece("tree-item", cell, numbers={"flat": 1})
 
 
+# A row without a picture keeps its place free.
+NO_PICTURE = "#00000000"
+
+
+def opened(name, *below, state="expanded", color="#00a000"):
+    """A row of a tree with its picture, and the rows below it."""
+    return piece("tree-item", {"block": {"width": 16, "height": 16, "color": color}, "slot": "icon"}, text(name, "title"), *below, states=[state] if state else [], **({"slot": "content"} if color == NO_PICTURE else {"numbers": {"children": 1}}))
+
+
+# An editor lies over its cell, and GTK draws the cell below it as well.
+EDITOR = "the editor is laid out anew while it opens, and two runs differ"
+
 # The pulses of a spinner cell until it looks the same again.
 TURN = 12
 ALL = {"show_default": True, "show_recommended": True, "show_fallback": True, "show_other": True}
@@ -272,10 +284,13 @@ DIALOGS = [
       for at, bounce in ((0, 0), (1, 1 / 12), (3, 3 / 12), (10, 10 / 12), (30, 6 / 12))],
     *[Spec("tree", "Gtk.CellRendererAccel:accel-mode", shortcuts(mode), name=f"accel-{name}",
            content=[flat(text(words, "cells")) for words in ("Ctrl+A", "F5")], width=WIDTH, height=60) for name, mode in known(Gtk.CellRendererAccelMode, MODES).items()],
-    Spec("tree", "Gtk.CellRendererPixbuf:pixbuf-expander-open, pixbuf-expander-closed", folders, name="expander-pictures", width=WIDTH, height=90),
-    *[Spec("tree", "Gtk.CellRendererCombo:has-entry", combo_cell(has_entry), name="edited-combo-entry" if has_entry else "edited-combo", width=WIDTH, height=80) for has_entry in (False, True)],
+    Spec("tree", "Gtk.CellRendererPixbuf:pixbuf-expander-open, pixbuf-expander-closed", folders, name="expander-pictures",
+         content=[opened("Open", opened("Child", state=None, color=NO_PICTURE)), opened("Closed", state=None)], width=WIDTH, height=90),
+    *[Spec("tree", "Gtk.CellRendererCombo:has-entry", combo_cell(has_entry), name="edited-combo-entry" if has_entry else "edited-combo", limit=EDITOR,
+           content=[flat(piece("drop-down-list", text("One", "text"), slot="cells", numbers={"entry" if has_entry else "cell": 1})), flat(text("Two", "cells"))], width=WIDTH, height=80) for has_entry in (False, True)],
     *[Spec("tree", "Gtk.CellRendererSpin:digits", cell(Gtk.CellRendererSpin, "text", str, "1.5", before=edited, editable=True, digits=digits,
-                                                         adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", width=WIDTH, height=60) for digits in (0, 2)],
+                                                         adjustment=Gtk.Adjustment(value=1.5, lower=0, upper=10, step_increment=0.5)), name=f"edited-spin-{digits}", limit=EDITOR,
+           content=[flat(piece("number-field", text(words, "text"), slot="cells", states=["focused"], numbers={"cell": 1}))], width=WIDTH, height=60) for digits, words in ((0, "2"), (2, "1.50"))],
     # The applications that can open a file.
     Spec("app-picker", "Gtk.AppChooserDialog", chooser(), variant="dialog", stage="window", content=asking(*FOCUSED)),
     Spec("app-picker", "Gtk.AppChooserDialog:heading", chooser("Heading"), variant="dialog", name="heading", stage="window", content=asking(*FOCUSED, title="Heading")),

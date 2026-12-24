@@ -7196,6 +7196,21 @@
             "if": ["selected", "hovered"],
             "style": {"background": "$text/0.1 over $accent"}
           },
+          {
+            "if": ["variant:view", "selected"],
+            "style": {
+              "background": "$tableSelected",
+              "color": "$onAccent"
+            }
+          },
+          {
+            "if": ["variant:view", "selected", "inactive"],
+            "style": {"background": "$tableSelectedInactive"}
+          },
+          {
+            "if": ["variant:view", "selected", "focused"],
+            "style": {"background": "$accent"}
+          },
           {"if": ["disabled"], "style": {"color": "$dimText"}},
           {"if": ["has:lines"], "style": {"marginBottom": 1}}
         ],
@@ -8148,6 +8163,17 @@
               "minHeight": 24,
               "paddingX": 2
             }
+          },
+          {
+            "if": ["has:cell"],
+            "style": {
+              "minHeight": 20,
+              "height": 20,
+              "width": "fill",
+              "borderRadius": 0,
+              "paddingStart": 1,
+              "paddingY": 0
+            }
           }
         ],
         "parts": [
@@ -8212,6 +8238,10 @@
                     "style": {
                       "color": "$dimText/0.15"
                     }
+                  },
+                  {
+                    "if": ["has:cell"],
+                    "style": {"height": 20}
                   }
                 ],
                 "parts": [
@@ -8246,6 +8276,10 @@
                     "style": {
                       "color": "$dimText/0.15"
                     }
+                  },
+                  {
+                    "if": ["has:cell"],
+                    "style": {"height": 20}
                   }
                 ],
                 "parts": [
@@ -13598,6 +13632,22 @@
                     "style": {
                       "alignItems": "stretch"
                     }
+                  },
+                  {
+                    "if": ["item:number-field"],
+                    "style": {
+                      "paddingX": 0,
+                      "minHeight": 22,
+                      "alignItems": "start"
+                    }
+                  },
+                  {
+                    "if": ["item:drop-down-list"],
+                    "style": {
+                      "paddingX": 0,
+                      "minHeight": 22,
+                      "alignItems": "start"
+                    }
                   }
                 ],
                 "repeat": "slot:cells",
@@ -13681,6 +13731,24 @@
                           "justifyContent": "center",
                           "paddingY": 1
                         }
+                      },
+                      {
+                        "if": [
+                          "item:number-field"
+                        ],
+                        "style": {
+                          "height": 0,
+                          "paddingY": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "item:drop-down-list"
+                        ],
+                        "style": {
+                          "height": 0,
+                          "paddingY": 0
+                        }
                       }
                     ],
                     "slot": "item"
@@ -13753,7 +13821,8 @@
                     "name": "icon",
                     "style": {
                       "square": 16,
-                      "marginEnd": 4
+                      "marginStart": -2,
+                      "marginEnd": 2
                     },
                     "slot": "icon"
                   },

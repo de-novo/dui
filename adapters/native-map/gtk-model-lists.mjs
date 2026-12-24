@@ -40,7 +40,7 @@ function shownRows(rules, { model }, factories) {
 const does = {
   /** A row, or a cell of a grid, for each view of the factory. Where a section begins, the view
    * of the factory for headers stands before it. */
-  items(node, { row }, rules) {
+  items(node, { row, variant }, rules) {
     const { model, factory, "header-factory": headers } = node.arguments;
     const { rows, unknown } = shownRows(rules, { model }, [factory]);
     if (unknown) return filled(node, ["model", "factory", "header-factory"], { unknown });
@@ -52,7 +52,7 @@ const does = {
     let section = 0;
     const items = rows.flatMap(({ cells: [view], selected }, at) => {
       const held = heldBy(view, "GtkListItem");
-      const one = { type: "GtkListItem", control: { kind: row }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) };
+      const one = { type: "GtkListItem", control: { kind: row, ...(variant && { variant }) }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) };
       if (!headers || wrong || !starts[at]) return [one];
       const { child } = heldBy(titles[section++], "GtkListHeader");
       return [{ type: "GtkListHeader", children: [child].filter((inside) => inside !== undefined) }, one];

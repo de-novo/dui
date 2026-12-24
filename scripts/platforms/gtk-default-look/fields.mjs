@@ -1,5 +1,5 @@
 // The fields of GTK's own theme: a box with an edge, and a ring on it while it has the focus.
-import { hidden } from "../gtk-look/fields.mjs";
+import { hidden, numberCell } from "../gtk-look/fields.mjs";
 import { FAINT, look, mark } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, ring } from "./boxes.mjs";
 
@@ -75,7 +75,7 @@ export function numberField(facts) {
   const step = (name, glyph, end) => ({
     name,
     style: { alignItems: "center", justifyContent: "center", width: less.width, height: less.height, borderLeftWidth: EDGE, borderLeftStyle: "solid", borderLeftColor: "$line/0.3", color: "$stepText" },
-    when: [["disabled"], end].map((state) => ({ if: state, style: { color: "$dimText/0.15" } })),
+    when: [...[["disabled"], end].map((state) => ({ if: state, style: { color: "$dimText/0.15" } })), { if: ["has:cell"], style: { height: facts.node("tree-edited-spin-0", "spinbutton").height } }],
     parts: [mark("mark", glyph)],
   });
   const shown = { ...line, minWidth: inner.width };
@@ -88,6 +88,7 @@ export function numberField(facts) {
     ...base.root.parts,
   ];
   if (more.x - less.x !== less.width) throw new Error("the buttons of a spin button do not touch");
+  base.root.when.push(numberCell(facts, EDGE));
   return base;
 }
 
