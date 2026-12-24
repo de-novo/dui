@@ -103,6 +103,7 @@ impl<'a> SharedPainter<'a> {
 
     /// The clips of a chain, one of which is round.
     fn round_clips(&self, chain: &Chain<'a>, mask: Rect) -> Option<Clips> {
+        let _span = crate::pen::span::span("round_clips");
         let mut areas = Vec::new();
         let mut next = chain;
         while let Some(link) = next {
@@ -122,6 +123,7 @@ impl<'a> SharedPainter<'a> {
 
     /// Whether the CPU raster can draw the step without what lies behind it.
     fn draws_alone(&self, step: &Step<'a>) -> bool {
+        let _span = crate::pen::span::span("draws_alone");
         let of = head(step).0;
         let node = of.node;
         match step {
@@ -153,6 +155,7 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &App,
     ) -> Option<Corner> {
+        let _span = crate::pen::span::span("corner");
         let device = window.scale_factor();
         let (local, at) = raster::local(square, device);
         let mut description = String::from("corner:");
