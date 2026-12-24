@@ -1,5 +1,5 @@
-//! Places that neither the solver nor the line builder knows: the contents of a button and
-//! the root of a component in the page around it.
+//! Places that neither the solver nor the line builder knows: the contents of a button and of a
+//! block with `alignContent`, and the root of a component in the page around it.
 
 use super::{
     box_tree::Origins,
@@ -11,29 +11,70 @@ use super::{
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
-use taffy::prelude::*;
+use taffy::{prelude::*, style::AlignContentKeyword};
 
-/// How far the contents of a button move down. A button that is not a flex or grid container
-/// centers them in its content box, and contents taller than it start at the top
-/// (HTML §15.5.5 "button layout").
-fn button_shift(
+/// The part of the free room above the contents of a block container. A button that is not a
+/// flex or grid container centers them in its content box (HTML §15.5.5 "button layout"), and
+/// `align-content` moves the text of any other block container (CSS Box Alignment 3 §5.1.1).
+/// The solver has already moved the boxes in one.
+fn share_above(record: &Record, tree: &TaffyTree<LeafContext>) -> f32 {
+    if matches!(
+        record.display.as_deref(),
+        Some(
+            "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "inline"
+                | "table"
+                | "inline-table"
+                | "none"
+                | "contents"
+        )
+    ) {
+        return 0.0;
+    }
+    let button = record
+        .tag
+        .as_deref()
+        .is_some_and(|tag| tag.eq_ignore_ascii_case("button"));
+    let Ok(style) = tree.style(record.taffy) else {
+        return 0.0;
+    };
+    let align = style.align_content.keyword();
+    if align == AlignContentKeyword::Normal {
+        return if button { 0.5 } else { 0.0 };
+    }
+    if record.inline_tokens.is_empty() {
+        return 0.0;
+    }
+    // The contents are one thing to align, so there is no room between two of them.
+    match align {
+        AlignContentKeyword::Center
+        | AlignContentKeyword::SpaceAround
+        | AlignContentKeyword::SpaceEvenly => 0.5,
+        AlignContentKeyword::End | AlignContentKeyword::FlexEnd => 1.0,
+        AlignContentKeyword::Normal
+        | AlignContentKeyword::Start
+        | AlignContentKeyword::FlexStart
+        | AlignContentKeyword::Stretch
+        | AlignContentKeyword::SpaceBetween => 0.0,
+    }
+}
+
+/// How far the contents of a block container move down. Contents taller than it start at the
+/// top.
+fn content_shift(
     record: &Record,
     tree: &TaffyTree<LeafContext>,
     records: &BTreeMap<u64, &Record>,
     children: &[NodeId],
 ) -> f64 {
-    let button = record
-        .tag
-        .as_deref()
-        .is_some_and(|tag| tag.eq_ignore_ascii_case("button"));
-    let own_formatting = matches!(
-        record.display.as_deref(),
-        Some("flex" | "inline-flex" | "grid" | "inline-grid" | "none" | "contents")
-    );
+    let share = share_above(record, tree);
     let Ok(layout) = tree.layout(record.taffy) else {
         return 0.0;
     };
-    if !button || own_formatting {
+    if share == 0.0 {
         return 0.0;
     }
     let edges =
@@ -77,18 +118,18 @@ fn button_shift(
         )
         .1
     };
-    ((room - content) / 2.0).max(0.0)
+    ((room - content) * f64::from(share)).max(0.0)
 }
 
-/// Moves the in-flow contents of a button to their place.
-pub(super) fn center_button_content(
+/// Moves the in-flow contents of a button, or of a block with `alignContent`, to their place.
+pub(super) fn align_block_content(
     out: &mut BoxNode,
     record: &Record,
     tree: &TaffyTree<LeafContext>,
     records: &BTreeMap<u64, &Record>,
     children: &[NodeId],
 ) {
-    let shift = button_shift(record, tree, records, children);
+    let shift = content_shift(record, tree, records, children);
     if shift <= 0.0 {
         return;
     }

@@ -4,6 +4,9 @@
 import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { GLYPHS as PLAIN } from "../gtk-look/glyphs.mjs";
+import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
+import { appPicker, appRow } from "../gtk-look/app-picker.mjs";
+import { withLock } from "../gtk-look/lock.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
@@ -24,24 +27,47 @@ function keyCap(facts) {
   return { border: EDGE, borderColor: "$keyLine", borderRadius: facts.radius(PAGES, "keyRadius"), background: facts.paint(PAGES, "key", "$view"), boxShadow: `inset 0px -${facts.probe(PAGES, "keyLines.2.1")}px 0px 0px $keyFoot` };
 }
 
+/// The parts that the windows with a title bar of their own share.
+function windowParts(facts) {
+  // The buttons of the window reach over the padding of the bar.
+  const right = (name) => facts.node(PAGES, name).x + facts.node(PAGES, name).width;
+  return {
+    bar: titleBar(facts).root,
+    controls: { ...windowControls(facts).root, style: { ...windowControls(facts).root.style, marginEnd: right("windowhandle") - right("windowcontrols") } },
+    line: "$line",
+    inside: "$view",
+  };
+}
+
 function keysWindow(facts) {
   const width = facts.node(PAGES, "button", 3).width;
   const { root: plain } = button(facts, "icon-button");
-  // The buttons of the window reach over the padding of the bar.
-  const right = (name) => facts.node(PAGES, name).x + facts.node(PAGES, name).width;
+  const away = [
+    { if: ["inactive"], style: { ...flat(facts.paint(PAGES, "pageOff", "$window", { inactive: true })), borderColor: "$dimLine", boxShadow: "none", color: "$dimText" } },
+    { if: ["inactive", "first"], style: { background: facts.paint(PAGES, "pageOn", "$onInactive", { inactive: true }) } },
+  ];
   return shortcutsWindow(facts, {
-    bar: titleBar(facts).root,
-    controls: { ...windowControls(facts).root, style: { ...windowControls(facts).root.style, marginEnd: right("windowhandle") - right("windowcontrols") } },
+    ...windowParts(facts),
     find: { name: "find", style: { ...plain.style, minWidth: 0, width, paddingX: 0 }, parts: [mark("search", "search")] },
-    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" } },
-    line: "$line",
-    inside: "$view",
+    page: { type: "body", style: { border: EDGE, borderColor: "$line", boxShadow: SHADOW, ...graded("raised") }, on: { ...flat("$on"), boxShadow: "none" }, away },
   });
 }
 
+const LINK = "$link";
 export const CONTROLS = {
+  "about-credit": (facts) => aboutCredit(facts, LINK),
+  "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
+  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-all", "edge", "$line"), ink: "$viewText" }),
+  "app-row": (facts) => appRow(facts, {
+    ink: facts.ink("app-picker-all", "label", "$viewText", 3),
+    chosen: [
+      { if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$tableSelected"), color: facts.ink("app-picker-all", "label", "$onAccent", 1) } },
+      // The list that has the focus shows its row in the color of the app.
+      { if: ["selected", "focused"], style: { background: facts.paint("app-picker-dialog", "chosen", "$accent", { inactive: true }) } },
+    ],
+  }),
   "alert-dialog": alertDialog,
-  button: (facts) => button(facts),
+  button: (facts) => withLock(facts, button(facts)),
   calendar,
   checkbox,
   "color-button": colorButton,

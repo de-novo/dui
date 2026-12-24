@@ -1,5 +1,5 @@
 // The buttons of GTK's own theme.
-import { comboBox } from "../gtk-look/buttons.mjs";
+import { cellIcon, comboBox, namedCell } from "../gtk-look/buttons.mjs";
 import { DISABLED, icon, look, mark, text } from "../gtk-look/shared.mjs";
 import { EDGE, NONE, box, flat, innerRing, ring } from "./boxes.mjs";
 
@@ -117,7 +117,7 @@ export function dropDown(facts) {
     type: "body",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
     when: [...states(facts), ...comboBox(facts, EDGE)],
-    parts: [entry, ...["text", "content", "placeholder"].map((name) => ({ ...text(name), when: [{ if: ["has:entry"], style: { position: "relative", color: "$viewText" } }, { if: ["has:entry", "disabled"], style: { color: "$dimText" } }] })), mark("arrow", "down"), ring("$ring", facts.radius("button"))],
+    parts: [entry, cellIcon, ...["text", "content", "placeholder"].map((name) => ({ ...text(name), when: [...(name === "text" ? [namedCell] : []), { if: ["has:entry"], style: { position: "relative", color: "$viewText" } }, { if: ["has:entry", "disabled"], style: { color: "$dimText" } }] })), mark("arrow", "down"), ring("$ring", facts.radius("button"))],
   });
 }
 

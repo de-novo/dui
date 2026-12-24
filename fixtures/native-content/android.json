@@ -59,12 +59,12 @@
     {
       "widget": {"type":"android.widget.CalendarView","arguments":{"date":"08/17/2023","firstDayOfWeek":2}},
       "proves": {"arguments/firstDayOfWeek":["R.attr.firstDayOfWeek"],"arguments/date":[]},
-      "gives": {"tag":"android.widget.CalendarView","control":{"kind":"calendar","look":"android-views","numbers":{"days":31,"firstWeekday":1,"index":16,"week-start":1}},"slots":{"month":["August 2023"],"weekdays":["M","T","W","T","F","S","S"]}}
+      "gives": {"tag":"android.widget.CalendarView","control":{"kind":"calendar","look":"android-views","numbers":{"days":31,"firstWeekday":1,"index":16}},"slots":{"month":["August 2023"],"weekdays":["M","T","W","T","F","S","S"]}}
     },
     {
       "widget": {"type":"android.widget.DatePicker","arguments":{"date":"08/17/2023","firstDayOfWeek":2}},
       "proves": {"arguments/firstDayOfWeek":["R.attr.firstDayOfWeek"]},
-      "gives": {"tag":"android.widget.DatePicker","control":{"kind":"date-picker","look":"android-views","numbers":{"days":31,"firstWeekday":1,"index":16,"week-start":1}},"slots":{"headline":["Thu, Aug 17"],"month":["August 2023"],"weekdays":["M","T","W","T","F","S","S"],"year":["2023"]}}
+      "gives": {"tag":"android.widget.DatePicker","control":{"kind":"date-picker","look":"android-views","numbers":{"days":31,"firstWeekday":1,"index":16}},"slots":{"headline":["Thu, Aug 17"],"month":["August 2023"],"weekdays":["M","T","W","T","F","S","S"],"year":["2023"]}}
     },
     {
       "widget": {"type":"android.widget.CalendarView","arguments":{"date":"08/17/2023","minDate":"08/03/2023","maxDate":"08/30/2023"}},

@@ -86,7 +86,7 @@ function actions(facts) {
 }
 
 export function shareSheet(facts) {
-  facts.color("shareInk", ID, "words.copy", "color");
+  facts.named("shareInk", ID, "words.copy", "color");
   return {
     source: "shareSheet",
     open: [

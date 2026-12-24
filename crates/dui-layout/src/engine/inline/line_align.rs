@@ -1,7 +1,34 @@
 //! Aligns the tokens of a line between its edges.
 
 use super::{items::InlineToken, line_box::InlineLine};
-use crate::engine::{bidi, glyph_space};
+use crate::{
+    engine::{bidi, glyph_space, style_values::keyword},
+    style::ComputedStyle,
+};
+use dui_core::source_model as sm;
+
+/// Where a line begins that is wider than its box (`overlongLineAlign`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(in crate::engine) enum Overlong {
+    /// At the start edge, whatever its alignment, so that it only overflows the end (CSS Text 3
+    /// §text-align).
+    #[default]
+    Start,
+    /// At the left edge, in right-to-left text too.
+    Left,
+    /// Where its alignment puts it: a centered line overflows both edges.
+    Aligned,
+}
+
+impl Overlong {
+    pub(in crate::engine) fn of(style: &ComputedStyle) -> Self {
+        match keyword(&style.values, sm::StyleProperty::OverlongLineAlign) {
+            Some("left") => Self::Left,
+            Some("aligned") => Self::Aligned,
+            Some(_) | None => Self::Start,
+        }
+    }
+}
 
 /// Where the line boxes of one block put their content along the inline axis.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -11,6 +38,7 @@ pub(in crate::engine) struct LineAlign {
     /// The block's own direction, for lines without text.
     block_rtl: bool,
     justify: glyph_space::Justify,
+    overlong: Overlong,
 }
 
 /// The alignment of the lines of one direction.
@@ -58,7 +86,12 @@ impl LineAlign {
             ltr: LineSides::resolve(align, last, false, justifiable),
             rtl: LineSides::resolve(align, last, true, justifiable),
             block_rtl: rtl,
+            overlong: Overlong::Start,
         }
+    }
+
+    pub(in crate::engine) fn overlong(self, overlong: Overlong) -> Self {
+        Self { overlong, ..self }
     }
 
     #[cfg(test)]
@@ -93,6 +126,11 @@ impl LineAlign {
                 sides.start
             } else {
                 align
+            };
+            let align = match self.overlong {
+                Overlong::Start if free < 0.0 => physical_inline_align(None, rtl),
+                Overlong::Left if free < 0.0 => None,
+                Overlong::Start | Overlong::Left | Overlong::Aligned => align,
             };
             line.x += match align {
                 Some("center") => free / 2.0,

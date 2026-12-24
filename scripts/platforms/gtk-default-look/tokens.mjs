@@ -87,6 +87,9 @@ export function colorsOf(facts) {
     swatchLine: measured("#0000004d", "#1b1b1b"),
     swatchLight: measured("#0000001a", "#00000000"),
     pressShade: measured("#00000033", "#000000"),
+    // GTK paints the selection of a label over its letters.
+    nameSelected: measured("#3584e44d", "#15539ecc"),
+    spoke: measured("#000000", "#000000"),
     accent: { ...seen("slider", "highlight"), author: "accentColor" },
     onAccent: asked("list-row-selected", 1),
     // The ring of a focused control, and that on a button that is filled with a color.

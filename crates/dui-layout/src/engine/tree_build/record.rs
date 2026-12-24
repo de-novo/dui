@@ -8,7 +8,7 @@ use crate::{
         decoration_area, float_shape, glyph_space,
         inline::{
             items::{InlineItem, InlineToken},
-            line_align::LineAlign,
+            line_align::{LineAlign, Overlong},
             line_box::{InlineStrut, fallback_inline_strut},
         },
         line_clamp,
@@ -69,6 +69,7 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) inline_align: Option<String>,
     pub(in crate::engine) inline_align_last: Option<String>,
     pub(in crate::engine) inline_justify: glyph_space::Justify,
+    pub(in crate::engine) inline_overlong: Overlong,
     pub(in crate::engine) inline_vertical_align: Option<String>,
     pub(in crate::engine) inline_no_wrap: bool,
     pub(in crate::engine) paint_transform: Option<crate::transform::TransformStyle>,
@@ -162,6 +163,7 @@ impl Record {
             inline_align: None,
             inline_align_last: None,
             inline_justify: Default::default(),
+            inline_overlong: Default::default(),
             inline_vertical_align: None,
             inline_no_wrap: false,
             paint_transform: None,
@@ -225,6 +227,7 @@ impl Record {
             self.inline_rtl,
             self.inline_justify,
         )
+        .overlong(self.inline_overlong)
     }
 }
 

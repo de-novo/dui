@@ -2,10 +2,9 @@
 // floats at the start of the screen, with a row for each tab, a heading over each group, and
 // the application's header, footer and bar. The places are the labels' answers; the glass, the
 // chosen row and the arrow come from the host's pictures.
-import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
-import { cornerAt, font, label, pair, text, tinted, unmeasured, WEIGHTS } from "./shared.mjs";
+import { WEIGHTS, cornerAt, font, glassEdge, label, pair, text, tinted, unmeasured } from "./shared.mjs";
 
 const [SIDEBAR, VIEWS] = ["tab-sidebar", "tab-sidebar.centered"];
 const centre = ({ y, height }) => y + height / 2;
@@ -40,7 +39,7 @@ export function tabSidebar(facts) {
   return {
     source: "tabs",
     open: [
-      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
+      { what: "The glass material: its blur; one measured fill is drawn, with the light along its edge" },
       { what: "The sizes an iPad gives the sheet and its rows; Mac Catalyst draws the rows as high as a Mac's" },
     ],
     root: {
@@ -50,7 +49,7 @@ export function tabSidebar(facts) {
       parts: [
         {
           name: "sheet",
-          style: { position: "relative", direction: "column", grow: 1, minWidth: 0, paddingTop: above, borderRadius: cornerAt(round(corner.x - sheet.x), round(corner.at.y - sheet.top)), ...edgeLight(facts, "tabSidebarLight", pair(facts, SIDEBAR, "edge"), glass), background: facts.color("tabSidebarFill", SIDEBAR, "glass", "color") },
+          style: { position: "relative", direction: "column", grow: 1, minWidth: 0, paddingTop: above, borderRadius: cornerAt(round(corner.x - sheet.x), round(corner.at.y - sheet.top)), ...glassEdge(facts, "tabSidebarLight", pair(facts, SIDEBAR, "edge"), glass), background: facts.color("tabSidebarFill", SIDEBAR, "glass", "color") },
           parts: [
             { name: "header", style: rows, slot: "header" },
             { name: "rows", style: rows, slot: "content" },

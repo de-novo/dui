@@ -15,18 +15,24 @@ private struct TableCase {
   /// The first column's rows are sorted, upwards or downwards.
   var ascending: Bool? = nil
   var rowSize: NSTableView.RowSizeStyle? = nil
+  /// The rows are as high as what stands in them, the second one with a text in two lines.
+  var fitted = false
 }
 
 private let columnWidth: CGFloat = 80
 private let rows = [["Alpha", "1 KB"], ["Beta", "2 KB"], ["Gamma", "3 KB"]]
+/// The side of the block in the second row of a table whose rows are as high as what they hold.
+private let tall: CGFloat = 40
 
 private final class Rows: NSObject, NSTableViewDataSource, NSTableViewDelegate {
   let groups: Set<Int>
-  init(_ groups: Set<Int>) { self.groups = groups }
+  let fitted: Bool
+  init(_ one: TableCase) { (groups, fitted) = (one.groups, one.fitted) }
   func numberOfRows(in table: NSTableView) -> Int { rows.count }
   func tableView(_ table: NSTableView, isGroupRow row: Int) -> Bool { groups.contains(row) }
   func tableView(_ table: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
     let cell = NSTableCellView()
+    if fitted { return filled(cell, column.flatMap(table.tableColumns.firstIndex) ?? 0, row) }
     let label = NSTextField(labelWithString: rows[row][column.flatMap(table.tableColumns.firstIndex) ?? 0])
     label.translatesAutoresizingMaskIntoConstraints = false
     cell.addSubview(label)
@@ -35,6 +41,18 @@ private final class Rows: NSObject, NSTableViewDataSource, NSTableViewDelegate {
       label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
       label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
     ])
+    return cell
+  }
+  /// A view that gives its cell its height: a block in the second row, a text elsewhere.
+  private func filled(_ cell: NSTableCellView, _ column: Int, _ row: Int) -> NSView {
+    let isBlock = row == 1 && column == 0
+    let view = isBlock ? blockView(tall, tall).sized() : NSTextField(labelWithString: rows[row][column])
+    view.translatesAutoresizingMaskIntoConstraints = false
+    cell.addSubview(view)
+    let bottom = view.bottomAnchor.constraint(equalTo: cell.bottomAnchor)
+    // The text beside the block is not as high as it.
+    if row == 1 && !isBlock { bottom.priority = .defaultLow }
+    NSLayoutConstraint.activate([view.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2), view.topAnchor.constraint(equalTo: cell.topAnchor), bottom])
     return cell
   }
 }
@@ -49,7 +67,7 @@ private func table(_ one: TableCase) -> NSTableView {
     column.width = columnWidth
     table.addTableColumn(column)
   }
-  let source = Rows(one.groups)
+  let source = Rows(one)
   keptRows.append(source)
   table.dataSource = source
   table.delegate = source
@@ -59,6 +77,7 @@ private func table(_ one: TableCase) -> NSTableView {
   table.usesAlternatingRowBackgroundColors = one.striped
   table.gridStyleMask = one.grid
   if let size = one.rowSize { table.rowSizeStyle = size }
+  table.usesAutomaticRowHeights = one.fitted
   if !one.header { table.headerView = nil }
   if let ascending = one.ascending {
     table.setIndicatorImage(NSImage(named: ascending ? "NSAscendingSortIndicator" : "NSDescendingSortIndicator"), in: table.tableColumns[0])
@@ -158,6 +177,11 @@ private let styleNames: [NSTableView.Style: String] = [.plain: "plain", .fullWid
 
 private let rowSizes: [NSTableView.RowSizeStyle: String] = [.small: "small", .medium: "medium", .large: "large"]
 
+private func cells(_ row: [String], isGroup: Bool, hasBlock: Bool) -> [Facts] {
+  let shown = isGroup ? [row[0]] : row
+  return shown.enumerated().map { at, text in hasBlock && at == 0 ? ["holds": [block(tall, tall)], "width": columnWidth] : ["text": text, "width": columnWidth] }
+}
+
 private func given(_ one: TableCase) -> Facts {
   var slots: Facts = [
     "content": rows.enumerated().map { at, row in
@@ -165,7 +189,7 @@ private func given(_ one: TableCase) -> Facts {
       let size = one.rowSize.flatMap { rowSizes[$0] }
       return [
         "kind": "table-row", "size": size ?? "", "state": one.selected.contains(at) ? ["selected"] : [], "numbers": isGroup ? ["group": 1] : [:],
-        "slots": ["content": (isGroup ? [row[0]] : row).map { ["text": $0, "width": columnWidth] }],
+        "slots": ["content": cells(row, isGroup: isGroup, hasBlock: one.fitted && at == 1)],
       ] as Facts
     }
   ]
@@ -196,12 +220,14 @@ private let tableCases: [TableCase] = styles.flatMap { style in
   TableCase(name: "ascending", ascending: true), TableCase(name: "descending", ascending: false),
   TableCase(name: "small-rows", rowSize: .small), TableCase(name: "medium-rows", rowSize: .medium), TableCase(name: "large-rows", rowSize: .large),
   TableCase(name: "grid-rows", style: .plain, grid: [.solidHorizontalGridLineMask]), TableCase(name: "grid-columns", style: .plain, grid: [.solidVerticalGridLineMask]),
+  TableCase(name: "fitted", fitted: true), TableCase(name: "fitted", style: .plain, fitted: true),
   TableCase(name: "striped-chosen", selected: [1], focused: true, striped: true),
 ]
 
 let tableSpecs: [Spec] = tableCases.map { one in
   var counts: Facts = [:]
   if one.striped { counts["striped"] = 1 }
+  if one.fitted { counts["fitted-rows"] = 1 }
   if one.grid.contains(.solidHorizontalGridLineMask) { counts["row-lines"] = 1 }
   if one.grid.contains(.solidVerticalGridLineMask) { counts["column-lines"] = 1 }
   return Spec(

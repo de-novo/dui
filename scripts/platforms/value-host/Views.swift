@@ -52,8 +52,9 @@ let viewSetters: [String: Setter] = [
   "UIKit.UISwitch.thumbTintColor": on(UISwitch.self) { $0.thumbTintColor = try $1.color() },
   "UIKit.UIProgressView.trackTintColor": on(UIProgressView.self) { $0.trackTintColor = try $1.color() },
   "UIKit.UILabel.numberOfLines": on(UILabel.self) { $0.numberOfLines = Int(try $1.number()) },
-  "UIKit.UILabel.lineBreakMode": on(UILabel.self) {
-    $0.lineBreakMode = try $1.text() == "byTruncatingMiddle" ? .byTruncatingMiddle : .byTruncatingTail
-  },
+  "UIKit.UILabel.lineBreakMode": on(UILabel.self) { $0.lineBreakMode = try named(lineBreaks, $1) },
+  "UIKit.UILabel.textAlignment": on(UILabel.self) { $0.textAlignment = try named(alignments, $1) },
+  "UIKit.UILabel.adjustsFontSizeToFitWidth": on(UILabel.self) { $0.adjustsFontSizeToFitWidth = try $1.number() != 0 },
+  "UIKit.UILabel.minimumScaleFactor": on(UILabel.self) { $0.minimumScaleFactor = try $1.number() },
   "UIKit.UILabel.allowsDefaultTighteningForTruncation": on(UILabel.self) { $0.allowsDefaultTighteningForTruncation = try $1.number() != 0 },
 ]

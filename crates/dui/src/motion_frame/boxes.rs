@@ -3,6 +3,7 @@
 
 use crate::archive_text::{ArchiveText, FontSession};
 use dui_core::motion::layout_sizes::{LayoutSize, layout_sizes, settle, with_size};
+use dui_core::motion::speed;
 use dui_core::motion::{BoxChange, LaidOutBox, Places};
 use dui_core::source_model::{Node, SourceModel, StyleProperty, StyleValue};
 use dui_expand::ExpandOptions;
@@ -22,6 +23,26 @@ pub fn settle_sizes(fonts: &mut FontSession<'_>, model: &mut SourceModel, option
             .map(|node| used_size(&screen, &size, node));
         if let Some(length) = length {
             settle(model, &size, length);
+        }
+    }
+}
+
+/// Gives the animations with a speed the time their way takes. A way that cannot be laid out
+/// stays, and the sampler names it.
+pub fn settle_speeds(
+    fonts: &mut FontSession<'_>,
+    model: &mut SourceModel,
+    options: &ExpandOptions,
+) {
+    for way in speed::ways(model) {
+        let mut place = |screen: &SourceModel| {
+            let boxes = laid_out(fonts, screen, options);
+            let transform = boxes.get(&way.node)?.transform.as_ref();
+            Some(transform.map_or((0.0, 0.0), |own| (own.local[0][3], own.local[1][3])))
+        };
+        let [from, to] = way.ends(model);
+        if let (Some(from), Some(to)) = (place(&from), place(&to)) {
+            speed::settle(model, &way, (to.0 - from.0, to.1 - from.1));
         }
     }
 }

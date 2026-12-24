@@ -23,6 +23,7 @@ mod expander;
 mod expansion;
 mod expr_label;
 mod html_content;
+mod html_motion;
 mod inputs;
 mod media_query;
 pub mod motion;

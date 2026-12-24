@@ -6211,6 +6211,112 @@
         ]
       }
     },
+    "picker-wheel": {
+      "source": "measured",
+      "defaults": {
+        "index": 0
+      },
+      "open": [
+        {
+          "if": [
+            "!has:index"
+          ],
+          "what": "The chosen number is not known"
+        }
+      ],
+      "root": {
+        "name": "wheel",
+        "style": {
+          "minWidth": 64,
+          "height": "100%",
+          "borderRadius": 16,
+          "background": "$surfaceContainerLowest",
+          "color": "$outline",
+          "overflow": "hidden",
+          "pixelSnapping": "round",
+          "textWidthRounding": "device-pixel"
+        },
+        "when": [
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$surfaceContainerLowest/0.38",
+              "color": "$onSurface/0.38"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "rows",
+            "style": {
+              "direction": "column",
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": "50%"
+            },
+            "parts": [
+              {
+                "name": "row",
+                "type": "displayMedium",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "height": 52
+                },
+                "when": [
+                  {
+                    "if": [
+                      "first"
+                    ],
+                    "style": {
+                      "marginTop": {
+                        "times": "index",
+                        "by": -52,
+                        "plus": -26
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "current"
+                    ],
+                    "style": {
+                      "fontSize": 57,
+                      "lineHeight": 64,
+                      "fontWeight": 400,
+                      "letterSpacing": -0.2,
+                      "color": "$onSurface"
+                    }
+                  },
+                  {
+                    "if": [
+                      "current",
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "repeat": "slot:content",
+                "parts": [
+                  {
+                    "name": "item",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "progress-bar": {
       "source": "measured",
       "open": [

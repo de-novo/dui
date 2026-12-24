@@ -12,7 +12,7 @@
 // --styles draws the cases of test/styles.dart instead, each of which sets a style value through
 // Flutter's own API, and records them in rules/controls/measured/flutter-styles.v1.json.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compact, record } from "./appkit-controls.mjs";
@@ -29,6 +29,9 @@ const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf
 const TARGET = path(SEED ? "target/flutter-host-seeded/" : "target/flutter-host/");
 const KINDS = process.env.DUI_FLUTTER_KINDS?.split(",");
 const STYLES = process.argv.includes("--styles");
+/// The controls of iOS write in Apple's own font, which only a Mac has: elsewhere their
+/// recorded cases and pictures stay, and the host draws the Material ones.
+const LOOKS = STYLES || existsSync("/System/Library/Fonts/SFNS.ttf") ? undefined : "material3";
 /// The picture that a style case shows, one color in each quarter.
 const PICTURE = path("scripts/platforms/android-host/app/res/drawable-nodpi/quarters.png");
 
@@ -39,19 +42,26 @@ export function flutter() {
 }
 
 /// Copies the package into the target folder, gets what it needs and returns where it is.
+/// DUI_FLUTTER_OFFLINE=1 takes the packages from the pub cache, on a machine without pub.dev.
 export function packaged(command) {
   const pkg = join(TARGET, "package");
   mkdirSync(pkg, { recursive: true });
   cpSync(HOST, pkg, { recursive: true });
-  execFileSync(command, ["pub", "get"], { cwd: pkg, stdio: "ignore" });
+  execFileSync(command, ["pub", "get", ...(process.env.DUI_FLUTTER_OFFLINE ? ["--offline"] : [])], { cwd: pkg, stdio: "ignore" });
   return pkg;
+}
+
+/// Removes the pictures of the looks that the host is about to draw.
+function emptied(directory) {
+  mkdirSync(directory, { recursive: true });
+  for (const name of readdirSync(directory)) if (!LOOKS || name.includes(`-${LOOKS}`)) rmSync(join(directory, name), { recursive: true });
 }
 
 function measure(command) {
   const pkg = join(TARGET, "package");
   rmSync(join(pkg, "test"), { recursive: true, force: true });
   const out = STYLES ? join(TARGET, "styles") : TARGET;
-  if (!KINDS) rmSync(join(out, "pictures"), { recursive: true, force: true });
+  if (!KINDS) emptied(join(out, "pictures"));
   mkdirSync(pkg, { recursive: true });
   cpSync(HOST, pkg, { recursive: true });
   cpSync(PICTURE, join(pkg, "quarters.png"));
@@ -63,17 +73,17 @@ function measure(command) {
   execFileSync(command, ["test", "--no-pub", "test/host_test.dart"], {
     cwd: pkg,
     stdio: ["ignore", "inherit", "inherit"],
-    env: { ...process.env, DUI_FLUTTER_OUT: out, ...(SEED ? { DUI_FLUTTER_SEED: SEED } : {}), ...(STYLES ? { DUI_FLUTTER_STYLES: "1" } : {}), DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
+    env: { ...process.env, DUI_FLUTTER_OUT: out, ...(SEED ? { DUI_FLUTTER_SEED: SEED } : {}), ...(STYLES ? { DUI_FLUTTER_STYLES: "1" } : {}), ...(LOOKS ? { DUI_FLUTTER_LOOKS: LOOKS } : {}), DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
   });
   const facts = JSON.parse(readFileSync(join(out, "facts.json"), "utf8"));
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
 }
 
-/// The recorded cases with those of the drawn kinds in their place.
+/// The recorded cases with those of the drawn kinds and looks in their place.
 function merged(cases) {
-  if (!KINDS) return cases;
+  if (!KINDS && !LOOKS) return cases;
   const { cases: recorded } = JSON.parse(readFileSync(OUTPUT, "utf8"));
-  const kept = Object.entries(recorded).filter(([id, { kind }]) => id in cases || !KINDS.includes(kind));
+  const kept = Object.entries(recorded).filter(([id, { kind, look }]) => id in cases || (KINDS && !KINDS.includes(kind)) || (LOOKS && look !== LOOKS));
   return { ...Object.fromEntries(kept), ...cases };
 }
 
@@ -84,6 +94,7 @@ export function source(command) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const command = flutter();
+  if (LOOKS) console.log("no San Francisco on this machine: the cupertino cases stay as recorded");
   packaged(command);
   const facts = measure(command);
   const document = {

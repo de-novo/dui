@@ -69,8 +69,8 @@ function tools(facts) {
 }
 
 export function launchScreen(facts) {
-  facts.color("launchPage", ID, "page");
-  facts.color("launchTitle", ID, "words.title", "color");
+  facts.named("launchPage", ID, "page");
+  facts.named("launchTitle", ID, "words.title", "color");
   const { height } = facts.frame(ID);
   const fills = (name, slot) => ({ name, only: [`slot:${slot}`], style: { ...FULL }, slot });
   return {

@@ -14,6 +14,7 @@ const ROUNDING = {
   "split-button": TITLE,
   "drop-down-list": CELL,
   "menu-button": CELL,
+  "token-field": CELL,
   calendar: CELL,
   "browser-row": CELL,
   "path-control": CELL,

@@ -2,6 +2,7 @@
 import { FAINT, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
 import { round } from "../look-facts.mjs";
 import { disabled } from "./buttons.mjs";
+import { bouncingBlock, cellWheel } from "./cells.mjs";
 
 const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;
@@ -205,16 +206,15 @@ export function cellBar(facts) {
   return [
     { name: "cell", only: [CELL], style: { ...cover, right: 0, background: facts.paint(id, "track", "$text/0.1", { ground: "$view" }) } },
     { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: place },
-    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, when: [swapped("left")], parts: [white] },
+    { name: "done", only: [CELL, "has:value|complete", "!has:pulsing", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, when: [swapped("left"), { if: ["has:complete"], style: { width: "100%" } }], parts: [white] },
+    { ...bouncingBlock(cover, "$accent", place), only: [CELL, "has:bounce"] },
   ];
 }
 export const CELL = "variant:cell";
 
-/// A tree view with a header and two rows gives a cell without a size of its own this height.
-export function cellHeight(facts) {
-  const id = "tree-progress-natural";
-  return (facts.size(id).height - facts.node(id, "button").height) / 2;
-}
+/// A cell without a size of its own is as high as its text. In a row that is higher the bar fills
+/// the row.
+export const cellHeight = (facts) => facts.label("tree").frame.height;
 
 export function progress(facts) {
   const id = "progress-bar-text";
@@ -266,6 +266,7 @@ export function gauge(facts) {
 }
 
 /// The spinner at one moment: an arc on a track, from one share of the turn to another.
+/// In a cell of a tree view it is a wheel of spokes instead.
 export function ring(facts, { from = 0.72, to = 0.97, ends = "round", trackInk = "$text/0.15" } = {}) {
   const { width } = facts.size("progress-ring");
   const arc = (from, to) => ({ size: width, stroke: 2, from, to });
@@ -275,11 +276,12 @@ export function ring(facts, { from = 0.72, to = 0.97, ends = "round", trackInk =
       style: { square: width, color: "$text" },
       when: [disabled],
       parts: [
-        { name: "track", style: { inset: 0, color: trackInk }, arc: arc(0, 1) },
-        { name: "arc", style: { inset: 0 }, arc: { ...arc(from, to), round: ends === "round" } },
+        { name: "track", only: [`!${CELL}`], style: { inset: 0, color: trackInk }, arc: arc(0, 1) },
+        { name: "arc", only: [`!${CELL}`], style: { inset: 0 }, arc: { ...arc(from, to), round: ends === "round" } },
+        cellWheel(facts),
       ],
     },
-    ["The turning of the spinner is motion; one moment is drawn"],
+    [{ if: [`!${CELL}`], what: "The turning of the spinner is motion; one moment is drawn" }],
   );
 }
 

@@ -15,6 +15,7 @@ use crate::{
         glyph_space, hyphenation,
         inline::{
             items::{InlineItem, InlineToken},
+            line_align::Overlong,
             line_box::{InlineStrut, inline_strut_metrics},
             tokens::{anywhere_min_width, has_anywhere, has_soft_break},
             white_space::collapse_leaf_white_space,
@@ -133,6 +134,7 @@ struct LinePlacement {
     horizontal: Option<String>,
     last: Option<String>,
     vertical: Option<String>,
+    overlong: Overlong,
 }
 
 impl LinePlacement {
@@ -147,9 +149,16 @@ impl LinePlacement {
                 .filter(|value| *value != "auto")
                 .map(str::to_owned)
         };
+        // The item is as wide as its longest line, so the container places that line with it
+        // and lets it overflow both edges (CSS Box Alignment 3, "unsafe" by default).
+        let overlong = match Overlong::of(style) {
+            Overlong::Start if flex_text.horizontal.is_some() => Overlong::Aligned,
+            own => own,
+        };
         Self {
             horizontal: flex_text.horizontal.or(align),
             last,
+            overlong,
             vertical: flex_text.vertical,
         }
     }
@@ -370,6 +379,8 @@ impl Builder<'_> {
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
+            fills_last_line: max_lines.is_some()
+                && truncation::Position::of(style) != truncation::Position::End,
             width_unit: text_width_rounding::unit(style, self.measurer),
             whole_height: keyword(&style.values, sm::StyleProperty::PixelSnapping)
                 == Some("text-point"),
@@ -429,6 +440,7 @@ impl Builder<'_> {
             inline_align: placed.horizontal,
             inline_align_last: placed.last,
             inline_justify: glyph_space::Justify::of(style),
+            inline_overlong: placed.overlong,
             inline_vertical_align: placed.vertical,
             inline_no_wrap: no_wrap,
             container_strut: strut.strut,

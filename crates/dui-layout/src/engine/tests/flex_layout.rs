@@ -321,3 +321,64 @@ fn reversed_flex_start_packs_items_from_the_reversed_main_start() {
         "the next item continues toward the top main-end: {b_box:?}"
     );
 }
+
+#[test]
+fn a_row_as_wide_as_its_content_counts_the_content_of_its_shares() {
+    use sm::StyleProperty as P;
+    let share = |id: &str| {
+        let mut content = element(&format!("{id}-content"), "div", vec![]);
+        content.style.extend([
+            declaration(P::Width, px(134.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut item = element(id, "div", vec![sm::Node::Element(content)]);
+        item.style.extend([
+            declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+            declaration(P::FlexBasis, px(0.0)),
+        ]);
+        sm::Node::Element(item)
+    };
+    // The width of the row, how the box around it lays it out, whether the row cuts what is
+    // larger than it, the room, and how wide the row gets: a row that cuts may shrink below
+    // its shares, and only as an item of another row.
+    for (width, around, cuts, room, expected) in [
+        ("fit", "row", true, 1000.0, 268.0),
+        ("fit", "row", true, 200.0, 200.0),
+        ("fit", "row", false, 200.0, 268.0),
+        ("fit", "column", true, 1000.0, 268.0),
+        ("fit", "block", true, 1000.0, 268.0),
+        ("fit", "block", false, 200.0, 268.0),
+        ("auto", "column", true, 1000.0, 268.0),
+        ("auto", "column without alignment", true, 1000.0, 1000.0),
+    ] {
+        let mut row = displayed(element("row", "div", vec![share("a"), share("b")]), "flex");
+        row.style.push(declaration(P::Width, keyword(width)));
+        if cuts {
+            row.style.extend([
+                declaration(P::OverflowX, keyword("hidden")),
+                declaration(P::OverflowY, keyword("hidden")),
+            ]);
+        }
+        let display = if around == "block" { "block" } else { "flex" };
+        let mut root = displayed(
+            element("root", "div", vec![sm::Node::Element(row)]),
+            display,
+        );
+        root.style.push(declaration(P::Width, px(room)));
+        if around != "block" {
+            let direction = around.split(' ').next().expect("a direction");
+            root.style
+                .push(declaration(P::Direction, keyword(direction)));
+            if direction == around {
+                root.style
+                    .push(declaration(P::AlignItems, keyword("center")));
+            }
+        }
+        let tree = layout_test_tree(root);
+        assert_eq!(
+            box_by_id(&tree, "row").width,
+            expected,
+            "{width} {around} {cuts} {room}"
+        );
+    }
+}

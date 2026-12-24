@@ -193,7 +193,7 @@ fn absolute_box(
     if let Some(marker) = &record.list_marker {
         finish_list_marker_box(&mut out, marker);
     }
-    placement::center_button_content(&mut out, record, tree, records, own_children);
+    placement::align_block_content(&mut out, record, tree, records, own_children);
     if style.display == Display::None {
         hide_box_content(&mut out);
     }

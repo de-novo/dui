@@ -206,6 +206,9 @@ pub(super) struct LeafContext {
     pub(super) no_wrap: bool,
     /// Wrapped text is as wide as its longest line (Flutter `TextWidthBasis.longestLine`).
     pub(super) longest_line: bool,
+    /// The last line that is shown holds as much of the text after it as fits, before an
+    /// ellipsis (`truncationPosition`).
+    pub(super) fills_last_line: bool,
     /// What the width of the text is rounded up to, beyond the unit of the layout
     /// (`textWidthRounding`).
     pub(super) width_unit: Option<f64>,

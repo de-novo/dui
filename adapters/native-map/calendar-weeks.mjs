@@ -48,7 +48,6 @@ export function daysOf({
     // The first and last day that can be chosen, when the month has others.
     "first-enabled": place(first) || undefined,
     "last-enabled": last && last < new Date(next - DAY) ? place(last) : undefined,
-    "week-start": weekStart || undefined,
     ...rangeOf(selected, end, [start, next], isFilled),
   };
   return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));

@@ -908,6 +908,26 @@
       "gives": {"tag":"BasicTextField","content":["Hello"],"textSelection":{"start":{"node":"root.0","offset":1},"end":{"node":"root.0","offset":4}}}
     },
     {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"rememberScrollFieldState","arguments":{"itemCount":24,"index":9}}}},
+      "proves": {"":["androidx.compose.material3.ScrollFieldKt.ScrollField"],"arguments/state":["androidx.compose.material3.ScrollFieldKt.rememberScrollFieldState"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["06","07","08","09","10","11","12"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"selectedOption":23}},"enabled":false}},
+      "proves": {"arguments/state/arguments/selectedOption":["androidx.compose.material3.ScrollFieldState.selectedOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","state":["disabled"],"numbers":{"index":3}},"content":["20","21","22","23","00","01","02"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"targetOption":3}}}},
+      "proves": {"arguments/state/arguments/targetOption":["androidx.compose.material3.ScrollFieldState.targetOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["00","01","02","03","04","05","06"]}
+    },
+    {
+      "widget": {"type":"ScrollField","arguments":{"state":{"type":"ScrollFieldState","arguments":{"itemCount":24,"scrollToOption":5}}}},
+      "proves": {"arguments/state/arguments/scrollToOption":["androidx.compose.material3.ScrollFieldState.scrollToOption"]},
+      "gives": {"tag":"ScrollField","control":{"kind":"picker-wheel","look":"compose","numbers":{"index":3}},"content":["02","03","04","05","06","07","08"]}
+    },
+    {
       "widget": {"type":"androidx.compose.foundation.lazy.LazyDslKt.LazyColumn","children":[{"type":"androidx.compose.foundation.lazy.LazyListScope.item","arguments":{"content":{"type":"Text","arguments":{"text":"Head"}}}},{"type":"androidx.compose.foundation.lazy.LazyListScope.items","arguments":{"count":2,"itemContent":{"result":[{"type":"Text","arguments":{"text":"Row 1"}},{"type":"Text","arguments":{"text":"Row 2"}}]}}},{"type":"androidx.compose.foundation.lazy.LazyDslKt.items","arguments":{"items":["a","b"],"itemContent":{"result":[{"type":"Text","arguments":{"text":"Row 3"}},{"type":"Text","arguments":{"text":"Row 4"}}]}}},{"type":"androidx.compose.foundation.lazy.LazyDslKt.itemsIndexed","arguments":{"items":["c","d"],"itemContent":{"result":[{"type":"Text","arguments":{"text":"Row 5"}},{"type":"Text","arguments":{"text":"Row 6"}}]}}}]},
       "proves": {"children/0":["androidx.compose.foundation.lazy.LazyListScope.item"],"children/1/arguments/itemContent":["androidx.compose.foundation.lazy.LazyListScope.items"],"children/2/arguments/itemContent":["androidx.compose.foundation.lazy.LazyDslKt.items"],"children/3/arguments/itemContent":["androidx.compose.foundation.lazy.LazyDslKt.itemsIndexed"]},
       "gives": {"tag":"androidx.compose.foundation.lazy.LazyDslKt.LazyColumn","content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Head"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 1"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 2"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 3"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 4"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 5"]},{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Row 6"]}]}

@@ -138,6 +138,9 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     // A constant can choose the kind, the variant or both.
     const kind = rule.kindWhen && (isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : wordOf(rule.kindWhen, value));
     if (kind) found.kind = kind;
+    // A constant can say a number beside its variant.
+    const beside = rule.variant && rule.numberWhen && wordOf(rule.numberWhen, value);
+    if (beside) numbers[beside] = 1;
     if (rule.hides) {
       const slots = wordOf(rule.hides, value);
       if (slots === undefined) return false;
@@ -162,7 +165,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       numbers[rule.number] = value;
     } else if (Array.isArray(rule.numberWhen)) {
       if (value === rule.numberWhen[1]) numbers[rule.numberWhen[0]] = 1;
-    } else if (rule.numberWhen) {
+    } else if (rule.numberWhen && !rule.variant) {
       const number = wordOf(rule.numberWhen, value);
       if (number === undefined) return false;
       if (number) numbers[number] = 1;
@@ -262,7 +265,7 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   const { kind = control.kind, variant = control.variant } = shown;
-  return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
+  return { ...withFacts(control, { states: shown.states ?? [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
 }
 
 /** The kind of control that a widget is. */

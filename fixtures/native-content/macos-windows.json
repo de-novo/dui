@@ -1,0 +1,28 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}}]}}}},"modifiers":[{"name":"windowStyle","arguments":{"_":"hiddenTitleBar"}}]},
+      "proves": {"modifiers/0":["SwiftUI.Scene.windowStyle(_:)"],"modifiers/0/arguments/_":["SwiftUI.WindowStyle.hiddenTitleBar"]},
+      "instead": {"modifiers/0/arguments/_":"titleBar"},
+      "gives": {"tag":"SwiftUI.WindowGroup","content":[{"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit","numbers":{"clear-titlebar":1}},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}}]}}}},"modifiers":[{"name":"windowStyle","arguments":{"_":"plain"}}]},
+      "proves": {"modifiers/0/arguments/_":["SwiftUI.WindowStyle.plain"]},
+      "instead": {"modifiers/0/arguments/_":"titleBar"},
+      "gives": {"tag":"SwiftUI.WindowGroup","content":[{"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit","numbers":{"frameless":1}},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}}]}}}},"modifiers":[{"name":"windowStyle","arguments":{"_":"titleBar"}}]},
+      "proves": {"modifiers/0/arguments/_":["SwiftUI.WindowStyle.titleBar"]},
+      "instead": {"modifiers/0/arguments/_":"hiddenTitleBar"},
+      "gives": {"tag":"SwiftUI.WindowGroup","content":[{"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"appkit"},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"sheet","arguments":{"isPresented":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"New mail"},"modifiers":[{"name":"presentationBackground","arguments":{"content":{"type":"SwiftUICore.Image","arguments":{"_":"paper"}}}}]}}}]},
+      "proves": {"modifiers/0/arguments/content/modifiers/0":["SwiftUI.SwiftUICore.View.presentationBackground(alignment:)"]},
+      "gives": {"tag":"modified","content":[{"tag":"SwiftUICore.Text","content":["Page"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"center","justifyContent":"center"},"content":[{"tag":"SwiftUI.Sheet","control":{"kind":"bottom-sheet","look":"appkit"},"slots":{"background":[{"tag":"SwiftUICore.Image","image":"paper"}]},"content":[{"tag":"SwiftUICore.Text","content":["New mail"]}]}]}]}
+    }
+  ]
+}

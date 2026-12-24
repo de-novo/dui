@@ -18,7 +18,7 @@ import { progressBar, progressRing, progressShapes, refreshIndicator } from "./p
 import { searchField, searchView } from "./search.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { rangeSlider, slider } from "./sliders.mjs";
-import { timeInput, timePicker, timeScroll } from "./time.mjs";
+import { timeInput, timePicker, timeScroll, wheel } from "./time.mjs";
 import { toolbar } from "./toolbars.mjs";
 
 /// A filter chip's container, label and border from `FilterChipDefaults` in its four states.
@@ -138,4 +138,5 @@ export const CONTROLS = {
   "time-picker": timePicker,
   "time-input": timeInput,
   "time-scroll": timeScroll,
+  "picker-wheel": wheel,
 };

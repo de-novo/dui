@@ -2,10 +2,9 @@
 // scope bar under the field, and the list of suggestions while the search is active. The
 // places of the words are UIKit's answers; fills, corners and marks come from the host's
 // pictures.
-import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
-import { WEIGHTS, font, label, pair, selectable, text, unmeasured } from "./shared.mjs";
+import { WEIGHTS, font, glassEdge, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 
 const FIELD = "search-field";
 const TOKENS = "search-field.tokens";
@@ -63,7 +62,7 @@ function tokens(facts, words) {
 }
 
 /// The light along the edge of the field and of the scope bar.
-const light = (facts) => edgeLight(facts, "searchLight", pair(facts, FIELD, "edge"), pair(facts, FIELD, "fill"));
+const light = (facts) => glassEdge(facts, "searchLight", pair(facts, FIELD, "edge"), pair(facts, FIELD, "fill"));
 
 /// The scope bar: a glass capsule in the middle under the field, with a capsule behind the
 /// chosen scope.
@@ -165,7 +164,7 @@ export function search(facts) {
   return {
     source: "search",
     open: [
-      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
+      { what: "The glass material: its blur; one measured fill is drawn, with the light along its edge" },
       { what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves" },
       { what: "The clear button, which UIKit does not draw in a window off the screen" },
       { if: ["slot:scopes"], what: "The width of a scope bar with long titles; two short titles are measured" },

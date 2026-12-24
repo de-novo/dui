@@ -105,19 +105,19 @@ function capacity(facts, colors) {
   };
 }
 
-/// The text in the middle of a ring. SwiftUI makes a longer one smaller until it fits a width that
-/// the pictures of eight texts give.
-const INSIDE = 40;
+/// The text in the middle of a ring. SwiftUI makes a longer one smaller until it fits 0.7 of the
+/// width of the ring, 58 points, as pictures of nine texts with 16 pixels for a point show.
+const INSIDE = 40.6;
 const inside = (slot, only, one) => ({
   name: "inside",
   only,
   style: { ...WHOLE, alignItems: "center", justifyContent: "center" },
-  parts: [text(slot, [], { width: INSIDE, textAlign: "center", textFit: "shrink", ...one })],
+  parts: [text(slot, [], { display: "block", width: INSIDE, textAlign: "center", textFit: "grow-shrink", textFitMaximumSize: "100%", lineHeight: "normal", ...one })],
 });
 
 /// The place of the name under an open ring: "Speed" with 34.1 pt fits, "Tempe…" does not.
 const UNDER = 35;
-const ONE_LINE = { display: "block", textAlign: "center", overflow: "hidden", inlineTruncation: "ellipsis" };
+const ONE_LINE = { display: "block", textAlign: "center", overflow: "hidden", inlineTruncation: "ellipsis", truncationPosition: "end-filled" };
 
 /// How far each end of the open ring stands from its top, in turns: with numbers at its ends, and
 /// with only the name between them. Both are measured from the pictures.
@@ -160,11 +160,10 @@ function openRing(facts, { color, mark = color, bare }, digits, { name: ring, en
 }
 
 /// A whole ring, filled from its top. Its ends are drawn over it once more, as SwiftUI does.
-function wholeRing(facts, { color, mark = color, bare }, digits) {
+function wholeRing(facts, { color, mark = color }, { whole: digits, name }) {
   const at = id(RING);
   const { width } = facts.frame(at);
   const stroke = facts.probe(at, "across")[0][1];
-  const name = facts.probe(at + bare, "words.inside");
   const arc = (part, to, style) => ({ name: part, source: "measured", style: { ...WHOLE, color: mark, ...style }, arc: { size: width, stroke, from: 0, to } });
   const end = (rotate) => ({
     name: "end",
@@ -181,8 +180,7 @@ function wholeRing(facts, { color, mark = color, bare }, digits) {
       end(0),
       end({ times: "value", by: 360 }),
       inside("value-label", [], digits),
-      // It starts at the size of the measured name and grows at most to that of the value.
-      inside("label", ["!slot:value-label"], { ...typeOf(name), textFit: "grow-shrink", textFitMaximumSize: digits.fontSize, textFitStep: 0.01 }),
+      inside("label", ["!slot:value-label"], { ...digits, ...name }),
       ...silent(RING, ["label", "minimum-label", "maximum-label"]),
     ],
   };
@@ -191,11 +189,10 @@ function wholeRing(facts, { color, mark = color, bare }, digits) {
 /// The condition of all these styles, and the part of each. `mark` is the color of the bar and the
 /// rings when it is not that of the text, `bar` the bar of a platform whose own is not thin, and
 /// `bare` what the host adds to the name of the case with only a name. `sizes` are the fonts of the value in
-/// the two rings, which no size of the system has.
+/// the two rings, which no size of the system has, and what a smaller name in a ring has besides.
 export const ACCESSORY = `variant:${[LINEAR, CAPACITY, OPEN_RING, RING].join("|")}`;
-export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes.whole)];
+export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors, sizes.open, one)), wholeRing(facts, colors, sizes)];
 export const ACCESSORY_OPEN = [
-  { if: [`variant:${OPEN_RING}|${RING}`], what: "The width of a text in a ring that is made smaller, because its letters stand wider in small sizes of the system font" },
-  { if: [`variant:${OPEN_RING}`, "!slot:minimum-label|maximum-label"], what: "A long name under an open ring, which SwiftUI puts in the middle after it is cut" },
+  { if: [`variant:${OPEN_RING}|${RING}`], what: "The digits of a number that is made smaller, which stand up to a quarter of a point from those of SwiftUI" },
   { if: [`variant:${RING}`], what: "The faint shadow at the end of the filled part of a ring, and where its two ends lie over the ring" },
 ];

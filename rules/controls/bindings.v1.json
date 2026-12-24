@@ -1022,6 +1022,7 @@
         "TimeInput": {"kind":"time-input"},
         "TimePicker": {"kind": "time-picker"},
         "TimePickerDialog": {"kind":"dialog","variant":"time-picker","arguments":{"confirmButton":{"slot":"confirm"},"dismissButton":{"slot":"dismiss"},"modeToggleButton":{"slot":"toggle"}}},
+        "ScrollField": {"kind":"picker-wheel"},
         "TimeScroll": {"kind":"time-scroll"},
         "ToggleButton": {"kind": "button", "variant": "toggle", "arguments": {"checked": {"state": "selected"}}},
         "ToggleFloatingActionButton": {
@@ -1134,7 +1135,6 @@
         "material.RefreshIndicator.adaptive": {},
         "material.RefreshIndicator.noSpinner": {},
         "material.ReorderableListView.builder": {},
-        "material.SearchAnchor.bar": {},
         "material.SelectableText.rich": {},
         "material.Slider.adaptive": {},
         "material.Switch.adaptive": {},
@@ -1383,7 +1383,7 @@
         "material.NavigationRail": {"kind": "navigation-rail", "arguments": {"leadingAtTop": {"numberWhen": ["leading-at-top", true]}, "trailingAtBottom": {"numberWhen": ["trailing-at-bottom", true]}, "labelType": {"named": {"all": {"labels": 1}, "selected": {"labels": 2}, "none": null}}, "groupAlignment": {"number": "group-alignment"}}},
         "material.NavigationRailDestination": {"kind": "navigation-rail-item"},
         "material.OutlinedButton": {"kind": "button", "variant": "outlined"},
-        "material.PaginatedDataTable": {"kind": "table"},
+        "material.PaginatedDataTable": {"kind": "table", "variant": "paged"},
         "material.PopupMenuButton": {"kind": "menu-button"},
         "material.PopupMenuDivider": {"kind": "menu-separator"},
         "material.PopupMenuItem": {"kind": "menu-item"},
@@ -1408,7 +1408,10 @@
         "material.ReorderableListView": {"kind": "list"},
         "material.Scaffold": {"kind": "page"},
         "material.Scrollbar": {"kind": "scrollbar"},
-        "material.SearchAnchor": {"kind": "search-field"},
+        "material.SearchAnchor.bar": {"kind": "search-field"},
+        "SearchAnchor.docked": {"kind": "search-view", "variant": "docked"},
+        "SearchAnchor.full-screen": {"kind": "search-view", "variant": "full-screen"},
+        "material.SearchDelegate": {"kind": "search-view", "variant": "page"},
         "material.SearchBar": {"kind": "search-field"},
         "material.SegmentedButton": {"kind": "segmented-control"},
         "material.SelectableText": {"kind": "text-label"},
@@ -1565,7 +1568,7 @@
         "GtkActionBar": {"kind": "toolbar"},
         "GtkAlertDialog": {"kind": "alert-dialog"},
         "GtkAppChooserButton": {"kind": "drop-down-list"},
-        "GtkAppChooserDialog": {"kind": "app-picker"},
+        "GtkAppChooserDialog": {"kind": "app-picker", "variant": "dialog"},
         "GtkAppChooserWidget": {"kind": "app-picker"},
         "GtkApplicationWindow": {"kind": "window"},
         "GtkAssistant": {"kind": "wizard-dialog"},
@@ -1589,7 +1592,7 @@
           },
           "numbers": {"maximum": 100}
         },
-        "GtkCellRendererSpinner": {"kind": "progress-ring"},
+        "GtkCellRendererSpinner": {"kind": "progress-ring", "variant": "cell"},
         "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
         "GtkColorButton": {"kind": "color-button"},
@@ -1643,7 +1646,7 @@
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
         "GtkListView": {"kind": "list"},
-        "GtkLockButton": {"kind": "button"},
+        "GtkLockButton": {"kind": "button", "variant": "lock"},
         "GtkMediaControls": {"kind": "media-controls"},
         "GtkMenuButton": {"kind": "menu-button"},
         "GtkMessageDialog": {"kind": "alert-dialog"},
@@ -2244,7 +2247,7 @@
           "absent": {"isTitled": {"number": "titled"}},
           "arguments": {
             "isTitled": {"numberWhen": ["titled", true]},
-            "separatesColumns": {"numberWhen": ["joined-columns", false]}
+            "separatesColumns": {"numberWhen": ["separated-columns", true]}
           }
         },
         "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
@@ -2520,8 +2523,7 @@
           "arguments": {
             "titleVisibility": {"hides": {"visible": null, "hidden": ["title", "subtitle"]}},
             "titlebarAppearsTransparent": {"numberWhen": ["clear-titlebar", true]},
-            "titlebarSeparatorStyle": {"numberWhen": {"automatic": null, "none": null, "line": "separator", "shadow": "separator-shadow"}},
-            "toolbarStyle": {"variant": {"automatic": null, "expanded": "expanded", "preference": "preference", "unified": "unified", "unifiedCompact": "unified-compact"}}
+            "toolbarStyle": {"numberWhen": {"automatic": null, "expanded": "expanded", "preference": "preference", "unified": null, "unifiedCompact": "compact"}}
           }
         },
         "SwiftUI.ActionSheet": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},
@@ -2541,11 +2543,12 @@
                 "borderless": "borderless",
                 "plain": "undecorated",
                 "link": "link",
-                "accessoryBar": "accessory-bar",
+                "accessoryBar": "accessory-bar-plain",
                 "accessoryBarAction": "accessory-bar-action",
                 "glass": "glass",
                 "glassProminent": "prominent-glass"
               },
+              "numberWhen": {"glass": "pale-text"},
               "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}
             },
             "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule", "circle": "circle"}},

@@ -1,6 +1,7 @@
 // Writes rules/controls/uikit.v1.json, the look of UIKit and SwiftUI controls on iOS 26, from
-// what the UIKit reference host recorded in rules/controls/measured/uikit.v1.json. The host
-// runs under Mac Catalyst with the iPad idiom. A size, inset, font or system color comes from
+// what the UIKit reference host recorded in the runtime of an iPhone
+// (rules/controls/measured/uikit-phone.v1.json) and, for what that runtime does not draw, under Mac
+// Catalyst with the iPad idiom (uikit.v1.json). A size, inset, font or system color comes from
 // UIKit's own answer; a fill, corner or mark that UIKit does not answer comes from the host's
 // picture and is cited as `measured`. A value that Apple documents differently for an iPhone,
 // or that only a Mac window has, is cited as `catalyst`. Every kind the host has not measured
@@ -16,18 +17,19 @@ import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
 import { shadesOfTint } from "./look-tints.mjs";
+import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
-const MEASURED = path("rules/controls/measured/uikit.v1.json");
-/// The panels that iOS itself lays out, from pictures of a simulated iPhone.
-const PANELS_MEASURED = path("rules/controls/measured/ios-panels.v1.json");
-/// How the colors change in an app with a tint of its own (uikit-tints.mjs).
-const TINTS_MEASURED = path("rules/controls/measured/uikit-tints.v1.json");
+/// The measured files: the UIKit host under Mac Catalyst and in the runtime of an iPhone, the panels
+/// that iOS itself lays out, from pictures of a simulated iPhone, and how the colors change in an app
+/// with a tint of its own (uikit-tints.mjs).
+const MEASURED = { mac: "uikit", phone: "uikit-phone", panels: "ios-panels", tints: "uikit-tints" };
 const OUTPUT = path("rules/controls/uikit.v1.json");
 const DOCS = "https://developer.apple.com/documentation/";
 
 export const SOURCES = {
-  measured: "rules/controls/measured/uikit.v1.json (scripts/platforms/uikit-host, Mac Catalyst with the iPad idiom)",
+  measured:
+    "rules/controls/measured/uikit-phone.v1.json (scripts/platforms/uikit-host in the runtime of an iPhone) and, for the cases of scripts/platforms/uikit-look/phone.mjs, uikit.v1.json (Mac Catalyst with the iPad idiom)",
   catalyst:
     "rules/controls/measured/uikit.v1.json: what Mac Catalyst draws where an iPhone has no such state or Apple documents another value; docs/en/platform-inventory.md lists each",
   colors: "https://developer.apple.com/design/human-interface-guidelines/color",
@@ -132,12 +134,17 @@ function panelFacts(facts, measured) {
   return panels;
 }
 
-/// The table; without `tints`, every color as the pictures show it.
-export function table(measured, measuredPanels, tints) {
+/// The measured files as `table` takes them.
+export const measuredFiles = () => Object.fromEntries(Object.entries(MEASURED).map(([name, file]) => [name, JSON.parse(readFileSync(path(`rules/controls/measured/${file}.v1.json`), "utf8"))]));
+
+/// The table; without `tints`, every color as the pictures show it. Without `phone` it is the look
+/// of UIKit under Mac Catalyst, for the kinds that have one shape on both.
+export function table({ mac, phone, panels: measuredPanels, tints }) {
+  const measured = phone ? onPhone(mac, phone) : mac;
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};
-  for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
+  for (const [kind, build] of Object.entries(CONTROLS)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
   for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
   const { spacing } = measured.system;
@@ -164,8 +171,17 @@ export function table(measured, measuredPanels, tints) {
   };
 }
 
+/// The colors of the look that Mac Catalyst draws in another value than an iPhone, by token: a
+/// picture of Catalyst is compared in its own. A color made from the tint of the app stays so.
+export function colorsOfMac({ mac, phone, panels, tints } = measuredFiles()) {
+  const [own, ofMac] = [table({ mac, phone, panels }), table({ mac, panels })].map(({ colors }) => colors);
+  const { colors: shades } = table({ mac, phone, panels, tints });
+  const differs = Object.entries(ofMac).filter(([token, { light, dark }]) => own[token] && !shades[token].light.startsWith("$") && (own[token].light !== light || own[token].dark !== dark));
+  return Object.fromEntries(differs.map(([token, { light, dark }]) => [token, { light, dark }]));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = `${JSON.stringify(table(...[MEASURED, PANELS_MEASURED, TINTS_MEASURED].map((file) => JSON.parse(readFileSync(file, "utf8")))), null, 2)}\n`;
+  const text = `${JSON.stringify(table(measuredFiles()), null, 2)}\n`;
   if (process.argv.includes("--write")) {
     writeFileSync(OUTPUT, text);
     console.log("wrote rules/controls/uikit.v1.json");

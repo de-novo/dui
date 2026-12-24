@@ -59,7 +59,7 @@ function field(facts, top, id, fill) {
 }
 
 export function filePanel(facts) {
-  const color = (...probe) => facts.color(...probe);
+  const color = (...probe) => facts.named(...probe);
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");

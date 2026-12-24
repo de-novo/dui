@@ -588,6 +588,8 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
         SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
+    OverlongLineAlign, "overlongLineAlign", true, true, SimpleInitial::Keyword("start"),
+        SimpleValue::Keywords(&["start", "left", "aligned"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
         SimpleValue::Keywords(&["available", "longest-line"]);
     ParagraphSpacing, "paragraphSpacing", true, true, SimpleInitial::Px(0.0),
@@ -982,6 +984,7 @@ simple_styles! {
         SimpleValue::Keywords(&["together", "last-first"]);
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
+    ActivityOffset, "activityOffset", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

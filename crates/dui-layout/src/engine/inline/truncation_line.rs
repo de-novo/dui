@@ -457,7 +457,7 @@ impl Truncation {
         text: &mut BrokenText,
         record: &Record,
         layout: InlineBlockLayout<'_>,
-        ellipsis: TextMeasure,
+        ellipsis: &truncation::Ellipsis<'_>,
         measurer: &mut dyn TextMeasurer,
     ) -> bool {
         let position = record.truncation_position;
@@ -470,11 +470,6 @@ impl Truncation {
             .clamp
             .filter(|_| !record.clamp.continues)
             .and_then(|limit| limit.checked_sub(1));
-        let ellipsis = truncation::Ellipsis {
-            measure: ellipsis,
-            style: &record.inline_container_style,
-            strut: record.container_strut,
-        };
         let mut changed = false;
         for tightens in [true, false] {
             let parts =
@@ -482,9 +477,13 @@ impl Truncation {
             let tokens = if tightens {
                 tightening::tighten(&text.tokens, &parts, tightening)
             } else {
-                truncation::truncate(position, &text.tokens, &parts, &ellipsis, measurer)
+                truncation::truncate(position, &text.tokens, &parts, ellipsis, measurer)
             };
-            if let Some(tokens) = tokens {
+            if let Some(mut tokens) = tokens {
+                // The text may begin with the ellipsis now, and the first token has the rule.
+                if let Some(first) = tokens.first_mut() {
+                    first.fit = text.tokens.first().and_then(|first| first.fit.clone());
+                }
                 *text = BrokenText::new(tokens, layout);
                 changed = true;
             }
@@ -492,12 +491,53 @@ impl Truncation {
         changed
     }
 
+    /// Cuts the lines of a box. `settled` is the scale that its text was fitted with.
+    fn cut_lines(
+        self,
+        text: &mut BrokenText,
+        record: &mut Record,
+        layout: InlineBlockLayout<'_>,
+        settled: Option<f64>,
+        measurer: &mut dyn TextMeasurer,
+    ) {
+        let mut style = record.inline_container_style.clone();
+        let mut strut = record.container_strut;
+        if let Some(scale) = settled {
+            text_fit::scale_font(&mut style.font, scale);
+            strut = strut.at(scale);
+        }
+        let mut ellipsis = truncation::Ellipsis {
+            measure: measurer.measure("…", &style, None),
+            style: &style,
+            strut,
+        };
+        if !ellipsis.measure.width.is_finite() || ellipsis.measure.width < 0.0 {
+            push_unresolved_once(
+                &mut record.unresolved,
+                "inlineTruncation: ellipsis measurement is not proven",
+            );
+            return;
+        }
+        if self.fit_text(text, record, layout, &ellipsis, measurer) {
+            record.inline_tokens.clone_from(&text.tokens);
+        }
+        // At the end of its line it leaves its letter spacing out like a letter.
+        if text
+            .tokens
+            .iter()
+            .any(|token| glyph_space::trailing(token) != 0.0)
+        {
+            ellipsis.measure.width -= style.font.letter_spacing;
+        }
+        record.inline_truncations = self.lines(text, record, layout, &ellipsis, measurer);
+    }
+
     fn lines(
         self,
         text: &BrokenText,
         record: &Record,
         layout: InlineBlockLayout<'_>,
-        ellipsis: TextMeasure,
+        ellipsis: &truncation::Ellipsis<'_>,
         measurer: &mut dyn TextMeasurer,
     ) -> BTreeMap<usize, InlineTruncationLine> {
         let items = &record.inline_items;
@@ -530,8 +570,8 @@ impl Truncation {
                 // The side a line ends on follows its own paragraph.
                 rtl: bidi::paragraph_level(line, &tokens)
                     .map_or(record.inline_rtl, |level| level % 2 == 1),
-                ellipsis,
-                container_style: &record.inline_container_style,
+                ellipsis: ellipsis.measure,
+                container_style: ellipsis.style,
                 width: layout.width,
                 clamped,
             };
@@ -560,43 +600,44 @@ fn own_fragments(record: &Record, layout: InlineBlockLayout<'_>) -> Vec<TextLine
         .collect()
 }
 
+/// The number of lines shown, when the last one runs on past the edge.
+fn runs_on(record: &Record) -> Option<usize> {
+    let filled = record.truncation_position == truncation::Position::EndFilled;
+    let cut = record.block_ellipsis || record.clamp.continues;
+    record.max_lines.filter(|_| filled && !cut)
+}
+
 pub(in crate::engine) fn prepare_inline_truncations(
     builder: &mut Builder<'_>,
 ) -> Result<(), LayoutError> {
     let measurer = &mut *builder.measurer;
     for index in 0..builder.records.len() {
-        let Some(truncation) = Truncation::of(&builder.records, index) else {
-            continue;
-        };
+        let truncation = Truncation::of(&builder.records, index);
         let record = &mut builder.records[index];
+        let runs_on = runs_on(record).filter(|_| !record.inline_tokens.is_empty());
+        if truncation.is_none() && runs_on.is_none() {
+            continue;
+        }
         let layout = builder
             .tree
             .layout(record.taffy)
             .map_err(|error| LayoutError(error.to_string()))?;
         let context = builder.tree.get_node_context(record.taffy);
         let layout = InlineBlockLayout::in_solved_box(record, context, layout);
-        let mut ellipsis = measurer.measure("…", &record.inline_container_style, None);
-        if !ellipsis.width.is_finite() || ellipsis.width < 0.0 {
-            push_unresolved_once(
-                &mut record.unresolved,
-                "inlineTruncation: ellipsis measurement is not proven",
-            );
-            continue;
-        }
         let tokens = layout.prepare(&record.inline_tokens).into_owned();
         let mut text = BrokenText::new(tokens, layout);
-        if truncation.fit_text(&mut text, record, layout, ellipsis, measurer) {
+        let settled = text_fit::settle(&mut text.tokens, &text.lines);
+        let ran_on =
+            runs_on.is_some_and(|limit| truncation::run_on(&mut text.tokens, &text.lines, limit));
+        if ran_on {
+            text.lines = layout.lines(&text.tokens);
+        }
+        if settled.is_some() || ran_on {
             record.inline_tokens.clone_from(&text.tokens);
         }
-        // At the end of its line it leaves its letter spacing out like a letter.
-        if text
-            .tokens
-            .iter()
-            .any(|token| glyph_space::trailing(token) != 0.0)
-        {
-            ellipsis.width -= record.inline_container_style.font.letter_spacing;
+        if let Some(truncation) = truncation {
+            truncation.cut_lines(&mut text, record, layout, settled, measurer);
         }
-        record.inline_truncations = truncation.lines(&text, record, layout, ellipsis, measurer);
     }
     Ok(())
 }

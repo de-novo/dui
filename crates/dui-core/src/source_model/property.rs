@@ -783,6 +783,9 @@ pub enum StyleProperty {
     FontExtentPadding,
     /// Where truncated text shows its ellipsis (Android `ellipsize`, SwiftUI `truncationMode`).
     TruncationPosition,
+    /// Where a line begins that is wider than its box: at the start edge, at the left edge, or
+    /// where its alignment puts it (`UILabel`, `NSTextField` and the text systems of Apple).
+    OverlongLineAlign,
     /// Whether wrapped text is as wide as its box or its longest line (Flutter
     /// `TextWidthBasis`).
     TextWidthBasis,
@@ -1372,4 +1375,7 @@ pub enum StyleProperty {
     /// Whether the letter spacing beside the first and the last letter of a line counts
     /// (Android: a line of n letters has n - 1 of them).
     LetterSpacingEdges,
+    /// How far the block of a progress bar without a value is on its way along the bar, from 0
+    /// at the start to 1 at the end. An animation moves it.
+    ActivityOffset,
 }

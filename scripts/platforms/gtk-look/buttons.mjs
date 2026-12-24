@@ -94,18 +94,22 @@ export function dropDown(facts) {
     type: "bold",
     style: { ...boxOf(facts, "drop-down-list"), justifyContent: "spaceBetween", gap: arrow.x - label.x - label.width },
     when: [...fills(facts, "drop-down-list"), focused(facts), disabled, ...comboBox(facts)],
-    parts: [joint, text("text"), text("content"), text("placeholder"), mark("arrow", "down")],
+    parts: [joint, cellIcon, { ...text("text"), when: [namedCell] }, text("content"), text("placeholder"), mark("arrow", "down")],
   });
 }
 
 /// A combo box shows its row in a cell, which has its own padding. One with an entry is an entry
 /// and a button side by side, and the text looks like that of the entry.
 const CELL = 2;
+/// The icon of an application stands in a cell without padding, right before the name.
+export const cellIcon = { name: "icon", only: ["slot:icon"], style: { square: 16 }, slot: "icon" };
+export const namedCell = { if: ["slot:icon"], style: { marginStart: CELL, grow: 1 } };
 export function comboBox(facts, edge = 0) {
   const [cell, word] = [facts.node("drop-down-list-combo", "cellview"), facts.node("drop-down-list-combo-entry", "text")];
   return [
     { if: ["has:cell"], style: { paddingStart: cell.x + CELL - edge } },
     { if: ["has:entry"], type: "body", style: { paddingStart: word.x - edge } },
+    { if: ["slot:icon"], style: { paddingStart: cell.x - edge, gap: 0 } },
   ];
 }
 

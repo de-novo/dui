@@ -1,0 +1,17 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"AppKit.NSImageView","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"contentsOfFile":"photo.png"}},"imageFrameStyle":"photo"}},
+      "proves": {"arguments/imageFrameStyle":["AppKit.NSImageView.imageFrameStyle"]},
+      "instead": {"arguments/imageFrameStyle":"button"},
+      "gives": {"tag":"AppKit.NSImageView","control":{"look":"appkit","kind":"image-view","variant":"photo"},"slots":{"icon":[{"tag":"AppKit.NSImageView","image":"photo.png","style":{"width":100,"height":100,"replacedContentFit":"scale-down"}}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSImageView","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"contentsOfFile":"photo.png"}},"cell":{"type":"AppKit.NSImageCell","arguments":{"imageFrameStyle":"grayBezel"}}}},
+      "proves": {"arguments/cell/arguments/imageFrameStyle":["AppKit.NSImageCell.imageFrameStyle"]},
+      "instead": {"arguments/cell/arguments/imageFrameStyle":"button"},
+      "gives": {"tag":"AppKit.NSImageView","control":{"look":"appkit","kind":"image-view","variant":"gray-bezel"},"slots":{"icon":[{"tag":"AppKit.NSImageView","image":"photo.png","style":{"width":100,"height":100,"replacedContentFit":"scale-down"}}]}}
+    }
+  ]
+}

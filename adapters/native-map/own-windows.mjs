@@ -72,7 +72,7 @@ function menuWindow(rule, node, parent, anchor) {
  * stays while its window is open, without its `content`. */
 function inPage(node, { type, hides, content, state }, isClosed) {
   if (own(node.arguments, hides) === true) return;
-  const { [hides]: _, [content]: items, [state]: held, ...others } = node.arguments ?? {};
+  const { [hides]: _, [content]: items, [state]: _held, ...others } = node.arguments ?? {};
   return { ...node, type, arguments: { ...others, ...(isClosed && items !== undefined && { [content]: items }) } };
 }
 

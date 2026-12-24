@@ -5,6 +5,7 @@ import { layerShadows, shadowsOf } from "./paint.mjs";
 import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { checkboxRoom, gapOf } from "./swiftui-choices.mjs";
+import { cardSwitch } from "./swiftui-forms.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
 function choice(facts, kind, token) {
@@ -207,7 +208,7 @@ export function toggle(facts) {
     root: {
       name: "root",
       style: { alignItems: "center", color: "$controlText" },
-      when: [{ if: ["slot:label|content"], style: { gap } }],
+      when: [{ if: ["slot:label|content"], style: { gap } }, cardSwitch(facts)],
       parts: [text("content", "content"), text("label", "label"), part],
     },
   };

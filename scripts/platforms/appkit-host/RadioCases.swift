@@ -37,7 +37,7 @@ private func group(
   let slots: Facts = labelled ? ["caption": ["Drink"], "content": shown] : ["content": shown]
   return Spec(
     kind: "radio-group", variant: variant, source: "SwiftUI.RadioGroupPickerStyle", sizes: sizes, states: states, part: part,
-    given: slots, words: words(labelled: labelled), make: { picker(change) })
+    given: slots, words: words(labelled: labelled), reads: (labelled ? ["Drink"] : []) + choices, make: { picker(change) })
 }
 
 let radioSpecs: [Spec] = [

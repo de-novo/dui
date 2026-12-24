@@ -36,8 +36,14 @@ export const stepsActions = {
     if (!Array.isArray(value) || !value.every(isStep) || !Number.isInteger(open)) return false;
     // The icons that code of the app returned for the steps; `null` leaves a step its own.
     const icons = given.stepIconBuilder == null ? [] : returned(given.stepIconBuilder);
-    if (icons === undefined) found.unresolved.push("stepIconBuilder"), found.uncalled.push("stepIconBuilder");
-    if (given.controlsBuilder != null && returned(given.controlsBuilder) === undefined) found.unresolved.push("controlsBuilder"), found.uncalled.push("controlsBuilder");
+    if (icons === undefined) {
+      found.unresolved.push("stepIconBuilder");
+      found.uncalled.push("stepIconBuilder");
+    }
+    if (given.controlsBuilder != null && returned(given.controlsBuilder) === undefined) {
+      found.unresolved.push("controlsBuilder");
+      found.uncalled.push("controlsBuilder");
+    }
     const isLying = lastName(given.type) === "horizontal";
     const argumentsOf = (step) => step?.arguments ?? {};
     const isLabelled = value.some((step) => argumentsOf(step).label != null);

@@ -89,8 +89,9 @@ impl<'a> InlineBlockLayout<'a> {
     ) -> (Cow<'_, [InlineToken]>, Vec<InlineLine>) {
         let mut lines = self.lines(tokens);
         let mut tokens = text_fit::scaled(tokens, &lines);
-        self.align.apply(&mut lines, &tokens, self.width);
+        // The width that a text is rounded up to is part of what is aligned.
         text_units::widen_texts(&mut tokens, &mut lines);
+        self.align.apply(&mut lines, &tokens, self.width);
         (tokens, lines)
     }
 }

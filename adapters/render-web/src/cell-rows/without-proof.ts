@@ -179,6 +179,7 @@ export const WITHOUT_PROOF: Group[] = [
     properties: [
       "fontExtentPadding",
       "truncationPosition",
+      "overlongLineAlign",
       "truncationTightening",
       "listMarkerFormat",
       "fontLeading",
@@ -255,6 +256,11 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "a CSS box shadow is never drawn under its box, and CSS has no shadow of a light source, which this part of it belongs to",
     properties: ["elevationUnderBox"],
+  },
+  {
+    reason:
+      "the block of a progress bar without a value follows the clock of the page, and no property puts it at a place",
+    properties: ["activityOffset"],
   },
   {
     reason:
