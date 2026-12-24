@@ -52,7 +52,7 @@ impl Letters<'_> {
         }
         let style = dui_layout::drawing_text::text_style(words.font, None);
         let runs = styled_runs(self.window.text_system(), words.text, &style, self.web);
-        let size = px(text_font::glyph_size(&style));
+        let size = px(text_font::glyph_size(&style, self.web));
         let text = SharedString::from(words.text.to_owned());
         let line = self
             .window

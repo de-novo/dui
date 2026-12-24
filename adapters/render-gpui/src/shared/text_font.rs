@@ -329,10 +329,14 @@ pub(super) fn field_character_widths(
     Some((average.max(average.round()), ascent))
 }
 
-/// The size at which the glyphs of a style are drawn.
-pub(super) fn glyph_size(style: &TextStyle) -> f32 {
+/// The size at which the glyphs of a style are drawn. Chrome cuts it to hundredths of a pixel
+/// (measured with 14 sizes in three fonts): text of 13.3333px advances as at 13.33px.
+pub(super) fn glyph_size(style: &TextStyle, web: bool) -> f32 {
     let part = style.font.glyphs.map_or(1.0, |shape| shape.size);
-    (style.font.size * part).max(0.0) as f32
+    let size = (style.font.size * part).max(0.0);
+    // The noise of the factors of a size must not take a whole hundredth away.
+    let cut = |size: f64| (size * 100.0 + 1e-3).floor() / 100.0;
+    (if web { cut(size) } else { size }) as f32
 }
 
 /// Whether an OpenType feature gives a character another glyph.
@@ -723,6 +727,26 @@ mod tests {
         assert_eq!(lighter_family("Hiragino Sans", 300.0), Some(400.0));
         assert_eq!(lighter_family("Heiti SC", 400.0), Some(700.0));
         assert_eq!(lighter_family("Arial", 400.0), None);
+    }
+
+    #[test]
+    fn chrome_draws_glyphs_at_hundredths_of_a_pixel() {
+        let size = |size: f64, web| {
+            let mut style = TextStyle::default();
+            style.font.size = size;
+            glyph_size(&style, web)
+        };
+        for (own, chrome) in [
+            (13.3333, 13.33),
+            (13.31, 13.31),
+            (13.35, 13.35),
+            (15.678, 15.67),
+            (100.777, 100.77),
+            (16.0, 16.0),
+        ] {
+            assert_eq!(size(own, true), chrome);
+        }
+        assert_eq!(size(13.3333, false), 13.3333);
     }
 
     #[test]

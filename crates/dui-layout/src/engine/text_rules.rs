@@ -616,10 +616,12 @@ pub(super) fn end_line_at_hyphen(
 
 /// Kern the spaces with the letters beside them. Words are measured alone, but text of one
 /// style is shaped as one run, also across inline boxes without edges, and fonts kern some
-/// letters with a space, such as "A " in Arial. As in shaping, the first character of a pair
-/// takes the change.
+/// letters with a space, such as "A " in Arial or a closing quote in Times. As in shaping, the
+/// first character of a pair takes the change.
 pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMeasurer) {
-    let kerned = |ch: &char| ch.is_alphanumeric() || ch.is_ascii_punctuation();
+    let kerned = |ch: &char| {
+        ch.is_alphanumeric() || ch.is_ascii_punctuation() || matches!(ch, '\u{2010}'..='\u{2027}')
+    };
     let mut known: Vec<(char, bool, TextStyle, f64)> = Vec::new();
     let mut kerning = |ch: char, first: bool, space: &InlineSegment| {
         let style = &space.style;
