@@ -3068,7 +3068,7 @@
               "borderColor": "$outline"
             },
             "when": [
-              {"if": ["checked"], "style": {"background": "$primary", "borderColor": "$primary"}},
+              {"if": ["checked"], "style": {"background": "$primary", "borderColor": "#00000000"}},
               {
                 "if": ["disabled"],
                 "style": {"borderColor": "$onSurface/0.12", "background": "$surfaceContainerHighest/0.12"}

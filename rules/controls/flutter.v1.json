@@ -203,7 +203,7 @@
               "borderColor": "$outline"
             },
             "when": [
-              {"if": ["checked"], "style": {"background": "$primary", "borderColor": "$primary"}},
+              {"if": ["checked"], "style": {"background": "$primary", "borderColor": "#00000000"}},
               {
                 "if": ["disabled"],
                 "style": {
@@ -5623,10 +5623,13 @@
                 "when": [
                   {
                     "if": ["checked"],
-                    "style": {"background": "$primary", "borderColor": "$primary"}
+                    "style": {"background": "$primary", "borderColor": "#00000000"}
                   },
-                  {"if": ["mixed"], "style": {"background": "$primary", "borderColor": "$primary"}},
-                  {"if": ["error"], "style": {"borderColor": "$error"}},
+                  {"if": ["mixed"], "style": {"background": "$primary", "borderColor": "#00000000"}},
+                  {
+                    "if": ["error", "!checked", "!mixed"],
+                    "style": {"borderColor": "$error"}
+                  },
                   {"if": ["error", "checked"], "style": {"background": "$error"}},
                   {"if": ["error", "mixed"], "style": {"background": "$error"}},
                   {

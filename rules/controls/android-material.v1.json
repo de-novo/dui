@@ -9840,7 +9840,7 @@
                     "if": ["checked"],
                     "style": {
                       "background": "$primary",
-                      "borderColor": "$primary"
+                      "borderColor": "#00000000"
                     }
                   },
                   {

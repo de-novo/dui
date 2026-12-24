@@ -400,3 +400,22 @@ fn every_place_of_a_part_is_in_the_looks_that_the_table_says() {
     );
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+fn length(element: &Element, property: P) -> f64 {
+    match value(element, property) {
+        V::Length { value, .. } => *value,
+        other => panic!("{property:?} is {other:?}"),
+    }
+}
+
+/// The edge of a switch or a checkbox that is on shows nothing of its own.
+#[test]
+fn a_filled_control_of_flutter_has_no_edge_in_another_color() {
+    for (kind, name, given) in [("switch", "track", "track"), ("checkbox", "box", "box")] {
+        let control = json!({ "kind": kind, "look": "flutter", "state": ["checked"],
+            "parts": [said(given, &[], json!([color("background", "#ff0000")]))] });
+        let model = drawn(control, &[]);
+        let edge = part(root(&model), name);
+        assert_eq!(drawn_in(edge, P::BorderTopColor), "#00000000", "{kind}");
+    }
+}
