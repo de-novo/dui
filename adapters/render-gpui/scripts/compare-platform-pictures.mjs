@@ -17,7 +17,9 @@
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
-// glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
+// glyphs with their own antialiasing. What no rasterizer makes counts all the same
+// (picture-extents.mjs): a box behind the text that ends elsewhere or has another color, and a
+// text whose ink is over a point wider or narrower. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
@@ -42,6 +44,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
+import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
@@ -498,12 +501,14 @@ function item(kind, text, at, numbers, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. One
+/// that is tight around the ink of a text leaves out its faintest pixels, so it gets a point.
 function textRects(one) {
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
-  return textFrames(one, marginOf(one), scale).map(({ x, y, width, height }) => {
-    const [left, top] = [Math.floor(x) - 1, Math.floor(y) - 1];
-    return { left, top, right: Math.ceil(left + width) + 2, bottom: Math.ceil(top + height) + 2 };
+  return textFrames(one, marginOf(one), scale).map((frame) => {
+    const more = frame.tight ? scale : 1;
+    const [left, top] = [Math.floor(frame.x) - more, Math.floor(frame.y) - more];
+    return { frame, left, top, right: Math.ceil(left + frame.width) + 2 * more, bottom: Math.ceil(top + frame.height) + 2 * more };
   });
 }
 
@@ -582,7 +587,11 @@ function compare(job, limit) {
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
   const mark = marksOf(job.case)(dui, platform);
-  const rects = textRects(job.case);
+  // The pixels of a text do not count, but for those that no rasterizer makes.
+  const rects = textRects(job.case).map((rect) => ({ ...rect, ...extentsIn([dui, platform], rect.frame, scale) }));
+  const excused = rects.filter(({ wider }) => !wider);
+  const boxes = new Set(rects.flatMap(({ box }) => box));
+  for (const at of boxes) mark[at] = 1;
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
   mark.forEach((set, at) => {
@@ -592,7 +601,7 @@ function compare(job, limit) {
       skipped += 1;
       return;
     }
-    if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
+    if (!boxes.has(at) && excused.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
@@ -600,7 +609,9 @@ function compare(job, limit) {
   const places = textPlaces(job.case, marginOf(job.case), scale);
   const words = otherWords(job, places, report.texts, [dui, platform]);
   const moved = movedTexts(places, [dui, platform], scale);
-  return { pixels, text, skipped, texts, words, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  // The places begin with the frames of the rects.
+  const resized = rects.flatMap(({ wider }, at) => (wider ? [{ text: places[at].text, wider }] : []));
+  return { pixels, text, skipped, texts, words, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -684,7 +695,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
-for (const line of reportMoved(rows, look)) console.log(line);
+for (const line of [...reportMoved(rows, look), ...reportWider(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);

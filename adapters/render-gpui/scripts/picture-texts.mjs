@@ -23,7 +23,8 @@ function colorsIn(picture, { x, y, width, height }) {
   return colors;
 }
 
-function mostCommon(colors) {
+/** The color that most of them are. */
+export function mostCommon(colors) {
   const counts = new Map();
   for (const color of colors) counts.set(String(color), (counts.get(String(color)) ?? 0) + 1);
   const [color] = [...counts].reduce((best, one) => (one[1] > best[1] ? one : best));
@@ -44,7 +45,8 @@ function around(picture, { x, y, width, height }) {
   return [side(x - 2, y - 2, width + 4, 1), side(x - 2, y + height + 1, width + 4, 1), side(x - 2, y, 1, height), side(x + width + 1, y, 1, height)].flat();
 }
 
-const furthest = (colors, ground) => colors.reduce((best, color) => (spread(color, ground) > spread(best, ground) ? color : best), ground);
+/** The color that is furthest from the ground. */
+export const furthest = (colors, ground) => colors.reduce((best, color) => (spread(color, ground) > spread(best, ground) ? color : best), ground);
 
 /** How many of the colors lie at least halfway from the ground to the ink. */
 function inked(colors, ground, ink) {
@@ -122,6 +124,8 @@ const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * 
  * whole control. */
 function namedFrames(one, margin, scale) {
   const parts = one.parts ?? {};
+  // A view of several lines says where each stands, and has no label.
+  const labels = [...(parts.labels ?? []), ...(parts.lines ?? [])];
   const title = parts.labels ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
   // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
   const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
@@ -129,7 +133,7 @@ function namedFrames(one, margin, scale) {
   const placed = (frame) => inPixels({ ...frame, x: frame.x - (inset.left ?? 0), y: frame.y - (inset.top ?? 0) }, margin, scale);
   return [
     ...(title ? [{ frame: title }] : []),
-    ...(parts.labels ?? []).map(({ text, frame }) => ({ name: typeof text === "string" ? text : undefined, frame })),
+    ...labels.map(({ text, frame }) => ({ name: typeof text === "string" ? text : undefined, frame })),
     ...words.map(([name, { x, y, width, height }]) => ({ name, frame: { x, y, width, height, tight: true } })),
   ].map(({ name, frame }) => ({ name, frame: placed(frame) }));
 }
