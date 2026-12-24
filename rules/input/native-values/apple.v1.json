@@ -3837,6 +3837,10 @@
     }
    ],
    "same": {
+    "SwiftUI._SystemShapeStyle.primaryFill": "AppKit.NSColor.labelColor",
+    "SwiftUI._SystemShapeStyle.secondaryFill": "AppKit.NSColor.secondaryLabelColor",
+    "SwiftUI._SystemShapeStyle.tertiaryFill": "AppKit.NSColor.tertiaryLabelColor",
+    "SwiftUI._SystemShapeStyle.quaternaryFill": "AppKit.NSColor.quaternaryLabelColor",
     "AppKit.NSColor.black": "AppKit.NSColor.blackColor",
     "AppKit.NSColor.blue": "AppKit.NSColor.blueColor",
     "AppKit.NSColor.brown": "AppKit.NSColor.brownColor",

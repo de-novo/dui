@@ -2469,6 +2469,18 @@
             "usesAutomaticRowHeights": {"numberWhen": ["fitted-rows", true]}
           }
         },
+        "AppKit.NSOutlineView": {
+          "kind": "table",
+          "numbers": {"tree": 1},
+          "arguments": {
+            "style": {"variant": {"automatic": null, "inset": null, "plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]},
+            "rowHeight": {"number": "row-height"},
+            "selectionHighlightStyle": {"variant": {"regular": null, "none": null, "sourceList": "source-list"}},
+            "usesAutomaticRowHeights": {"numberWhen": ["fitted-rows", true]},
+            "indentationPerLevel": {"number": "per-level"}
+          }
+        },
         "AppKit.NSTextField": {
           "kind": "text-field",
           "arguments": {
@@ -2581,7 +2593,7 @@
         "SwiftUI.GroupBox": {"kind": "group-box", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.List": {
           "kind": "list",
-          "arguments": {"listStyle": {"variant": {"automatic": null, "inset": "inset", "plain": "plain", "sidebar": "sidebar", "bordered": "bordered"}, "parts": {"alternatesRowBackgrounds": {"numberWhen": ["striped", true]}}}}
+          "arguments": {"listStyle": {"variant": {"automatic": null, "inset": "inset", "plain": "plain", "sidebar": "sidebar", "bordered": "bordered"}, "parts": {"alternatesRowBackgrounds": {"numberWhen": ["striped", true]}}}, "sidebarRowSize": {"size": {"small": "small", "medium": null, "large": "large"}}}
         },
         "SwiftUI.NavigationLink": {"kind": "button"},
         "SwiftUI.Menu": {"kind": "menu-button", "arguments": {"menuStyle": {"variant": {"automatic": null, "button": null, "borderedButton": null, "borderlessButton": "borderless"}}}},
