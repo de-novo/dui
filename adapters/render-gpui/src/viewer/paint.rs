@@ -3,6 +3,7 @@
 use super::{
     Rect, Viewer,
     archive::{Card, DataMark, Frame},
+    edge,
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -68,35 +69,6 @@ pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
         Some(node)
     } else {
         node.children.iter().find_map(|child| find(child, id))
-    }
-}
-
-fn edge(from: Rect, to: Rect, ink: u32, window: &mut Window) {
-    let (a, b, sign) = if from.origin.y == to.origin.y {
-        if from.origin.x < to.origin.x {
-            (from.right_center(), to.left_center(), 1.)
-        } else {
-            (from.left_center(), to.right_center(), -1.)
-        }
-    } else {
-        (from.right_center(), to.left_center(), 1.)
-    };
-    let mut line = PathBuilder::stroke(px(1.5));
-    line.move_to(a);
-    if a.y != b.y {
-        let gap = (from.size.width * 0.16).min(px(20.));
-        let lane = from.top() - px(4.);
-        line.line_to(a + point(gap, px(0.)));
-        line.line_to(point(a.x + gap, lane));
-        line.line_to(point(b.x - gap, lane));
-        line.line_to(b - point(gap, px(0.)));
-    }
-    line.line_to(b);
-    line.move_to(b - point(px(5. * sign), px(4.)));
-    line.line_to(b);
-    line.line_to(b - point(px(5. * sign), px(-4.)));
-    if let Ok(path) = line.build() {
-        window.paint_path(path, rgb(ink));
     }
 }
 
@@ -205,7 +177,8 @@ impl Viewer {
             let ends = self.archive.ends();
             for &(a, b) in self.archive.edges.iter().chain(&ends) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
-                    edge(from, to, colors.link, window);
+                    let (from, to) = (self.camera.frame(from), self.camera.frame(to));
+                    edge::paint(from, to, colors.link, window);
                 }
             }
             for (i, rect) in rects.iter().enumerate() {
