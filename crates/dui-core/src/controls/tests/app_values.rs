@@ -439,3 +439,29 @@ fn the_tick_marks_of_a_style_are_those_of_a_control_that_states_none() {
     let own = json!({ "tickMarks": 2 });
     assert_eq!(taken("uikit", own, marks(3.0)), (Some(2.0), None));
 }
+
+/// `UISlider.TrackConfiguration.ticks` says where the marks stand: a look has them as numbers in
+/// the range of the control.
+#[test]
+fn the_places_of_marks_are_numbers_in_the_range_of_the_control() {
+    let taken = |numbers: Value, side: &str| {
+        let word = |property: &str, value: &str| {
+            json!({ "property": property, "value": { "kind": "keyword", "value": value },
+                    "from": { "syntax": "inline", "text": "own", "location": location() } })
+        };
+        let style = json!([
+            word("tickMarkPositions", "\"0.25 1\""),
+            word("tickMarkSide", side)
+        ]);
+        let control = json!({ "kind": "slider", "look": "uikit", "numbers": numbers });
+        let mut model = model(control, &[], style);
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        let numbers = root(&model).control.clone().expect("a control").numbers;
+        ["mark-before-1", "mark-after-1", "mark-after-2"].map(|name| numbers.get(name).copied())
+    };
+    assert_eq!(taken(json!({}), "auto"), [None, Some(0.25), Some(1.0)]);
+    let range = json!({ "minimum": 10, "maximum": 30 });
+    assert_eq!(taken(range, "both"), [Some(15.0), Some(15.0), Some(30.0)]);
+    let own = json!({ "mark-after-1": 0.5 });
+    assert_eq!(taken(own, "auto"), [None, Some(0.5), None]);
+}

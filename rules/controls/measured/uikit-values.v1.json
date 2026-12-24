@@ -106,6 +106,8 @@
     "constraint-shrinks-height-second": {"size":[60,72]},
     "control-slider-track": {"size":[176,50]},
     "control-slider-thumb": {"size":[176,50]},
+    "control-slider-ticks": {"size":[176,50]},
+    "control-slider-tick-places": {"size":[176,50]},
     "control-switch-thumb": {"size":[79,44]},
     "control-progress-track": {"size":[176,20]},
     "control-size-mini": {"size":[120,60]},

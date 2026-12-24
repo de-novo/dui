@@ -11111,14 +11111,45 @@
             },
             "parts": [
               {
+                "name": "tick-places",
+                "only": [
+                  "has:mark-after-1"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 37,
+                  "top": 24,
+                  "height": 3
+                },
+                "parts": [
+                  {
+                    "name": "tick",
+                    "repeat": "each:mark-after",
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "each",
+                        "percent": 100,
+                        "plus": 16.5
+                      },
+                      "width": 3,
+                      "height": 3,
+                      "borderRadius": 1.5,
+                      "background": "$sliderTick"
+                    }
+                  }
+                ]
+              },
+              {
                 "name": "ticks",
                 "only": [
                   "has:tickMarks"
                 ],
                 "style": {
                   "position": "absolute",
-                  "left": 17,
-                  "right": 17,
+                  "left": 16.5,
+                  "right": 17.5,
                   "top": 24,
                   "height": 3
                 },
