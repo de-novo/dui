@@ -270,6 +270,8 @@ pub enum FollowEnd {
     Stopped,
     /// The page asked for a full reload: this document cannot take the change.
     Reload,
+    /// The document is still right, but its old modules fill the memory: open a fresh one.
+    Renewed,
     /// The worker ended by itself.
     Closed,
 }

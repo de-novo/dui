@@ -158,6 +158,20 @@ impl Screens {
             .map(|picture| Arc::clone(&picture.model))
     }
 
+    pub(super) fn is_current(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.condition == Condition::Current)
+    }
+
+    /// What the picture of `name` was made of.
+    pub(super) fn loaded(&self, name: &str) -> ServedInputs {
+        self.known
+            .get(name)
+            .map(|screen| screen.inputs.clone())
+            .unwrap_or_default()
+    }
+
     pub(super) fn is_loading(&self, name: &str) -> bool {
         self.known
             .get(name)
@@ -181,12 +195,16 @@ impl Screens {
         screen.revision = revision;
         match outcome.picture {
             Ok((model, times)) => {
-                // The viewer asks for a picture by the revision in which it heard of it.
-                screen.picture = Some(Picture {
-                    number: revision,
-                    model,
-                    times,
-                });
+                // The viewer asks for a picture by the revision in which it heard of it, and
+                // has nothing to do for one that it shows already.
+                let known = screen.picture.as_ref();
+                if known.is_none_or(|picture| picture.model != model) {
+                    screen.picture = Some(Picture {
+                        number: revision,
+                        model,
+                        times,
+                    });
+                }
                 screen.condition = Condition::Current;
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
@@ -333,6 +351,20 @@ mod tests {
         }
         screens.compare("a", &inputs(&[("/b", Some("1"))]), 6);
         assert_eq!(condition(&screens, "b"), Condition::Current);
+    }
+
+    #[test]
+    fn the_same_picture_again_is_no_new_one() {
+        let mut screens = screens();
+        screens.finish("a", outcome(Ok(()), &[("/a", Some("2"))]), 5);
+        assert!(screens.model(2).is_some(), "the viewer has it already");
+        assert!(screens.model(5).is_none());
+        assert!(screens.is_current("a"));
+        assert_eq!(screens.loaded("a"), inputs(&[("/a", Some("2"))]));
+        let mut other = outcome(Ok(()), &[]);
+        other.picture = Ok((Arc::from(&b"[]"[..]), Value::Null));
+        screens.finish("a", other, 6);
+        assert!(screens.model(6).is_some());
     }
 
     #[test]

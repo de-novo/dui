@@ -3,6 +3,7 @@
 
 mod page;
 mod rest;
+mod saves;
 mod screens;
 
 pub(super) use screens::ScreenSource;
@@ -49,6 +50,10 @@ struct LiveState {
     screens: Screens,
     /// Counts what the server said, and what else asks for a look at all screens.
     words: u64,
+    /// When the shown page took in something from the server last.
+    last_word: Option<Instant>,
+    /// A saved file that the server said nothing about.
+    note: Option<String>,
     /// What the server answered when all screens were looked at last.
     answers: ServedInputs,
 }
@@ -128,15 +133,18 @@ impl LiveServer {
             state.revision += 1;
             state.screens = Screens::new(source.names(), state.revision);
             state.answers = ServedInputs::default();
+            state.last_word = None;
+            state.note = None;
             state.shown = Some(Shown {
                 frame,
-                source,
+                source: Arc::clone(&source),
                 screen: String::new(),
                 page: Cancel::new(),
                 rest,
             });
         }
         rest::start(&self.inner, &flag);
+        saves::start(&self.inner, &source, &flag);
         self.show(screen);
     }
 
@@ -173,10 +181,17 @@ impl LiveServer {
             };
             state = self.inner.changed.wait_timeout(state, remaining).ok()?.0;
         }
+        let shown = &state.shown.as_ref()?.screen;
+        // A screen that loads or failed says already that its picture is old.
+        let note = state
+            .note
+            .as_ref()
+            .filter(|_| state.screens.is_current(shown));
         Some(json!({
             "status": "ok",
             "revision": state.revision,
-            "shown": state.shown.as_ref()?.screen,
+            "shown": shown,
+            "note": note,
             "screens": state.screens.report(since),
         }))
     }
@@ -187,9 +202,23 @@ impl LiveServer {
     }
 }
 
+impl LiveState {
+    fn server_spoke(&mut self) {
+        self.words += 1;
+        self.last_word = Some(Instant::now());
+    }
+}
+
 impl Inner {
     fn lock(&self) -> Option<MutexGuard<'_, LiveState>> {
         self.state.lock().ok()
+    }
+
+    /// Says `note` from now on. Only another one is news for the viewer.
+    fn note(&self, cancel: &AtomicBool, note: Option<String>) {
+        if self.lock().is_some_and(|state| state.note != note) {
+            self.change(cancel, |state| state.note = note);
+        }
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order

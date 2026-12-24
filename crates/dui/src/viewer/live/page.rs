@@ -43,7 +43,7 @@ pub(super) fn follow(
                     if let Some(outcome) = outcome {
                         state.screens.finish(screen, outcome, revision);
                     }
-                    state.words += 1;
+                    state.server_spoke();
                 })
             })
         });
@@ -51,8 +51,11 @@ pub(super) fn follow(
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
             Ok(FollowEnd::Reload) => {
+                inner.change(cancel, |state| state.last_word = Some(Instant::now()));
                 say(Condition::Loading);
             }
+            // The picture is right while a fresh page opens.
+            Ok(FollowEnd::Renewed) => {}
             Ok(FollowEnd::Closed) => {
                 say(Condition::Failed("the page ended".to_owned()));
                 thread::sleep(RETRY);

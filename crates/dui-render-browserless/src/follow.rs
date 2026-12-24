@@ -81,9 +81,15 @@ pub(crate) fn follow(
     let folder = directory.path().to_owned();
     let (sender, facts) = mpsc::channel();
     thread::spawn(move || read_facts(lines, &folder, &sender));
+    let mut renewed = false;
     while let Ok(mut fact) = facts.recv() {
         // Whoever draws is slower than a developer who saves many times: only the last counts.
         while let Ok(newer) = facts.try_recv() {
+            // The worker's last word. What it said before is still right.
+            if matches!(newer, Fact::Renewed) {
+                renewed = true;
+                break;
+            }
             fact = fact.or_newer(newer);
         }
         let step = match fact {
@@ -91,9 +97,13 @@ pub(crate) fn follow(
             Fact::Reload => return Ok(FollowEnd::Reload),
             Fact::Broken { reason } => FollowStep::Broken { reason },
             Fact::Settled { file, fact } => FollowStep::Settled(settled(&file, fact)?),
+            Fact::Renewed => return Ok(FollowEnd::Renewed),
         };
         if !take(step) {
             return Ok(FollowEnd::Stopped);
+        }
+        if renewed {
+            return Ok(FollowEnd::Renewed);
         }
     }
     Ok(FollowEnd::Closed)
@@ -105,6 +115,7 @@ enum Fact {
     Broken { reason: String },
     Unchanged,
     Reload,
+    Renewed,
 }
 
 impl Fact {
@@ -113,6 +124,7 @@ impl Fact {
     fn read(line: &str, folder: &Path) -> Option<Self> {
         let fact: Value = serde_json::from_str(line).ok()?;
         match fact["follow"].as_str()? {
+            "reload" if fact["because"] == "memory" => Some(Self::Renewed),
             "reload" => Some(Self::Reload),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
@@ -136,13 +148,13 @@ impl Fact {
             (_, Self::Unchanged) => self,
             (
                 Self::Settled { file, .. },
-                Self::Settled { .. } | Self::Broken { .. } | Self::Reload,
+                Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
             ) => {
                 // Nobody will read this one.
                 let _ = fs::remove_file(file);
                 newer
             }
-            (Self::Broken { .. } | Self::Unchanged | Self::Reload, _) => newer,
+            (Self::Broken { .. } | Self::Unchanged | Self::Reload | Self::Renewed, _) => newer,
         }
     }
 }
@@ -181,6 +193,10 @@ mod tests {
             Some(Fact::Settled { file, .. }) if file == Path::new("/private/worker/out.1")
         ));
         assert!(matches!(read(r#"{"follow":"reload"}"#), Some(Fact::Reload)));
+        assert!(matches!(
+            read(r#"{"follow":"reload","because":"memory"}"#),
+            Some(Fact::Renewed)
+        ));
         assert!(matches!(
             read(r#"{"follow":"broken","reason":"a.ts:1:2"}"#),
             Some(Fact::Broken { reason }) if reason == "a.ts:1:2"
