@@ -62,15 +62,15 @@ pub(super) fn page_of(address: &str) -> String {
     fragment.map_or_else(|| path.to_owned(), |fragment| format!("{path}#{fragment}"))
 }
 
+/// What the last sign-in with the form at `form` came to.
+pub(super) fn last_sign_in(context: &ProbeContext, form: &str) -> Option<SignIn> {
+    cache_file::read(&place(context, form)?)
+}
+
 /// Signs in with the form at `form`, which the application shows instead of the screen of `context`.
 pub(super) fn sign_in(context: &ProbeContext, form: &str) -> Option<SignIn> {
-    let place = place(context, form);
-    let kept = place.as_ref().and_then(cache_file::read::<SignIn>);
-    if let Some(kept) = kept.filter(|kept| kept.is_current(context)) {
-        return Some(kept);
-    }
     let done = submit(context, form)?;
-    if let Some(place) = place {
+    if let Some(place) = place(context, form) {
         cache_file::write(&place, &done);
     }
     Some(done)
@@ -125,8 +125,13 @@ fn outcome_of(output: &Value, form: &str) -> Outcome {
 }
 
 impl SignIn {
+    /// Whether another sign-in gives an application the same session.
+    pub(super) fn gives_the_same_as(&self, other: &Self) -> bool {
+        self.page == other.page && self.outcome == other.outcome
+    }
+
     /// Whether everything that the sign-in was made of is still the same.
-    fn is_current(&self, context: &ProbeContext) -> bool {
+    pub(super) fn is_current(&self, context: &ProbeContext) -> bool {
         if !context.served {
             let files = self.files.keys().cloned().collect();
             return !self.files.is_empty()

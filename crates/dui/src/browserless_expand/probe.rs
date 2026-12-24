@@ -353,6 +353,11 @@ pub(super) fn execute_probe(
     measurement_feedback: Option<PathBuf>,
     input_provenance: &str,
 ) -> Result<(Value, SourceModel), ProbeFailure> {
+    if measurement_feedback.is_none()
+        && let Some(start) = &context.starting_answers
+    {
+        return start.execute(context, model, component, input_provenance);
+    }
     execute_probe_detailed(
         context,
         model,

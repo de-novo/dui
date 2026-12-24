@@ -16,6 +16,7 @@ use super::{
     },
     cache_file,
     first_run::execute_first,
+    kept_answers::StartingAnswers,
     plan::ExecutionPlan,
     session_search::{Chosen, Search, Session, choose_run, shows_sign_in},
 };
@@ -23,7 +24,7 @@ use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 /// Changes when the meaning of an entry does.
 const FOLDER: &str = "screen-openings/v1";
@@ -89,12 +90,14 @@ impl Opening {
         model: &SourceModel,
         request: &PrepareModelRequest<'_>,
         plan: &ExecutionPlan,
+        answers: Option<Arc<StartingAnswers>>,
     ) -> Option<Chosen> {
-        let context = if self.behind_hash {
+        let mut context = if self.behind_hash {
             context_with_hash_route(&plan.context)?
         } else {
             plan.context.clone()
         };
+        context.starting_answers = answers;
         let search = Search::new(model, request, plan, context);
         let chosen = match &self.shown {
             Shown::Screen => Chosen::plain(
@@ -152,13 +155,23 @@ pub(super) fn open(
     Ok(chosen)
 }
 
-/// The screen that the last execution of the same request opened, opened in the same way.
+/// The screen that the last execution of the same request opened, opened in the same way and with
+/// the layout answers that it agreed with.
 pub(super) fn reopen(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Option<Chosen> {
-    cache_file::read::<Opening>(&place(request, plan)?)?.reopen(model, request, plan)
+    let known = cache_file::read::<Opening>(&place(request, plan)?);
+    let is_known = known.is_some();
+    let opening = known.unwrap_or(Opening {
+        behind_hash: false,
+        shown: Shown::Screen,
+    });
+    let again = |answers| opening.reopen(model, request, plan, answers);
+    StartingAnswers::read(request, plan)
+        .and_then(|answers| again(Some(answers)))
+        .or_else(|| is_known.then(|| again(None)).flatten())
 }
 
 /// Keeps how `chosen` was opened for the next execution.
@@ -177,22 +190,28 @@ pub(super) fn remember(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan, 
 
 /// The place of an entry. It names the request and not the build, because it is for the next one.
 fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
+    cache_file::place(FOLDER, &request_key(request, plan)?)
+}
+
+/// What names the request to the executions after it.
+pub(super) fn request_key(
+    request: &PrepareModelRequest<'_>,
+    plan: &ExecutionPlan,
+) -> Option<Value> {
     let context = &plan.context;
     if context.redirect.is_some() {
         return None;
     }
-    cache_file::place(
-        FOLDER,
-        &json!({
-            "project": context.project_root,
-            // A document that the server entry rendered has a new place each time.
-            "document": context.server_html_tempdir.is_none().then_some(&context.html),
-            "url": context.base_url,
-            "component": request.component,
-            "state": request.state,
-            "inputs": request.inputs,
-        }),
-    )
+    // A document that a server gave has a new place each time.
+    let is_built = context.server_html_tempdir.is_none() && !context.served;
+    Some(json!({
+        "project": context.project_root,
+        "document": is_built.then_some(&context.html),
+        "url": context.base_url,
+        "component": request.component,
+        "state": request.state,
+        "inputs": request.inputs,
+    }))
 }
 
 #[cfg(test)]
