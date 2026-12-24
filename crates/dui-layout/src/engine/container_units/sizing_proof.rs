@@ -154,7 +154,8 @@ fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
 /// automatic minimum can silently replace it by a content measurement. Flex and grid
 /// items have such content-based automatic minima; ordinary block layout treats the
 /// automatic minimum as zero. Table layout can grow even a fixed preferred width from
-/// contents, so it is outside the proven subset.
+/// contents, so it is outside the proven subset. The automatic minimum of a box whose
+/// contents the containment pass took out of its width does not count them either.
 fn container_definite_input_proven(
     builder: &Builder<'_>,
     record: &Record,
@@ -172,16 +173,15 @@ fn container_definite_input_proven(
     {
         return false;
     }
-    if matches!(minimum, Auto::Auto)
-        && record.parent.is_some_and(|parent| {
+    let contents_counted = axis == ContainerAxis::Block || !builder.detached_inline(record.taffy);
+    let sized_by_line = || {
+        record.parent.is_some_and(|parent| {
             builder.tree.style(parent).is_ok_and(|parent_style| {
                 matches!(parent_style.display, Display::Flex | Display::Grid)
             })
         })
-    {
-        return false;
-    }
-    true
+    };
+    !(matches!(minimum, Auto::Auto) && contents_counted && sized_by_line())
 }
 
 /// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute

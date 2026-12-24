@@ -1,7 +1,13 @@
+//! Size containment, and the layout of contents that are apart from their box.
+//!
 //! Inline size containment has different inline and block intrinsic contributions.
-//! Keep a grid in its parent with an empty inline contribution, then measure its
+//! Keep a box in its parent with an empty inline contribution, then measure its
 //! contents at the allocated width. Records still point to the original model
 //! parent, so detached layout does not create a box in the returned tree.
+
+mod inline_size;
+
+pub(super) use inline_size::UNSUPPORTED as INLINE_SIZE_UNSUPPORTED;
 
 use super::{
     box_style::BoxContainment,
@@ -13,19 +19,12 @@ use super::{
     tree_build::{builder::Builder, record::record_unresolved},
 };
 use crate::measure::TextStyle;
-use std::collections::BTreeSet;
 use taffy::{
     AvailableSpace, NodeId,
     prelude::{
-        AlignItems, BoxSizing, Dimension, Display, GridAutoFlow, LengthPercentage, Position, Rect,
-        Size, Style, TaffyTree,
+        BoxSizing, Dimension, Display, LengthPercentage, Position, Rect, Size, Style, TaffyTree,
     },
-    style_helpers::flex,
 };
-
-/// Inline-size containment of a box with element children is not laid out.
-pub(super) const INLINE_SIZE_UNSUPPORTED: &str =
-    "containment: inline-size containment of a box with element children is not laid out";
 
 /// Why the contents of a size-contained box cannot be laid out apart from it.
 const ESCAPING: &str = "a positioned descendant is placed outside the box";
@@ -51,30 +50,30 @@ pub(super) struct SizeBoundary {
     inner: NodeId,
 }
 
-// A nested boundary would require a bottom-up solve. An escaping positioned box
-// must keep its original containing block, which a detached layout cannot supply.
+// An escaping positioned box must keep its original containing block, which a detached
+// layout cannot supply.
 fn independent(
     tree: &TaffyTree<LeafContext>,
     node: NodeId,
-    candidates: &BTreeSet<u64>,
     positioned: bool,
 ) -> Result<bool, LayoutError> {
     for child in tree.children(node)? {
         let position = tree.style(child)?.position;
-        if candidates.contains(&u64::from(child))
-            || position == Position::Fixed
+        if position == Position::Fixed
             || (position == Position::Absolute && !positioned)
-            || !independent(
-                tree,
-                child,
-                candidates,
-                positioned || position.is_positioned(),
-            )?
+            || !independent(tree, child, positioned || position.is_positioned())?
         {
             return Ok(false);
         }
     }
     Ok(true)
+}
+
+/// Whether the box scrolls, whose scroll extent comes from the contents in it.
+fn scrolls(style: &Style) -> bool {
+    [style.overflow.x, style.overflow.y]
+        .iter()
+        .any(|axis| axis.is_scroll_container())
 }
 
 /// The style that gives a detached box exactly the border box of `layout`.
@@ -170,88 +169,6 @@ impl From<taffy::TaffyError> for LayoutError {
 }
 
 impl Builder<'_> {
-    pub(super) fn prepare_containment(
-        &mut self,
-        ids: &BTreeSet<String>,
-    ) -> Result<(), LayoutError> {
-        if ids.is_empty() {
-            return Ok(());
-        }
-        let candidates: BTreeSet<_> = self
-            .records
-            .iter()
-            .filter(|r| ids.contains(&r.model_id))
-            .map(|r| u64::from(r.taffy))
-            .collect();
-        for record in &self.records {
-            let outer = record.taffy;
-            if !candidates.contains(&u64::from(outer))
-                || record.display.as_deref() != Some("grid")
-                || record.width_auto != Some(true)
-            {
-                continue;
-            }
-            let Some(parent) = record.parent else {
-                continue;
-            };
-            let parent_style = self.tree.style(parent)?;
-            let mut style = self.tree.style(outer)?.clone();
-            if !matches!(parent_style.display, Display::Grid | Display::Flex)
-                || style.aspect_ratio.is_some()
-                || style.position.is_out_of_flow()
-                || style.align_self.unwrap_or(parent_style.align_items) == AlignItems::BASELINE
-                || !independent(
-                    &self.tree,
-                    outer,
-                    &candidates,
-                    style.position.is_positioned(),
-                )?
-            {
-                continue;
-            }
-            let nested = std::iter::successors(Some(parent), |id| self.tree.parent(*id))
-                .any(|id| candidates.contains(&u64::from(id)));
-            if nested {
-                continue;
-            }
-            let children = self.tree.children(outer)?;
-            if children.is_empty() {
-                // A grid containing only text may have been collapsed to a text leaf.
-                if style.grid_template_rows.is_empty()
-                    && (style.grid_template_columns.is_empty()
-                        || style.grid_template_columns == [flex(1.0)])
-                    && self
-                        .tree
-                        .get_node_context(outer)
-                        .is_none_or(|ctx| ctx.no_content)
-                {
-                    self.contained.insert(record.model_id.clone());
-                }
-                continue;
-            }
-            let block = self.tree.new_leaf(Style {
-                size: Size::length(0.0),
-                ..Default::default()
-            })?;
-            self.tree.set_children(outer, &[block])?;
-            let inner = self.tree.new_with_children(style.clone(), &children)?;
-            // Keep the original padding, borders, sizing constraints and explicit
-            // columns. The one zero-width item represents the complete block size.
-            style.grid_template_rows.clear();
-            style.grid_auto_rows.clear();
-            style.grid_auto_columns.clear();
-            style.grid_auto_flow = GridAutoFlow::Row;
-            self.tree.set_style(outer, style)?;
-            self.boundaries.push(Boundary {
-                outer,
-                inner,
-                block,
-            });
-            self.contained.insert(record.model_id.clone());
-        }
-        Ok(())
-    }
-
     /// Take the contents of every size-contained container out of its own sizing
     /// (CSS Containment 2 §containment-size). A case the detached layout cannot reproduce
     /// keeps ordinary layout and says so.
@@ -271,12 +188,7 @@ impl Builder<'_> {
                 Some("the outermost box of a layout pass has no parent to size it")
             } else if tracks && partly_given {
                 Some("the tracks of a grid size one axis and a given size the other")
-            } else if !independent(
-                &self.tree,
-                outer,
-                &BTreeSet::new(),
-                style.position.is_positioned(),
-            )? {
+            } else if !independent(&self.tree, outer, style.position.is_positioned())? {
                 Some(ESCAPING)
             } else {
                 None
@@ -395,7 +307,8 @@ impl Builder<'_> {
         let tree = &mut self.tree;
         // A change in block size can indirectly affect assigned widths. A bounded
         // fixed point is required before any of these boxes may supply evidence.
-        for _ in 0..4 {
+        // A box in a contained box takes one round more to reach the outermost height.
+        for _ in 0..4 + self.boundaries.len() {
             compute_tree_layout(tree, root, available, self.measurer)?;
             let mut changed = false;
             for &Boundary {

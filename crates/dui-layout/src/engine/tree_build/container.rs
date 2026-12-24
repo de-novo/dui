@@ -246,8 +246,12 @@ impl Builder<'_> {
         self.note_placement(&element.id, style);
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
-        } else if containment.inline.is_some() {
-            unresolved.push(containment::INLINE_SIZE_UNSUPPORTED.to_owned());
+        } else if let Some(width) = containment.inline {
+            self.inline_contained.insert(u64::from(node), width);
+            let [by_contain, by_container] = containment::INLINE_SIZE_UNSUPPORTED;
+            let container = style.values.contains_key(&sm::StyleProperty::ContainerType);
+            let reason = if container { by_container } else { by_contain };
+            unresolved.push(reason.to_owned());
         }
         let record = self.record(RecordInput {
             id: element.id.clone(),
