@@ -2765,7 +2765,8 @@
               {
                 "if": [
                   "!styled:color",
-                  "!disabled"
+                  "!disabled",
+                  "!inactive"
                 ],
                 "style": {
                   "contentVibrancy": "glass-label",
@@ -2802,7 +2803,8 @@
               {
                 "if": [
                   "!styled:color",
-                  "!disabled"
+                  "!disabled",
+                  "!inactive"
                 ],
                 "style": {
                   "contentVibrancy": "glass-label",
@@ -18010,6 +18012,7 @@
                 "if": [
                   "!styled:color",
                   "!disabled",
+                  "!inactive",
                   "!variant:prominent|bare"
                 ],
                 "style": {
@@ -18032,6 +18035,7 @@
                 "if": [
                   "!styled:color",
                   "!disabled",
+                  "!inactive",
                   "!variant:prominent|bare"
                 ],
                 "style": {
