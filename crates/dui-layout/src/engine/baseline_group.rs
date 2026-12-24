@@ -21,7 +21,6 @@ use super::{
     placed_children,
     tree_build::builder::Builder,
 };
-use crate::pixel_snapping::PixelSnapping;
 use std::collections::BTreeMap;
 use taffy::{
     AvailableSpace, NodeId,
