@@ -1,6 +1,7 @@
 // Named values that are one of several, by what stands around the element: a color for light
 // and dark, a shade of a swatch, a color of the system. The caller gives them as
 // `{ api, args }`, as every named value of an SDK.
+import { composeChoices } from "./compose-choices.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -10,6 +11,8 @@ const valueOf = (item) => (isNode(item) && "value" in item ? item.value : item);
 const differs = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
 
 const CHOICES = {
+  ...composeChoices,
+
   /** A color with members for dark, for more contrast and for a raised surface. A member that
    * the value leaves out is the one without its last condition. */
   byAppearance({ rule, args, around }) {
@@ -41,20 +44,27 @@ const CHOICES = {
   bySystem: ({ api, around }) => around(api, "the colors of the system"),
 };
 
+/** A length with its unit and nothing else. */
+const isLength = (value) => isNode(value) && Object.keys(value).join() === "value,unit";
+
 /** The facts with every value that `values` describes replaced by the member in use. */
 export function withChosen(facts, valuesOf, readerOf) {
-  const pick = (node, platform) => {
-    if (Array.isArray(node)) return node.map((item) => pick(item, platform));
+  const pick = (node, fact) => {
+    const { platform } = fact;
+    if (Array.isArray(node)) return node.map((item) => pick(item, fact));
     if (!isNode(node)) return node;
     const [group, name] = typeof node.api === "string" ? [node.api.slice(0, node.api.lastIndexOf(".")), node.api.split(".").at(-1)] : [];
     const rule = valuesOf(platform)?.[node.api] ?? valuesOf(platform)?.[group];
-    if (rule) return pick(CHOICES[rule.by]({ rule, name, api: node.api, args: node.args ?? {}, around: readerOf(platform) }), platform);
-    return Object.fromEntries(Object.entries(node).map(([key, item]) => [key, pick(item, platform)]));
+    if (rule) return pick(CHOICES[rule.by]({ rule, name, api: node.api, args: node.args ?? {}, path: fact.path, fact, around: readerOf(platform) }), fact);
+    const picked = Object.fromEntries(Object.entries(node).map(([key, item]) => [key, pick(item, fact)]));
+    // A length that a name stood for takes the place of the name.
+    return typeof node.value?.api === "string" && isLength(picked.value) ? picked.value : picked;
   };
   return facts.map((fact) => {
     if (!isNode(fact.value) && !Array.isArray(fact.value)) return fact;
     try {
-      return { ...fact, value: pick(fact.value, fact.platform) };
+      const value = pick(fact.value, fact);
+      return { ...fact, ...(isLength(value) ? value : { value }) };
     } catch (error) {
       if (!(error instanceof Missing)) throw error;
       return { ...fact, value: undefined, problem: error.message };

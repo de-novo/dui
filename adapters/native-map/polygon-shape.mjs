@@ -24,6 +24,7 @@
 //
 // A circular corner is the arc of its radius that touches both sides. Where the arcs of two
 // neighbours are longer than the side between them, both shrink by the same share.
+import { givenOutline } from "./given-outline.mjs";
 import { hasOnly } from "./native-shapes.mjs";
 import { namedOutline } from "./material-shapes.mjs";
 import { boundsOf, moved, scaledToFit } from "./outline-moves.mjs";
@@ -163,6 +164,8 @@ export function polygonPoints(value, size, direction) {
     const segments = hasOnly(value, ["shape", "polygon", "startAngle"]) && namedOutline(value.polygon, value.startAngle);
     return segments ? { boxPath: { segments: shares(segments, { width: 1, height: 1 }) } } : undefined;
   }
+  // What the code of an app returned for the laid-out size.
+  if (value?.shape === "Outline") return givenOutline(value.outline)?.clips?.[0].shape;
   if (value?.shape !== "PolygonShape") return;
   const { factory, geometry, transforms = [] } = value;
   if (!Array.isArray(transforms)) return;

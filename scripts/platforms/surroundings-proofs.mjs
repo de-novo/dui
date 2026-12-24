@@ -19,9 +19,11 @@ const reasonsIn = (value) => {
 
 /** The drawing of recorded calls, on a surface of `size`. */
 function convertCalls({ platform, facts, size }) {
+  if (facts.length === 0) return [];
   const { commands } = convertDrawing(facts.map(([path, value]) => ({ platform, path, value })), size);
   const open = reasonsIn(commands);
-  return [{ commands, ...(open.length ? { open } : {}) }];
+  // As the record holds it, which knows no negative zero.
+  return JSON.parse(JSON.stringify([{ commands, ...(open.length ? { open } : {}) }]));
 }
 
 /** What an element converts to, in a short form: its declarations and the reasons of the rest.

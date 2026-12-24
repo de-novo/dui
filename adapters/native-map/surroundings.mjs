@@ -9,6 +9,7 @@ import { barRules } from "./bar-places.mjs";
 import { callbackRules } from "./callback-results.mjs";
 import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
+import { composeRules } from "./compose-places.mjs";
 import { directionRules } from "./own-direction.mjs";
 import { limitRules } from "./parent-limits.mjs";
 import { insetRules } from "./screen-insets.mjs";
@@ -17,7 +18,7 @@ import { scrollRules } from "./scroll-facts.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { Missing } from "./missing-fact.mjs";
 
-const OPERATIONS = { ...barRules, ...callbackRules, ...carouselRules, ...directionRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
+const OPERATIONS = { ...barRules, ...callbackRules, ...carouselRules, ...composeRules, ...directionRules, ...insetRules, ...limitRules, ...pairRules, ...scrollRules, ...toolbarRules };
 const byInput = new Map();
 for (const [platform, { rules: list }] of Object.entries(rules.platforms))
   for (const rule of list) for (const input of rule.inputs) byInput.set(`${platform}/${input}`, rule);
@@ -67,7 +68,7 @@ export function withSurroundings(facts, around = []) {
       const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, around: reader(platform, around), like });
       const at = found.indexOf(read[0]);
       const rest = (list) => list.filter((fact) => !used.has(fact)).map((fact) => change.change?.(fact) ?? fact);
-      found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at))];
+      found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at)), ...(change.last ?? [])];
     } catch (error) {
       if (!(error instanceof Missing)) throw error;
       found = found.map((fact) => (read.includes(fact) ? { ...fact, value: undefined, problem: error.message } : fact));
