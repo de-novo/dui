@@ -19,6 +19,11 @@ const FITS = 0.5;
  * misfit. Texts that differ otherwise, such as in their width, fit nowhere. */
 const HEALS = 0.6;
 
+/** Where both sides draw the same faces, at most half of the host's ink is unlike ours for a right
+ * word on its place, or on one of the next pixels, and about all of it for another word. */
+const SAME_WORD = 0.6;
+const NEXT = 2;
+
 /** Every move within reach, the shortest first, so that of two equal ones the shorter wins. */
 function moves(wide, high) {
   const all = [];
@@ -120,6 +125,19 @@ export function shiftOf(ours, theirs, frame, scale = 1) {
     for (const [dx, dy] of STEPS) attempt([from.dx + dx, from.dy + dy]);
   }
   return { dx: best.dx, dy: best.dy };
+}
+
+/** Whether our picture shows another word in a frame than the host's, by the shapes of the glyphs.
+ * One letter in a long text changes too little of it: the words of the render report tell that. */
+export function isAnotherText(ours, theirs, frame, scale = 1) {
+  const rect = shown(frame, ours, theirs);
+  const host = inkOf(theirs, rect);
+  const own = host && inkOf(ours, rect);
+  if (!own) return false;
+  // Of a mark that fills half of its place either color can be the most common one.
+  const readings = [own, (x, y) => 1 - own(x, y)].map((ink) => misfits(ink, host, rect));
+  const near = [[0, 0], ...movesOf(scale).filter((move) => Math.max(...move.map(Math.abs)) <= NEXT * scale)];
+  return readings.every(({ misfit, total }) => near.every(([dx, dy]) => misfit(dx, dy, total * SAME_WORD) >= total * SAME_WORD));
 }
 
 /** The texts of `places` that our picture draws elsewhere: their names, and the shift in pixels

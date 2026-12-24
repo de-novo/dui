@@ -82,6 +82,7 @@ mod native_paint;
 mod node_styles;
 mod outline_shadow;
 mod paint_tree;
+mod painted_texts;
 pub(crate) mod paint_units;
 mod painter;
 mod particles;
@@ -135,6 +136,7 @@ pub use layout::{
 };
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;
+pub use painted_texts::{PaintedText, painted_texts};
 pub(crate) use placed::{enter_transform, leave_transform};
 pub(crate) use projection::project;
 pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};

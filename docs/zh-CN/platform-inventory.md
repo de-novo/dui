@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了查找错误文字的判定 `textWrong`。本译文尚未同步。
 > 2026-12-24：英文版新增了转换只在某一状态下生效的 Compose `Style` 代码块的规则（`state-blocks.mjs`），以及日历和时钟按应用语言的数字书写数值的规则（`digits`）。本译文尚未同步。
 > 2026-12-24：英文版的图片比较说明中，文字颜色的比较规则（`textColor`）及其结果有所更改。本译文尚未同步。
 > 2026-12-24：英文版新增了 AppKit 和 Flutter 中位置偏移的文字的数量及原因。本译文尚未同步。

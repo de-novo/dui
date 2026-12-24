@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { movedTexts, reportMoved, shiftOf } from "./picture-shifts.mjs";
+import { isAnotherText, movedTexts, reportMoved, shiftOf } from "./picture-shifts.mjs";
 
 const [WHITE, BLACK, GREY, BLUE] = [[255, 255, 255], [0, 0, 0], [90, 90, 90], [0, 0, 255]];
 /// The stems of a word: their places and heights differ, so that it fits only itself.
@@ -38,6 +38,26 @@ test("another text, or none, has no shift", () => {
   assert.equal(shiftOf(picture(20, 14, { stems: [[1, 2], [2, 2], [5, 2], [6, 2], [7, 2], [10, 2], [11, 2]] }), host, frame), undefined);
   assert.equal(shiftOf(picture(20, 14, { ink: WHITE }), host, frame), undefined);
   assert.equal(shiftOf(host, host, { x: 100, y: 100, width: 5, height: 5 }), undefined);
+});
+
+test("another word in the place of a text is told by its glyphs", () => {
+  const other = picture(20, 14, { stems: [[1, 9], [5, 5], [6, 9], [10, 6], [11, 9], [14, 4]] });
+  assert.equal(isAnotherText(other, host, frame), true);
+  for (const same of [host, picture(20, 14, { ink: GREY, ground: BLUE }), picture(21, 15)]) assert.equal(isAnotherText(same, host, frame), false);
+});
+
+test("a mark that fills about half of its frame is itself on whichever side its color counts as ground", () => {
+  const block = (columns) => picture(20, 14, { stems: Array.from({ length: columns }, (_, at) => [at, 9]) });
+  const half = { x: 20, y: 5, width: 8, height: 9 + 9 };
+  assert.equal(isAnotherText(block(8), block(8), half), false);
+  assert.equal(isAnotherText(block(8), block(8), { ...half, y: 6 }), false);
+  const [own, theirs] = [block(8), block(8)];
+  own.pixels.set(BLACK, (13 * own.width + 20) * 3);
+  assert.equal(isAnotherText(own, theirs, half), false);
+});
+
+test("a text that only one side draws is no other word", () => {
+  assert.equal(isAnotherText(picture(20, 14, { ink: WHITE }), host, frame), false);
 });
 
 test("a frame that holds little but ink is read with the ground around it", () => {
