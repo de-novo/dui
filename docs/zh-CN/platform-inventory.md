@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了转换只在某一状态下生效的 Compose `Style` 代码块的规则（`state-blocks.mjs`）。本译文尚未同步。
 > 2026-12-24：英文版的图片比较说明中，文字颜色的比较规则（`textColor`）及其结果有所更改。本译文尚未同步。
 > 2026-12-24：英文版新增了 AppKit 和 Flutter 中位置偏移的文字的数量及原因。本译文尚未同步。
 > 2026-12-24：英文版新增了 Flutter 控件按应用语言书写的文字（`flutter-words.v1.json`），24 小时表盘和日期输入对话框的测量结果，以及绘制工具提示的条件（`tooltips.v1.json`）。本译文尚未同步。
