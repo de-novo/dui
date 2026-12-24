@@ -2658,6 +2658,15 @@
      ]
     },
     {
+     "make": "imagePaint",
+     "args": {
+      "image": "patternImage"
+     },
+     "inputs": [
+      "UIKit.UIColor.init(patternImage:)"
+     ]
+    },
+    {
      "make": "withAlpha",
      "inputs": [
       "UIKit.UIColor.withAlphaComponent(_:)"

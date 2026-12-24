@@ -1421,6 +1421,9 @@
         }
       },
       "properties": {
+        "UIKit.UIView.backgroundColor": {
+          "property": "background"
+        },
         "opacity": {
           "property": "opacity"
         },

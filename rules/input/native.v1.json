@@ -31672,8 +31672,18 @@
     },
     {
       "input": "iOS/UIKit.UIView.backgroundColor",
-      "property": "background",
-      "kind": "rgba"
+      "writes": [
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "partial": true
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "partial": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIView.bounds",

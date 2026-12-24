@@ -5058,7 +5058,6 @@
       "UIKit.UIBarButtonItem.setBackgroundImage(_:for:style:barMetrics:)",
       "UIKit.UIBarButtonItemStateAppearance.backgroundImage",
       "UIKit.UIButton.setBackgroundImage(_:for:)",
-      "UIKit.UIColor.init(patternImage:)",
       "UIKit.UINavigationBar.backIndicatorImage",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:)",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:barMetrics:)",
