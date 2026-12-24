@@ -166,7 +166,7 @@ export const PANELS = {
     texts: { fixed: ["Copy", "More", "Save to Files"] },
     points: { sheet: [300, 60], ...rim(120), line: [200, 104.8], disc: [31, 292], discMiddle: [59, 287] },
     marks: { typed: [38, 36, 38, 40], more: [130, 140, 38, 28], pages: [45, 262, 30, 38], folder: [129, 264, 38, 31] },
-    words: { label: [100, 44, 60, 26], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], save: [108, 318, 90, 18] },
+    words: { label: [100, 44, 60, 26], app: [26, 195, 68, 16], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], save: [108, 318, 90, 18] },
   },
   "share-sheet-link": {
     ...SHARE,

@@ -6,7 +6,7 @@ import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
 import { COMPONENTS, GAP, HEAD, HIGH, ID, SIDE, SHRUNK, SPACING, small } from "./format-cells.mjs";
 import { apart, pair, placed } from "./shared.mjs";
-import { rim, sheetCorners } from "./sheets.mjs";
+import { rim, SHEET, sheetCorners } from "./sheets.mjs";
 
 const UNITS = { mini: 1, small: 2, regular: 3, large: 4, "extra-large": 5 };
 const HOLDER = { shrink: 1, flexBasis: 0, minWidth: 0, height: HIGH };
@@ -14,7 +14,7 @@ const HOLDER = { shrink: 1, flexBasis: 0, minWidth: 0, height: HIGH };
 const OWN = [[["font-attributes", "extra-large"], ["text-color", "mini"]], [["font-picker", "regular"], ["font-point-size", "small"], ["highlight", "mini"]], [["text-alignment", "regular"], ["list-styles", "regular"]]];
 
 /// The corners of a sheet that floats over the bottom of the screen, below as round as the screen.
-const CORNERS = sheetCorners(38.4, 62.5);
+const CORNERS = sheetCorners(SHEET.above, SHEET.below);
 const END = round(HIGH / 2);
 /// The buttons with the round ends of their capsule.
 const rounded = (cells) => cells.map((one, at) => ({

@@ -5,7 +5,7 @@
 // what the home indicator leaves free.
 import { round } from "../look-facts.mjs";
 import { apart, film, veil } from "./shared.mjs";
-import { rim, sheetCorners } from "./sheets.mjs";
+import { rim, SHEET, sheetCorners } from "./sheets.mjs";
 
 const [LARGE, MEDIUM] = ["sheet-large", "sheet-medium"];
 const FLOATING = "has:height|fraction";
@@ -14,8 +14,6 @@ const COVER = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 const HOME = 34;
 /// How much lower SwiftUI lets its largest sheet begin.
 const SWIFTUI_LOWER = 10;
-/// The corners of a floating sheet as the pictures show them, above and below.
-const CORNERS = [38.4, 62.5];
 const SHADOW = "0px 8px 32px 0px #00000017";
 
 /// How a sheet of UIKit stands on the screen: where the largest one begins, how much smaller a
@@ -48,7 +46,8 @@ function floating(facts, { scale, off }) {
   return {
     if: [FLOATING],
     style: {
-      ...sheetCorners(...CORNERS.map((radius) => round(radius / scale))),
+      // The corners below run beside those of the screen, whose radius is larger by the gap.
+      ...sheetCorners(SHEET.above, round((SHEET.below - off) / scale)),
       marginBottom: off,
       transformOriginX: "50%",
       transformOriginY: "100%",
@@ -84,6 +83,7 @@ export function bottomSheet(facts) {
     open: [
       { if: [FLOATING], what: "How far the glass of the sheet blurs what is behind it: the pictures have an even page there" },
       { if: ["has:grabber", "slot:background"], what: "The bar on a page of the application's own color, which iOS makes from that color; the look has the one on the measured blue" },
+      { if: [FLOATING], what: "The light in the edge of a dark sheet over a page that is not black: it brightens what is behind it, by more than one color over the glass can" },
       { what: "The size of the sheet on a screen of another width than the 402 points of the pictures" },
     ],
     root: {
@@ -94,11 +94,13 @@ export function bottomSheet(facts) {
         { name: "scrim", only: ["!has:undimmed"], style: { ...COVER, background: veil(facts, "sheetScrim", "sheet-swiftui-medium", "scrim") } },
         {
           name: "sheet",
-          style: { position: "relative", direction: "column", shrink: 0, width: "fill", height: { percent: 100, plus: -top }, overflow: "hidden", ...sheetCorners(37.3, 51.4), background: apart(facts, "sheetPage", LARGE, "sheet") },
+          style: { position: "relative", direction: "column", shrink: 0, width: "fill", height: { percent: 100, plus: -top }, overflow: "hidden", ...sheetCorners(SHEET.above, SHEET.below), background: apart(facts, "sheetPage", LARGE, "sheet") },
           when: [
             { if: ["!has:full"], style: { background: apart(facts, "sheetSwiftui", "sheet-swiftui", "sheet") } },
             ...heights(top),
             floating(facts, place),
+            // A page of the application's own color hides the glass and the light in its edge.
+            { if: [FLOATING, "slot:background"], style: { background: "#00000000", boxShadow: SHADOW } },
             { if: ["has:corner"], style: ownCorner },
           ],
           parts: [

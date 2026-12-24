@@ -3293,6 +3293,18 @@
        "bottomX": 126.4682,
        "color": "#868686"
       },
+      "words.app": {
+       "x": 30.3333,
+       "y": 198.6667,
+       "width": 58,
+       "height": 9.3333,
+       "area": 150.1605,
+       "leftY": 203.437,
+       "rightY": 205.5181,
+       "topX": 62.6352,
+       "bottomX": 65.5724,
+       "color": "#000000"
+      },
       "words.more": {
        "x": 134,
        "y": 199,
@@ -3400,6 +3412,18 @@
        "topX": 126.0669,
        "bottomX": 126.4698,
        "color": "#939693"
+      },
+      "words.app": {
+       "x": 30.3333,
+       "y": 198.6667,
+       "width": 58,
+       "height": 9.3333,
+       "area": 149.4,
+       "leftY": 203.4407,
+       "rightY": 205.5141,
+       "topX": 62.5019,
+       "bottomX": 65.5306,
+       "color": "#ffffff"
       },
       "words.more": {
        "x": 134,
@@ -6574,6 +6598,18 @@
     "sheet": {
      "x": 201,
      "y": 640
+    },
+    "rim.0": {
+     "x": 201,
+     "y": 865.83
+    },
+    "rim.1": {
+     "x": 201,
+     "y": 865.5
+    },
+    "rim.2": {
+     "x": 201,
+     "y": 865.17
     }
    },
    "scenes": {
@@ -6581,14 +6617,20 @@
      "window": "#ffffff",
      "measured": {
       "scrim": "#ffffff",
-      "sheet": "#fcfcfc"
+      "sheet": "#fcfcfc",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff",
+      "rim.2": "#fdfdfd"
      }
     },
     "dark": {
      "window": "#000000",
      "measured": {
       "scrim": "#000000",
-      "sheet": "#1e1e1e"
+      "sheet": "#1e1e1e",
+      "rim.0": "#494949",
+      "rim.1": "#3c3c3c",
+      "rim.2": "#2e2e2e"
      }
     }
    }
@@ -6689,6 +6731,18 @@
     "sheet": {
      "x": 201,
      "y": 800
+    },
+    "rim.0": {
+     "x": 201,
+     "y": 865.83
+    },
+    "rim.1": {
+     "x": 201,
+     "y": 865.5
+    },
+    "rim.2": {
+     "x": 201,
+     "y": 865.17
     }
    },
    "scenes": {
@@ -6696,14 +6750,20 @@
      "window": "#ffffff",
      "measured": {
       "scrim": "#cccccc",
-      "sheet": "#ececec"
+      "sheet": "#ececec",
+      "rim.0": "#fcfcfc",
+      "rim.1": "#f8f8f8",
+      "rim.2": "#f2f2f2"
      }
     },
     "dark": {
      "window": "#ffffff",
      "measured": {
       "scrim": "#858585",
-      "sheet": "#3d3d3d"
+      "sheet": "#3d3d3d",
+      "rim.0": "#727272",
+      "rim.1": "#626264",
+      "rim.2": "#515151"
      }
     }
    }
@@ -8052,6 +8112,18 @@
       "rim.0": "#ffffff",
       "rim.1": "#fdfefe",
       "rim.2": "#f8f8f8",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.2549,
+       "leftY": 27.2614,
+       "rightY": 33.5703,
+       "topX": 42.6568,
+       "bottomX": 59.1955,
+       "color": "#000000"
+      },
       "words.message": {
        "x": 31.3333,
        "y": 53.6667,
@@ -8063,6 +8135,30 @@
        "topX": 36.5518,
        "bottomX": 78.7559,
        "color": "#6f6e6e"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.4763,
+       "leftY": 112.6771,
+       "rightY": 114.1992,
+       "topX": 110.6029,
+       "bottomX": 116.014,
+       "color": "#000000"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2049,
+       "leftY": 168.6768,
+       "rightY": 170.194,
+       "topX": 118.2845,
+       "bottomX": 126.3115,
+       "color": "#ff383c"
       }
      }
     },
@@ -8074,6 +8170,18 @@
       "rim.0": "#969696",
       "rim.1": "#8c8c8c",
       "rim.2": "#6e6e6e",
+      "words.title": {
+       "x": 30.6667,
+       "y": 25.3333,
+       "width": 33.6667,
+       "height": 13.3333,
+       "area": 164.1772,
+       "leftY": 27.2612,
+       "rightY": 33.5759,
+       "topX": 42.6585,
+       "bottomX": 59.1899,
+       "color": "#f7f7f7"
+      },
       "words.message": {
        "x": 31.3333,
        "y": 53.6667,
@@ -8085,6 +8193,30 @@
        "topX": 36.5486,
        "bottomX": 78.7525,
        "color": "#bdbdbd"
+      },
+      "words.one": {
+       "x": 105,
+       "y": 106.3333,
+       "width": 31,
+       "height": 12.6667,
+       "area": 136.482,
+       "leftY": 112.6741,
+       "rightY": 114.1959,
+       "topX": 110.6044,
+       "bottomX": 116.0166,
+       "color": "#ffffff"
+      },
+      "words.delete": {
+       "x": 96,
+       "y": 162,
+       "width": 49,
+       "height": 13,
+       "area": 231.2222,
+       "leftY": 168.6776,
+       "rightY": 170.1959,
+       "topX": 118.2853,
+       "bottomX": 126.309,
+       "color": "#ff4245"
       }
      }
     }
