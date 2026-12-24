@@ -57779,6 +57779,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontDescentOverride=unresolved"
     },
     {
+      "cell": "style.fontTracking=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontTracking=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontTracking=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontTracking=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",
