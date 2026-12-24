@@ -115,3 +115,16 @@ test("a popup window moves by its own animation style, or drops down by the plat
   assert.equal(popup({ popupAnimationStyle: "@android:style/Animation.Dialog" }).animations.length > 0, true);
   assert.match(popup({}).unresolved[0].reason, /drops down/);
 });
+
+test("an input method's theme names the fades of its fullscreen area as the extract view comes and goes", () => {
+  const { themes, resources } = JSON.parse(readFileSync(new URL("../../rules/input/android-windows.v1.json", import.meta.url), "utf8"));
+  const shown = (item, phase) => {
+    const { animations, unresolved } = convertMotion([{ from, platform: "Android", motion: "effect", ...resources[themes["Theme.Material.InputMethod"][item]], trigger: { kind: "presence", phase } }], { target: "area" });
+    assert.deepEqual(unresolved, []);
+    return animations.map(({ trigger, timing, tracks }) => [trigger.phase, timing.durationMs, timing.easing.kind, tracks[0].property, ...tracks[0].keyframes.map(({ value }) => value.value)]);
+  };
+  // config_shortAnimTime, decelerating in and accelerating out.
+  assert.deepEqual(shown("imeExtractEnterAnimation", "enter"), [["enter", 200, "flipped", "opacity", 0, 1]]);
+  assert.deepEqual(shown("imeExtractExitAnimation", "exit"), [["exit", 200, "power", "opacity", 1, 0]]);
+  assert.equal(themes["Theme.DeviceDefault.InputMethod"].imeExtractEnterAnimation, "@android:anim/input_method_extract_enter");
+});

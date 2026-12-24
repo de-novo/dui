@@ -73,11 +73,16 @@ function changeViews(fact, order) {
   const isParentNew = (view, views, kept) => view.parent && !kept.has(views.find(({ path }) => path.join("/") === view.parent.join("/")));
   const coming = after.filter((view) => !pairs.has(view) && !isParentNew(view, after, new Set(ends))).map((view) => ({ ...view, side: "after", phase: "enter" }));
   const going = before.filter((view) => !starts.has(view) && !isParentNew(view, before, starts)).map((view) => ({ ...view, side: "before", phase: "exit" }));
+  const startOf = (path) => path && before.find((view) => view.path.join("/") === path.join("/"));
+  const endOf = (start) => start && ends.find((view) => pairs.get(view) === start);
   const staying = ends.map((view) => {
     const start = pairs.get(view);
     const [from, to] = [local(start, before), local(view, after)];
     const parentMoves = start.box[0] - from[0] !== view.box[0] - to[0] || start.box[1] - from[1] !== view.box[1] - to[1];
-    return { ...view, side: "after", parentMoves, ...(from.some((value, at) => value !== to[at]) ? { moved: true } : { stays: true }) };
+    // The parents are the same where the old one is matched to the new one, or both are the root.
+    const [old, now] = [startOf(start.parent), view.parent?.join("/")];
+    const reparented = old ? endOf(old)?.path.join("/") !== now : now !== undefined;
+    return { ...view, side: "after", parentMoves, reparented, ...(from.some((value, at) => value !== to[at]) ? { moved: true } : { stays: true }) };
   });
   return [...coming, ...going, ...staying];
 }
@@ -111,6 +116,26 @@ function sceneAnimators(fact) {
   return { animators: animators.filter(({ view }) => isMine(view)), view: views.find(isMine) };
 }
 
+const sameTiming = (one, other) => one.delay === other.delay && one.duration === other.duration && one.interpolator === other.interpolator;
+
+/** How the box of a view that stays moves: ChangeBounds moves it by its place in its parent, and
+ * where the parent changed and lies elsewhere, ChangeTransform moves it from where the old one put
+ * it. Both at once move the box on the screen in a straight line. */
+function moveOf(animators, view) {
+  const bounds = animators.find((animator) => animator.bounds);
+  const reparent = animators.find((animator) => animator.reparent);
+  if (!view?.parentMoves) return bounds && { ...bounds, overlay: false };
+  if (!view.reparented) return bounds && gap("ChangeBounds moves a view by its place in its parent, and the change of scene moves the parent too");
+  if (reparent && (view.stays ? !bounds : bounds && sameTiming(bounds, reparent))) return reparent;
+  return gap(reparent ? "ChangeBounds and ChangeTransform move the view with different timing" : "Without ChangeTransform's reparent the view of a new parent moves only by its place in it");
+}
+
+/** The box of the element from that of the matched view of the scene before. */
+function movedBox(fact, move, shared) {
+  const given = { startDelay: move.delay, windowSharedElementsUseOverlay: move.overlay, ...(move.duration === undefined ? {} : { duration: move.duration }), ...(move.interpolator ? { interpolator: move.interpolator } : {}) };
+  return shared({ platform: fact.platform, from: fact.from, motion: "shared", type: "move", arguments: given, matched: fact.matched ?? gap("The view of the scene before that the change matches is a fact of the adapter's nodes") });
+}
+
 /** Whether a set or one of its children matches views in another order than the whole. */
 function ordersOf(node) {
   return [node.arguments.matchOrder, ...(node.children ?? []).flatMap(ordersOf)].filter((order) => order !== undefined);
@@ -121,16 +146,12 @@ function ordersOf(node) {
 export function sceneMotion(fact, { animate, shared }) {
   if (new Set(ordersOf(inherited(transitionOf(fact)))).size > 1) gap("Transitions of one set that match views in different orders are not read");
   const { animators, view } = sceneAnimators(fact);
-  return animators.flatMap((animator) => {
-    if (animator.bounds) {
-      if (view.parentMoves) gap("ChangeBounds moves a view by its place in its parent, and the change of scene moves the parent too");
-      const given = { startDelay: animator.delay, windowSharedElementsUseOverlay: false, ...(animator.duration === undefined ? {} : { duration: animator.duration }), ...(animator.interpolator ? { interpolator: animator.interpolator } : {}) };
-      return shared({ platform: fact.platform, from: fact.from, motion: "shared", type: "move", arguments: given, matched: fact.matched ?? gap("The view of the scene before that the change matches is a fact of the adapter's nodes") });
-    }
+  const move = moveOf(animators, view);
+  return animators.filter((animator) => !animator.bounds && !animator.reparent).flatMap((animator) => {
     const trigger = { kind: "presence", phase: animator.view.phase };
     return animator.values().flatMap(({ input, values, unit }) => {
       const times = { duration: animator.duration, startOffset: animator.delay, ...(animator.interpolator ? { interpolator: animator.interpolator } : {}) };
       return animate({ platform: fact.platform, from: fact.from, motion: "animate", input, values, ...(unit ? { unit } : {}), spec: { type: "objectAnimator", arguments: times } });
     }).map((animation) => ({ ...animation, trigger, timing: { ...animation.timing, fill: "both" } }));
-  });
+  }).concat(move ? movedBox(fact, move, shared) : []);
 }

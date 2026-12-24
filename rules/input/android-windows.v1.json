@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes, with those of their parents, `popups` the popup items of the styles that each theme names for its kinds of popup (elevations in dp), and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
+  "description": "The window animation styles of Android's themes and the animation and animator resources they name, as elements with their attributes: `effect` facts for view animations, and `objectAnimator` sets that the motion converter reads as animators. `themes` has the transition items of the framework's themes and the extract animations of its input method themes, with those of their parents, `popups` the popup items of the styles that each theme names for its kinds of popup (elevations in dp), and `transitions` the transition resources. Written by scripts/platforms/android_windows.py from the platform resources that layoutlib ships.",
   "sources": {
     "styles": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/styles.xml",
     "anim": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/anim/",
@@ -40,6 +40,30 @@
       "windowEnterTransition": "@android:transition/fade",
       "windowSharedElementEnterTransition": "@android:transition/move",
       "windowSharedElementExitTransition": "@android:transition/move"
+    },
+    "Theme.InputMethod": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": false,
+      "imeExtractEnterAnimation": "@android:anim/input_method_extract_enter",
+      "imeExtractExitAnimation": "@android:anim/input_method_extract_exit"
+    },
+    "Theme.Material.InputMethod": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move",
+      "imeExtractEnterAnimation": "@android:anim/input_method_extract_enter",
+      "imeExtractExitAnimation": "@android:anim/input_method_extract_exit"
+    },
+    "Theme.DeviceDefault.InputMethod": {
+      "windowContentTransitions": false,
+      "windowActivityTransitions": true,
+      "windowEnterTransition": "@android:transition/fade",
+      "windowSharedElementEnterTransition": "@android:transition/move",
+      "windowSharedElementExitTransition": "@android:transition/move",
+      "imeExtractEnterAnimation": "@android:anim/input_method_extract_enter",
+      "imeExtractExitAnimation": "@android:anim/input_method_extract_exit"
     }
   },
   "popups": {
@@ -180,6 +204,80 @@
       "autoCompleteTextViewStyle": {
         "popupElevation": 16
       }
+    },
+    "Theme.InputMethod": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {},
+      "popupMenuStyle": {},
+      "contextPopupMenuStyle": {},
+      "dropDownSpinnerStyle": {},
+      "autoCompleteTextViewStyle": {}
+    },
+    "Theme.Material.InputMethod": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
+    },
+    "Theme.DeviceDefault.InputMethod": {
+      "popupWindowStyle": {
+        "popupAnimationStyle": "@style/Animation.PopupWindow"
+      },
+      "listPopupWindowStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "popupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "contextPopupMenuStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "dropDownSpinnerStyle": {
+        "popupElevation": 16,
+        "popupAnimationStyle": "@empty",
+        "popupEnterTransition": "@android:transition/popup_window_enter",
+        "popupExitTransition": "@android:transition/popup_window_exit"
+      },
+      "autoCompleteTextViewStyle": {
+        "popupElevation": 16
+      }
     }
   },
   "styles": {
@@ -280,7 +378,9 @@
     "@android:anim/grow_fade_in_from_bottom": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 0.9, "toXScale": 1, "fromYScale": 0.9, "toYScale": 1, "pivotX": "50%", "pivotY": "100%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 0, "toAlpha": 1, "duration": 150}}]},
     "@android:anim/shrink_fade_out_from_bottom": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "scale", "arguments": {"interpolator": "@android:interpolator/decelerate_quint", "fromXScale": 1, "toXScale": 0.9, "fromYScale": 1, "toYScale": 0.9, "pivotX": "50%", "pivotY": "100%", "duration": 220}}, {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_cubic", "fromAlpha": 1, "toAlpha": 0, "duration": 150}}]},
     "@android:anim/input_method_enter": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": "10%", "toYDelta": 0, "interpolator": "@android:interpolator/decelerate_quint", "duration": 200}}, {"type": "alpha", "arguments": {"fromAlpha": 0.5, "toAlpha": 1, "interpolator": "@android:interpolator/decelerate_cubic", "duration": 200}}]},
-    "@android:anim/input_method_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "8%", "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}]}
+    "@android:anim/input_method_exit": {"type": "set", "arguments": {"shareInterpolator": false}, "children": [{"type": "translate", "arguments": {"fromYDelta": 0, "toYDelta": "8%", "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}, {"type": "alpha", "arguments": {"fromAlpha": 1, "toAlpha": 0, "interpolator": "@android:interpolator/fast_out_linear_in", "duration": 150}}]},
+    "@android:anim/input_method_extract_enter": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/decelerate_quad", "fromAlpha": 0, "toAlpha": 1, "duration": 200}},
+    "@android:anim/input_method_extract_exit": {"type": "alpha", "arguments": {"interpolator": "@android:interpolator/accelerate_quad", "fromAlpha": 1, "toAlpha": 0, "duration": 200}}
   },
   "transitions": {
     "@android:transition/explode": {"type": "explode", "arguments": {}},

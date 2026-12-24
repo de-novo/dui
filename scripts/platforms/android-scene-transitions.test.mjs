@@ -67,3 +67,48 @@ test("the transition of a scene, its matches, and a window that sets its content
   assert.deepEqual([window({}), window({ windowContentTransitions: true }), window({ windowContentTransitions: true }, { first: true })], [0, 1, 0]);
   assert.match(converted("auto", { window: true, theme: "Theme.Material", items: { windowContentTransitions: true, windowContentTransitionManager: "@transition/manager" }, node: [0] }).unresolved[0].reason, /transition manager is a fact/);
 });
+
+/** The scenes of SceneTakes.reparented: the title is in a holder of each scene, which lie apart. */
+const held = (holder, title) => [{ box: [0, 0, 360, 640], children: [{ box: holder, children: [{ box: title, id: "@id/title" }] }] }];
+const HELD_BEFORE = held([0, 0, 200, 100], [10, 10, 100, 40]);
+const HELD_AFTER = held([40, 300, 200, 100], [60, 330, 100, 40]);
+const IN_PLACE = { type: "transitionSet", arguments: {}, children: [{ type: "changeBounds", arguments: {} }, { type: "changeTransform", arguments: { reparentWithOverlay: false } }] };
+
+/** The title of the scene after, which a change of scene with `transition` moves to its new holder. */
+function reparented(transition, more = {}) {
+  const manager = { type: "transitionManager", children: [{ type: "transition", arguments: { toScene: "@layout/second", transition: "@transition/change" } }] };
+  return converted("auto", { before: HELD_BEFORE, after: HELD_AFTER, manager, transitions: { "@transition/change": transition }, node: [0, 0, 0], matched: "first/title", ...more });
+}
+
+test("a view whose parent changes moves on the screen from the old parent, in the overlay unless the transition says not", () => {
+  const sets = { "scene-reparent": { type: "transitionSet", arguments: {}, children: [{ type: "changeBounds", arguments: {} }, { type: "changeTransform", arguments: {} }] }, "scene-reparent-in-place": IN_PLACE };
+  for (const [name, transition] of Object.entries(sets)) {
+    const { animations, unresolved } = reparented(transition);
+    assert.deepEqual(unresolved, [], name);
+    const [move] = animations.filter(({ geometry }) => geometry);
+    assert.deepEqual(move.geometry, { changes: "both", keepsPlace: true, keepsContent: true, matched: "first/title" });
+    const above = animations.filter(({ tracks }) => tracks?.some(({ property }) => property === "topLayer"));
+    const { columns, frames } = takes[name];
+    for (const row of frames.slice(1)) {
+      // The box goes from where the old holder put the title to where the new one does; ChangeBounds
+      // sets its part in whole pixels, of 0.5 dp, as for the title above.
+      const share = halfCosine((row[0] - LATE) / move.timing.durationMs);
+      assert.ok(Math.abs(10 + 50 * share - row[columns.indexOf("x")]) <= 0.5 && Math.abs(10 + 320 * share - row[columns.indexOf("y")]) <= 0.5, `${name} at ${row[0]} ms`);
+      const moving = row[0] - LATE < move.timing.durationMs;
+      assert.equal(row[columns.indexOf("overlay")], above.length && moving ? 1 : 0, `${name} overlay at ${row[0]} ms`);
+    }
+  }
+});
+
+test("a view of a new parent says what it cannot follow", () => {
+  const reasons = (transition) => reparented(transition).unresolved.map(({ reason }) => reason);
+  assert.match(reasons({ type: "changeBounds", arguments: {} })[0], /reparent/);
+  assert.match(reasons({ type: "transitionSet", arguments: {}, children: [{ type: "changeBounds", arguments: { duration: 200 } }, { type: "changeTransform", arguments: {} }] })[0], /different timing/);
+  assert.match(reasons({ type: "changeTransform", arguments: {}, children: [{ type: "arcMotion", arguments: {} }] })[0], /curve/);
+  // The same holder in both scenes, moved: a title that keeps its place in it moves with it, and
+  // one that moves in it too would move twice.
+  const named = (tree) => [{ ...tree[0], children: [{ ...tree[0].children[0], id: "@id/holder" }] }];
+  const inHolder = (after) => converted("auto", { before: named(HELD_BEFORE), after: named(after), node: [0, 0, 0], matched: "first/title" });
+  assert.deepEqual(inHolder(held([40, 300, 200, 100], [50, 310, 100, 40])), { animations: [], parts: [], unresolved: [] });
+  assert.match(inHolder(HELD_AFTER).unresolved[0].reason, /moves the parent too/);
+});

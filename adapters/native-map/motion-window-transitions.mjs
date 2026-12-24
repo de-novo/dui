@@ -29,6 +29,12 @@ const OVERLAPS = { windowEnterTransition: "windowAllowEnterTransitionOverlap", w
 const VISIBILITY = ["fade", "slide", "explode"];
 const UNCHANGED = ["changeTransform", "changeClipBounds", "changeImageTransform", "changeScroll"];
 
+/** A path motion moves a view along a curve, which the moves here do not read. */
+function straight(node) {
+  const curve = node.children.find(({ type }) => /pathMotion|arcMotion/i.test(type));
+  if (curve) gap("A path motion moves the view along a curve", curve.type);
+}
+
 /** AutoTransition: what goes fades out, what stays moves, then what comes fades in. */
 const AUTO = { type: "transitionSet", arguments: { transitionOrdering: "sequential" }, children: [{ type: "fade", arguments: { fadingMode: "fade_out" } }, { type: "changeBounds", arguments: {} }, { type: "fade", arguments: { fadingMode: "fade_in" } }] };
 
@@ -61,7 +67,19 @@ export function inherited(node, from = {}) {
 /** ChangeBounds moves the views whose box the change of scene moves, all at once (`moved`); the
  * views of a navigation side keep theirs. */
 function boundsAnimators(node, views, at, wait) {
+  straight(node);
   const animators = views.filter(({ moved }) => moved).map((view) => ({ view, bounds: true, delay: at + wait, duration: node.duration ?? 300, interpolator: node.interpolator }));
+  return { animators, end: animators.length ? at + wait + Math.max(...animators.map(({ duration }) => duration)) : at };
+}
+
+/** ChangeTransform moves a view whose parent changed (`reparented`) from where the old parent
+ * put it on the screen, in the scene root's overlay unless `reparentWithOverlay` is false. Only
+ * where the two parents lie apart does that move it. */
+function reparentAnimators(node, views, at, wait) {
+  if (node.arguments.reparent === false) return { animators: [], end: at };
+  straight(node);
+  const overlay = node.arguments.reparentWithOverlay !== false;
+  const animators = views.filter(({ reparented, parentMoves }) => reparented && parentMoves).map((view) => ({ view, reparent: true, overlay, delay: at + wait, duration: node.duration ?? 300, interpolator: node.interpolator }));
   return { animators, end: animators.length ? at + wait + Math.max(...animators.map(({ duration }) => duration)) : at };
 }
 
@@ -94,6 +112,7 @@ export function schedule(node, views, context, at, delay) {
   if (node.type === "changeBounds") return boundsAnimators(node, taken, at, wait);
   if (UNCHANGED.includes(node.type)) {
     if (taken.some(({ differs = [] }) => differs.includes(node.type))) gap("The views of the two scenes differ in what this transition changes", node.type);
+    if (node.type === "changeTransform") return reparentAnimators(node, taken, at, wait);
     return { animators: [], end: at };
   }
   // A transition of its own class that the caller knows, such as the reveal of a popup.
