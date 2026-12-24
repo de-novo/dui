@@ -69,6 +69,13 @@ let valueSpecs: [Spec] = [
            $0.progress = progress
          }
        }),
+  Spec(kind: "page-indicator", variant: "prominent", source: "UIPageControl.backgroundStyle",
+       numbers: ["count": 3, "index": 1], background: "#000000", make: { dots { $0.backgroundStyle = .prominent } }),
+  Spec(kind: "page-indicator", variant: "prominent", example: "on-white", source: "UIPageControl.backgroundStyle",
+       numbers: ["count": 3, "index": 1], background: "#ffffff", make: { dots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
+  Spec(kind: "page-indicator", variant: nil, example: "pictures", source: "UIPageControl.preferredIndicatorImage",
+       slots: ["content": [box(12, 8), box(12, 8), box(12, 8)]], numbers: ["count": 3, "index": 1], background: "#000000",
+       make: { dots { $0.preferredIndicatorImage = blockImage(12, 8) } }),
   Spec(kind: "stepper", variant: nil, example: "label", source: "SwiftUI.Stepper.init(_:value:in:step:onEditingChanged:)",
        slots: ["label": ["Label"]], numbers: ["value": 1, "minimum": 0, "maximum": 9],
        make: { hosted(Stepper("Label", value: .constant(1), in: 0...9).frame(width: 240)) }),
@@ -137,4 +144,11 @@ let buttonPartSpecs: [Spec] = [
          change(&configuration)
          return button(configuration)
        })
+}
+
+/// The text of a menu picker and the two arrows at its end, each in its half of the height.
+func arrowProbes(_ view: UIView) -> [String: Probe] {
+  let (width, middle) = (view.bounds.width, view.bounds.midY)
+  let half = { (y: CGFloat) in Probe.fill(CGRect(x: width - 27, y: y, width: 23, height: middle - 2), background: CGPoint(x: 2, y: 2)) }
+  return ["up": half(2), "down": half(middle), "words.text": .text(CGRect(x: 4, y: 2, width: width - 32, height: 2 * middle - 4), "Option")]
 }

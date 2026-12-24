@@ -287,6 +287,8 @@ function model(id, one, scene, width, height) {
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  // The font of the system in a size of the app's own.
+  if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.

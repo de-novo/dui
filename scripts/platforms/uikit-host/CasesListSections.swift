@@ -124,7 +124,79 @@ private func cases(_ variant: String) -> [Spec] {
   ]
 }
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap(cases)
+/// Rows with a badge at their end: its text alone, or white on red when it is `increased`.
+private let badged: [Spec] = {
+  let row = { (title: String, badge: String, numbers: Facts) in inner("list-row", ["content": [title], "badge": [badge]]).merging(["numbers": numbers]) { $1 } }
+  let rows = [row("Alpha", "5", [:]), row("Beta", "12", ["prominentBadge": 1]), row("Gamma", "New", ["prominentBadge": 1]), row("Delta", "New", [:]), row("Link", "7", ["chevron": 1])]
+  return [
+    list("inset-grouped", "badges", [section("inset-grouped", ["content": rows])]) {
+      NavigationStack {
+        List {
+          Text("Alpha").badge(5)
+          Text("Beta").badge(12).badgeProminence(.increased)
+          Text("Gamma").badge("New").badgeProminence(.increased)
+          Text("Delta").badge("New").badgeProminence(.decreased)
+          NavigationLink("Link") { EmptyView() }.badge(7)
+        }.toolbar(.hidden)
+      }
+    }
+  ]
+}()
+
+/// A row that shows what is chosen on the page it opens, one with a value alone, and rows with a control at their end.
+private let formed: [Spec] = {
+  let row = { (kind: String, slots: [String: [Any]], facts: Facts) in inner("list-row", ["content": [inner(kind, slots).merging(facts) { $1 }]]) }
+  let choice = inner("list-row", ["title": ["Size"], "value": ["One"]]).merging(["numbers": ["chevron": 1]]) { $1 }
+  let rows = [
+    choice, row("labeled-value", ["label": ["Kind"], "content": ["Two"]], [:]), row("switch", ["label": ["Hot"]], ["state": ["checked"]]),
+    row("drop-down-list", ["label": ["Cup"], "text": ["One"]], [:]), row("stepper", ["label": ["Count"]], ["numbers": ["value": 1, "minimum": 0, "maximum": 9]]),
+    row("text-field", ["placeholder": ["Name"]], ["variant": "borderless"]),
+  ]
+  let labelled = { (text: String, width: CGFloat, height: CGFloat) in
+    inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(width, height)]])]]).merging(["numbers": ["labelled": 1]]) { $1 }
+  }
+  let fields = [
+    row("button", ["label": ["Go"]], ["variant": "borderless"]), row("slider", [:], ["numbers": ["value": 1, "minimum": 0, "maximum": 2]]),
+    row("progress-bar", [:], ["numbers": ["value": 0.5]]), row("color-button", ["label": ["Color"]], [:]),
+    labelled("Star", 20, 20), labelled("Wide", 32, 12), row("button", ["label": ["Drop"]], ["variant": "borderless", "numbers": ["destructive": 1]]),
+  ]
+  return [
+    list("inset-grouped", "form", [section("inset-grouped", ["content": rows])]) {
+      NavigationStack {
+        List {
+          Picker("Size", selection: .constant(1)) { Text("One").tag(1) }.pickerStyle(.navigationLink)
+          LabeledContent("Kind", value: "Two")
+          Toggle("Hot", isOn: .constant(true))
+          Picker("Cup", selection: .constant(1)) { Text("One").tag(1) }
+          Stepper("Count", value: .constant(1), in: 0...9)
+          TextField("Name", text: .constant(""))
+        }.toolbar(.hidden)
+      }
+    },
+    list("inset-grouped", "form-fields", [section("inset-grouped", ["content": fields])]) {
+      NavigationStack {
+        List {
+          Button("Go") {}
+          Slider(value: .constant(1), in: 0...2)
+          ProgressView(value: 0.5)
+          ColorPicker("Color", selection: .constant(Color(red: 1, green: 0, blue: 0)))
+          Label { Text("Star") } icon: { Image(uiImage: blockImage(20, 20)) }
+          Label { Text("Wide") } icon: { Image(uiImage: blockImage(32, 12)) }
+          Button("Drop", role: .destructive) {}
+        }.toolbar(.hidden)
+      }
+    },
+  ]
+}()
+
+/// A title of a section that is said to stand out.
+private func prominent(_ variant: String) -> Spec {
+  list(variant, "prominent", [section(variant, ["title": ["Head"], "content": [inner("list-row", ["content": ["Alpha"]]), inner("list-row", ["content": ["Beta"]])]])]) {
+    List { Section("Head") { Text("Alpha"); Text("Beta") }.headerProminence(.increased) }
+  }
+}
+
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {
@@ -138,6 +210,10 @@ func listSectionProbes(_ list: HostedList) -> [String: Probe] {
   ]
   if let one = headers.first { probes["header"] = .mark(one.insetBy(dx: 12, dy: 2), background: CGPoint(x: one.midX, y: one.midY)) }
   if let one = footers.first { probes["words.footer"] = .text(one.insetBy(dx: 12, dy: 1), "Foot") }
+  if rows.count == 5 {
+    for (row, name) in zip(rows, ["badge.0", "badge.1", "badge.2", "badge.3", "badge.4"]) { probes[name] = .fill(CGRect(x: 200, y: row.minY + 4, width: row.maxX - 201, height: row.height - 8), background: CGPoint(x: 200, y: row.midY)) }
+    for (at, text) in [(0, "5"), (3, "New")] { probes["words.badge.\(at)"] = .text(CGRect(x: 200, y: rows[at].minY + 4, width: rows[at].maxX - 201, height: rows[at].height - 8), text) }
+  }
   if headers.isEmpty { probes["content"] = .extent(CGPoint(x: 200, y: rows[1].midY)) }
   if rows.count > 1 { probes["chosen"] = .extent(CGPoint(x: 200, y: rows[1].minY + 8)) }
   return probes

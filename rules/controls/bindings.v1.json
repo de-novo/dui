@@ -1939,9 +1939,12 @@
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
         "SwiftUI.NavigationSplitView": {"kind": "split-view"},
         "SwiftUI.NavigationStack": {"kind": "navigation-bar", "variant": "large"},
-        "SwiftUI.NavigationView": {"kind": "navigation-bar", "variant": "large"},
+        "SwiftUI.NavigationView": {
+          "kind": "navigation-bar",
+          "variant": "large",
+          "arguments": {"navigationViewStyle": {"kindWhen": {"automatic": null, "stack": null, "columns": "split-view"}}}
+        },
         "SwiftUI.NewDocumentButton": {"like": "SwiftUI.Button"},
-        "SwiftUI.OutlineGroup": {"kind": "tree"},
         "SwiftUI.PasteButton": {"kind": "paste-button"},
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
@@ -1953,7 +1956,17 @@
                 "palette": "segmented-control",
                 "wheel": "picker-wheel",
                 "menu": null,
-                "inline": "list"
+                "inline": "list",
+                "navigationLink": "list-row"
+              },
+              "numberWhen": {
+                "automatic": null,
+                "segmented": null,
+                "palette": null,
+                "wheel": null,
+                "menu": null,
+                "inline": null,
+                "navigationLink": "chevron"
               }
             }
           }
@@ -1975,7 +1988,7 @@
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},
-        "SwiftUI.Table": {"kind": "table"},
+        "SwiftUI.Table": {"kind": "table", "arguments": {"tableStyle": {"variant": {"automatic": null, "inset": null}}}},
         "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {
           "kind": "text-field",
@@ -2443,7 +2456,10 @@
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"automatic": null, "stepperField": null, "field": "field", "compact": "compact"}}}
         },
         "SwiftUI.NavigationStack": {"kind": "navigation-bar"},
-        "SwiftUI.NavigationView": {"kind": "navigation-bar"},
+        "SwiftUI.NavigationView": {
+          "kind": "navigation-bar",
+          "arguments": {"navigationViewStyle": {"kindWhen": {"automatic": null, "stack": null, "columns": "split-view"}}}
+        },
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
           "arguments": {
@@ -2470,8 +2486,10 @@
           }
         },
         "SwiftUI.SecureField": {"kind": "password-field"},
-        "SwiftUI.Slider": {"kind": "slider", "arguments": {"in": {"range": ["minimum", "maximum"]}}},
+        "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
+        "SwiftUI.Table": {"kind": "table"},
+        "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {
           "kind": "text-field",
           "arguments": {
@@ -2530,6 +2548,7 @@
         "string": {"slot": "text"},
         "stringValue": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "placeholderString": {"slot": "placeholder"},
+        "placeholder": {"slot": "placeholder"},
         "prompt": {"slot": "placeholder"},
         "text": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "content": {"slot": "content"},

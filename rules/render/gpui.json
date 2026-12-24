@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Apple M1 Pro, rustc 1.100.1; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "1170601caa3e45b49b0273c2b7267f17660a6413",
+  "sourceModelCommit": "7da9ba8305ffbf795295ccf6a1239850ff2f442a",
   "cells": [
     {
       "cell": "style.display=none",
@@ -51077,6 +51077,30 @@
     },
     {
       "cell": "style.repeatedCopyColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"

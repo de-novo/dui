@@ -104,17 +104,10 @@ let spacingSpecs: [Spec] = [
        make: {
          hosted(ControlGroup { Button("One") {}; Button("Two") {} }.fixedSize())
        }),
-  Spec(kind: "drop-down-list", variant: nil, source: "SwiftUI.Picker, PickerStyle.menu",
+  Spec(kind: "drop-down-list", variant: nil, source: "SwiftUI.Picker, PickerStyle.menu", ownProbes: arrowProbes, slots: ["text": ["Option"]],
        make: {
          hosted(Picker("Option", selection: .constant(0)) { Text("Option").tag(0) }
            .pickerStyle(.menu).fixedSize())
-       }),
-  // The picker's title and arrows alone, for the side bearings inside their frames.
-  Spec(kind: "drop-down-list", variant: "title", source: "SwiftUI.Text",
-       make: { hosted(Text("Option").foregroundStyle(.tint).fixedSize()) }),
-  Spec(kind: "drop-down-list", variant: "arrows", source: "SwiftUI.Image(systemName:)",
-       make: {
-         hosted(Image(systemName: "chevron.up.chevron.down").foregroundStyle(.tint).fixedSize())
        }),
   Spec(kind: "split-view", variant: "1024", source: "SwiftUI.NavigationSplitView",
        make: {
@@ -128,7 +121,7 @@ let spacingSpecs: [Spec] = [
        }),
 ]
 
-let newSpecs = listSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
+let newSpecs = listSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs
   + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in

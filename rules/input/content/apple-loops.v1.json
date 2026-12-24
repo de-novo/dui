@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "description": "Views that a closure makes from data. The closure's argument holds what it returned, one after the other; the data, the names of its entries and the edits that a list allows show nothing of their own.",
+  "platforms": {
+    "ios": {
+      "kinds": {
+        "slider": {"ticks":{"evenTicks":"tickMarks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}}}
+      },
+      "types": {
+        "SwiftUICore.ForEach": {"_":{"through":"content"},"id":null,"editActions":null,"sections":{"through":"content"},"subviews":{"through":"content"},"content":{"children":true}},
+        "SwiftUI.ForEach": {"_":{"through":"content"},"id":null,"editActions":null,"sections":{"through":"content"},"subviews":{"through":"content"},"content":{"children":true}},
+        "SwiftUI.SliderTickContentForEach": {"_":{"through":"content"},"id":null,"editActions":null,"sections":{"through":"content"},"subviews":{"through":"content"},"content":{"children":true}},
+        "SwiftUICore.Group": {"sections":{"through":"transform"},"subviews":{"through":"transform"},"transform":{"children":true}},
+        "SwiftUI.DocumentGroup": {"newDocument":{"through":"editor"},"viewing":{"through":"viewer"},"editor":{"children":true},"viewer":{"children":true}},
+        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"editActions":null,"rowContent":{"as":"content"}},
+        "SwiftUI.TableColumnForEach": {"_":{"through":"content"},"id":null},
+        "SwiftUI.TableColumn": {"comparator":null,"sortUsing":null}
+      }
+    },
+    "macos": {
+      "kinds": {
+        "slider": {"ticks":{"evenTicks":"tickMarks","shownAs":"ticks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}}}
+      },
+      "types": {
+        "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"editActions":null,"rowContent":{"as":"content"}}
+      }
+    }
+  }
+}

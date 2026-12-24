@@ -1,10 +1,7 @@
 // The rules of rules/input/content.v1.json: what each argument of a native widget means.
-import { readFileSync } from "node:fs";
+import { platforms } from "./content-tables.mjs";
 import { constructed } from "./named-constructors.mjs";
 
-const { platforms } = JSON.parse(
-  readFileSync(new URL("../../rules/input/content.v1.json", import.meta.url), "utf8"),
-);
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
 /** The rules of a platform by name, a class or a kind of control, with those of the platform it
@@ -27,6 +24,7 @@ function tableOf(platform) {
     modifiers: { ...base.modifiers, ...table.modifiers },
     entries: { ...base.entries, ...table.entries },
     composes: { ...base.composes, ...table.composes },
+    environment: layered(base.environment ?? {}, table.environment ?? {}),
     themes: table.themes ?? base.themes,
   };
 }

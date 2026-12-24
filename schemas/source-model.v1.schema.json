@@ -3187,6 +3187,8 @@
         "willChange",
         "initialScrollTarget",
         "initialScrollPosition",
+        "initialScrollOffsetX",
+        "initialScrollOffsetY",
         "scrollSnapType",
         "scrollSnapAlign",
         "scrollPaddingTop",
