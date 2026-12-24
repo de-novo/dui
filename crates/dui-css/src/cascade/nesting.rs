@@ -5,7 +5,7 @@ use super::selector::{parse_selector, selector_subject_is_pseudo_element, split_
 
 /// The selector list that `nested` stands for inside a rule for `parent`, or nothing when it
 /// can match no element.
-pub(super) fn nested_selector(parent: &str, nested: &str) -> Option<String> {
+pub(crate) fn nested_selector(parent: &str, nested: &str) -> Option<String> {
     // `&` stands for elements only, so a pseudo-element of the outer rule matches nothing.
     let parents: Vec<&str> = split_selector_list(parent)
         .into_iter()
