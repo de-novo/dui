@@ -4,7 +4,7 @@ use super::{
     Chain, Looks, app_size,
     copy::copies,
     drawing::{drawing, whole},
-    hands::Item,
+    hands::{Item, given_style},
     repetition::Repetition,
     shapes,
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
@@ -252,11 +252,12 @@ impl Context for Scene<'_> {
     }
 
     fn author(&self, property: P) -> Option<V> {
-        self.author
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property && declaration.when.is_none())
-            .map(|declaration| declaration.value.clone())
+        given_style(self.author, property)
+    }
+
+    fn author_of_item(&self, property: P) -> Option<V> {
+        let index = self.item?.index;
+        self.items.get(index)?.author(property)
     }
 
     fn text_unit(&self) -> LengthUnit {
