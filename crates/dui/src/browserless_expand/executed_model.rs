@@ -19,6 +19,7 @@ use super::{
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8]) {
