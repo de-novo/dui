@@ -7,6 +7,7 @@
       "rules/input/material-shapes.v1.json",
       "rules/input/motion-inputs.v1.json",
       "rules/input/motion.v1.json",
+      "rules/input/native-surroundings.v1.json",
       "rules/input/native.v1.json",
       "rules/input/theme-colors.v1.json"
     ],
@@ -42739,7 +42740,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 733,
-    "inputConverterRegistryEntries": 8,
+    "inputConverterRegistryEntries": 9,
     "modelProperties": 541,
     "modelPropertiesWithoutRendererSupport": 169,
     "renderers": {
