@@ -187,7 +187,7 @@ function exportRunToArchive(
   homeDir: string,
   licenseSourceDir?: string,
   enriched = enrichGraph(runDir),
-): { cells: number; verified: number; unverified: object[] } {
+): { cells: number; verified: number } {
   fs.mkdirSync(dest, { recursive: true });
   assertPublicModel(enriched, [homeDir, runDir]);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
@@ -267,11 +267,19 @@ function exportRunToArchive(
       `Refusing blank capture for ${path.basename(dest)}: only ${populated}/${cells.length} cells had >=10 rendered DOM nodes and ${readyPreviews} ready source previews`,
     );
   }
-  const unverified = cells
-    .map((c) => c as { path?: string; width?: number; status?: string; reason?: string })
-    .filter((c) => c.status !== "verified")
-    .map(({ path, width, reason }) => ({ path, width, reason }));
-  return { cells: cells.length, verified, unverified };
+  return { cells: cells.length, verified };
+}
+
+/** The path, width and reason of each cell an exported archive could not verify. */
+function unverifiedCells(archive: string): string {
+  const { cells } = JSON.parse(fs.readFileSync(path.join(archive, "graph.json"), "utf8")) as {
+    cells: { path: string; width: number; status: string; reason?: string }[];
+  };
+  return JSON.stringify(
+    cells
+      .filter(({ status }) => status !== "verified")
+      .map(({ path, width, reason }) => ({ path, width, reason })),
+  );
 }
 
 function runCommandAsync(
@@ -874,7 +882,9 @@ async function main() {
       fs.rmSync(path.join(currentSiteDir, "dui.json"));
       await exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
       if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
-        throw new Error("Incomplete site capture " + JSON.stringify(stats));
+        throw new Error(
+          `Incomplete site capture ${JSON.stringify(stats)}, unverified: ${unverifiedCells(path.join(archiveDir, "dui-site"))}`,
+        );
       console.log(
         `[pages-demo] exported dui-site: ${stats.cells} cells (${stats.verified} verified)`,
       );
