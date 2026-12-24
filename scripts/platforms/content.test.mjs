@@ -7,7 +7,7 @@ import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { conceptTables, platforms } from "../../adapters/native-map/content-tables.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
-import { isNaming } from "../../adapters/native-map/named-arguments.mjs";
+import { isNaming, namedArguments } from "../../adapters/native-map/named-arguments.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -24,6 +24,12 @@ const tree = (platform, type, args, more = {}) => {
 };
 const styles = (node) => Object.fromEntries((node.style ?? []).map(({ property, value }) => [property, value.value]));
 const texts = (node) => (node.kind === "text" ? [node.parts[0].value] : (node.children ?? []).flatMap(texts));
+
+test("a class that says an argument changes nothing keeps it from the rule of every class", () => {
+  const given = (type) => namedArguments({ platform: "gtk", type, arguments: { "icon-name": "go-home" } })["icon-name"];
+  assert.deepEqual(given("GtkButton"), { type: "GtkImage", arguments: { "icon-name": "go-home" } });
+  assert.equal(given("GtkStackPage"), "go-home");
+});
 
 test("an icon name becomes a glyph of the font that has it", () => {
   // Flutter: `static const IconData home = IconData(0xe318, fontFamily: 'MaterialIcons');`

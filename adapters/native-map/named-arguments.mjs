@@ -30,7 +30,8 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
   const inner = [];
   // What the class itself says, such as the text of a page that is loading.
   for (const [name, value] of Object.entries({ ...exact?.$given, ...counted(exact, given) })) {
-    const rule = own(exact, name) ?? own(any, name);
+    // The class decides first, also that an argument changes nothing (`null`).
+    const rule = exact && Object.hasOwn(exact, name) ? exact[name] : own(any, name);
     // An argument that another one stands for, such as the title of a field with a prompt.
     if (isNaming(rule) && !holds(rule, given)) continue;
     // An object that holds arguments of the widget itself, such as an input decoration. The
