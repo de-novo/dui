@@ -19,6 +19,7 @@ import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
+import { gradientOfColor } from "./own-gradient.mjs";
 import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -115,7 +116,8 @@ function variantOf(variants, environment, follows) {
 
 // --- Gradients ---
 
-const gradientOf = (arg) => (arg && typeOf(arg.value) === "gradient" ? arg.value : undefined);
+/** A list of stops; the gradient of a color can stand for one, whose direction another call chooses. */
+const gradientOf = (arg) => (arg && ["gradient", "linearGradient"].includes(typeOf(arg.value)) ? arg.value : undefined);
 function gradient(colors, locations) {
   if (!Array.isArray(colors) || !colors.length || !colors.every(isColor)) return;
   return typed("gradient", { colors, stops: locations });
@@ -285,6 +287,12 @@ const RECIPES = {
     if (items.includes(undefined)) return;
     const locations = items.map((s) => finite(s.location));
     return locations.includes(undefined) ? undefined : gradient(items.map((s) => s.color?.value), locations);
+  },
+  ownGradient: (args) => {
+    const base = own(args)?.value;
+    if (!isColor(base)) return;
+    const { colors, stops } = gradientOfColor(base);
+    return typed("linearGradient", { ...gradient(colors, stops).value, begin: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } });
   },
   linearGradient: (args) => {
     const [line, begin, end] = [gradientFrom(args), unitPoint(args.startPoint), unitPoint(args.endPoint)];

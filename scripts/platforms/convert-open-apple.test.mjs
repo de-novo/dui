@@ -242,3 +242,10 @@ test("a text style carries its leading to the text that takes it", () => {
   assert.equal(plain.fontLeading, undefined);
   assert.equal(plain.fontSize.value, 17);
 });
+
+test("a step of a superscript is four tenths of the line of the font", () => {
+  // `NSLayoutManager` raised by 94 points in a system font of 200, whose line is 235.5 points high.
+  const raised = (steps) => drawn(fact("macOS/AppKit.Foundation.AttributeScopes.superscript", steps)).verticalAlign;
+  assert.deepEqual(raised(1), { kind: "length", value: 40, unit: "percent" });
+  assert.deepEqual(raised(-2), { kind: "length", value: -80, unit: "percent" });
+});

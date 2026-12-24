@@ -3630,7 +3630,6 @@
       "SwiftUI.ShapeStyle.placeholder",
       "SwiftUI.ShapeStyle.selection",
       "SwiftUI.ShapeStyle.windowBackground",
-      "SwiftUICore.Color.gradient",
       "SwiftUICore.EnvironmentValues.backgroundMaterial",
       "SwiftUICore.EnvironmentValues.backgroundStyle",
       "SwiftUICore.GraphicsContext.Shading.foreground",
@@ -7344,7 +7343,6 @@
       "SwiftUI._SystemShapeStyle.quaternaryFill",
       "SwiftUI._SystemShapeStyle.secondaryFill",
       "SwiftUI._SystemShapeStyle.tertiaryFill",
-      "SwiftUICore.Color.gradient",
       "SwiftUICore.EnvironmentValues.backgroundMaterial",
       "SwiftUICore.EnvironmentValues.backgroundStyle",
       "SwiftUICore.GraphicsContext.foreground",
@@ -7543,7 +7541,6 @@
      "needs": "the control and its look: `rules/controls` draws the kinds and styles its bindings name, and this is not one of them",
      "inputs": [
       "AppKit.Foundation.AttributeScopes.glyphInfo",
-      "AppKit.Foundation.AttributeScopes.superscript",
       "AppKit.Foundation.URLResourceValues.labelColor",
       "AppKit.NSAppearance.allowsVibrancy",
       "AppKit.NSBackgroundExtensionView.automaticallyPlacesContentView",

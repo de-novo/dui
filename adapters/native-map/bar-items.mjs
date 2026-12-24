@@ -3,6 +3,7 @@
 // a group. A `$bar` rule of rules/input/content.v1.json says what a class holds; the AppKit
 // reference host measured the arrangements (the cases navigation-bar-*).
 
+import { belowInFullScreen, hidesToolbar } from "./full-screen-bars.mjs";
 import { searchApart } from "./search-places.mjs";
 import { UIKIT_BARS, isInBar } from "./uikit-bars.mjs";
 
@@ -75,7 +76,8 @@ const isSpaceItem = (item) => isItem(item) && Object.hasOwn(SPACE_ITEMS, lastNam
 
 /** The bar SwiftUI makes for a page: its tools at the end, after them the search field, and
  * under the bar the scopes of the search. */
-function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowStyle, windowToolbarStyle }) {
+function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowStyle, windowToolbarStyle, ...around }) {
+  if (hidesToolbar(around)) return { slots: slots.content ? { content: slots.content } : {}, numbers: { frameless: 1 } };
   const ends = { leading: [...leading], center: [...center], trailing: [] };
   for (const tool of listOf(tools).filter(isInBar)) {
     const isHolder = ["ToolbarItem", "ToolbarItemGroup"].includes(nameOf(tool));
@@ -121,13 +123,13 @@ function arranged(slots) {
 
 /** Views in the title bar of a window: at its end, or under it, which is the default. The view that
  * a toolbar keeps for a window that fills the screen stands there too, as the SDK says of the title
- * bar accessory that took its place. A window whose style does not name a title has no bar. */
-function window({ accessory = [], ...slots }, { styleMask }) {
+ * bar accessory that took its place, and all of them are cut while the menu bar is hidden. A window whose style does not name a title has no bar. */
+function window({ accessory = [], ...slots }, { styleMask, isMenuBarVisible }) {
   const styles = styleMask === undefined ? undefined : listOf(styleMask).map(lastName);
   if (styles && !styles.includes("titled")) return { slots: Object.fromEntries(Object.entries(slots).filter(([name]) => !IN_BAR.has(name))) };
   const isBeside = (item) => ["trailing", "right"].includes(lastName(given(item).layoutAttribute));
-  const [beside, below] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
-  if (styles?.includes("fullScreen")) below.unshift(...listOf(slots.toolbar).flatMap((bar) => listOf(given(bar).fullScreenAccessoryView)));
+  const [beside, under] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
+  const below = styles?.includes("fullScreen") ? belowInFullScreen(under, listOf(slots.toolbar), isMenuBarVisible === true) : under;
   return { slots: { ...arranged(slots), ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
 }
 

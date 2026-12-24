@@ -394,6 +394,13 @@ test("a mask is the outline of its shape or the opacities of its gradient", () =
   assert.match(reasons(mask(fade), [V + "background(_:ignoresSafeAreaEdges:)", { style: v(RED) }])[0], /wrapper node/);
 });
 
+test("the gradient of a color begins lighter when it is dark, and ends darker when it is light", () => {
+  // The colors that `ImageRenderer` drew on macOS 26.5 at the two ends, and in the middle of the first.
+  const paint = (color, name = "SwiftUICore.Color.gradient") => drawn([[V + "background(_:ignoresSafeAreaEdges:)", { style: v(api(name, { self: v(color) })) }]]).fillLayers.layers[0].paint;
+  assert.deepEqual(paint([51, 102, 204, 255]).stops.map(({ color }) => color), ["#5f8de9ff", "#3366ccff", "#3366ccff"]);
+  assert.deepEqual(paint([255, 255, 255, 255]).stops.map(({ color }) => color), ["#ffffffff", "#ffffffff", "#e6e6e6ff"]);
+});
+
 test("shapes: rounded boxes are corner radii and a clip, circles are inscribed", () => {
   const clip = (shape) => drawn([[V + "clipShape(_:style:)", { shape: v(shape) }]]);
   const rounded = clip(

@@ -60141,6 +60141,21 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.Foundation.AttributeScopes.superscript",
+  "value": 1,
+  "style": [
+   [
+    "verticalAlign",
+    {
+     "kind": "length",
+     "value": 40,
+     "unit": "percent"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSAppearanceCustomization.appearance",
   "value": "aqua",
   "style": [
@@ -60163,6 +60178,21 @@
     {
      "kind": "keyword",
      "value": "light"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSAttributedString.Key.superscript",
+  "value": 1,
+  "style": [
+   [
+    "verticalAlign",
+    {
+     "kind": "length",
+     "value": 40,
+     "unit": "percent"
     }
    ]
   ],
