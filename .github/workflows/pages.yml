@@ -1,4 +1,6 @@
-name: Deploy GitHub Pages demo site
+name: Deploy dui.sh
+# Builds the pages in minutes and adds the last verified demo (demo.yml) to them. Pull requests
+# check the pages in style.yml.
 
 on:
   push:
@@ -6,112 +8,63 @@ on:
     tags: ["v*"]
     paths:
       - "site/**"
-      - "examples/**"
-      - "fixtures/source-preview/**"
-      - "fixtures/source-preview-native/recordings/**"
-      - "fixtures/home-assistant-ios/**"
-      - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
-      - "crates/dui-core/**"
-      - "crates/dui/src/expanded_archive.rs"
-      - "schemas/source-model.v1.schema.json"
-      - "scripts/build-pages-demo.mts"
-      - "scripts/*showcase*"
-      - "fixtures/showcase/**"
-      - "scripts/verify-pages-demo.mts"
-      - "scripts/verify-viewer-themes.mts"
       - "scripts/install"
       - "scripts/stage-pages.mts"
-      - ".github/workflows/pages.yml"
-  # Pull requests run the same build and pre-deploy verification, but never deploy.
-  pull_request:
-    paths:
-      - "site/**"
-      - "examples/**"
-      - "fixtures/source-preview/**"
-      - "fixtures/source-preview-native/recordings/**"
-      - "fixtures/home-assistant-ios/**"
-      - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
-      - "crates/dui-core/**"
-      - "crates/dui/src/expanded_archive.rs"
-      - "schemas/source-model.v1.schema.json"
-      - "scripts/build-pages-demo.mts"
-      - "scripts/*showcase*"
-      - "fixtures/showcase/**"
-      - "scripts/verify-pages-demo.mts"
-      - "scripts/verify-viewer-themes.mts"
-      - "scripts/install"
-      - "scripts/stage-pages.mts"
-      - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows: ["Build the demo"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pages
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-24.04
-    env:
-      DUI_SKIP_CANVAS: "1"
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.ref_type == 'tag' && 'main' || github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
           cache: npm
-      - name: Enable pnpm via corepack
+      - run: npm ci
+      - run: npm run check:version -- --published
+      - run: npm run build:site
+      - name: Download the last verified demo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGERED_BY: ${{ github.event.workflow_run.id }}
         run: |
-          npm install -g pnpm@10
-      - name: Install JS dependencies
-        run: |
-          npm ci
-      - name: Verify pinned demo inputs and gallery links
-        run: |
-          node --test scripts/*showcase*.test.mts
-          node scripts/showcase-site.mts --check
-      - name: Ensure Korean glyphs are available for the bilingual demo
-        run: |
-          if [ -z "$(fc-list :lang=ko family)" ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          run="${TRIGGERED_BY:-$(gh run list --workflow demo.yml --status success --limit 100 \
+            --json databaseId,event --jq 'map(select(.event != "pull_request"))[0].databaseId // empty')}"
+          if [ -z "$run" ]; then
+            echo "::error::No verified demo yet. Run the \"Build the demo\" workflow first."
+            exit 1
           fi
-      - name: Install the GPUI WebAssembly toolchain
+          gh run download "$run" --name demo --dir site/demo
+      - name: Stage and verify the pages
         run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install trunk --version '=0.22.2' --locked
-      - name: Build dui and verify the GPUI WebAssembly demo
-        run: |
-          unset ANDROID_HOME ANDROID_SDK_ROOT
           export DUI_CHROMIUM="$(command -v google-chrome)"
-          cargo build --release --locked
-          export DUI_REMOTE_CACHE="$(mktemp -d "$RUNNER_TEMP/dui-pages-images.XXXXXXXX")"
-          cargo run --release --locked -p dui-built-css --example prepare_pages_images
-          DUI_OFFLINE=1 cargo run --release --locked -p dui-built-css --example prepare_pages_images
-          npm run build:pages-demo
-          npm run check:version -- --published
           node scripts/stage-pages.mts target/pages
-          DUI_SITE_DIR=target/pages npm run verify:pages-demo
-      - name: Configure Pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
-      - name: Upload site artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+          DUI_SITE_DIR=target/pages node scripts/verify-pages-demo.mts --pages-only
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: target/pages
 
   deploy:
-    if: github.event_name != 'pull_request'
     needs: build
     environment:
       name: github-pages
