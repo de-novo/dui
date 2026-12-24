@@ -6,6 +6,7 @@
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
 import { Missing } from "./missing-fact.mjs";
 import { colorValue, insetClip, lengthValue, modelFact, plainNumber } from "./model-facts.mjs";
+import { sixDecimals } from "./rounding.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
@@ -224,9 +225,20 @@ export const androidPartRules = {
     return { gives: [modelFact(like, "caretColor", colorValue(box.solid)), ...(width ? [modelFact(like, "caretWidth", lengthValue(width.value, width.unit))] : [])] };
   },
 
-  /** Lines at least as high as the font that the user's language prefers. */
+  /** Lines that reach at least as far up and down from the baseline as the font of the user's
+   * language does (`Paint.getFontMetricsForLocale` in `StaticLayout.Builder.setMinimumFontMetrics`).
+   * The strut of a line shares its spare height, so the metrics of the view's own font count too. */
   languageLine({ rule, given, around, like }) {
     if (given("useLocalePreferredLineHeightForMinimum") !== true) return {};
-    return { gives: [like(rule.gives, numberOf(around(rule.line, "the line height of the font for the user's language"), rule.line), dp)] };
+    const extents = (name, what) => {
+      const metrics = around(name, what);
+      return ["ascent", "descent"].map((side) => numberOf(metrics?.[side], `the ${side} in ${what}`));
+    };
+    const size = numberOf(around(rule.own, "the metrics of the view's font")?.size, "the size of the view's font");
+    const own = extents(rule.own, "the metrics of the view's font");
+    const [up, down] = extents(rule.locale, "the metrics of the font for the user's language").map((length, at) => Math.max(length - own[at], 0));
+    if (up + down === 0) return {};
+    const strut = { lineStrutLineHeight: (own[0] + own[1] + up + down) / size, lineStrutLeadingDistribution: up / (up + down), lineStrutLeading: 0 };
+    return { gives: Object.entries(strut).map(([property, value]) => modelFact(like, property, plainNumber(sixDecimals(value)))) };
   },
 };
