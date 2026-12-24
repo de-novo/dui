@@ -70,6 +70,23 @@ fn a_line_that_is_too_wide_starts_where_the_platform_puts_it() {
 }
 
 #[test]
+fn a_flex_box_places_a_text_that_is_too_wide_as_a_whole() {
+    let left = |justify, align| {
+        let styles = [
+            (P::Display, "flex"),
+            (P::WhiteSpace, "nowrap"),
+            (P::JustifyContent, justify),
+            (P::TextAlign, align),
+        ];
+        lines("12345678", &styles)[0].0
+    };
+    assert_eq!(left("center", "left"), -15.0);
+    assert_eq!(left("end", "left"), -30.0);
+    // At the start the text begins at the edge, however its own lines are aligned.
+    assert_eq!(left("start", "center"), 0.0);
+}
+
+#[test]
 fn a_line_that_fits_keeps_its_alignment() {
     for overlong in ["start", "left", "aligned"] {
         let styles = [(P::TextAlign, "right"), (P::OverlongLineAlign, overlong)];
