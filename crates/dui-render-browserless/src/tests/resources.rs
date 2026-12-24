@@ -32,6 +32,7 @@ catch { document.body.dataset.external = 'blocked' }
     )
     .expect("chunk");
     let job = BrowserlessExecutionJob {
+        served: false,
         artifact_root: build.clone(),
         html,
         module: None,
@@ -93,6 +94,7 @@ document.head.appendChild(link);
         )
         .expect("html");
     let job = BrowserlessExecutionJob {
+        served: false,
         artifact_root: build.clone(),
         html,
         module: None,

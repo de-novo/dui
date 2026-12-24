@@ -11,6 +11,7 @@ use super::{
         items::{InlineChar, InlineLineEntry, InlineToken},
         line_box::InlineLine,
     },
+    shared_style::SharedStyle,
     style_values::keyword,
 };
 use crate::{
@@ -325,7 +326,7 @@ pub(super) fn prepare(chars: &mut [InlineChar], measurer: &mut dyn TextMeasurer)
             _ => None,
         })
         .collect();
-    let mut known: Vec<(char, TextStyle, f64)> = Vec::new();
+    let mut known: Vec<(char, SharedStyle, f64)> = Vec::new();
     for (index, opens, beside) in found {
         let part = &mut chars[index];
         let trim = part.rules.trim;
@@ -351,7 +352,7 @@ pub(super) fn prepare(chars: &mut [InlineChar], measurer: &mut dyn TextMeasurer)
         }
         let halved = trim.all || (trim.adjacent && beside);
         if halved {
-            part.style = with_half_width(&part.style);
+            part.style = with_half_width(&part.style).into();
         }
         part.glyph.punctuation = Some(Punctuation {
             opens,
@@ -519,7 +520,7 @@ pub(super) fn segment_style(
 ) -> TextStyle {
     let segment = &token.segments[index];
     let is = |last: bool| text_segment(token, last).is_some_and(|part| std::ptr::eq(part, segment));
-    let mut style = segment.style.clone();
+    let mut style = (*segment.style).clone();
     let turned = (entry.start_change != 0.0 && overhang(token, false).is_none() && is(false))
         || (is(true)
             && entry.end_change + segment.glyph.after + left_out(token, segment, entry) < -0.001);

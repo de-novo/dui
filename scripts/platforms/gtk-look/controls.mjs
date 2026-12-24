@@ -14,6 +14,7 @@ import { divider, expander, groupBox, image, label, messageBar, page, paneDivide
 import { calendar, palette } from "./pickers.mjs";
 import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "./shortcuts.mjs";
 import { mark } from "./shared.mjs";
+import { appWindow, tooltip } from "./window.mjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
 
 const PAGES = "keyboard-shortcuts-window-height-6";
@@ -45,6 +46,8 @@ function keysWindow(facts) {
 
 const LINK = "$linkInText";
 export const CONTROLS = {
+  tooltip: (facts) => tooltip(facts, "#000006cc"),
+  window: (facts) => appWindow(facts, windowParts(facts)),
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$border over $window", ink: "$text", link: LINK }),
   "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-dialog", "edge", "$border over $window"), ink: "$text" }),

@@ -14,6 +14,16 @@ export const HALF_ON = "text-nearest-point";
 export const ALIKE_WIDE = { display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] } };
 
 export const text = (name, slot = name) => ({ name, style: { whiteSpace: "nowrap" }, slot });
+/// What the look says of a mark in the place of the toolkit's own artwork, which is never copied.
+export const standsInFor = (artwork) => `${artwork} is artwork of the toolkit, which dui does not have; a plain shape of dui stands in for it`;
+
+/// The text of an editor, which opens with all of it selected. GTK paints the selection over the
+/// letters in Adwaita and under them in its own theme.
+export function selectedText(conditions, isUnder = false) {
+  const selection = { name: "selection", style: { position: "absolute", inset: 0, background: "$nameSelected" } };
+  const words = { name: "words", style: { whiteSpace: "nowrap", ...(isUnder ? { position: "relative" } : {}) }, slot: "text" };
+  return { name: "selected", only: conditions, style: { position: "relative" }, parts: isUnder ? [selection, words] : [words, selection] };
+}
 export const icon = (name, slot = name) => ({ name, style: { square: 16 }, slot });
 export const mark = (name, glyph, more = {}) => ({ name, style: { square: 16, ...more }, glyph });
 

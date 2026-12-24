@@ -4,6 +4,8 @@
 // Importing `host/sandbox.mjs` creates the document. Every other module only defines what
 // the steps below install. Their order is part of the behavior: a later step can wrap what
 // an earlier one installed, and mutation observers are notified in the order of creation.
+// The facts about the window come first: the DOM engine keeps what it finds when it loads.
+import './style/window-facts/environment.mts';
 import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
@@ -13,10 +15,12 @@ import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
+import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installFocusFixup } from './time/focus-fixup.mjs';
 import { installTimeObserver } from './time/time-mutations.mjs';
+import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
@@ -24,7 +28,7 @@ import { installPerformance } from './time/performance.mjs';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
 import { installRequestGlobals } from './network/request-globals.mjs';
 import { installFetch } from './network/fetch.mjs';
-import { installXhr } from './network/xhr.mjs';
+import { installXhr } from './network/xhr.mts';
 import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
@@ -61,7 +65,10 @@ import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
+import { followServer } from './run/follow.mts';
+import { installNavigation } from './run/navigation.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
+import { followMode, servedMode } from './host/options.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -76,6 +83,7 @@ installDialogClose();
 const mappedDialog = mappedDialogActivation(state._duiDialog);
 installPopovers();
 installMessaging();
+installBroadcastChannel();
 installIdleCallbacks();
 installScheduler();
 installPerformance();
@@ -83,6 +91,7 @@ installTimeObserver();
 installReferenceRelTokens();
 installLinkResources();
 installPlatformGlobals();
+installStandardInterfaces();
 installBlobStreams();
 installRequestGlobals();
 installViewportGlobals();
@@ -128,6 +137,7 @@ installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 installPlatformNames();
 installFrames();
+if (servedMode) installNavigation();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();
@@ -137,5 +147,12 @@ await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
 await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
-documentScriptObserver?.disconnect();
-await writeResult(executionResult(mappedDialog, progress));
+const result = () => executionResult(mappedDialog, progress);
+if (followMode) {
+  await followServer(progress, (file) => writeResult(result(), false, file));
+} else {
+  documentScriptObserver?.disconnect();
+  await writeResult(result());
+}
+// An open connection to the server keeps the process alive.
+if (servedMode) process.exit(0);

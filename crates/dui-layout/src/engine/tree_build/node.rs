@@ -3,8 +3,8 @@
 use super::{builder::Builder, leaf::LeafSpec};
 use crate::{
     engine::{
-        element_style::inherited_only, html_boxes, inline::content::inline_content_for,
-        model_text::literal_expr, style_values::keyword, text_style::text_style,
+        element_style::inherited_only, html_boxes, model_text::literal_expr, style_values::keyword,
+        text_style::text_style,
     },
     style::ComputedStyle,
 };
@@ -68,8 +68,7 @@ impl<'a> Builder<'a> {
         {
             return Vec::new();
         }
-        let (items, inline_tokens) =
-            inline_content_for(std::slice::from_ref(node), &style, self.env, self.measurer);
+        let (items, inline_tokens) = self.inline_content(std::slice::from_ref(node), &style);
         let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
         vec![self.leaf(LeafSpec {
             id: text.id.clone(),

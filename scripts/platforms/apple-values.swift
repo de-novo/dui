@@ -121,9 +121,32 @@ for (name, style) in swiftColors {
   context?.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
   return pixel.map(Int.init)
 }
-colors["SwiftUICore.ShapeStyle.background"] = variants { key in
-  key.contains("/") ? nil : MainActor.assumeIsolated { drawn(.background, key) }
-}
+#if canImport(UIKit)
+  colors["SwiftUICore.ShapeStyle.background"] = variants { key in
+    key.contains("/") ? nil : MainActor.assumeIsolated { drawn(.background, key) }
+  }
+#else
+  /// The color that a style draws in a hosting view. `ImageRenderer` draws the background styles
+  /// of macOS lighter in the dark scheme than a view does.
+  @MainActor func hosted(_ style: some ShapeStyle, _ key: String) -> [Int]? {
+    let host = NSHostingView(rootView: Color.clear.background(style).environment(\.colorScheme, key.hasPrefix("dark") ? .dark : .light))
+    host.appearance = appearance(key)
+    host.frame = CGRect(x: 0, y: 0, width: 8, height: 8)
+    host.layoutSubtreeIfNeeded()
+    guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+    host.cacheDisplay(in: host.bounds, to: bitmap)
+    return bitmap.colorAt(x: 4, y: 4).flatMap { bytes($0.cgColor) }
+  }
+  let backgrounds: [(String, AnyShapeStyle)] = [
+    ("", AnyShapeStyle(.background)), (".secondary", AnyShapeStyle(.background.secondary)),
+    (".tertiary", AnyShapeStyle(.background.tertiary)), (".quaternary", AnyShapeStyle(.background.quaternary)),
+  ]
+  for (level, style) in backgrounds {
+    colors["SwiftUICore.ShapeStyle.background" + level] = variants { key in
+      key.contains("/") ? nil : MainActor.assumeIsolated { hosted(style, key) }
+    }
+  }
+#endif
 
 func axes(_ font: PlatformFont) -> [String: Double] {
   var output: [String: Double] = [:]

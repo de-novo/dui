@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "description": "The scrollers that an NSScrollView shows beside its document, and those of a scroll view of SwiftUI. Measured on macOS 26.5 by laying out scroll views of both styles with documents that fit and that do not.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSView": {"$also": true, "frame": {"ownSize": true}},
+        "SwiftUI._ScrollView": {"$also": true, "config": {"indicators": ["showsVerticalIndicator", "showsHorizontalIndicator"]}},
+        "AppKit.NSScrollView": {
+          "$also": true,
+          "frame": {"ownSize": true},
+          "hasVerticalScroller": {"through": "scrollerStyle"},
+          "hasHorizontalScroller": {"through": "scrollerStyle"},
+          "autohidesScrollers": {"through": "scrollerStyle"},
+          "scrollerKnobStyle": {"through": "scrollerStyle"},
+          "scrollerStyle": {"scrollers": {"down": "hasVerticalScroller", "across": "hasHorizontalScroller", "hides": "autohidesScrollers", "knobStyle": "scrollerKnobStyle", "frame": "frame", "document": "documentView"}}
+        }
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {"verdict": "converted", "where": "the scrollers beside the document", "inputs": ["AppKit.NSScrollView.autohidesScrollers", "AppKit.NSScrollView.scrollerKnobStyle", "AppKit.NSScrollView.scrollerStyle"]},
+      {"verdict": "converted", "where": "`scrollbarWidth`", "inputs": ["SwiftUI._ScrollViewConfig.showsHorizontalIndicator", "SwiftUI._ScrollViewConfig.showsVerticalIndicator"]},
+      {"verdict": "not-visual", "note": "measured on macOS 26: a scroller with a graphite tint or with arrows is the same picture, pixel by pixel, in both styles and appearances", "inputs": ["AppKit.NSScroller.arrowsPosition", "AppKit.NSScroller.controlTint"]},
+      {"verdict": "not-visual", "note": "the scroll view reports the size to what provides its content; what that makes of it is in the tree", "inputs": ["SwiftUICore._ScrollLayout.size"]}
+    ]
+  }
+}

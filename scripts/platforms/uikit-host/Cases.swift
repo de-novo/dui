@@ -148,7 +148,7 @@ let spacingSpecs: [Spec] = [
 ]
 
 let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listEditSpecs + listLineSpecs + textAreaSpecs
-  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainButtonSpecs + searchBarSpecs + partImageSpecs + setValueSpecs + formSpecs + plainSpecs + variantSpecs
+  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainButtonSpecs + searchBarSpecs + partImageSpecs + setValueSpecs + formSpecs + plainSpecs + variantSpecs + liveSpecs
 
 let specs = (buttonSpecs + groundedSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec

@@ -253,15 +253,11 @@ pub(super) fn merge_observed_session_material(
                 continue;
             }
             target.insert(key.clone(), json!(value));
-            let text = observed
-                .provenance
-                .get(&format!("{field}.{key}"))
-                .cloned()
-                .unwrap_or_else(|| {
-                    "mock: deterministic opaque storage string for runtime-observed key read".into()
-                });
-            provenance_target.insert(key.clone(), json!(text));
-            added.push(format!("{field}.{key}"));
+            let compound = format!("{field}.{key}");
+            if let Some(text) = observed.provenance.get(&compound) {
+                provenance_target.insert(key.clone(), json!(text));
+            }
+            added.push(compound);
         }
     }
     added
@@ -349,8 +345,8 @@ pub(super) fn declared_session_candidates(
                 .and_then(|state| state.get("generated"))
                 .and_then(Value::as_bool)
                 == Some(true);
-            if generated && name == "mock:authenticated-session" && !include_generated_session_state
-            {
+            let excluded = name == "mock:authenticated-session" && !include_generated_session_state;
+            if generated && (excluded || crate::source_inputs::is_request_state(&name)) {
                 continue;
             }
             let Some(execution) = states
@@ -467,6 +463,51 @@ impl SessionExecutionCandidate {
             }
         }
     }
+}
+
+/// The stored values that a run looked for and did not find, and that nothing states: neither the
+/// source nor the state it ran with. Only the project can say what they hold.
+pub(super) fn needed_session_keys(model: &SourceModel, output: &Value) -> Vec<String> {
+    session_state::unstated_keys(model, &observed_absent_storage_reads(output))
+}
+
+/// The states of the project that supply one of the `<store>.<key>` in `keys`, in name order.
+pub(super) fn states_supplying<'a>(inputs: Option<&'a Value>, keys: &[String]) -> Vec<&'a str> {
+    let supplies = |state: &Value| {
+        let material = crate::source_inputs::executable_state_material(state);
+        state.get("generated").and_then(Value::as_bool) != Some(true)
+            && keys.iter().any(|key| {
+                key.split_once('.')
+                    .and_then(|(store, key)| material?.get(store)?.get(key))
+                    .is_some()
+            })
+    };
+    let states = inputs.and_then(|inputs| inputs.get("states")?.as_object());
+    let mut names: Vec<&str> = states
+        .into_iter()
+        .flatten()
+        .filter(|(_, state)| supplies(state))
+        .map(|(name, _)| name.as_str())
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// The evidence of a failure with the keys that the screen needs a session for.
+pub(super) fn with_needed_session(
+    evidence: Option<Value>,
+    model: &SourceModel,
+    output: &Value,
+) -> Option<Value> {
+    let keys = needed_session_keys(model, output);
+    if keys.is_empty() {
+        return evidence;
+    }
+    let mut evidence = evidence.unwrap_or_else(|| json!({}));
+    if let Some(evidence) = evidence.as_object_mut() {
+        evidence.insert("needsSession".into(), json!(keys));
+    }
+    Some(evidence)
 }
 
 /// The signed-in session the source proves by itself, or none when it proves no value.

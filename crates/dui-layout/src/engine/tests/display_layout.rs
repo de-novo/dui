@@ -378,3 +378,53 @@ fn block_text_child_keeps_its_padding_inside_the_container() {
         "{tree:#?}"
     );
 }
+
+/// Counts the texts it is asked about.
+#[derive(Default)]
+struct CountingMeasurer {
+    inner: DeterministicTextMeasurer,
+    asked: Vec<String>,
+}
+
+impl TextMeasurer for CountingMeasurer {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.asked.push(text.to_owned());
+        self.inner.measure(text, style, width)
+    }
+}
+
+/// CSS Display 3 §2.5: `display: none` generates no boxes, so its text is in no line.
+#[test]
+fn text_in_an_element_that_is_not_displayed_is_not_measured() {
+    let deep = sm::Node::Element(element("deep", "p", vec![text("deep-text", "within")]));
+    let around = element("around", "div", vec![deep]);
+    let mut sheet = element("sheet", "style", vec![text("rules", "a whole style sheet")]);
+    sheet.style.push(declaration(
+        sm::StyleProperty::MaxLines,
+        sm::StyleValue::Number { value: 1.0 },
+    ));
+    let root = element(
+        "root",
+        "div",
+        vec![
+            sm::Node::Element(displayed(sheet, "none")),
+            sm::Node::Element(displayed(around, "none")),
+            sm::Node::Element(element("shown", "p", vec![text("words", "shown")])),
+        ],
+    );
+    let mut measurer = CountingMeasurer::default();
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+
+    let asked = |word: &str| measurer.asked.iter().any(|text| text.contains(word));
+    assert!(asked("shown"));
+    for word in ["sheet", "within"] {
+        assert!(!asked(word), "{word}: {:?}", measurer.asked);
+    }
+    // The boxes stay in the tree without a size.
+    for id in ["sheet", "around", "deep"] {
+        let node = box_by_id(&tree, id);
+        assert_eq!((node.width, node.height), (0.0, 0.0), "{id}");
+        assert!(node.text_lines.is_empty(), "{id}");
+        assert!(node.unresolved.is_empty(), "{id}: {:?}", node.unresolved);
+    }
+}

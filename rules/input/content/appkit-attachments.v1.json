@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "description": "The place of an image in a line of AppKit text. Measured on macOS 26.5 by drawing strings, and by laying them out with NSLayoutManager and NSTextLayoutManager.",
+  "platforms": {
+    "macos": {
+      "types": {
+        "AppKit.NSTextAttachment": {
+          "$also": true,
+          "bounds": {
+            "attachedAt": true
+          },
+          "lineLayoutPadding": {
+            "insetBeside": "bounds"
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {
+        "verdict": "converted",
+        "where": "the size of the image and `verticalAlign`",
+        "inputs": [
+          "AppKit.NSTextAttachment.bounds"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "the padding of the image",
+        "inputs": [
+          "AppKit.NSTextAttachment.lineLayoutPadding"
+        ]
+      },
+      {
+        "verdict": "converted",
+        "where": "`verticalAlign`",
+        "inputs": [
+          "AppKit.Foundation.AttributeScopes.superscript"
+        ]
+      }
+    ]
+  }
+}

@@ -22,11 +22,20 @@ private struct Scrolling: View {
   }
 }
 
+private func threshold(_ call: Any) -> ScrollTransitionConfiguration.Threshold {
+  let given = (call as? Facts)?["arguments"] as? Facts
+  switch (call as? String) ?? (call as? Facts)?["type"] as? String {
+  case "inset": return threshold(given!["self"]!).inset(by: given!["by"] as! Double)
+  case "hidden": return .hidden
+  case "centered": return .centered
+  default: return (given?["amount"] as? Double).map { .visible($0) } ?? .visible
+  }
+}
+
 private func configuration(_ call: Any) -> ScrollTransitionConfiguration {
   guard let given = (call as? Facts)?["arguments"] as? Facts else { return .interactive }
   let made = given["timingCurve"] as? String == "UnitCurve.easeIn" ? ScrollTransitionConfiguration.interactive(timingCurve: .easeIn) : .interactive
-  if let visible = ((given["threshold"] as? Facts)?["arguments"] as? Facts)?["amount"] as? Double { return made.threshold(.visible(visible)) }
-  return given["threshold"] as? String == "centered" ? made.threshold(.centered) : made
+  return given["threshold"].map { made.threshold(threshold($0)) } ?? made
 }
 
 /// The times of a case are thousandths of the item's way through the view.

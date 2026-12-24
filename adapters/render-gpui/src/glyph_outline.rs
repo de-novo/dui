@@ -231,7 +231,11 @@ pub(crate) fn forms(
         .runs
         .iter()
         .map(|run| {
-            let lacks = lacking(run, fonts, cx);
+            let lacks = if is_prepared(run.font_id, fonts) {
+                (false, false)
+            } else {
+                lacking(run, fonts, cx)
+            };
             let size = f32::from(line.font_size) * device;
             Form {
                 skew_x: base.skew_x + if slant && lacks.1 { SLANT } else { 0.0 },
@@ -248,6 +252,13 @@ pub(crate) fn forms(
         .iter()
         .any(|form| *form != Form::default())
         .then_some(forms)
+}
+
+/// Whether `id` is a face that was prepared for its text.
+fn is_prepared(id: FontId, fonts: &[(FontId, Font)]) -> bool {
+    fonts
+        .iter()
+        .any(|(font, named)| *font == id && crate::font_files::is_prepared(&named.family))
 }
 
 /// Whether the family of a run has no bold face and no slanted one.
@@ -793,6 +804,18 @@ mod tests {
         assert_eq!(row(25.4375, true), 25.5);
         assert_eq!(row(50.875, true), 51.0);
         assert_eq!(row(25.4375, false), 25.0);
+    }
+
+    /// A page's variable font at 700 is bold: it was made bolder once more in the browser viewer.
+    #[test]
+    fn a_face_prepared_for_its_text_is_not_made_bold_again() {
+        let fonts = [
+            (FontId(1), gpui::font("dui-page-font-0011223344556677")),
+            (FontId(2), gpui::font("Droid Sans Fallback")),
+        ];
+        assert!(is_prepared(FontId(1), &fonts));
+        assert!(!is_prepared(FontId(2), &fonts));
+        assert!(!is_prepared(FontId(3), &fonts));
     }
 
     #[test]

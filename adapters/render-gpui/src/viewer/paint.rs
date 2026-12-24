@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Frame},
+    archive::{Card, DataMark, Frame},
     ui::Palette,
 };
 use dui_layout::BoxNode;
@@ -140,6 +140,35 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
+/// Lines over the top of a screen whose picture is not what the source says.
+fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    const LINE: f32 = 18.;
+    const EDGE: f32 = 8.;
+    let width = f32::from(rect.size.width) - 2. * EDGE;
+    if lines.is_empty() || width < 80. {
+        return;
+    }
+    let height = px(LINE * lines.len() as f32 + EDGE);
+    let band = Rect {
+        origin: rect.origin,
+        size: size(rect.size.width, height),
+    };
+    window.paint_quad(fill(band, rgb(colors.surface)));
+    let mark = Rect {
+        origin: rect.origin,
+        size: size(px(3.), height),
+    };
+    window.paint_quad(fill(mark, rgb(colors.removed)));
+    for (row, text) in lines.iter().enumerate() {
+        let text = shortened(text, width, |text| {
+            f32::from(label_line(text, 12., colors.text, window).width)
+        });
+        let line = label_line(&text, 12., colors.text, window);
+        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
+        let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
+    }
+}
+
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
     if rect.size.width < px(48.) || rect.size.height < px(28.) {
         return;
@@ -238,6 +267,9 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+            notice(&self.live_notice(card), rect, &colors, window, cx);
+        });
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
                 caption(&label, rect, colors.text, window, cx)
@@ -359,17 +391,39 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        Some(if label.chars().count() > max {
-            format!("{}…", label.chars().take(max - 1).collect::<String>())
-        } else {
-            label.into()
-        })
+        // A card without a picture shows no data.
+        let mark = card.data_mark().filter(|_| card.frame.is_ok());
+        Some(captioned(label, mark, max))
     }
+}
+
+/// The least of a name that a caption keeps beside a mark.
+const LEAST_NAME: usize = 3;
+
+/// A caption of at most `max` characters. The mark of the data stays when the name does not fit.
+fn captioned(name: &str, mark: Option<DataMark>, max: usize) -> String {
+    let short = |text: &str, max: usize| {
+        if text.chars().count() > max {
+            format!("{}…", text.chars().take(max - 1).collect::<String>())
+        } else {
+            text.into()
+        }
+    };
+    let Some(mark) = mark else {
+        return short(name, max);
+    };
+    let words = mark.words();
+    let beside = words.iter().find_map(|words| {
+        let room = max.checked_sub(words.chars().count() + 3)?;
+        (room >= LEAST_NAME).then(|| format!("{} · {words}", short(name, room)))
+    });
+    beside.unwrap_or_else(|| short(words.last().copied().unwrap_or(name), max))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{captioned, shortened};
+    use crate::viewer::archive::DataMark;
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
@@ -380,6 +434,24 @@ mod tests {
         assert_eq!(shortened(reason, 3., wide), "");
         for width in 0..200 {
             assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
+        }
+    }
+    #[test]
+    fn a_caption_says_that_data_is_mocked_at_every_width() {
+        let mocked = Some(DataMark::Mocked);
+        assert_eq!(captioned("/orders", None, 40), "/orders");
+        assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
+        assert_eq!(captioned("/orders", mocked, 16), "/or… · mock data");
+        assert_eq!(captioned("/orders", mocked, 10), "mock data");
+        let own = Some(DataMark::OwnSignIn);
+        let full = "/orders · signed in by the app's own form";
+        assert_eq!(captioned("/orders", own, 41), full);
+        assert_eq!(captioned("/orders", own, 21), "/orders · own sign-in");
+        assert_eq!(captioned("/orders", own, 12), "own sign-in");
+        for max in 3..60 {
+            for mark in [None, mocked, own] {
+                assert!(captioned("/orders/archive", mark, max).chars().count() <= max);
+            }
         }
     }
 }

@@ -324,8 +324,10 @@ export const PROBES = {
   "text-field": field,
   "title-bar": lined({ fill: [30, 20], line: [30, 46.5], side: [0.5, 20] }),
   "toggle-button": box,
+  tooltip: (shot, one) => ({ edge: shot.paint({ x: one.geometry.frame.width / 2, y: 0.5 }), fill: shot.paint({ x: 4, y: one.geometry.frame.height / 2 }), radius: shot.radius(whole(one)) }),
   toolbar: lined({ fill: [200, 24], line: [200, 0.5] }),
   tree,
   "volume-button": box,
+  window: (shot, one) => ({ frame: shot.runs("x", one.geometry.frame.height - 30, 0, 8) }),
   "window-controls": windowControls,
 };

@@ -9,6 +9,7 @@ use super::{
     probe::execute_probe,
     probe_context::{ProbeContext, ProbeFailure},
     routes::{hash_route_url, observed_routing_mode_from_output, route_from_url},
+    session_material::with_needed_session,
     session_retry::session_retry,
 };
 use dui_core::source_model::SourceModel;
@@ -25,13 +26,51 @@ fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
     Some(next)
 }
 
-fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
+/// The same route behind the hash, when the run with `output` showed that the application keeps its
+/// routes there.
+pub(super) fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
     (observed_routing_mode_from_output(output) == Some("hash"))
         .then(|| context_with_hash_route(context))
         .flatten()
 }
 
+/// Whether the page asked for the fragment of its address and never for the path, so that it cannot
+/// tell its routes apart at their plain addresses.
+fn reads_only_the_fragment(output: &Value) -> bool {
+    let routing = &output["routing"];
+    routing["addressReads"]["hash"] == true
+        && routing["addressReads"]["pathname"] == false
+        && routing["pathHistoryCalls"] == 0
+}
+
+/// The run of the same route behind the hash, when the page drawn at the plain address is only what
+/// the application starts with. The run has to prove the screen there and to end in another page.
+fn instead_of_start_page(
+    context: &ProbeContext,
+    output: &Value,
+    run: impl Fn(&ProbeContext) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure>,
+) -> Option<(ProbeContext, Value, SourceModel)> {
+    if route_from_url(&context.base_url).as_deref() == Some("/") || !reads_only_the_fragment(output)
+    {
+        return None;
+    }
+    let proven = run(&context_with_hash_route(context)?).ok()?;
+    (proven.1["tree"] != output["tree"]).then_some(proven)
+}
+
+/// Whether the document could not load its own entry script. A relative address of the script does not
+/// lead there from a deeper route, so on a server too the document opens only at its own address.
+fn entry_script_missing(failure: &ProbeFailure) -> bool {
+    failure
+        .output
+        .as_ref()
+        .is_some_and(|output| output["moduleError"]["missingModule"] == "entry")
+}
+
 fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
+    if context.served {
+        return None;
+    }
     // This fallback runs only after a route module failure. A site-wide
     // answer keyed by HTML cannot identify the current JS, viewport,
     // resource replies or session, even when the shell is byte-identical.
@@ -49,6 +88,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         probe_global: None,
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
+        served: false,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
@@ -249,8 +289,12 @@ pub(super) fn execute_context_with_runtime_resources(
         // Server data is always a mocked state: every pending request this output leaves
         // behind is evaluated, answered with the proven mock in a following round when its
         // shape is proven, and otherwise labelled response-shape-unproven with its detail.
-        let (mock_resources, unproven) =
-            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        // A state that decides about every request itself leaves nothing to answer.
+        let (mock_resources, unproven) = if active.state["environment"]["requests"].is_null() {
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output)
+        } else {
+            Default::default()
+        };
         annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {
@@ -301,34 +345,33 @@ fn execute_context_with_session_recovery(
     input_provenance: &str,
     detect_hash_routing: bool,
 ) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let run_there = |context: &ProbeContext| {
+        execute_context_with_session_recovery(
+            context,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+        )
+    };
     match execute_probe(context, model, component, None, input_provenance) {
         Ok((output, converted)) => {
             if detect_hash_routing && let Some(hash_context) = hash_retry_context(context, &output)
             {
-                return execute_context_with_session_recovery(
-                    &hash_context,
-                    model,
-                    component,
-                    inputs,
-                    input_provenance,
-                    detect_hash_routing,
-                );
+                return run_there(&hash_context);
             }
-            Ok((context.clone(), output, converted))
+            let behind_hash = detect_hash_routing
+                .then(|| instead_of_start_page(context, &output, run_there))
+                .flatten();
+            Ok(behind_hash.unwrap_or_else(|| (context.clone(), output, converted)))
         }
         Err(mut probe_failure) => {
             if detect_hash_routing
                 && let Some(output) = probe_failure.output.as_ref()
                 && let Some(hash_context) = hash_retry_context(context, output)
             {
-                return execute_context_with_session_recovery(
-                    &hash_context,
-                    model,
-                    component,
-                    inputs,
-                    input_provenance,
-                    detect_hash_routing,
-                );
+                return run_there(&hash_context);
             }
             if detect_hash_routing
                 && probe_failure.module_error
@@ -338,14 +381,7 @@ fn execute_context_with_session_recovery(
                 match observe_boot_routing_mode(context).as_deref() {
                     Some("hash") => {
                         if let Some(hash_context) = context_with_hash_route(context) {
-                            return execute_context_with_session_recovery(
-                                &hash_context,
-                                model,
-                                component,
-                                inputs,
-                                input_provenance,
-                                detect_hash_routing,
-                            );
+                            return run_there(&hash_context);
                         }
                     }
                     Some("unresolved") => {
@@ -355,7 +391,15 @@ fn execute_context_with_session_recovery(
                         );
                         return Err(probe_failure);
                     }
-                    _ => {}
+                    // The route behind the hash is taken only when the run proves the screen there.
+                    _ => {
+                        if entry_script_missing(&probe_failure)
+                            && let Some(hash_context) = context_with_hash_route(context)
+                            && let Ok(proven) = run_there(&hash_context)
+                        {
+                            return Ok(proven);
+                        }
+                    }
                 }
             }
             if (probe_failure.reason.starts_with("execution-proof-missing")
@@ -371,19 +415,20 @@ fn execute_context_with_session_recovery(
                     observed_routing_mode,
                     module_error,
                 } = probe_failure;
+                let output = output.expect("proof failure output");
                 return session_retry(
                     context,
                     model,
                     component,
                     inputs,
-                    output.as_ref().expect("proof failure output"),
+                    &output,
                     &reason,
                     input_provenance,
                 )
                 .map_err(|error| ProbeFailure {
                     reason: error,
-                    output,
-                    evidence,
+                    evidence: with_needed_session(evidence, model, &output),
+                    output: Some(output),
                     observed_routing_mode,
                     module_error,
                 });

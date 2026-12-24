@@ -7,13 +7,14 @@
 
 use dui_ports::{
     BrowserlessExecutionJob, BrowserlessExecutionOutput, BrowserlessServerRenderJob,
-    BrowserlessServerRenderOutput, Renderer,
+    BrowserlessServerRenderOutput, FollowEnd, Renderer,
 };
 use serde_json::Value;
 use std::{error::Error, path::PathBuf};
 
 pub mod budget;
 mod client;
+mod follow;
 mod process;
 mod server;
 mod snapshot;
@@ -62,6 +63,15 @@ impl BrowserlessRenderer {
         }
     }
 
+    /// Runs `run` with the program of the client worker: Node, or `dui` with its V8 engine.
+    fn with_program<R>(&self, run: impl FnOnce(client::Program<'_>) -> R) -> R {
+        #[cfg(feature = "v8")]
+        if let Some(dui) = &self.v8 {
+            return run(client::Program::V8(dui));
+        }
+        run(client::Program::Node(&self.node()))
+    }
+
     fn node(&self) -> PathBuf {
         self.node.clone().unwrap_or_else(|| PathBuf::from("node"))
     }
@@ -92,11 +102,15 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        #[cfg(feature = "v8")]
-        if let Some(dui) = &self.v8 {
-            return client::execute(client::Program::V8(dui), job, measure);
-        }
-        client::execute(client::Program::Node(&self.node()), job, measure)
+        self.with_program(|program| client::execute(program, job, measure))
+    }
+
+    fn follow_browserless(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+        take: &mut dyn FnMut(dui_ports::FollowStep) -> bool,
+    ) -> Result<FollowEnd, Box<dyn Error>> {
+        self.with_program(|program| follow::follow(program, job, take))
     }
 
     fn render_browserless_server(

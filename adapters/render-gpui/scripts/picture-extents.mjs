@@ -6,7 +6,7 @@
 // - all that differ, when the ink of the text is wider in one picture than in the other.
 
 import { marks } from "./picture-diff.mjs";
-import { colorAt, furthest, mostCommon, spread } from "./picture-texts.mjs";
+import { colorAt, furthest, mostCommon, spread } from "./pixels.mts";
 
 /** The smallest difference from the ground that counts as ink or as a box. */
 const FAINTEST = 12;

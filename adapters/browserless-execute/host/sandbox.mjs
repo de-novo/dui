@@ -3,10 +3,11 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
-  bindWindowForResources, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
+  bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
+import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
 import { fixEventTimes } from './event-times.mjs';
@@ -17,13 +18,14 @@ installSvgFontSizes();
 fixRealms();
 fixEventTimes();
 fixHardware();
+fixStyleFacts();
 
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
-  const file = resolveLocal(request.url);
+  const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;
     try {

@@ -1,0 +1,31 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}},"modifiers":[{"name":"defaultSize","arguments":{"_":[300,200]}}]},
+      "proves": {"modifiers/0":["SwiftUI.Scene.defaultSize(_:)"]},
+      "gives": {"tag":"SwiftUI.WindowGroup","style":{"width":300,"minWidth":"min-content","height":200,"minHeight":"min-content"},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}},"modifiers":[{"name":"defaultSize","arguments":{"width":300,"height":200}}]},
+      "proves": {"modifiers/0":["SwiftUI.Scene.defaultSize(width:height:)"]},
+      "gives": {"tag":"SwiftUI.WindowGroup","style":{"width":300,"minWidth":"min-content","height":200,"minHeight":"min-content"},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}},"isZoomed":true},"modifiers":[{"name":"windowIdealSize","arguments":{"_":".fitToContent"}}]},
+      "proves": {"modifiers/0":["SwiftUI.Scene.windowIdealSize(_:)"]},
+      "gives": {"tag":"SwiftUI.WindowGroup","style":{"width":"max-content","height":"max-content"},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.WindowGroup","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}},"isZoomed":true},"modifiers":[{"name":"windowIdealSize","arguments":{"_":".fitToContent"}}]},
+      "proves": {"modifiers/0/arguments/_":["SwiftUI.WindowIdealSize.fitToContent"]},
+      "instead": {"modifiers/0/arguments/_":".maximum"},
+      "gives": {"tag":"SwiftUI.WindowGroup","style":{"width":"max-content","height":"max-content"},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","frame":[420,300],"contentView":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}}},
+      "proves": {"arguments/frame":["AppKit.NSWindow.frame"]},
+      "gives": {"tag":"AppKit.NSWindow","control":{"kind":"window","look":"appkit"},"slots":{"title":["Notes"]},"style":{"width":420,"height":300},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    }
+  ]
+}

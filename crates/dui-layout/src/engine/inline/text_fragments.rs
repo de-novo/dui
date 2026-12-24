@@ -66,8 +66,7 @@ pub(in crate::engine) fn inline_text_fragments_with_indent(
             .iter()
             .filter_map(|entry| entry.token.or(entry.end))
             .find_map(|token| tokens[token].segments.first())
-            .map(|segment| segment.style.clone())
-            .unwrap_or_default();
+            .map_or_else(Default::default, |segment| (*segment.style).clone());
         fragments.push(atomic_baseline::line_mark(
             index,
             line.y + line.baseline,
@@ -140,7 +139,7 @@ fn segment_fragment(
     TextLineFragment {
         line: line_index,
         text: String::new(),
-        node_id: segment.node_id.clone(),
+        node_id: segment.node_id.as_deref().map(str::to_owned),
         list_marker: false,
         right_to_left: segment.bidi.own % 2 == 1,
         marker_symbol: None,
@@ -153,7 +152,7 @@ fn segment_fragment(
         height: line.line_height,
         baseline: line.y + inline_align::segment_baseline(line.baseline, &line.groups, segment)
             - segment.place.lift,
-        style: segment.style.clone(),
+        style: (*segment.style).clone(),
     }
 }
 

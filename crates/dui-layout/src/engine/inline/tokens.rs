@@ -395,20 +395,15 @@ fn measured_segment(
     measurer: &mut dyn TextMeasurer,
 ) -> InlineSegment {
     let first = &chars[0];
-    let style = &first.style;
+    let style: &TextStyle = &first.style;
     let item = first.item.map(|item| &items[item]);
     let text: String = chars
         .iter()
         .filter(|part| part.edge.is_none())
         .map(|part| part.rules.shown(part.ch))
         .collect();
-    let whitespace_style;
     let measure_style = if space {
-        whitespace_style = TextStyle {
-            white_space: "pre".to_owned(),
-            ..style.clone()
-        };
-        &whitespace_style
+        first.style.preserved()
     } else {
         style
     };
@@ -436,11 +431,7 @@ fn measured_segment(
     };
     let glyph = chars[chars.len() - 1].glyph;
     let natural = if style.line_height.is_some() {
-        let natural_style = TextStyle {
-            line_height: None,
-            ..style.clone()
-        };
-        let natural = measurer.measure(run, &natural_style, None);
+        let natural = measurer.measure(run, first.style.natural(), None);
         (natural.height, natural.ascent)
     } else {
         (measured.height, measured.ascent)
@@ -482,7 +473,7 @@ fn measured_segment(
         ascent: measured.ascent,
         layout_ascent: leading.ascent,
         layout_descent: leading.descent,
-        style: style.clone(),
+        style: first.style.clone(),
         break_widths,
         glyph,
     }

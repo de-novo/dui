@@ -6,6 +6,8 @@
 // the text's. So neither the color nor the weight of the glyphs matters much. The shift of a
 // text is the move that lays our ink on the host's best.
 
+import { spread } from "./pixels.mts";
+
 /** How far a text is looked for, in points. */
 const REACH = { x: 6, y: 8 };
 /** The pixels of ground around a frame that holds little but ink. */
@@ -18,6 +20,10 @@ const FITS = 0.5;
 /** A move counts when the text fits after it, and when it leaves at most this part of the
  * misfit. Texts that differ otherwise, such as in their width, fit nowhere. */
 const HEALS = 0.6;
+
+/** A text is not near its place when at least this part of the host's ink is unlike ours after every
+ * move within reach. Texts of other glyphs, or of a slightly other width, are at most 0.74. */
+const LOST = 0.75;
 
 /** Where both sides draw the same faces, at most half of the host's ink is unlike ours for a right
  * word on its place, or on one of the next pixels, and about all of it for another word. */
@@ -65,19 +71,21 @@ function groundAndInk({ width, channels, pixels }, rect) {
   return { ground: from, ...best };
 }
 
-/** The ink of a picture in and around a rect of whole pixels, as a function of the place. */
+/** The ink of a picture in and around a rect of whole pixels, as a function of the place, with the
+ * colors of the two. */
 function inkOf(picture, rect) {
   const { ground, ink, away } = groundAndInk(picture, rect);
   if (away < FAINTEST) return;
   const way = ink.map((value, at) => value - ground[at]);
   const length = way.reduce((sum, value) => sum + value * value, 0);
   const { width, height, channels, pixels } = picture;
-  return (x, y) => {
+  const inkAt = (x, y) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return 0;
     const at = (y * width + x) * channels;
     const along = (pixels[at] - ground[0]) * way[0] + (pixels[at + 1] - ground[1]) * way[1] + (pixels[at + 2] - ground[2]) * way[2];
     return Math.min(1, Math.max(0, along / length));
   };
+  return Object.assign(inkAt, { ink, ground });
 }
 
 /** The whole pixels of a frame that both pictures show. A frame that is `tight` around its ink
@@ -129,6 +137,21 @@ export function shiftOf(ours, theirs, frame, scale = 1) {
   }
   return { dx: best.dx, dy: best.dy };
 }
+
+/** Whether our picture has the text of a frame nowhere near the place where the host draws it. The
+ * strongest ink of a frame can be something else than the text, such as the window around a badge:
+ * where it is another color in ours, nothing is told. */
+function isLost(ours, theirs, frame, scale) {
+  const rect = shown(frame, ours, theirs);
+  const host = inkOf(theirs, rect);
+  const own = host && inkOf(ours, rect);
+  if (!own || spread(own.ink, host.ink) >= spread(own.ink, host.ground)) return false;
+  const { misfit, total } = misfits(own, host, rect);
+  return [[0, 0], ...movesOf(scale)].every(([dx, dy]) => misfit(dx, dy, total * LOST) >= total * LOST);
+}
+
+/** The texts of `places` that our picture does not have near their places. */
+export const lostTexts = (places, [ours, theirs], scale = 1) => places.filter(({ frame }) => isLost(ours, theirs, frame, scale)).map(({ text, frame }) => ({ text, frame }));
 
 /** Whether our picture shows another word in a frame than the host's, by the shapes of the glyphs.
  * One letter in a long text changes too little of it: the words of the render report tell that.

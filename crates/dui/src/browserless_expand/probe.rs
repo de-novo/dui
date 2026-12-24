@@ -95,16 +95,26 @@ pub(super) fn execute_probe_detailed(
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = execution_job(context, measurement_feedback);
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let mut output =
-        dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
-            .map_err(|error| {
-                let reason = error.to_string();
-                ProbeFailure {
-                    module_error: reason.starts_with("execution-crashed:"),
-                    ..ProbeFailure::without_output(reason)
-                }
-            })?
-            .output;
+    let output = dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
+        .map_err(|error| {
+            let reason = error.to_string();
+            ProbeFailure {
+                module_error: reason.starts_with("execution-crashed:"),
+                ..ProbeFailure::without_output(reason)
+            }
+        })?
+        .output;
+    converted_output(context, model, component, output, input_provenance)
+}
+
+/// The proven model of one executor output.
+pub(super) fn converted_output(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    mut output: Value,
+    input_provenance: &str,
+) -> Result<(Value, SourceModel), ProbeFailure> {
     if let Some(server_output) = &context.server_output {
         add_server_evidence(&mut output, server_output);
     }
@@ -197,7 +207,7 @@ pub(super) fn execute_probe_detailed(
     Ok((output, converted))
 }
 
-fn execution_job(
+pub(super) fn execution_job(
     context: &ProbeContext,
     measurement_feedback: Option<PathBuf>,
 ) -> BrowserlessExecutionJob {
@@ -215,6 +225,7 @@ fn execution_job(
         probe_global: None,
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
+        served: context.served,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

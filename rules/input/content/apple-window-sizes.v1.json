@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "description": "The size of a window. The producer gives the size that a person has given it (`frame`) and whether it is zoomed (`isZoomed`); without them the window has just opened. Measured on macOS 26.5.",
+  "platforms": {
+    "macos": {
+      "modifiers": {
+        "defaultSize": {
+          "gives": {
+            "_": "defaultSize",
+            "width": "defaultWidth",
+            "height": "defaultHeight"
+          }
+        },
+        "windowIdealSize": {
+          "gives": {
+            "_": "windowIdealSize"
+          }
+        }
+      },
+      "types": {
+        "SwiftUI.WindowGroup": {
+          "$also": true,
+          "defaultSize": {
+            "opensAt": true,
+            "frame": "frame",
+            "zoomed": "isZoomed"
+          },
+          "windowIdealSize": {
+            "zoomsTo": true,
+            "frame": "frame",
+            "zoomed": "isZoomed"
+          },
+          "frame": {
+            "ownSize": true
+          },
+          "isZoomed": null,
+          "defaultWidth": {
+            "opensAt": true,
+            "frame": "frame",
+            "zoomed": "isZoomed",
+            "side": "width"
+          },
+          "defaultHeight": {
+            "opensAt": true,
+            "frame": "frame",
+            "zoomed": "isZoomed",
+            "side": "height"
+          }
+        },
+        "AppKit.NSWindow": {
+          "$also": true,
+          "frame": {
+            "ownSize": true
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "macOS": [
+      {
+        "verdict": "converted",
+        "where": "style.width, style.height",
+        "note": "measured: the size with which the window opens, until a person changes it",
+        "inputs": [
+          "AppKit.NSWindow.frame",
+          "SwiftUI.Scene.defaultSize(_:)",
+          "SwiftUI.Scene.defaultSize(width:height:)",
+          "SwiftUI.Scene.windowIdealSize(_:)",
+          "SwiftUI.WindowIdealSize.fitToContent"
+        ]
+      }
+    ]
+  }
+}

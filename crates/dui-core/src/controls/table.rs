@@ -127,6 +127,9 @@ pub(super) struct Part {
     /// The controls of the slot are as wide as this part.
     #[serde(default)]
     pub stretch: bool,
+    /// The box, width and height, that the pictures of the slot fill as far as their proportions
+    /// allow.
+    pub fills: Option<[f64; 2]>,
     /// Nothing in the slot is larger than this part.
     #[serde(default)]
     pub fits: bool,
@@ -269,12 +272,30 @@ pub(super) enum Amount {
     Linear(Linear),
 }
 
+/// The numbers that a length grows with: one name, or several that are multiplied.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum Factors {
+    One(String),
+    All(Vec<String>),
+}
+
+impl Factors {
+    pub fn names(&self) -> &[String] {
+        match self {
+            Self::One(name) => std::slice::from_ref(name),
+            Self::All(names) => names,
+        }
+    }
+}
+
 /// `times × by + plus`, or for a length `times × percent` of the parent plus
-/// `times × dp + plus`. Without `times` the number is one.
+/// `times × dp + plus`. Without `times` the number is one, and with several names it is what
+/// they give multiplied.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Linear {
-    pub times: Option<String>,
+    pub times: Option<Factors>,
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,

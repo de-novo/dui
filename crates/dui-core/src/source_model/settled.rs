@@ -74,10 +74,15 @@ pub fn role_tag(role: ElementRole) -> Option<&'static str> {
     }
 }
 
+/// Whether [`settled`] changes anything in the model.
+pub fn settles(model: &SourceModel) -> bool {
+    let open = |component: &Component| any(&component.root, &States::of(component));
+    model.components.iter().any(open)
+}
+
 /// The model with its roles and state conditions settled, or `None` when nothing changes.
 pub fn settled(model: &SourceModel) -> Option<SourceModel> {
-    let open = |component: &Component| any(&component.root, &States::of(component));
-    if !model.components.iter().any(open) {
+    if !settles(model) {
         return None;
     }
     let mut shown = model.clone();

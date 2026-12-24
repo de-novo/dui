@@ -1799,6 +1799,8 @@
       },
       "thresholds": {
         "visible": {"visible": "amount", "defaults": {"amount": 1}},
+        "hidden": {"visible": "amount", "defaults": {"amount": 0}},
+        "inset": {"inset": "by", "of": "self"},
         "centered": {"share": 0.5}
       },
       "behaviors": {

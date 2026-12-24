@@ -86,7 +86,7 @@ fn record_cpu(value: &mut Value, cpu: Duration) {
     }
 }
 
-fn worker_command(
+pub(crate) fn worker_command(
     program: Program<'_>,
     job: &BrowserlessExecutionJob,
     directory: &Path,
@@ -131,6 +131,9 @@ fn worker_command(
     if job.shell_classic_scripts {
         command.arg("--shell-classic-scripts");
     }
+    if job.served {
+        command.arg("--served");
+    }
     command
         .current_dir(&job.artifact_root)
         .stdin(Stdio::null())
@@ -157,19 +160,7 @@ pub(crate) fn execute(
     job: &BrowserlessExecutionJob,
     measure: Option<&mut ResizeMeasurement<'_>>,
 ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-    let directory = tempfile::tempdir()?;
-    fs::write(directory.path().join("worker.js"), program.worker())?;
-    // jsdom resolves this file at module initialization. It is never used because the
-    // controlled XHR below is installed before application code runs; the stub exists
-    // only to satisfy that resolution without carrying a network-capable worker.
-    fs::write(
-        directory.path().join("xhr-sync-worker.js"),
-        XHR_SYNC_WORKER_STUB,
-    )?;
-    fs::write(
-        directory.path().join("state.json"),
-        serde_json::to_vec(&job.state)?,
-    )?;
+    let directory = worker_directory(program, job)?;
     let mut command = worker_command(program, job, directory.path());
     if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
@@ -194,4 +185,25 @@ pub(crate) fn execute(
         output: value,
         stderr,
     })
+}
+
+/// The private folder of one worker: its program, its input and later its result.
+pub(crate) fn worker_directory(
+    program: Program<'_>,
+    job: &BrowserlessExecutionJob,
+) -> Result<tempfile::TempDir, Box<dyn Error>> {
+    let directory = tempfile::tempdir()?;
+    fs::write(directory.path().join("worker.js"), program.worker())?;
+    // jsdom resolves this file at module initialization. It is never used because the
+    // controlled XHR below is installed before application code runs; the stub exists
+    // only to satisfy that resolution without carrying a network-capable worker.
+    fs::write(
+        directory.path().join("xhr-sync-worker.js"),
+        XHR_SYNC_WORKER_STUB,
+    )?;
+    fs::write(
+        directory.path().join("state.json"),
+        serde_json::to_vec(&job.state)?,
+    )?;
+    Ok(directory)
 }

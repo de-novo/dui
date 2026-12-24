@@ -73,20 +73,22 @@ pub(super) fn plan(
 }
 
 /// How much wider the ink makes a line from the first to the last of `tokens`.
-pub(super) fn of<'a>(tokens: impl Iterator<Item = &'a InlineToken>) -> f64 {
-    let mut ends: Option<(f64, f64)> = None;
-    for token in tokens.filter(|token| token.has_text() && !token.collapsible_space()) {
-        let start = ends.map_or(token.overhang.start, |ends| ends.0);
-        ends = Some((start, token.overhang.end));
-    }
-    ends.map_or(0.0, |(start, end)| start + end)
+///
+/// A line asks for every word that may still join it, so only its two ends are looked for.
+pub(super) fn of<'a>(tokens: impl DoubleEndedIterator<Item = &'a InlineToken>) -> f64 {
+    let mut words = tokens.filter(|token| token.has_text() && !token.collapsible_space());
+    let Some(first) = words.next() else {
+        return 0.0;
+    };
+    let last = words.next_back().unwrap_or(first);
+    first.overhang.start + last.overhang.end
 }
 
 /// The tokens of a line.
 pub(super) fn on_line<'a>(
     entries: &'a [InlineLineEntry],
     tokens: &'a [InlineToken],
-) -> impl Iterator<Item = &'a InlineToken> {
+) -> impl DoubleEndedIterator<Item = &'a InlineToken> {
     entries
         .iter()
         .filter_map(|entry| entry.token.map(|index| &tokens[index]))
