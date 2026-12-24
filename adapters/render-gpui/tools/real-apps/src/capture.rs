@@ -101,6 +101,8 @@ fn settle(chrome: &mut Chrome, tab: &str, network: &mut Network) -> Result<Value
         if pending && !scrolled && start.elapsed() > Duration::from_secs(3) {
             scrolled = true;
             chrome.evaluate(tab, include_str!("scroll.js"))?;
+            since = Instant::now();
+            continue;
         }
         if late || since.elapsed() > QUIET {
             state["settled"] = json!(!late);
