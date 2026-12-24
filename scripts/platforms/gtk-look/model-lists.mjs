@@ -80,7 +80,7 @@ export function gridCell(facts, chosen) {
       style: { alignItems: "center", padding: label.x, borderRadius: facts.radius("grid-list-view") },
       when: [{ if: ["has:share"], style: { width: { times: "share", percent: 100 } } }, { if: [ICONS], style: icons }, { if: ["selected"], style: chosen }],
       parts: [
-        { name: "picture", only: [ICONS, "slot:icon"], style: { shrink: 0, alignItems: "center", justifyContent: "center", minHeight: 16, height: { times: "picture", by: 1 } }, parts: [{ name: "icon", style: { square: 16 }, slot: "icon" }] },
+        { name: "picture", only: [ICONS, "slot:icon"], style: { shrink: 0, alignItems: "center", justifyContent: "center", minHeight: 16 }, when: [{ if: ["has:picture"], style: { height: { times: "picture", by: 1 } } }], parts: [{ name: "icon", style: { square: 16 }, slot: "icon" }] },
         { name: "title", only: [ICONS], style: { width: "fill", minWidth: 0, justifyContent: "center", textAlign: "center", paddingY: TEXT_ROOM }, slot: "title" },
         { name: "content", only: [`!${ICONS}`], style: { direction: "column", grow: 1, minWidth: 0 }, slot: "content" },
       ],

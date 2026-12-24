@@ -22,6 +22,13 @@ const text = (facts, content = "Harbour\nBridge\nLantern") => ({
   facts: [["font(_:)", { api: "SwiftUICore.Font.title" }], ["foregroundStyle(_:)", { "style.color": known(BLUE) }], ...facts].map(fact),
 });
 
+/// A redacted text shows a bar for each letter and each end of a line, and no word. The bar is a
+/// glyph of the system font.
+const redacted = (height, facts, content) => {
+  const child = text(facts, content);
+  return { ...hosted([160, height], child), shows: "\u{100bb7}".repeat(child.text.length) };
+};
+
 /// Known under Mac Catalyst and on an iPhone.
 export const BARS = { of: "dui", what: "The first of two lines of bars reaches the end of the room. dui makes both as wide as their glyphs and centers them." };
 
@@ -46,8 +53,8 @@ export const controls = {
   "control-size-large": sized("large"),
   "control-size-extra-large": sized("extraLarge"),
   "control-size-around": hosted([200, 60], row),
-  "redacted-line": hosted([160, 60], text([["redacted(reason:)", "placeholder"]], "Harbour")),
-  "redacted-lines": { ...hosted([160, 112], text([["redacted(reason:)", "placeholder"]])), gap: BARS },
+  "redacted-line": redacted(60, [["redacted(reason:)", "placeholder"]], "Harbour"),
+  "redacted-lines": { ...redacted(112, [["redacted(reason:)", "placeholder"]]), gap: BARS },
   "redacted-unmarked": hosted([160, 112], text([["redacted(reason:)", "privacy"]])),
-  "redacted-private": hosted([160, 112], text([["privacySensitive(_:)", true], ["redacted(reason:)", "privacy"]], "Harbour")),
+  "redacted-private": redacted(112, [["privacySensitive(_:)", true], ["redacted(reason:)", "privacy"]], "Harbour"),
 };

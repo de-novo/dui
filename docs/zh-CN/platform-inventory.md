@@ -1,5 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
-> 2026-12-24：英文版新增了静止的 Compose 轮播（`compose-carousels.v1.json`）、Flutter 的展开面板、搜索页面和控件内部按钮的工具提示（`visibleTooltip`），以及 GTK 的排序箭头、快捷键分区和编辑中的数字单元格。本译文尚未同步。
+> 2026-12-24：英文版新增了静止的 Compose 轮播（`compose-carousels.v1.json`）、Flutter 的展开面板、搜索页面和控件内部按钮的工具提示（`visibleTooltip`），以及 GTK 的排序箭头、快捷键分区和编辑中的数字单元格，还有写明图中实际文字的数值用例（`shows`）以及文字判定 `textWrong` 的新规则。本译文尚未同步。
 > 2026-12-24：英文版新增了显示模型的 GTK 列表、网格和表格的部件（分区标题、树的箭头、排序标记）、字体选择器，以及 GTK 各渲染器的文字基线。本译文尚未同步。
 > 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移。本译文尚未同步。
 > 2026-12-24：英文版关于文字移位的说明新增了 GTK 窗口标题和滑块数值所用的 `text-nearest-point`。本译文尚未同步。
