@@ -4,6 +4,8 @@
 // Importing `host/sandbox.mjs` creates the document. Every other module only defines what
 // the steps below install. Their order is part of the behavior: a later step can wrap what
 // an earlier one installed, and mutation observers are notified in the order of creation.
+// The facts about the window come first: the DOM engine keeps what it finds when it loads.
+import './style/window-facts/environment.mts';
 import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';

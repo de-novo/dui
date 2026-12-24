@@ -31,7 +31,7 @@ import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
 import { moduleCache } from '../scripts/module-graph.mjs';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
-import { preferredColorScheme } from '../style/viewport.mjs';
+import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/clock.mjs';
 import { randomReads, unseededOperations } from '../time/randomness.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
