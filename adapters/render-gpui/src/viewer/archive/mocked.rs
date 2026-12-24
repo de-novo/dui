@@ -50,8 +50,9 @@ impl Card {
             })
         } else {
             let expression = value["expression"].as_str()?;
-            let what = expression
-                .strip_prefix("execution.resources.")
+            let what = ["execution.resources.", "execution."]
+                .into_iter()
+                .find_map(|start| expression.strip_prefix(start))
                 .unwrap_or(expression);
             Some(MockedData {
                 what: what.into(),
@@ -92,6 +93,20 @@ mod tests {
         let expected = MockedData {
             what: "/api/orders".into(),
             from: "written in the selected state".into(),
+        };
+        assert_eq!(card.mocked_data(), [expected]);
+    }
+
+    #[test]
+    fn a_sample_session_names_its_key() {
+        let card = card(json!([{
+            "expression": "execution.storage.account",
+            "value": "sample-1",
+            "provenance": "mock: sample session, made by dui, for the key read at src/auth.ts:7"
+        }]));
+        let expected = MockedData {
+            what: "storage.account".into(),
+            from: "sample session, made by dui, for the key read at src/auth.ts:7".into(),
         };
         assert_eq!(card.mocked_data(), [expected]);
     }
