@@ -91,7 +91,9 @@ pub(in crate::shared) fn own_effect(
         return Some("grainTexture");
     }
     let shaped = || {
-        let needed = painter.shape_needs_group(node, &painter.values(node));
+        // Most boxes have no shape, and scaling all values of a box takes time.
+        let needed =
+            box_shape::applies(values) && painter.shape_needs_group(node, &painter.values(node));
         needed.then_some(box_shape::PROPERTY)
     };
     if effects::background_only(values, has_content(painter, node)) {
