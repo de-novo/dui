@@ -6,8 +6,8 @@ use super::{
         atomic_root_has_percentage_height_input,
     },
     probe::{
-        AtomicInlineProbeInput, apply_resolved_atomic_child_heights, inline_atomic_subtree_probe,
-        refresh_atomic_container_token,
+        AtomicInlineProbeInput, AtomicLayout, apply_resolved_atomic_child_heights,
+        inline_atomic_subtree_probe, refresh_atomic_container_token,
     },
 };
 use crate::{
@@ -17,9 +17,9 @@ use crate::{
         element_style::compute_element_style,
         inline::{
             item_bounds::inline_item_inside_laid_out_subtree,
-            items::{InlineItem, InlineSubtree, InlineToken, TransformStyles},
+            items::{InlineItem, InlineSubtree, InlineToken},
         },
-        output::{BoxNode, LayoutError, LayoutFacts},
+        output::LayoutError,
         reasons::push_unresolved_once,
         tree_build::{builder::Builder, record::Record},
     },
@@ -43,7 +43,7 @@ struct Job {
     fallback_width: Option<f64>,
 }
 
-type Outcome = Result<(BoxNode, LayoutFacts, TransformStyles), LayoutError>;
+type Outcome = Result<AtomicLayout, LayoutError>;
 
 fn holds_item(token: &InlineToken, item_index: usize) -> bool {
     token
@@ -114,11 +114,13 @@ fn laid_out_items(record: &Record) -> impl Iterator<Item = (usize, &InlineItem, 
 
 /// Gives an item and its token the size of its new layout. Returns the new tokens of the
 /// record.
-fn keep_layout(
-    record: &mut Record,
-    job: &Job,
-    (root_box, facts, transforms): (BoxNode, LayoutFacts, TransformStyles),
-) -> Option<Vec<InlineToken>> {
+fn keep_layout(record: &mut Record, job: &Job, layout: AtomicLayout) -> Option<Vec<InlineToken>> {
+    let AtomicLayout {
+        root: root_box,
+        facts,
+        transforms,
+        widths: _,
+    } = layout;
     let item = record.inline_items.get_mut(job.item_index)?;
     if root_box.width.is_finite() {
         item.border_box_width = Some(root_box.width);

@@ -199,6 +199,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 joined_in_parts: token.joined_in_parts && chunk_index == 0,
                 tail: false,
                 atomic: None,
+                contribution: None,
                 // Only the end of the word keeps its soft hyphen.
                 hyphen: (chunk_index == last_chunk)
                     .then(|| token.hyphen.clone())
@@ -498,6 +499,7 @@ pub(in crate::engine) fn measured_token(
         joined_in_parts: false,
         tail: false,
         atomic: None,
+        contribution: None,
         hyphen: None,
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()

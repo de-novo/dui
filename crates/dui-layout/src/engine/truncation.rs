@@ -57,6 +57,7 @@ impl Ellipsis<'_> {
             joined_in_parts: false,
             tail: false,
             atomic: None,
+            contribution: None,
             tab: None,
             segments: vec![InlineSegment {
                 item: None,

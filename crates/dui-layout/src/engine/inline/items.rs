@@ -3,7 +3,9 @@
 use crate::{
     containing_block::PositionedContainer,
     engine::{
-        atomic_baseline, bidi, glyph_space, inline_align,
+        atomic_baseline,
+        atomic_inline::contribution::Contribution,
+        bidi, glyph_space, inline_align,
         output::{BoxNode, EdgeSizes, LayoutFacts},
         ruby, static_position, tab_stops,
         table::BoxArea,
@@ -364,6 +366,8 @@ pub(in crate::engine) struct InlineToken {
     pub(in crate::engine) tail: bool,
     /// The item of the atomic inline box this token is.
     pub(in crate::engine) atomic: Option<usize>,
+    /// What the atomic box asks of the width of its block, when that is not `width`.
+    pub(in crate::engine) contribution: Option<Contribution>,
     pub(in crate::engine) tab: Option<std::sync::Arc<TabStop>>,
     pub(in crate::engine) segments: Vec<InlineSegment>,
     pub(in crate::engine) width: f64,
