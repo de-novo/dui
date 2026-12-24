@@ -162,7 +162,10 @@ impl<'a> SharedPainter<'a> {
         for (area, radii) in &clips.areas {
             let _ = write!(description, "{:?}{radii:?}", key_rect(*area, at));
         }
-        self.describe_step(step, square, at, &mut description);
+        {
+            let _span = crate::pen::span::span("describe");
+            self.describe_step(step, square, at, &mut description);
+        }
         let size = key_rect(local, Point::default());
         let _ = write!(description, "{size:?}");
         let key = self.group_key(&description, device);

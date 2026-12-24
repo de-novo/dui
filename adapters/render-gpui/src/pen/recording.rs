@@ -5,7 +5,7 @@ use gpui::{
     Background, Bounds, BoxShadow, ContentMask, Corners, Hsla, LineLayout, PaintQuad, Pixels,
     Point, RenderImage, Transform, Window, point,
 };
-use std::{cell::RefCell, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, sync::Arc};
 
 /// Where a card is drawn: its corner, and the device-independent pixels to a CSS pixel.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -151,9 +151,17 @@ impl Recording {
         paint_calls(&mut self.calls.iter(), shift.as_ref(), window);
     }
 
-    /// The bytes the calls take, about. A line or an image that others share counts in full.
+    /// The bytes the calls take, about. A picture counts once, however often it is drawn.
     pub(crate) fn bytes(&self) -> usize {
-        let own: usize = self.calls.iter().map(Call::bytes).sum();
+        let mut pictures = BTreeSet::new();
+        let counts = |call: &&Call| {
+            if let Call::Image(image) = call {
+                pictures.insert(Arc::as_ptr(&image.3))
+            } else {
+                true
+            }
+        };
+        let own: usize = self.calls.iter().filter(counts).map(Call::bytes).sum();
         own + self.calls.capacity() * size_of::<Call>()
     }
 
