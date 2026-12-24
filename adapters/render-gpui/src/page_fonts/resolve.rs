@@ -75,6 +75,20 @@ impl Request {
             key,
         }
     }
+
+    /// What a piece of text asks of the system font, when that is more than Core Text gives it
+    /// on its own and the file of the font is at hand.
+    pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
+        super::system_font::varied(font, web)?;
+        hidden::page(super::system_font::NAME)?;
+        if web {
+            return Some(Self::of(font));
+        }
+        Some(Self::of(&TextFont {
+            weight: super::system_font::app_weight(font.weight),
+            ..font.clone()
+        }))
+    }
 }
 
 /// How a character of a page family is drawn.
