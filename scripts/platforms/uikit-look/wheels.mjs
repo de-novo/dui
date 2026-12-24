@@ -1,6 +1,6 @@
 // The rolling wheel of UIPickerView, of which UIDatePicker sets several side by side. UIKit
 // answers where it projects the corners of every row; four corners name one projection.
-import { round } from "../look-facts.mjs";
+import { over, round } from "../look-facts.mjs";
 import { opacity } from "./shared.mjs";
 
 /// How many rows show on each side of the chosen one.
@@ -130,8 +130,7 @@ function row(facts) {
   const [chosen] = wheel.chosen;
   const label = facts.system.tokens.label;
   const window = facts.system.tokens.systemBackground.light;
-  const ink = facts.probe("list-row", "title").color;
-  const seen = (step, on = window) => opacity(ink, facts.probe(id, `row.${step}`).color, on);
+  const seen = (step, on = window) => opacity(over(facts.inkOfMac, on), facts.probe(id, `row.${step}`).color, on);
   const shapes = projections(facts, id);
   // The labels of a picker of its own fill their rows; those of a date do not.
   const [own] = wheelsOf(facts, "picker-wheel");

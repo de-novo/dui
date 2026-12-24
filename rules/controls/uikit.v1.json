@@ -402,15 +402,10 @@
       "source": "measured"
     },
     "calendarDecoration": {
-      "light": "#e4e4e6",
-      "dark": "#2b2b2e",
-      "source": "measured",
+      "light": "#78788033",
+      "dark": "#7878805c",
+      "source": "elementColors",
       "author": "color"
-    },
-    "calendarDisc": {
-      "light": "$tint/0.125 over #ffffff",
-      "dark": "$tint/0.125 over #000000",
-      "source": "measured"
     },
     "calendarWeek": {
       "dark": "#0091ff",
@@ -1298,12 +1293,6 @@
       "dark": "$tintInactive",
       "source": "catalyst"
     },
-    "progressFill": {
-      "light": "#0088ff",
-      "dark": "#0091ff",
-      "source": "elementColors",
-      "author": "accentColor"
-    },
     "prominentFill": {
       "light": "$tint",
       "dark": "$tint",
@@ -1591,6 +1580,12 @@
       "light": "#0000001a",
       "dark": "#ffffff1a",
       "source": "measured"
+    },
+    "steadyTint": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "elementColors",
+      "author": "accentColor"
     },
     "stepperFill": {
       "light": "#eeeeef",
@@ -4087,17 +4082,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "first"
@@ -4209,17 +4196,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "column:firstWeekday/7=0"
@@ -4287,7 +4266,7 @@
                           "fontSize": 20,
                           "fontWeight": 600,
                           "color": "$calendarChosen",
-                          "background": "$calendarDisc"
+                          "background": "$steadyTint/0.12"
                         }
                       },
                       {
@@ -4390,17 +4369,9 @@
                       "marginTop": -21.835,
                       "height": 43.67,
                       "borderRadius": 10.22,
-                      "background": "$tint/0.12"
+                      "background": "$steadyTint/0.12"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "inactive"
-                        ],
-                        "style": {
-                          "background": "$tintInactive/0.12"
-                        }
-                      },
                       {
                         "if": [
                           "last"
@@ -5273,7 +5244,7 @@
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
-                              "background": "$calendarDisc"
+                              "background": "$steadyTint/0.12"
                             }
                           }
                         ],
@@ -5330,7 +5301,7 @@
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
-                              "background": "$calendarDisc"
+                              "background": "$steadyTint/0.12"
                             }
                           }
                         ],
@@ -11345,7 +11316,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.08,
+                      "opacity": 0.09,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11379,7 +11350,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.14,
+                      "opacity": 0.17,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11413,7 +11384,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.27,
+                      "opacity": 0.32,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11447,7 +11418,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.29,
+                      "opacity": 0.35,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11481,7 +11452,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.29,
+                      "opacity": 0.35,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11515,7 +11486,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.27,
+                      "opacity": 0.32,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11549,7 +11520,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.15,
+                      "opacity": 0.18,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11583,7 +11554,7 @@
                     ],
                     "style": {
                       "display": "flex",
-                      "opacity": 0.08,
+                      "opacity": 0.1,
                       "transform": {
                         "kind": "transforms",
                         "operations": [
@@ -11619,7 +11590,7 @@
                       "letterSpacing": 0,
                       "lineHeight": 28,
                       "display": "flex",
-                      "opacity": 0.65,
+                      "opacity": 0.76,
                       "top": 92,
                       "paddingStart": {
                         "times": "chosenBefore"
@@ -11743,7 +11714,7 @@
                     "times": "value",
                     "percent": 100
                   },
-                  "background": "$progressFill"
+                  "background": "$steadyTint"
                 }
               }
             ]

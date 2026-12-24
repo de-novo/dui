@@ -2,7 +2,7 @@
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
 import { round } from "../look-facts.mjs";
-import { chosen, opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { chosen, opacity, seen, steadyTint, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
 const SWITCH_OVER_ROW = 2;
@@ -77,8 +77,6 @@ export function progress(facts) {
   const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
-  // The tint, which it keeps in an inactive window too.
-  facts.add("progressFill", { ...facts.system.tokens.tint, source: "elementColors" });
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -95,7 +93,7 @@ export function progress(facts) {
             {
               name: "fill",
               only: ["has:value"],
-              style: { ...bar, width: { times: "value", percent: 100 }, background: "$progressFill" },
+              style: { ...bar, width: { times: "value", percent: 100 }, background: steadyTint(facts) },
             },
           ],
         },
