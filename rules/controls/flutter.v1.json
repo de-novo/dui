@@ -36,6 +36,7 @@
     "flutterMenuItem": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MenuItemButton-class.html: at least 48dp with 12dp at the sides; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterListTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ListTile-class.html: 56, 72 or 88dp for one, two or three lines and 48, 64 or 76dp when dense, with the baselines of the two texts at fixed heights while they fit, and 8dp above and below the texts when they do not; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open",
+    "flutterPanels": "rules/controls/measured/flutter.v1.json, https://api.flutter.dev/flutter/material/ExpansionPanelList-class.html and https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/expansion_panel.dart: cards with corners of 2dp and an elevation of 2, 16dp apart around an open panel; a header of 48dp at least, with 16dp more above and below while it is open, and an arrow of 48dp with 8dp behind it",
     "flutterRangeSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RangeSlider-class.html: until year2023 is false a range slider has the colors of Material 2 with the shapes of the 2023 slider",
     "flutterSnackBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/SnackBar-class.html: a fixed bar takes the whole width with 24dp at its sides, a floating one has round corners, 16dp at its sides and 15dp of window around it",
     "flutterBanner": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MaterialBanner-class.html: one action stands beside the message, several and forceActionsBelow put them below it",
@@ -6239,6 +6240,58 @@
             "style": {"square": 24, "color": "$primary"},
             "glyph": "expandLess"
           }
+        ]
+      }
+    },
+    "panel-list": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "list",
+        "style": {"direction": "column", "width": "fill", "gap": 16},
+        "slot": "content"
+      }
+    },
+    "panel-card": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "card",
+        "style": {"direction": "column", "width": "fill", "background": "$surface", "borderRadius": 2, "elevation": 2},
+        "parts": [
+          {
+            "name": "place",
+            "style": {"direction": "column", "width": "fill"},
+            "when": [{"if": ["!first"], "style": {"borderTop": 1, "borderTopColor": "$outlineVariant"}}],
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "panel": {
+      "source": "flutterPanels",
+      "root": {
+        "name": "panel",
+        "type": "bodyMedium",
+        "style": {"direction": "column", "width": "fill", "color": "$onSurface"},
+        "parts": [
+          {
+            "name": "header",
+            "style": {"alignItems": "center"},
+            "parts": [
+              {
+                "name": "title",
+                "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0, "minHeight": 48},
+                "when": [{"if": ["expanded"], "style": {"marginY": 16}}],
+                "slot": "header"
+              },
+              {
+                "name": "arrow",
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "marginEnd": 8, "shrink": 0},
+                "use": {"kind": "icon-button", "variant": "expand", "inherit": ["expanded"]}
+              }
+            ]
+          },
+          {"name": "body", "only": ["expanded"], "style": {"direction": "column", "alignItems": "center"}, "slot": "body"}
         ]
       }
     },

@@ -1360,6 +1360,16 @@
       "widget": {"type":"material.SpellCheckSuggestionsToolbar.editableText","arguments":{"suggestions":["plan","plane","planet","plant"]}},
       "proves": {"":["material.SpellCheckSuggestionsToolbar.editableText"]},
       "gives": {"tag":"material.SpellCheckSuggestionsToolbar.editableText","control":{"kind":"text-selection-toolbar","look":"flutter","variant":"suggestions","numbers":{"delete":3}},"content":["plan","plane","planet","DELETE"],"language":{"language":"en","source":"default"}}
+    },
+    {
+      "widget": {"type":"material.ExpansionPanelList","arguments":{"children":[{"type":"material.ExpansionPanel","arguments":{"headerBuilder":{"result":"One"},"body":"Body"}},{"type":"material.ExpansionPanel","arguments":{"headerBuilder":{"result":"Two"},"body":"Body","isExpanded":true}},{"type":"material.ExpansionPanel","arguments":{"headerBuilder":{"result":"Three"},"body":"Body"}}]}},
+      "proves": {"arguments/children":["material.ExpansionPanelList.children"],"arguments/children/0/arguments/headerBuilder":["material.ExpansionPanel.headerBuilder"],"arguments/children/1/arguments/body":["material.ExpansionPanel.body"],"arguments/children/1/arguments/isExpanded":["material.ExpansionPanel.isExpanded"]},
+      "gives": {"tag":"material.ExpansionPanelList","control":{"kind":"panel-list","look":"flutter"},"content":[{"tag":"panel-card","control":{"look":"flutter","kind":"panel-card"},"content":[{"tag":"material.ExpansionPanel","control":{"look":"flutter","kind":"panel"},"slots":{"body":["Body"],"header":["One"]}}]},{"tag":"panel-card","control":{"look":"flutter","kind":"panel-card"},"content":[{"tag":"material.ExpansionPanel","control":{"look":"flutter","kind":"panel","state":["expanded"]},"slots":{"body":["Body"],"header":["Two"]}}]},{"tag":"panel-card","control":{"look":"flutter","kind":"panel-card"},"content":[{"tag":"material.ExpansionPanel","control":{"look":"flutter","kind":"panel"},"slots":{"body":["Body"],"header":["Three"]}}]}]}
+    },
+    {
+      "widget": {"type":"material.ExpansionPanelList.radio","arguments":{"initialOpenPanelValue":2,"children":[{"type":"material.ExpansionPanelRadio","arguments":{"headerBuilder":{"result":"One"},"body":"Body","value":1}},{"type":"material.ExpansionPanelRadio","arguments":{"headerBuilder":{"result":"Two"},"body":"Body","value":2}}]}},
+      "proves": {"arguments/initialOpenPanelValue":["material.ExpansionPanelList.initialOpenPanelValue"],"arguments/children/1/arguments/value":["material.ExpansionPanelRadio.value"]},
+      "gives": {"tag":"material.ExpansionPanelList.radio","control":{"kind":"panel-list","look":"flutter"},"content":[{"tag":"panel-card","control":{"look":"flutter","kind":"panel-card"},"content":[{"tag":"material.ExpansionPanelRadio","control":{"look":"flutter","kind":"panel"},"slots":{"body":["Body"],"header":["One"]}}]},{"tag":"panel-card","control":{"look":"flutter","kind":"panel-card"},"content":[{"tag":"material.ExpansionPanelRadio","control":{"look":"flutter","kind":"panel","state":["expanded"]},"slots":{"body":["Body"],"header":["Two"]}}]}]}
     }
   ]
 }
