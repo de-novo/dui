@@ -217,3 +217,41 @@ fn a_container_without_a_baseline_stands_in_the_middle() {
     // The other child keeps the baseline of the row to itself.
     assert_eq!(box_by_id(&tree, "side").y, 0.0);
 }
+
+/// The rows of GTK 4.24.1 with a box or a grid in them that asks for `GTK_ALIGN_BASELINE_FILL`.
+#[test]
+fn a_child_on_the_baseline_may_be_as_high_as_its_row() {
+    let stretch = |word| (P::BaselineStretch, keyword(word));
+    let second = (P::BaselineChild, number(0.0));
+    let row = [(P::Height, px(120.0)), (P::PaddingTop, px(0.0))];
+    // The label beside the column stands lower than the column's first one.
+    let plain = beside(&[second.clone(), (P::PaddingTop, px(4.0))], &row);
+    let content = beside(
+        &[second.clone(), (P::PaddingTop, px(4.0)), stretch("content")],
+        &row,
+    );
+    let still = beside(&[second, (P::PaddingTop, px(4.0)), stretch("box")], &row);
+    for tree in [&content, &still] {
+        assert_eq!(box_by_id(tree, "column").y, 0.0);
+        assert_eq!(box_by_id(tree, "column").height, 120.0);
+        assert!(close(baseline(tree, "side"), baseline(&plain, "side")));
+    }
+    assert!(close(
+        baseline(&content, "small"),
+        baseline(&content, "side")
+    ));
+
+    // In a row with free room the content of the box stays where it is.
+    let middle = [
+        (P::Height, px(120.0)),
+        (P::BaselineGroupPosition, keyword("center")),
+    ];
+    let content = beside(&[stretch("content")], &middle);
+    assert!(close(
+        baseline(&content, "small"),
+        baseline(&content, "side")
+    ));
+    let still = beside(&[stretch("box")], &middle);
+    assert!(baseline(&still, "side") > baseline(&still, "small") + 10.0);
+    assert_eq!(box_by_id(&still, "small").y, box_by_id(&still, "column").y);
+}

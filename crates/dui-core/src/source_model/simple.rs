@@ -973,6 +973,10 @@ simple_styles! {
         SimpleValue::Keywords(&["together", "last-first"]);
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
+    FontExtentRounding, "fontExtentRounding", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "up"]);
+    BaselineStretch, "baselineStretch", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "content", "box"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

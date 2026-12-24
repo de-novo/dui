@@ -137,12 +137,26 @@ impl Metrics {
         }
     }
 
-    /// Without the line gap where the style leaves it out (`fontLeading: none`).
-    fn with_gap_of(self, style: &TextStyle) -> Self {
-        let without = (style.font.glyphs).is_some_and(|glyphs| glyphs.without_line_gap);
+    /// Without the line gap where the style leaves it out (`fontLeading: none`), and with the
+    /// ascent and the descent rounded up where it says so (`fontExtentRounding: up`).
+    fn as_in(self, style: &TextStyle) -> Self {
+        let glyphs = style.font.glyphs.unwrap_or_default();
+        // The system gives the metrics as `f32`: a hair over a whole number is that number.
+        let up = |extent: f64| {
+            if glyphs.extent_up {
+                (extent - 1e-3).ceil()
+            } else {
+                extent
+            }
+        };
         Self {
-            gap: if without { 0.0 } else { self.gap },
-            ..self
+            ascent: up(self.ascent),
+            descent: up(self.descent),
+            gap: if glyphs.without_line_gap {
+                0.0
+            } else {
+                self.gap
+            },
         }
     }
 
@@ -215,9 +229,9 @@ pub(super) fn line_extent(
             Some(run) => metrics(system, &run.font, size),
             None => raw_metrics(system, shaped.font_id, size),
         };
-        font.with_gap_of(style)
+        font.as_in(style)
     });
-    let first = first_metrics(system, style, web).with_gap_of(style);
+    let first = first_metrics(system, style, web).as_in(style);
     joined(std::iter::once(first).chain(parts))
 }
 
@@ -239,7 +253,7 @@ pub(super) fn first_line_extent(
     style: &TextStyle,
     web: bool,
 ) -> (f64, f64) {
-    first_metrics(system, style, web).with_gap_of(style).line()
+    first_metrics(system, style, web).as_in(style).line()
 }
 
 /// The x-height of a font in px. Chrome 161 takes the top of the glyph `x`, which is not

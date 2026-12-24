@@ -4,6 +4,7 @@
 //! GPUI does not tell which file a shaped glyph comes from, so the face is found among the
 //! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
 //! as in the browser, the coverage GPUI's text system gives is reshaped instead.
+use crate::glyph_hinting::Hinting;
 use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
 use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
@@ -51,6 +52,7 @@ fn extra(size: f32) -> f32 {
 #[cfg(not(target_family = "wasm"))]
 mod installed {
     use super::*;
+    use crate::glyph_hinting::Fitted;
     use crate::shared::installed_fonts;
     use gpui::PlatformTextSystem;
     use resvg::tiny_skia::{Path, PathBuilder};
@@ -195,8 +197,25 @@ mod installed {
         origin: (f32, f32),
         font_size: f32,
         form: Form,
+        (hinting, fitted): (Hinting, &mut HashMap<ID, Option<Fitted>>),
     ) -> Option<Path> {
         installed_fonts().with_face_data(found.id, |data, index| {
+            if hinting != Hinting::None {
+                let fitted = fitted
+                    .entry(found.id)
+                    .or_insert_with(|| Fitted::new(data, index, font_size, hinting));
+                // A face without outlines to fit is drawn as it is.
+                if let Some(fitted) = fitted {
+                    let mut pen = Pen {
+                        path: PathBuilder::new(),
+                        origin,
+                        scale: 1.0,
+                        form,
+                    };
+                    fitted.outline(data, index, glyph, &mut pen)?;
+                    return pen.path.finish();
+                }
+            }
             let face = Face::parse(data, index).ok()?;
             let mut pen = Pen {
                 path: PathBuilder::new(),
@@ -333,6 +352,7 @@ struct Placed {
     glyphs: Vec<(installed::Found, u32, (f32, f32), Form)>,
     font_size: f32,
     device: f32,
+    hinting: Hinting,
     /// Everything the picture depends on besides its color.
     key: String,
 }
@@ -346,12 +366,12 @@ impl Placed {
         fonts: &[(FontId, Font)],
         forms: Option<&[Form]>,
         (start, baseline): (f32, f32),
-        (device, exact): (f32, bool),
+        (device, exact, hinting): (f32, bool, Hinting),
         cx: &App,
     ) -> Option<Self> {
         let font_size = f32::from(line.font_size) * device;
         let mut glyphs = Vec::new();
-        let mut key = format!("{font_size}*{device}|{start},{baseline}");
+        let mut key = format!("{font_size}*{device}{hinting:?}|{start},{baseline}");
         for (index, run) in line.runs.iter().enumerate() {
             let form = forms
                 .and_then(|forms| forms.get(index))
@@ -381,6 +401,7 @@ impl Placed {
             glyphs,
             font_size,
             device,
+            hinting,
             key,
         })
     }
@@ -391,11 +412,19 @@ impl Placed {
             Ink::Text => crate::svg_glyphs::grown(self.font_size, level),
             Ink::Fill | Ink::Stroke(_) => 0.0,
         };
+        let mut fitted = Default::default();
         let outlines: Vec<_> = self
             .glyphs
             .iter()
             .filter_map(|&(found, glyph, at, form)| {
-                let path = installed::outline(found, glyph, at, self.font_size, form)?;
+                let path = installed::outline(
+                    found,
+                    glyph,
+                    at,
+                    self.font_size,
+                    form,
+                    (self.hinting, &mut fitted),
+                )?;
                 Some((path, form.embolden * self.device + grown))
             })
             .collect();
@@ -537,7 +566,7 @@ pub(crate) fn paint(
     line: &ShapedLine,
     fonts: &[(FontId, Font)],
     forms: Option<&[Form]>,
-    ink: Ink,
+    (ink, hinting): (Ink, Hinting),
     origin: Point<Pixels>,
     color: u32,
     window: &mut Window,
@@ -551,7 +580,7 @@ pub(crate) fn paint(
         fonts,
         forms,
         (start, baseline),
-        (device, ink == Ink::Text),
+        (device, ink == Ink::Text, hinting),
         cx,
     ) else {
         return false;
@@ -571,7 +600,8 @@ pub(crate) fn stroked(
     (color, scale): (u32, f32),
     cx: &App,
 ) -> Option<Raster> {
-    Placed::new(line, fonts, None, at, (scale, false), cx)?.draw(Ink::Stroke(pen), color)
+    Placed::new(line, fonts, None, at, (scale, false, Hinting::None), cx)?
+        .draw(Ink::Stroke(pen), color)
 }
 
 /// The browser gives no outlines.
@@ -640,7 +670,7 @@ pub(crate) fn paint(
     _: &ShapedLine,
     _: &[(FontId, Font)],
     _: Option<&[Form]>,
-    _: Ink,
+    _: (Ink, Hinting),
     _: Point<Pixels>,
     _: u32,
     _: &mut Window,

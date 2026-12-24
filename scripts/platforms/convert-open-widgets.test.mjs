@@ -46,9 +46,15 @@ test("GTK ignores its low-level font settings while it sets the rendering up its
     glyphHinting: "full",
     glyphPlacement: "pixel",
     glyphAdvanceRounding: "device-pixel",
+    fontExtentRounding: "up",
   });
-  const winner = (facts) => convert("GTK", facts).style.findLast(({ property }) => property === "glyphHinting").value.value;
-  assert.equal(winner([...low, ["Settings.gtk-font-rendering", "automatic"]]), "auto");
+  const winner = (facts, name = "glyphHinting") => convert("GTK", facts).style.findLast(({ property }) => property === name).value.value;
+  // Its own way is the picture of slight hinting, with lengths that keep their fractions.
+  const automatic = [...low, ["Settings.gtk-font-rendering", "automatic"]];
+  assert.deepEqual(
+    ["glyphHinting", "glyphPlacement", "glyphAdvanceRounding", "fontExtentRounding"].map((name) => winner(automatic, name)),
+    ["slight", "auto", "none", "auto"],
+  );
   assert.equal(winner([low[0], ["Settings.gtk-xft-hinting", 0]]), "none");
 });
 
@@ -74,4 +80,13 @@ test("rounding and text placement of the desktop toolkits and React Native", () 
   assert.deepEqual(styles(convert("WinUI", [["UIElement.UseLayoutRounding", false]])), { pixelSnapping: "none" });
   assert.deepEqual(styles(convert("Qt", [["Item.layer.enabled", true], ["Item.layer.samples", 4]])), { opacityCompositing: "group", edgeRendering: "auto" });
   assert.deepEqual(styles(convert("ReactNative", [["TextStyle.textAlignVertical", "bottom"]])), { alignContent: "end" });
+});
+
+test("what GTK moves of a widget that fills its row on the baseline is its content, but not that of a box", () => {
+  const stretch = (align, ...more) =>
+    convert("GTK", [["Widget.valign", align], ...more], { parent: "horizontal" }).style.find(({ property }) => property === "baselineStretch")?.value.value;
+  assert.equal(stretch("baseline-fill"), "content");
+  assert.deepEqual([-1, 0, 2].map((child) => stretch("baseline-fill", ["Box.baseline-child", child])), ["box", "box", "box"]);
+  assert.equal(stretch("baseline-center"), undefined);
+  assert.equal(stretch("fill", ["Box.baseline-child", 0]), undefined);
 });

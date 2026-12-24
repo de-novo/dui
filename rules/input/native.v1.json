@@ -18871,7 +18871,7 @@
           "property": "glyphHinting",
           "kind": "keyword",
           "values": {
-            "automatic": "auto"
+            "automatic": "slight"
           },
           "partial": true,
           "precedence": 2
@@ -18890,6 +18890,24 @@
           "kind": "keyword",
           "values": {
             "automatic": "auto"
+          },
+          "partial": true,
+          "precedence": 2
+        },
+        {
+          "property": "fontExtentRounding",
+          "kind": "keyword",
+          "values": {
+            "automatic": "auto"
+          },
+          "partial": true,
+          "precedence": 2
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "automatic": "none"
           },
           "partial": true,
           "precedence": 2
@@ -18915,6 +18933,14 @@
           "kind": "keyword",
           "values": {
             "true": "device-pixel"
+          },
+          "partial": true
+        },
+        {
+          "property": "fontExtentRounding",
+          "kind": "keyword",
+          "values": {
+            "true": "up"
           },
           "partial": true
         }
@@ -19663,6 +19689,43 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "property": "baselineStretch",
+          "kind": "keyword",
+          "by": {
+            "input": "GTK/Box.baseline-child",
+            "cases": {
+              "-1": {
+                "values": {
+                  "baseline": "box",
+                  "baseline-fill": "box"
+                },
+                "skip": [
+                  "fill",
+                  "start",
+                  "end",
+                  "center",
+                  "baseline-center"
+                ]
+              },
+              "none": {
+                "values": {
+                  "baseline": "content",
+                  "baseline-fill": "content"
+                },
+                "skip": [
+                  "fill",
+                  "start",
+                  "end",
+                  "center",
+                  "baseline-center"
+                ]
+              }
+            },
+            "missing": "none",
+            "other": "-1"
           }
         }
       ]

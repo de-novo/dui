@@ -1359,4 +1359,12 @@ pub enum StyleProperty {
     /// Whether the letter spacing beside the first and the last letter of a line counts
     /// (Android: a line of n letters has n - 1 of them).
     LetterSpacingEdges,
+    /// Whether the ascent and the descent of a font are rounded up to whole pixels where a line
+    /// is as high as its font (`up`, GTK `gtk-hint-font-metrics`). `auto` leaves it to the
+    /// text system.
+    FontExtentRounding,
+    /// Whether a box that is aligned by its baseline is still as high as its row (GTK
+    /// `GTK_ALIGN_BASELINE_FILL`): with `content` what it holds moves to the baseline, and with
+    /// `box` it stays at the top (a GTK `Box`).
+    BaselineStretch,
 }

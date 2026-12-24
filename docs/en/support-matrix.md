@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 541
+- Model properties: 543
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 167
+- Model properties with zero supported renderer cells anywhere: 169
 - Native input converter registry entries: 11
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -38,7 +38,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 299
+- Consumed by dui-layout: 301
 - Paint only: 144
 - Unsupported gpui style cells and no geometry consumption: 98
 - Recorded by neither source: 0
@@ -590,6 +590,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `decorationArea` | — | — | yes | no | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `shrinkOrder` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `letterSpacingEdges` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
+| `fontExtentRounding` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `baselineStretch` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

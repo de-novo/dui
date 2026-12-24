@@ -61,8 +61,8 @@ pub struct TextFont {
 }
 
 /// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
-/// `glyphAdvanceRounding` and `fontLeading` do
-/// to the glyphs and their lines.
+/// `glyphAdvanceRounding`, `fontLeading` and `fontExtentRounding` do to the glyphs and their
+/// lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -86,6 +86,9 @@ pub struct GlyphShape {
     /// (`fontLeading: none`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub without_line_gap: bool,
+    /// The ascent and the descent of a font are rounded up (`fontExtentRounding: up`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub extent_up: bool,
 }
 
 fn one() -> f64 {
@@ -106,6 +109,7 @@ impl Default for GlyphShape {
             whole_places: false,
             whole_advances: false,
             without_line_gap: false,
+            extent_up: false,
         }
     }
 }

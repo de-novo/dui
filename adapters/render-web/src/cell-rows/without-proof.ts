@@ -15,6 +15,11 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
+      "GTK's rounding of a font's ascent and descent and its boxes that fill the row they are aligned in by baseline have no CSS property",
+    properties: ["fontExtentRounding", "baselineStretch"],
+  },
+  {
+    reason:
       "scroll markers draw nothing of their own: the model has no ::scroll-marker boxes and no :target-current styles, so a marker group is an empty box and a marker link looks the same current or not",
     properties: ["scrollMarkerGroup", "scrollMarkers"],
   },

@@ -36791,7 +36791,7 @@
     "glyphHinting",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "slight"
     }
    ],
    [
@@ -36806,6 +36806,20 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ],
+   [
+    "fontExtentRounding",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -36827,6 +36841,13 @@
     {
      "kind": "keyword",
      "value": "device-pixel"
+    }
+   ],
+   [
+    "fontExtentRounding",
+    {
+     "kind": "keyword",
+     "value": "up"
     }
    ]
   ],

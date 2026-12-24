@@ -7,9 +7,13 @@
 //! `baselineGroupPosition` keeps above them (GTK `GtkBox:baseline-position`: "position is used
 //! to allocate the baseline with respect to the extra space available"), in whole pixels. A child
 //! without a baseline (`baselineChild: none`) stands in the middle of the row, as in GTK 4.24.
+//!
+//! A child with `baselineStretch` is as high as the row. The margin that would move it is room
+//! inside it instead: above its content, or below it where only the row makes room.
 
 use super::{
     atomic_baseline,
+    box_rules::Stretch,
     box_tree::absolute_root_box,
     facts::layout_facts,
     output::{BoxNode, LayoutError, LayoutFacts},
@@ -20,7 +24,8 @@ use std::collections::BTreeMap;
 use taffy::{
     AvailableSpace, NodeId,
     prelude::{
-        AlignItems, AlignSelf, Display, FlexDirection, LengthPercentageAuto, Position, Size,
+        AlignItems, AlignSelf, Display, FlexDirection, LengthPercentage, LengthPercentageAuto,
+        Position, Size,
     },
     style::{ExpandedLengthPercentageAuto, FlexWrap},
 };
@@ -48,13 +53,16 @@ pub(super) fn apply(
     let facts = layout_facts(builder);
     let mut boxes = BTreeMap::new();
     collect(&root_box, &mut boxes);
+    let mut needs = Vec::new();
     for row in &rows {
-        align(builder, row, &boxes, &facts)?;
+        needs.push(align(builder, row, &boxes, &facts)?);
     }
     builder.compute_layout(root, available)?;
     let mut moved = false;
-    for row in rows.iter().filter(|row| row.room_above > 0.0) {
-        moved |= share_room(builder, row)?;
+    for (row, needed) in rows.iter().zip(needs) {
+        if row.room_above > 0.0 {
+            moved |= share_room(builder, row, needed)?;
+        }
     }
     if moved {
         builder.compute_layout(root, available)?;
@@ -99,7 +107,10 @@ fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
         let room_above = rules(parent).map_or(0.0, |rules| rules.room_above);
         let chosen = |&index: &usize| rules(index).is_some_and(|own| own.baseline_child.is_some());
         let shares = room_above > 0.0 && !items.is_empty();
-        if shares || !without.is_empty() || items.iter().any(chosen) {
+        let stretches = items
+            .iter()
+            .any(|&index| rules(index).is_some_and(|own| own.stretch.is_some()));
+        if shares || stretches || !without.is_empty() || items.iter().any(chosen) {
             rows.push(Row {
                 parent,
                 room_above,
@@ -116,13 +127,14 @@ fn collect<'a>(node: &'a BoxNode, boxes: &mut BTreeMap<&'a str, &'a BoxNode>) {
     node.children.iter().for_each(|child| collect(child, boxes));
 }
 
-/// Put the baselines of the children of a row on the lowest one.
+/// Put the baselines of the children of a row on the lowest one. Returns the height that they
+/// need together.
 fn align(
     builder: &mut Builder<'_>,
     row: &Row,
     boxes: &BTreeMap<&str, &BoxNode>,
     facts: &LayoutFacts,
-) -> Result<(), LayoutError> {
+) -> Result<f64, LayoutError> {
     for &index in &row.without {
         let node = builder.records[index].taffy;
         let mut style = builder.tree.style(node)?.clone();
@@ -133,7 +145,7 @@ fn align(
     for &index in &row.items {
         let id = &builder.records[index].model_id;
         let Some(node) = boxes.get(id.as_str()) else {
-            return Ok(());
+            return Ok(0.0);
         };
         let baseline = baseline_of(builder, node, facts).unwrap_or(node.y + node.height) - node.y;
         places.push((index, margin_above(builder, index)?, baseline));
@@ -142,29 +154,61 @@ fn align(
         .iter()
         .map(|(_, margin, baseline)| margin + baseline)
         .fold(0.0, f64::max);
+    let mut needed: f64 = 0.0;
     for (index, margin, baseline) in places {
+        let layout = builder.tree.layout(builder.records[index].taffy)?;
+        let own = f64::from(layout.size.height + layout.margin.bottom);
         // Its own margin stays above it, and the row reaches down to the shared baseline.
-        set_margin_above(builder, index, margin.max(lowest - baseline))?;
+        let above = margin.max(lowest - baseline);
+        needed = needed.max(above + own);
+        match stretch(builder, index) {
+            None => set_margin_above(builder, index, above)?,
+            Some(moves) => fill_row(builder, index, moves, above - margin)?,
+        }
     }
+    Ok(needed)
+}
+
+fn stretch(builder: &Builder<'_>, index: usize) -> Option<Stretch> {
+    let id = &builder.records[index].model_id;
+    builder.box_rules.get(id).and_then(|rules| rules.stretch)
+}
+
+/// Make a child as high as its row, with `room` more inside it.
+fn fill_row(
+    builder: &mut Builder<'_>,
+    index: usize,
+    moves: Stretch,
+    room: f64,
+) -> Result<(), LayoutError> {
+    let node = builder.records[index].taffy;
+    let own = builder.tree.layout(node)?.padding;
+    let mut style = builder.tree.style(node)?.clone();
+    style.align_self = Some(AlignSelf::STRETCH);
+    match moves {
+        Stretch::Content => style.padding.top = LengthPercentage::length(own.top + room as f32),
+        Stretch::Box => style.padding.bottom = LengthPercentage::length(own.bottom + room as f32),
+    }
+    builder.tree.set_style(node, style)?;
     Ok(())
 }
 
 /// Move the children of a row down by its share of the room they leave free.
-fn share_room(builder: &mut Builder<'_>, row: &Row) -> Result<bool, LayoutError> {
+fn share_room(builder: &mut Builder<'_>, row: &Row, needed: f64) -> Result<bool, LayoutError> {
     let [_, room] = placed_children::content_box(builder, row.parent)?;
-    let mut needed: f64 = 0.0;
-    for &index in &row.items {
-        let layout = builder.tree.layout(builder.records[index].taffy)?;
-        let height = layout.margin.top + layout.size.height + layout.margin.bottom;
-        needed = needed.max(f64::from(height));
-    }
     let free = ((room - needed) * row.room_above).floor();
     if free <= 0.0 {
         return Ok(false);
     }
     for &index in &row.items {
-        let margin = margin_above(builder, index)?;
-        set_margin_above(builder, index, margin + free)?;
+        match stretch(builder, index) {
+            None => {
+                let margin = margin_above(builder, index)?;
+                set_margin_above(builder, index, margin + free)?;
+            }
+            Some(Stretch::Content) => fill_row(builder, index, Stretch::Content, free)?,
+            Some(Stretch::Box) => {}
+        }
     }
     Ok(true)
 }

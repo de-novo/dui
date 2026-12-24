@@ -414,13 +414,15 @@ const MIRRORED_KEYWORDS = { start: "end", end: "start" };
 // A write whose property or values another input of the same element chooses: a list extent
 // is a width or a height by the scroll direction. `cases` holds the members to add for each
 // value of that input, and `null` when the input then draws nothing. A missing or unlisted
-// value leaves the write unresolved, unless `missing` names the case of the SDK default.
+// value leaves the write unresolved, unless `missing` names the case of the SDK default and
+// `other` the one of every value that is not listed.
 function chosen(write, siblings, parent) {
   if (!write.by) return write;
-  const { input, cases, missing } = write.by;
+  const { input, cases, missing, other } = write.by;
   // `@parent` is the layout axis of the parent, which the producer states on the fact.
   const sibling = input === "@parent" ? parent && { value: parent } : siblings?.(input);
-  const key = sibling === undefined ? missing : String(sibling.value);
+  const own = sibling === undefined ? missing : String(sibling.value);
+  const key = own === undefined || Object.hasOwn(cases, own) ? own : other;
   if (key === undefined || !Object.hasOwn(cases, key)) return;
   return cases[key] && { ...write, ...cases[key], by: undefined };
 }
