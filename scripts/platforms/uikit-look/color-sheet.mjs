@@ -81,7 +81,7 @@ function opacity(facts) {
           { name: "knob", style: { position: "absolute", left: { times: "opacity", percent: 100, dp: -TRACK.height, plus: (TRACK.height - TRACK.knob) / 2 }, top: (TRACK.height - TRACK.knob) / 2, width: TRACK.knob, height: TRACK.knob, borderRadius: TRACK.knob / 2, border: 3, borderColor: "#ffffff" } },
         ],
       },
-      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(9.4), alignItems: "center", justifyContent: "center", fontSize: 17, fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", background: facts.color("pickedField", ID, "field") } },
+      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(9.4), alignItems: "center", justifyContent: "center", fontSize: 17, lineHeight: "normal", fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", background: facts.color("pickedField", ID, "field") } },
     ],
   };
 }

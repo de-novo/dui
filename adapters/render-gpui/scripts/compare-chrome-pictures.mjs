@@ -5,20 +5,25 @@
 //     --target-dir adapters/render-gpui/target
 //   node adapters/render-gpui/scripts/compare-chrome-pictures.mjs [--filter a,b] [--dir DIR]
 //     [--width W --height H] [--line-height PX] [--color N] [--pixels N] [--json FILE]
-//     [--out DIR] [--tool FILE]
+//     [--out DIR] [--tool FILE] [--verdicts [FILE]]
 // A pixel differs when its color is more than N (24) outside the range of the pixels next to
 // it in the other picture, so antialiasing does not count. A picture is equal with at most
 // --pixels (8) such pixels. A value that Chrome cannot draw is counted apart: its picture says
 // nothing about dui's. Unresolved values have no picture to compare. The marks for them
 // are off, because each renderer has its own. Motion stands at its start. The pictures stay
 // in --out (target/chrome-pictures), in {dui,chrome}. --tool is the built drawing tool.
+// --verdicts writes the verdict of each cell model into fixtures/picture-verdicts.json (or
+// FILE), keeping the verdicts of models this run did not draw; it needs the options the file
+// records (picture-verdicts.mjs) and the same Chrome.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
-import { adapterRoot, drawInChrome, drawInDui, jobList, option, prepareModels } from "./chrome-models.mjs";
+import { execFileSync } from "node:child_process";
+import { adapterRoot, drawInChrome, drawInDui, jobList, modelOrigins, option, prepareModels } from "./chrome-models.mjs";
+import { VERDICT_OPTIONS, pictureVerdict, readVerdicts, verdictsPath, writeVerdicts } from "./picture-verdicts.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
@@ -67,7 +72,28 @@ if (!isMainThread) {
   if (option("--json")) {
     fs.writeFileSync(option("--json"), `${JSON.stringify(rows.map((row) => ({ ...row, equal: equal(row) })))}\n`);
   }
+  if (process.argv.includes("--verdicts")) recordVerdicts(rows, equal);
   const drawn = rows.filter((row) => !row.undrawn);
   console.log(`${rows.length - drawn.length} pictures hold a value that Chrome cannot draw`);
   console.log(`${drawn.filter(equal).length} of ${drawn.length} pictures are equal to Chrome's`);
+}
+
+/// Merges the verdicts of the cell models of this run into the verdict file.
+function recordVerdicts(rows, equal) {
+  const given = option("--verdicts");
+  const file = given && !given.startsWith("--") ? path.resolve(given) : verdictsPath;
+  const options = VERDICT_OPTIONS.filter((_, index) => index % 2 === 0);
+  if (options.some((name, index) => option(name) !== VERDICT_OPTIONS[2 * index + 1]))
+    throw new Error(`verdicts are recorded with ${VERDICT_OPTIONS.join(" ")}`);
+  const chrome = execFileSync(process.env.DUI_CHROME, ["--version"], { encoding: "utf8" }).trim();
+  const verdicts = readVerdicts(file);
+  if (Object.keys(verdicts.pictures).length && verdicts.chrome !== chrome)
+    throw new Error(`the verdicts were recorded with ${verdicts.chrome}, not ${chrome}`);
+  verdicts.chrome = chrome;
+  verdicts.options = VERDICT_OPTIONS;
+  const cells = rows.filter((row) => modelOrigins.get(row.name) !== "pictures");
+  for (const row of cells)
+    verdicts.pictures[row.name.replace(/\.json$/, "")] = pictureVerdict(row, equal(row));
+  writeVerdicts(verdicts, file);
+  console.log(`wrote the verdicts of ${cells.length} cell pictures to ${path.relative(process.cwd(), file)}`);
 }

@@ -77,7 +77,7 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
   assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
-  assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "open");
+  assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "converted");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");
@@ -207,7 +207,7 @@ test("shared elements and moved items change their box", () => {
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
   const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
-  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true, clipsFading: true };
   assert.deepEqual(bounds({}), wide);
   assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
   const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });

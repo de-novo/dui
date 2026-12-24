@@ -474,6 +474,8 @@ pub(crate) struct TransformStyle {
     pub(crate) grouped: bool,
     /// The place among the siblings in paint order: `zIndex` where it applies.
     z: f64,
+    /// The element draws nothing around its content.
+    draws_nothing: bool,
 }
 
 const CORNER_SHAPES: [sm::StyleProperty; 4] = [
@@ -564,6 +566,7 @@ impl TransformStyle {
             container: None,
             grouped: false,
             z,
+            draws_nothing: crate::depth::empty::draws_nothing(values),
         })
     }
 
@@ -1123,6 +1126,10 @@ fn enter_scene(
             context,
             extent: (0.0, 0.0, 0.0, 0.0),
             hidden: back_face_hidden,
+            // What is in a box that flattens its children is on its plane.
+            empty: !flattens
+                && style.is_some_and(|style| style.draws_nothing)
+                && crate::depth::empty::holds_only_boxes(node),
             // The first plane is the root, which has no plane around it.
             parent: parent.plane.filter(|_| shares_depth).unwrap_or(0),
             z: style.map_or(0.0, |style| style.z),

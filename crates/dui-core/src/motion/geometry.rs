@@ -10,7 +10,7 @@ use crate::motion::timing::Progress;
 use crate::source_model::animation::{
     GeometryAnchor, GeometryChange, GeometryFraction, GeometryScale, GeometryTransition,
 };
-use crate::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
+use crate::source_model::{Length, LengthUnit, StyleProperty as P, StyleValue as V};
 
 /// Where the node of `change` is drawn `p` of the way. `laid` is the box that layout gives it
 /// in this moment.
@@ -90,6 +90,25 @@ fn cuts(transition: &GeometryTransition, progress: &Progress) -> bool {
     transition.clip && !(progress.ended && transition.to.is_none())
 }
 
+/// How the changing box cuts the content: at corners of these radii, or at square ones.
+#[derive(Clone, Copy)]
+pub struct Cut<'a> {
+    pub radii: Option<&'a [Length; 4]>,
+}
+
+/// The cut in this moment. A box that has arrived still cuts what fades.
+fn cut_now<'a>(
+    transition: &'a GeometryTransition,
+    progress: &Progress,
+    fades: bool,
+) -> Option<Cut<'a>> {
+    if cuts(transition, progress) {
+        let radii = transition.clip_radii.as_ref();
+        return Some(Cut { radii });
+    }
+    (transition.clips_fading && fades).then_some(Cut { radii: None })
+}
+
 /// The final box of the node, moved to where layout puts it in this moment.
 fn base(
     transition: &GeometryTransition,
@@ -145,22 +164,23 @@ fn extent(transition: &GeometryTransition, change: &BoxChange, p: f64) -> (f64, 
     (at.width.max(0.0), at.height.max(0.0))
 }
 
-/// The style that gives the node its size at `progress`. `own` are the values the node has
-/// without the change.
+/// The style that gives the node its size at `progress`, while it `fades` or not. `own` are the
+/// values the node has without the change.
 pub fn size(
     transition: &GeometryTransition,
     change: &BoxChange,
     progress: &Progress,
+    fades: bool,
     own: impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
     let p = progress.value;
-    let clips = cuts(transition, progress);
+    let clips = cut_now(transition, progress, fades);
     let mut styles = Vec::new();
     if transition.changes != GeometryChange::Position {
         let size = extent(transition, change, p);
         let full = (change.to.width, change.to.height);
         if let Some(anchor) = transition.anchor {
-            return anchored(anchor, transition, clips, size, full, own);
+            return anchored(anchor, clips, size, full, own);
         }
         if let Some(scaled) = &transition.scaled {
             return drawn_at_scale(scaled, transition, clips, size, full, own);
@@ -173,14 +193,13 @@ pub fn size(
         }
         styles.extend(sized(size, &own));
     }
-    if clips && transition.clip_radii.is_some() {
+    if let Some(clip @ Cut { radii: Some(_) }) = clips {
         let size = match transition.changes {
             GeometryChange::Position => (change.to.width, change.to.height),
             GeometryChange::Size | GeometryChange::Both => extent(transition, change, p),
         };
-        let cuts = [0.0; 4];
-        styles.push(cut(transition, cuts, size, (1.0, 1.0), own)?);
-    } else if clips {
+        styles.push(clip.of_node([0.0; 4], size, (1.0, 1.0), own)?);
+    } else if clips.is_some() {
         styles.extend([
             (P::OverflowX, keyword("clip")),
             (P::OverflowY, keyword("clip")),
@@ -222,8 +241,7 @@ pub fn sized(size: (f64, f64), own: &impl Fn(P) -> Option<V>) -> Vec<(P, V)> {
 /// The full box, with margins that let the boxes around it see only the changing one.
 fn anchored(
     anchor: GeometryAnchor,
-    transition: &GeometryTransition,
-    clips: bool,
+    clips: Option<Cut<'_>>,
     size: (f64, f64),
     full: (f64, f64),
     own: impl Fn(P) -> Option<V>,
@@ -232,8 +250,8 @@ fn anchored(
     let (left, top) = (across * anchor.x, down * anchor.y);
     let cuts = [top, across - left, down - top, left];
     let mut styles = margins(cuts, &own)?;
-    if clips {
-        styles.push(cut(transition, cuts, size, (1.0, 1.0), own)?);
+    if let Some(clip) = clips {
+        styles.push(clip.of_node(cuts, size, (1.0, 1.0), own)?);
     }
     Ok(styles)
 }
@@ -242,7 +260,7 @@ fn anchored(
 fn drawn_at_scale(
     scaled: &GeometryScale,
     transition: &GeometryTransition,
-    clips: bool,
+    clips: Option<Cut<'_>>,
     size: (f64, f64),
     full: (f64, f64),
     own: impl Fn(P) -> Option<V>,
@@ -252,7 +270,8 @@ fn drawn_at_scale(
         styles = margins([0.0, full.0 - size.0, full.1 - size.1, 0.0], &own)?;
     }
     let (scale, rest) = fitted(scaled, full, size);
-    if clips && scale.0 > 0.0 && scale.1 > 0.0 {
+    let shown = scale.0 > 0.0 && scale.1 > 0.0;
+    if let Some(clip) = clips.filter(|_| shown) {
         let (left, top) = (-rest.0 / scale.0, -rest.1 / scale.1);
         let cuts = [
             top,
@@ -260,7 +279,7 @@ fn drawn_at_scale(
             full.1 - size.1 / scale.1 - top,
             left,
         ];
-        styles.push(cut(transition, cuts, size, scale, own)?);
+        styles.push(clip.of_node(cuts, size, scale, own)?);
     }
     Ok(styles)
 }
@@ -300,21 +319,24 @@ pub fn margins(
     Ok(styles)
 }
 
-fn cut(
-    transition: &GeometryTransition,
-    cuts: [f64; 4],
-    size: (f64, f64),
-    scale: (f64, f64),
-    own: impl Fn(P) -> Option<V>,
-) -> Result<(P, V), &'static str> {
-    let radii = transition.clip_radii.as_ref();
-    let window = Window {
-        cuts,
-        size,
-        scale,
-        radii,
-    };
-    window.of_node(&own)
+impl Cut<'_> {
+    /// The clip of the node that leaves `cuts` out, for a changing box of `size` in which it is
+    /// drawn at `scale`.
+    fn of_node(
+        self,
+        cuts: [f64; 4],
+        size: (f64, f64),
+        scale: (f64, f64),
+        own: impl Fn(P) -> Option<V>,
+    ) -> Result<(P, V), &'static str> {
+        let window = Window {
+            cuts,
+            size,
+            scale,
+            radii: self.radii,
+        };
+        window.of_node(&own)
+    }
 }
 
 /// The box of the node in the layout of this moment, whatever it is drawn at.

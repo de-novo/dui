@@ -52,7 +52,7 @@ private let linksFollow: Void = {
 }()
 
 /// Holds the time that SwiftUI reads. The library with this function is there only where asked for.
-private func hold(_ seconds: Double) throws {
+func hold(_ seconds: Double) throws {
   guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "motion_hold_time") else { throw HostError("the clock of the host is not loaded") }
   _ = linksFollow
   unsafeBitCast(found, to: (@convention(c) (Double) -> Void).self)(seconds)

@@ -8,6 +8,11 @@
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
+//     [--proofs [FILE]]
+// --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
+// of the render cells whose value Chrome cannot draw (platform-proofs.mjs): each equal picture
+// that declares such a value is drawn again without it, and proves the cell when that changes
+// dui's picture. It needs a whole run in the host's own look.
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -19,6 +24,8 @@
 // A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
 // or with a text the model has no place for, is `textMissing`, and one whose text shows in
 // another color is `textColor`, whatever the pixels around it say.
+// The shift of each text that stands elsewhere than in the host's picture is reported too
+// (picture-shifts.mjs), as a number of its own that changes no verdict.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
@@ -31,9 +38,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { marks } from "./picture-diff.mjs";
-import { colorAt, compareTexts, spread, textFrames } from "./picture-texts.mjs";
+import { marks, windowEnd } from "./picture-diff.mjs";
+import { movedTexts, reportMoved } from "./picture-shifts.mjs";
+import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
+import { cellUses, hostFindings, proofsPath, triedPictures, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
@@ -80,8 +89,9 @@ const HOSTS = {
     // A material widget sizes itself in the loose constraints of a column, and its frame
     // holds the minimum interactive size around it: the frame is the room it stands in, not
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
-    // knows, so a Cupertino widget takes the frame the host measured.
-    framesRoom: (one) => one.look === "material3",
+    // knows, so a Cupertino widget takes the frame the host measured. The overlay of a picker has no
+    // text, and keeps a margin of its own in that frame.
+    framesRoom: (one) => one.look === "material3" || one.kind === "picker-overlay",
     // The engine behind `flutter test` has a view of 3 device pixels per dp, whatever ratio the
     // test asks for, and `Canvas.drawShadow` takes the light in device pixels. So a shadow in
     // a 1x picture is that of a box three times as high.
@@ -410,17 +420,20 @@ function compare(job, limit) {
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
+  const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text] = [0, 0];
   mark.forEach((set, at) => {
     if (!set) return;
     const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
+    if (pastWindow(x, y)) return;
     if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
-  return { pixels, text, textColor, texts, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
+  return { pixels, text, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -492,6 +505,54 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
+for (const line of reportMoved(rows, look)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
+if (process.argv.includes("--proofs")) await recordProofs(rows);
+
+/// Draws each equal picture that declares a value Chrome cannot draw again without that value,
+/// and records which cells the host's pictures prove.
+async function recordProofs(rows) {
+  if (filters || otherLook) throw new Error("proofs are recorded from a whole run in the host's own look");
+  const given = option("--proofs");
+  const file = given && !given.startsWith("--") ? path.resolve(given) : proofsPath;
+  const wanted = new Set(read("rules/render/web.json").cells.filter((row) => row.reason === "no-official-renderer-proof" && row.cell.startsWith("style.")).map((row) => row.cell));
+  const pictures = rows.map((row, at) => ({
+    name: `${jobs[at].id} (${jobs[at].scene})`,
+    job: jobs[at],
+    equal: row.verdict === "equal",
+    own: new Set(Object.entries(jobs[at].case.style ?? {}).map(([property, value]) => `style.${property}=${value}`)),
+    uses: cellUses(rootOf(jobs[at])),
+  }));
+  const equal = pictures.filter((picture) => picture.equal);
+  const dir = path.join(out, "without");
+  fs.mkdirSync(dir, { recursive: true });
+  const draws = [];
+  for (const [cell, tried] of triedPictures(equal, wanted)) {
+    for (const picture of tried) {
+      const expanded = JSON.parse(fs.readFileSync(picture.job.expanded, "utf8"));
+      for (const component of expanded.components) component.root = withoutCell(component.root, cell);
+      const model = path.join(dir, `${draws.length}.json`);
+      fs.writeFileSync(model, JSON.stringify(expanded));
+      draws.push({ cell, picture, model, png: path.join(dir, `${draws.length}.png`) });
+    }
+  }
+  const list = path.join(dir, "dui.tsv");
+  fs.writeFileSync(list, draws.map(({ picture, model, png }) => [model, png, screenOf(picture.job).width, screenOf(picture.job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
+  if (draws.length) await drawInDui(list);
+  const shown = new Map();
+  for (const draw of draws) {
+    const entry = shown.get(draw.cell) ?? {};
+    shown.set(draw.cell, entry);
+    if (entry.shown || JSON.parse(fs.readFileSync(`${draw.png}.json`, "utf8")).error) continue;
+    const changed = marks(readPng(draw.png), readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    if (changed) entry.shown = draw.picture.name;
+    else entry.unseen ??= draw.picture.name;
+  }
+  const findings = hostFindings({ wanted, equal, unequal: pictures.filter((picture) => !picture.equal), shown });
+  const options = ["--color", "--pixels", "--near", "--scale"].flatMap((name) => (option(name) === undefined ? [] : [name, option(name)]));
+  writeHostProofs(look, { source: measured.source, options }, findings, file);
+  const proven = Object.values(findings).filter((finding) => finding.startsWith("shown")).length;
+  console.log(`${proven} of ${wanted.size} cells that Chrome cannot draw are proven by the ${look} host; ${draws.length} pictures drawn again`);
+}

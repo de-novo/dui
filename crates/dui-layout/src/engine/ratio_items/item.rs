@@ -1,6 +1,8 @@
 //! The sizes of one item: from its cross size through the ratio, or from its content.
 
+use super::words::Words;
 use crate::engine::{
+    intrinsic_limits::Intrinsic,
     output::LayoutError,
     solver::compute_tree_layout,
     tree_build::{builder::Builder, item_context::length},
@@ -36,25 +38,24 @@ pub(super) struct Item {
     pub(super) ratio: f32,
     pub(super) outside: Size<f32>,
     pub(super) along: Extent,
+    pub(super) along_words: Words,
     pub(super) across: Extent,
-    /// The cross size where it does not depend on the main size.
+    pub(super) across_words: Words,
+    pub(super) basis_word: Option<Intrinsic>,
+    /// The cross size where it does not depend on the main size, before and within its limits.
+    pub(super) wanted: Option<f32>,
     pub(super) definite: Option<f32>,
+    /// The width for the item in the container.
+    pub(super) room: f32,
     pub(super) stretched: bool,
     pub(super) scrolls: bool,
     /// The line is as large as the container, less these margins of the item.
     pub(super) fills: Option<f32>,
 }
 
-/// What an item is measured for.
-#[derive(Clone, Copy, PartialEq)]
-enum Content {
-    Least,
-    Most,
-}
-
 impl Item {
     /// A size of the one axis from one of the other.
-    fn through(&self, to: AbsoluteAxis, other: f32) -> f32 {
+    pub(super) fn through(&self, to: AbsoluteAxis, other: f32) -> f32 {
         let inner = (other - self.outside.get_abs(to.other_axis())).max(0.0);
         let through = match to {
             AbsoluteAxis::Horizontal => inner * self.ratio,
@@ -64,7 +65,7 @@ impl Item {
     }
 
     /// The size of the box around its content, without limits.
-    fn measured(
+    pub(super) fn measured(
         &self,
         builder: &mut Builder<'_>,
         size: Size<Option<f32>>,
@@ -86,74 +87,58 @@ impl Item {
         Ok(size)
     }
 
-    /// The box of a column item: as wide as its cross size, or as its content in the room.
-    fn fitting(&self, builder: &mut Builder<'_>, room: f32) -> Result<Size<f32>, LayoutError> {
-        let mut width = self.definite;
-        if width.is_none() {
-            let most = self.measured(builder, Size::NONE, AvailableSpace::MaxContent)?;
-            if most.width <= room {
-                return Ok(most);
-            }
-            let least = self.measured(builder, Size::NONE, AvailableSpace::MinContent)?;
-            width = Some(least.width.max(room));
-        }
-        let known = Size {
-            width,
-            height: None,
-        };
-        self.measured(builder, known, AvailableSpace::Definite(room))
-    }
-
-    /// The main size of the content. A known cross size gives at least its share by the ratio,
-    /// and the limits of an unknown one limit it through the ratio.
-    fn content_along(
-        &self,
-        builder: &mut Builder<'_>,
-        content: Content,
-        room: f32,
-    ) -> Result<f32, LayoutError> {
-        let size = match self.main {
-            AbsoluteAxis::Horizontal => {
-                let known = Size {
-                    width: None,
-                    height: self.definite,
-                };
-                let available = match content {
-                    Content::Least => AvailableSpace::MinContent,
-                    Content::Most => AvailableSpace::MaxContent,
-                };
-                self.measured(builder, known, available)?.width
-            }
-            AbsoluteAxis::Vertical => {
-                let size = self.fitting(builder, room)?;
-                size.height.max(self.through(self.main, size.width))
-            }
-        };
-        if let Some(definite) = self.definite {
-            return Ok(size.max(self.through(self.main, definite)));
-        }
+    /// A main size of the content, within the limits of the cross size carried over.
+    pub(super) fn within_cross_limits(&self, size: f32) -> f32 {
         let limit = |limit: Option<f32>| limit.map(|limit| self.through(self.main, limit));
         let most = limit(self.across.most).unwrap_or(f32::INFINITY);
-        Ok(size.min(most).max(limit(self.across.least).unwrap_or(0.0)))
+        size.min(most).max(limit(self.across.least).unwrap_or(0.0))
+    }
+
+    /// The main size under which the content does not let the item shrink. A known cross size
+    /// gives at least its share by the ratio.
+    fn least_content(&self, builder: &mut Builder<'_>) -> Result<f32, LayoutError> {
+        match self.main {
+            AbsoluteAxis::Horizontal => {
+                let word = Intrinsic::MinContent;
+                let width = self.content_width(builder, word, self.definite)?;
+                Ok(match self.definite {
+                    Some(definite) => width.max(self.through(self.main, definite)),
+                    None => self.within_cross_limits(width),
+                })
+            }
+            AbsoluteAxis::Vertical => {
+                let width = match self.definite {
+                    Some(definite) => definite,
+                    None => self.automatic_width(builder)?,
+                };
+                let known = Size {
+                    width: Some(width),
+                    height: None,
+                };
+                let room = AvailableSpace::Definite(self.room);
+                let height = self.measured(builder, known, room)?.height;
+                Ok(self.within_cross_limits(height.max(self.through(self.main, width))))
+            }
+        }
     }
 
     /// The style with which the line is shared out.
-    pub(super) fn to_flex(
-        &self,
-        builder: &mut Builder<'_>,
-        room: f32,
-    ) -> Result<Style, LayoutError> {
-        let basis = match (length(self.plain.flex_basis), self.along.own, self.definite) {
+    pub(super) fn to_flex(&self, builder: &mut Builder<'_>) -> Result<Style, LayoutError> {
+        let basis = match (
+            length(self.plain.flex_basis),
+            self.basis_word,
+            self.along.own,
+        ) {
             (Some(basis), _, _) => basis,
-            (None, Some(own), _) => own,
-            (None, None, Some(definite)) => self.through(self.main, definite),
-            (None, None, None) => self.content_along(builder, Content::Most, room)?,
+            (None, Some(word), _) => self.along_by_word(builder, word)?,
+            (None, None, Some(own)) => own,
+            (None, None, None) => self.along_by_word(builder, Intrinsic::MaxContent)?,
         };
         let least = match self.along.least {
             Some(least) => least,
             None if self.scrolls => 0.0,
             None => {
-                let content = self.content_along(builder, Content::Least, room)?;
+                let content = self.least_content(builder)?;
                 let least = self.along.own.map_or(content, |own| own.min(content));
                 least.min(self.along.most.unwrap_or(f32::INFINITY))
             }
@@ -175,12 +160,14 @@ impl Item {
         Ok(style)
     }
 
-    /// The cross size of an item with this main size. The content does not reach over it,
-    /// unless the item scrolls or has a least size of its own.
+    /// The cross size of an item with this main size.
     pub(super) fn cross(&self, builder: &mut Builder<'_>, used: f32) -> Result<f32, LayoutError> {
+        if let Some(wanted) = self.wanted {
+            return Ok(self.limit_across(wanted, used));
+        }
         let across = self.main.other_axis();
         let mut cross = self.through(across, used);
-        if self.across.least.is_none() && !self.scrolls {
+        if self.holds_its_content() {
             let content = match self.main {
                 AbsoluteAxis::Horizontal => {
                     let known = Size {
@@ -195,13 +182,34 @@ impl Item {
             };
             cross = cross.max(content.get_abs(across));
         }
-        Ok(self.across.limit(cross))
+        Ok(self.limit_across(cross, used))
+    }
+
+    /// Whether the cross size that follows from the main one grows to that of the content. It does
+    /// not where the item scrolls or has a least size of its own, nor in a column where the item
+    /// has no height of its own.
+    fn holds_its_content(&self) -> bool {
+        let sized = self.main == AbsoluteAxis::Horizontal || self.along.own.is_some();
+        let least = self.across.least.is_some() || self.across_words.least.is_some();
+        sized && !least && !self.scrolls
+    }
+
+    /// Whether the cross size is settled only once the main size is.
+    pub(super) fn follows(&self) -> bool {
+        self.definite.is_none() || self.across_words.limits()
     }
 
     /// Whether the solver can stretch the item over its cross size: in one of several lines, whose
-    /// sizes only the solver has. The content must not reach over the item, or it would count.
+    /// sizes only the solver has. Its content would count if it reached over the item.
     pub(super) fn grows_with_its_line(&self) -> bool {
-        self.stretched && self.fills.is_none() && self.across.least.is_none() && !self.scrolls
+        let grows = self.holds_its_content() && self.across_words.most.is_none();
+        self.stretched && self.fills.is_none() && grows
+    }
+
+    /// Whether an item in one of several lines is smaller than its content, so that the solver
+    /// cannot stretch it.
+    pub(super) fn hides_its_content(&self) -> bool {
+        self.stretched && self.fills.is_none() && !self.grows_with_its_line()
     }
 
     /// The size that a stretched item gets from a line that is larger than it.
@@ -213,10 +221,10 @@ impl Item {
         let across = self.main.other_axis();
         let line = builder.tree.layout(self.line)?;
         let edges = line.padding.sum_axes() + line.border.sum_axes();
-        let filled = self
-            .across
-            .limit((line.size - edges).get_abs(across) - margins);
-        let now = builder.tree.layout(self.node)?.size.get_abs(across);
+        let size = builder.tree.layout(self.node)?.size;
+        let filled = (line.size - edges).get_abs(across) - margins;
+        let filled = self.limit_across(filled, size.get_abs(self.main));
+        let now = size.get_abs(across);
         Ok((filled > now + EQUAL).then_some(filled))
     }
 }

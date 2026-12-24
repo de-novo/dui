@@ -2,6 +2,7 @@
 //! layout ordered them (CSS Transforms 2 §6).
 
 use super::Clip;
+use crate::warp_raster::Rect;
 use dui_layout::BoxNode;
 use dui_layout::transform as t;
 use std::cell::RefCell;
@@ -18,6 +19,8 @@ struct Route {
     /// The part of the page this pass paints in, in layout page coordinates, when its plane
     /// crosses another and is painted in parts.
     clip: Option<Vec<(f64, f64)>>,
+    /// The box of the plane.
+    plane: Rect,
     planes: std::collections::BTreeSet<String>,
     path: std::collections::BTreeSet<String>,
     target: String,
@@ -37,18 +40,17 @@ pub(crate) fn depth_order(node: &BoxNode) -> Option<&[String]> {
     (!order.is_empty() && !routing).then_some(order)
 }
 
-fn path_to(node: &BoxNode, target: &str, path: &mut Vec<String>) -> bool {
+/// The box `target` inside `node`, with the ids on the way to it.
+fn path_to<'a>(node: &'a BoxNode, target: &str, path: &mut Vec<String>) -> Option<&'a BoxNode> {
     path.push(node.id.clone());
-    if node.id == target
-        || node
-            .children
-            .iter()
-            .any(|child| path_to(child, target, path))
-    {
-        return true;
+    if node.id == target {
+        return Some(node);
     }
-    path.pop();
-    false
+    let found = (node.children.iter()).find_map(|child| path_to(child, target, path));
+    if found.is_none() {
+        path.pop();
+    }
+    found
 }
 
 /// Paint the pass `index` of the context rooted at `root` alone: its plane, inside the part
@@ -64,13 +66,15 @@ pub(crate) fn with_plane(root: &BoxNode, order: &[String], index: usize, paint: 
         .filter(|clip| !clip.is_empty())
         .map(|clip| clip.iter().map(|&[x, y]| (x, y)).collect());
     let mut path = Vec::new();
-    if !path_to(root, target, &mut path) {
+    let Some(plane) = path_to(root, target, &mut path) else {
         return;
-    }
+    };
+    let plane = (plane.x, plane.y, plane.width, plane.height);
     ROUTES.with(|routes| {
         routes.borrow_mut().push(Route {
             root: root.id.clone(),
             clip,
+            plane,
             planes: order.iter().cloned().collect(),
             path: path.into_iter().collect(),
             target: target.to_owned(),
@@ -97,6 +101,27 @@ pub(super) fn pass_clip(node: &BoxNode, scale: f64) -> Option<Clip> {
             .into_iter()
             .map(|(x, y)| (x * scale, y * scale))
             .collect(),
+    })
+}
+
+/// Whether these corners, at any scale, are those of a plane that is painted in parts.
+pub(super) fn is_cut_plane(corners: &[(f64, f64)]) -> bool {
+    let Some(&[first, _, last, _]) = corners.first_chunk::<4>().filter(|_| corners.len() == 4)
+    else {
+        return false;
+    };
+    ROUTES.with(|routes| {
+        let routes = routes.borrow();
+        let cut = |route: &&Route| route.at_target && route.clip.is_some();
+        routes.last().filter(cut).is_some_and(|route| {
+            let (x, y, width, height) = route.plane;
+            let scale = (last.0 - first.0) / width;
+            let near = |a: f64, b: f64| (a - b * scale).abs() < 1e-3;
+            near(first.0, x)
+                && near(first.1, y)
+                && near(last.0, x + width)
+                && near(last.1, y + height)
+        })
     })
 }
 

@@ -1,0 +1,24 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
+000000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Touch.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000006 = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+000000000000000000000007 = {isa = PBXFileSystemSynchronizedRootGroup; path = Touch; sourceTree = "<group>"; };
+000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000008, 000000000000000000000009); name = Products; sourceTree = "<group>"; };
+000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000006, 000000000000000000000007, 000000000000000000000003); sourceTree = "<group>"; };
+000000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000013 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000014 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000015 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000A; buildPhases = (000000000000000000000012, 000000000000000000000013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (000000000000000000000006); name = App; productName = App; productReference = 000000000000000000000008; productType = "com.apple.product-type.application"; };
+000000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000B; buildPhases = (000000000000000000000014, 000000000000000000000015); buildRules = (); dependencies = (000000000000000000000016); fileSystemSynchronizedGroups = (000000000000000000000007); name = Touch; productName = Touch; productReference = 000000000000000000000009; productType = "com.apple.product-type.bundle.ui-testing"; };
+000000000000000000000017 = {isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = 000000000000000000000004; remoteInfo = App; };
+000000000000000000000016 = {isa = PBXTargetDependency; target = 000000000000000000000004; targetProxy = 000000000000000000000017; };
+000000000000000000000001 = {isa = PBXProject; attributes = { LastUpgradeCheck = 2600; TargetAttributes = { 000000000000000000000005 = { TestTargetID = 000000000000000000000004; }; }; }; buildConfigurationList = 00000000000000000000000C; developmentRegion = en; knownRegions = (en, Base); mainGroup = 000000000000000000000002; preferredProjectObjectVersion = 77; productRefGroup = 000000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000004, 000000000000000000000005); };
+00000000000000000000000F = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGNING_ALLOWED = YES; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphonesimulator iphoneos"; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+00000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = dui.simulator-host; PRODUCT_NAME = App; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; }; name = Debug; };
+00000000000000000000000E = {isa = XCBuildConfiguration; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = dui.simulator-host.touch; PRODUCT_NAME = Touch; TEST_TARGET_NAME = App; }; name = Debug; };
+00000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000F); defaultConfigurationName = Debug; };
+00000000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000D); defaultConfigurationName = Debug; };
+00000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000E); defaultConfigurationName = Debug; };
+}; rootObject = 000000000000000000000001; }

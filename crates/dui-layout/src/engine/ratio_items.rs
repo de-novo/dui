@@ -8,6 +8,8 @@
 
 mod item;
 mod line;
+mod lines;
+mod words;
 
 use super::{output::LayoutError, tree_build::builder::Builder};
 use item::{Item, set};
@@ -18,7 +20,7 @@ use taffy::{
     prelude::{Dimension, LengthPercentageAuto, Size},
 };
 
-fn items(builder: &Builder<'_>) -> Result<Vec<(Item, f32)>, LayoutError> {
+fn items(builder: &Builder<'_>) -> Result<Vec<Item>, LayoutError> {
     let has_ratio = |node| Ok::<_, LayoutError>(builder.tree.style(node)?.aspect_ratio.is_some());
     let indices: BTreeMap<u64, usize> = (builder.records.iter().enumerate())
         .map(|(index, record)| (u64::from(record.taffy), index))
@@ -41,7 +43,7 @@ fn items(builder: &Builder<'_>) -> Result<Vec<(Item, f32)>, LayoutError> {
         if let Some(Some(line)) = lines.get(&parent)
             && let Some(item) = line.item(builder, record.taffy)?
         {
-            items.push((item, line.inner.width));
+            items.push(item);
         }
     }
     Ok(items)
@@ -54,22 +56,20 @@ pub(super) fn settle(
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
-    let items = items(builder)?;
+    let mut items = items(builder)?;
     if items.is_empty() {
         return Ok(());
     }
     let mut styles = Vec::new();
-    for (item, room) in &items {
-        styles.push(item.to_flex(builder, *room)?);
+    for item in &mut items {
+        item.settle_words(builder)?;
+        styles.push(item.to_flex(builder)?);
     }
-    for ((item, _), style) in items.iter().zip(styles) {
+    for (item, style) in items.iter().zip(styles) {
         builder.tree.set_style(item.node, style)?;
     }
     builder.compute_layout(root, available)?;
-    let follows = |(item, _): &(Item, f32)| item.definite.is_none();
-    let items: Vec<Item> = (items.into_iter().filter(follows))
-        .map(|(item, _)| item)
-        .collect();
+    items.retain(Item::follows);
     let mut crosses = Vec::new();
     for item in &items {
         let used = builder.tree.layout(item.node)?.size.get_abs(item.main);
@@ -82,7 +82,15 @@ pub(super) fn settle(
             stretched.push((item, cross));
         }
     }
-    resize(builder, root, available, stretched.into_iter())
+    resize(builder, root, available, stretched.into_iter())?;
+    let stretched = lines::measure(builder, root, available, &items)?;
+    if stretched.is_empty() {
+        return Ok(());
+    }
+    for item in &stretched {
+        item.apply(builder)?;
+    }
+    builder.compute_layout(root, available)
 }
 
 /// Gives the items their cross sizes.

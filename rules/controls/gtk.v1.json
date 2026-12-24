@@ -5018,8 +5018,18 @@
           "border": 1,
           "borderColor": "$popoverLine",
           "borderRadius": 9,
-          "background": "$popover",
-          "backgroundClip": "padding-box",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "solid",
+                  "color": "$popover"
+                },
+                "clip": "paddingBox"
+              }
+            ]
+          },
           "boxShadow": "0px 1px 0px 0px #0000004c",
           "color": "$text",
           "padding": 5,
@@ -6133,8 +6143,18 @@
           "border": 1,
           "borderColor": "$popoverLine",
           "borderRadius": 9,
-          "background": "$popover",
-          "backgroundClip": "padding-box",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "solid",
+                  "color": "$popover"
+                },
+                "clip": "paddingBox"
+              }
+            ]
+          },
           "boxShadow": "0px 1px 0px 0px #0000004c",
           "color": "$text",
           "padding": 8

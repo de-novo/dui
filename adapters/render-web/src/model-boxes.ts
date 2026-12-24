@@ -16,6 +16,7 @@ const PAGES = 10;
 // of a list or the padding of a cell. A model without such a value means the initial value, so
 // the browser's value is taken away here; what a model does set still wins. The border of a
 // control stays, because Chrome draws a control with another border without its native look.
+// The text caret does not blink, so that a slow picture shows it too.
 const NEUTRAL_CSS = `
 :where(ul, ol, menu, dl, dd, p, h1, h2, h3, h4, h5, h6, pre, blockquote, figure, hr, fieldset),
 :where(button, input, textarea, select, legend) { margin: 0; padding: 0 }
@@ -23,7 +24,8 @@ const NEUTRAL_CSS = `
 :where(table) { border-spacing: 0 }
 :where(td, th) { padding: 0 }
 :where(thead, tbody, tfoot, tr, td, th) { vertical-align: baseline }
-:where(th) { font-weight: inherit; text-align: inherit }`;
+:where(th) { font-weight: inherit; text-align: inherit }
+:where(:root) { caret-animation: manual }`;
 const NEUTRAL = `{
   const sheet = document.createElement("style");
   sheet.textContent = ${JSON.stringify(NEUTRAL_CSS)};

@@ -188,10 +188,10 @@ function dialParts(facts, design, [half, full, minute]) {
   facts.run(half.id, "hand", paint());
   const font = half.font("3", INK);
   const chosen = half.font("9", design.onHand).color;
-  const numbers = (all, only, is) =>
+  const numbers = (all, only, color = font.color) =>
     all.map(({ words, box }) => ({
       name: "label",
-      only,
+      ...(only.length && { only }),
       style: {
         ...CENTRED,
         ...font,
@@ -199,8 +199,8 @@ function dialParts(facts, design, [half, full, minute]) {
         left: box.x,
         top: box.y,
         square: box.width,
+        color,
       },
-      when: [rule([is(words)], { color: chosen })],
       text: words,
     }));
   const hours = ["12", ...upTo(STEPS - 1, (at) => `${at + 1}`)];
@@ -220,17 +220,18 @@ function dialParts(facts, design, [half, full, minute]) {
     upTo(STEPS, (at) => `${at * 5}`.padStart(2, "0")),
   );
   // The hand turns around the middle of the dial, and its disc is where the number above is.
-  const hand = (only, [top], rotate) => selector(paint, only, size, top.box, rotate);
+  const hand = (only, all, rotate) =>
+    selector(paint, only, size, all[0].box, rotate, numbers(all, [], chosen));
   const byHour = { times: "hour", by: TURN };
   const is = (words) => `is:hour=${words}`;
   return [
+    ...numbers(plain, [HALF, `!${MINUTES}`]),
     hand([HALF, `!${MINUTES}`], plain, byHour),
-    ...numbers(plain, [HALF, `!${MINUTES}`], is),
+    ...numbers([...outer, ...inner], [FULL, `!${MINUTES}`]),
     hand([FULL, `!${MINUTES}`, ...inner.map(({ words }) => `!${is(words)}`)], outer, byHour),
     ...inner.map(({ words, at }) => hand([FULL, `!${MINUTES}`, is(words)], inner, at * TURN)),
-    ...numbers([...outer, ...inner], [FULL, `!${MINUTES}`], is),
+    ...numbers(steps, [MINUTES]),
     hand([MINUTES], steps, { times: "minute", by: TURN / 5 }),
-    ...numbers(steps, [MINUTES], (words) => `is:minute=${Number(words)}`),
   ];
 }
 
@@ -241,7 +242,6 @@ export function timePicker({ facts }, design = MATERIAL_3) {
   const [half, full] = windows;
   const [hour, minute] = ["hour", "minute"].map((name) => half.named(`material_${name}_tv`));
   const [dial, whole] = [half, full].map((window) => window.named("material_clock_face"));
-  const between = upTo(STEPS, (step) => `!is:minute=${step * 5}`);
   const row = time(facts, half, design, hour, minute);
   const { mode, half: quiet, chosenHalf } = design.touched;
   half.touched("toggle", mode, design.ground);
@@ -249,13 +249,7 @@ export function timePicker({ facts }, design = MATERIAL_3) {
   half.touched("pm", quiet, design.ground);
   return {
     source: "measured",
-    open: [
-      { if: ["!has:hour"], what: "The hand of the dial; the hour is not known" },
-      {
-        if: [MINUTES, "has:minute", ...between],
-        what: "The part of a number the disc covers, which takes the color of the chosen one",
-      },
-    ],
+    open: [{ if: ["!has:hour"], what: "The hand of the dial; the hour is not known" }],
     root: {
       name: "picker",
       style: { width: half.frame.width, height: half.frame.height, ...ground(facts, half.id, design.ground) },

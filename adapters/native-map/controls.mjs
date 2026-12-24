@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
-import { changeRules, contentRules } from "./content-rules.mjs";
+import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
+import { themed } from "./theme-arguments.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -30,6 +31,20 @@ function wordOf(words, value) {
   return value === null ? null : undefined;
 }
 
+/** The numbers that an object or a constant gives a control, such as the two steps of a density or
+ * the shape of a track: `named` has those of each constant or class, and `fields` the number that
+ * each argument of the object is. */
+function numbersOf({ named = {}, fields = {} }, value) {
+  const given = isNode(value) ? Object.entries(value.arguments ?? {}) : [];
+  if (!given.every(([name, one]) => own(fields, name) && Number.isFinite(one))) return;
+  const word = isText(value) || value === null || isNode(value) ? wordOf(named, isNode(value) ? value.type : value) : wordOf(named, String(value));
+  if (word === undefined && !given.length) return;
+  return { ...word, ...Object.fromEntries(given.map(([name, one]) => [fields[name], one])) };
+}
+
+/** The two ends of a range, from a list or from an object with a name for each. */
+const endsOf = (value) => (isNode(value) ? [value.arguments?.start, value.arguments?.end] : value);
+
 /** The binding of a class, by its full name or by its name after a known package. */
 export function bindingFor(platform, type) {
   const table = own(platforms, platform);
@@ -40,7 +55,10 @@ export function bindingFor(platform, type) {
   const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
   // A second look of a platform reads the arguments that every class has as the first does.
   const shared = table.arguments ?? own(platforms, table.extends)?.arguments ?? {};
-  return name && { look: table.look, ...table.classes[name], shared };
+  if (!name) return;
+  // `like`: a class that is made as another one is.
+  const { like, ...said } = table.classes[name];
+  return { look: table.look, ...own(table.classes, like), ...said, shared };
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
@@ -60,6 +78,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const numbers = { ...binding.numbers };
   const slots = {};
   const unresolved = [];
+  const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
   const read = (rule, value) => {
@@ -89,11 +108,25 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     } else if (rule.number) {
       if (!Number.isFinite(value)) return false;
       numbers[rule.number] = value;
-    } else if (rule.numberWhen) {
+    } else if (Array.isArray(rule.numberWhen)) {
       if (value === rule.numberWhen[1]) numbers[rule.numberWhen[0]] = 1;
+    } else if (rule.numberWhen) {
+      const number = wordOf(rule.numberWhen, value);
+      if (number === undefined) return false;
+      if (number) numbers[number] = 1;
     } else if (rule.range) {
-      if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
-      rule.range.forEach((name, index) => (numbers[name] = value[index]));
+      const ends = endsOf(value);
+      if (!Array.isArray(ends) || ends.length !== 2 || !ends.every(Number.isFinite)) return false;
+      rule.range.forEach((name, index) => (numbers[name] = ends[index]));
+    } else if (rule.named || rule.fields) {
+      const found = numbersOf(rule, value);
+      if (!found) return false;
+      Object.assign(numbers, found);
+    } else if (rule.usual) {
+      // The numbers of a whole style, which each of them alone can replace.
+      const found = numbersOf({ named: rule.usual }, value);
+      if (!found) return false;
+      for (const [name, number] of Object.entries(found)) numbers[name] ??= number;
     } else if (rule.variant) {
       const names = [value].flat().map((name) => wordOf(rule.variant, name));
       if (names.includes(undefined) && !rule.others) return Boolean(kind);
@@ -104,6 +137,10 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
+    } else if (rule.hides) {
+      const slot = wordOf(rule.hides, value);
+      if (slot === undefined) return false;
+      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -131,7 +168,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   if (found.state.size) control.state = [...found.state].sort(byStateOrder);
   if (Object.keys(numbers).length)
     control.numbers = Object.fromEntries(Object.entries(numbers).sort(([a], [b]) => (a < b ? -1 : 1)));
-  return { control, slots, unresolved };
+  return { control, slots, hidden, unresolved };
 }
 
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
@@ -175,6 +212,7 @@ function filledControl(node, read, own, rest) {
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
+  for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
   if (bar) {
@@ -202,7 +240,7 @@ export function controlTree(root, convert) {
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
-    const named = { ...node, kind, arguments: namedArguments({ ...node, kind, arguments: composedArguments(node) }) };
+    const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
     const given = node.control ?? own.control;
@@ -255,5 +293,7 @@ export function controlTree(root, convert) {
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
   const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
-  return build(settled(root, changeRules(root.platform), kindOf), root.id ?? "root", root);
+  const compose = (node) => composedArguments({ ...node, platform: root.platform });
+  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), { compose, nameOf: (type, rules) => nameIn(root.platform, type, rules) });
+  return build(ready, root.id ?? "root", root);
 }

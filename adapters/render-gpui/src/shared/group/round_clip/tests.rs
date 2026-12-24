@@ -50,48 +50,56 @@ fn child<'s, 'a>(steps: &'s [Step<'a>]) -> Option<&'s Step<'a>> {
     })
 }
 
-/// The corner squares of the child's decoration, and what is drawn over the whole card.
-fn corners(specs: &[Spec<'_>]) -> (Vec<Rect>, bool, Raster) {
+/// Runs `look` with the painter of a scene and the step of its child.
+fn with_child<R>(
+    specs: &[Spec<'_>],
+    look: impl for<'a> FnOnce(&SharedPainter<'a>, &Step<'a>) -> R,
+) -> R {
     let (context, node) = scene(specs);
     let env = crate::RenderEnv::default();
     let coverage = GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     let steps = crate::paint_order::order(&painter, &node);
     collect_raised(&steps, &mut painter.raised.borrow_mut());
-    let step = child(&steps).expect("the step of the child");
-    let all = rect(0.0, 0.0, 100.0, 60.0);
-    let clips = painter
-        .round_clips(head(step).1, all)
-        .expect("a round clip");
-    let area = clipped(&painter, head(step).1, step_area(&painter, step));
-    let mut out = Raster::new(all, 1.0).expect("raster");
-    painter
-        .draw_corner(&mut out, step, Point::default(), &mut Blocks)
-        .expect("drawn");
-    (clips.touched(area, 1.0), painter.draws_alone(step), out)
+    look(&painter, child(&steps).expect("the step of the child"))
+}
+
+/// The corner squares of the child's decoration, and what is drawn over the whole card.
+fn corners(specs: &[Spec<'_>]) -> (Vec<Rect>, Raster) {
+    with_child(specs, |painter, step| {
+        let all = rect(0.0, 0.0, 100.0, 60.0);
+        let clips = painter
+            .round_clips(head(step).1, all)
+            .expect("a round clip");
+        let area = clipped(painter, head(step).1, step_area(painter, step));
+        let mut out = Raster::new(all, 1.0).expect("raster");
+        painter
+            .draw_corner(&mut out, step, Point::default(), &mut Blocks)
+            .expect("drawn");
+        (clips.touched(area, 1.0), out)
+    })
 }
 
 #[test]
 fn only_the_corners_whose_curve_cuts_the_child_are_drawn_apart() {
-    let (all, alone, _) = corners(&card([0.0, 0.0, 100.0, 60.0], red()));
-    assert!(alone);
+    let (all, _) = corners(&card([0.0, 0.0, 100.0, 60.0], red()));
     assert_eq!(all.len(), 4);
     // A picture at the top of a card reaches the two upper corners.
-    let (top, _, _) = corners(&card([0.0, 0.0, 100.0, 30.0], red()));
+    let (top, _) = corners(&card([0.0, 0.0, 100.0, 30.0], red()));
     assert_eq!(
         top,
         [rect(0.0, 0.0, 10.0, 10.0), rect(90.0, 0.0, 10.0, 10.0)]
     );
     // 5 px inside both edges is inside a curve of 10 px, 1 px is not.
-    let (inside, _, _) = corners(&card([5.0, 5.0, 90.0, 50.0], red()));
+    let (inside, _) = corners(&card([5.0, 5.0, 90.0, 50.0], red()));
     assert!(inside.is_empty());
-    let (near, _, _) = corners(&card([1.0, 1.0, 30.0, 20.0], red()));
+    let (near, _) = corners(&card([1.0, 1.0, 30.0, 20.0], red()));
     assert_eq!(near, [rect(0.0, 0.0, 10.0, 10.0)]);
 }
 
 #[test]
 fn a_corner_holds_the_share_of_each_pixel_inside_the_curve() {
-    let (_, _, out) = corners(&card([0.0, 0.0, 100.0, 60.0], red()));
+    let (_, out) = corners(&card([0.0, 0.0, 100.0, 60.0], red()));
     let alpha = |x: i32, y: i32| out.pixels[(y * out.width + x) as usize][3];
     assert_eq!(alpha(0, 0), 0.0);
     assert_eq!(alpha(9, 9), 1.0);
@@ -104,10 +112,16 @@ fn a_corner_holds_the_share_of_each_pixel_inside_the_curve() {
 
 #[test]
 fn a_child_that_mixes_with_what_is_behind_it_is_not_drawn_apart() {
-    let mut style = red();
-    style["blendMode"] = json!({"kind":"keyword","value":"multiply"});
-    let (_, alone, _) = corners(&card([0.0, 0.0, 100.0, 60.0], style));
-    assert!(!alone);
+    let whole = [0.0, 0.0, 100.0, 60.0];
+    let alone = |style| {
+        with_child(&card(whole, style), |painter, step| {
+            painter.draws_alone(step)
+        })
+    };
+    let mut mixed = red();
+    mixed["blendMode"] = json!({"kind":"keyword","value":"multiply"});
+    assert!(alone(red()));
+    assert!(!alone(mixed));
 }
 
 #[test]
