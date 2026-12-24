@@ -77,7 +77,7 @@ function placeItems(found, layout, view) {
 
 export const collectionActions = {
   // The size that the application gives a view, as its `frame` has it.
-  sized(found, frame) {
+  ownSize(found, frame) {
     const size = sizeOf(frame);
     if (!size?.width || !size.height) return false;
     found.style.push(["width", size.width], ["height", size.height]);
