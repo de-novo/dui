@@ -200,5 +200,13 @@ function widgetTree(platform, tree) {
   return controlTree({ platform: platform.toLowerCase(), type: tree.type, arguments: read(tree.arguments), facts: tree.facts.map(whole), location, id: "case" }, convertElement);
 }
 
+/// Every control of the tree in the scheme the host drew it in.
+function inScheme(node, scheme) {
+  if (node.control) node.control.scheme ??= scheme;
+  for (const child of node.children ?? []) inScheme(child, scheme);
+  return node;
+}
+
 /// The model of a case whose `tree` holds the widgets and what they were given.
-export const factTree = (platform) => (one) => (one.tree.type ? widgetTree(platform, one.tree) : factNode(one.tree, platform, "case"));
+export const factTree = (platform) => (one, scheme) =>
+  one.tree.type ? inScheme(widgetTree(platform, one.tree), scheme) : factNode(one.tree, platform, "case");

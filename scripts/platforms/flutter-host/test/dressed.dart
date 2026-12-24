@@ -11,23 +11,36 @@ Piece _fact(Fact fact) {
   return {'path': 'material.$path', 'value': value is Color ? bytes(value) : value, if (unit.isNotEmpty) 'unit': unit.single!};
 }
 
-Object _ink(Color color, [double? size]) => {
+/// The face of a style that replaces the whole text style of the look. A device takes its own font
+/// for a style without a family, and a test takes a font of boxes.
+const face = 'Roboto';
+
+/// An input that holds in one state of an item, or in every state without one of its own.
+Piece stateFact(String path, Color color, [String? state]) => {
+      'path': 'material.$path',
+      'value': bytes(color),
+      if (state != null) 'state': state,
+    };
+
+Object ink(Color color, [double? size]) => {
       'color': {'value': bytes(color)},
       if (size != null) 'fontSize': dp(size),
     };
 
-Spec _dressed(String name, Widget widget, String type, Map<String, Object?> arguments, List<Fact> facts, {double? width}) => Spec(
+Spec dressed(String name, Widget widget, String type, Map<String, Object?> arguments, List<Fact> facts, {double? width, bool raised = false, List<Piece> more = const []}) => Spec(
       kind: 'part',
       variant: name,
       look: Look.material3,
       source: '$type(${facts.map((fact) => fact.first).join(', ')})',
       states: const [<String>[]],
+      raised: raised,
       build: (_) => width == null ? widget : SizedBox(width: width, child: widget),
       tree: () => {
         'type': 'material.$type',
         'arguments': arguments,
         'facts': [
           for (final fact in facts) _fact(fact),
+          ...more,
           if (width != null) {'path': 'widgets.SizedBox.width', 'value': width, 'unit': 'dp'},
         ],
       },
@@ -39,7 +52,7 @@ const _add = {
 };
 
 /// `BorderSide` with its own defaults.
-Object _side(Color color, double width) => {
+Object side(Color color, double width) => {
       'color': {'value': bytes(color)},
       'width': dp(width),
       'style': {'value': 'solid'},
@@ -47,7 +60,7 @@ Object _side(Color color, double width) => {
     };
 
 /// A field with these arguments of its decoration, and the inputs that dress its parts.
-Spec _field(String name, InputDecoration decoration, Map<String, Object?> written, List<Fact> facts, {String text = 'Text'}) => _dressed(
+Spec _field(String name, InputDecoration decoration, Map<String, Object?> written, List<Fact> facts, {String text = 'Text'}) => dressed(
       name,
       Material(
         type: MaterialType.transparency,
@@ -72,15 +85,15 @@ const _on = {'onChanged': true};
 const _off = {'onChanged': null};
 
 final dressedSpecs = [
-  _dressed('slider_whole', const Slider(value: 0.25, onChanged: ignore, activeColor: red, inactiveColor: green), 'Slider', {'value': 0.25, ..._on}, [
+  dressed('slider_whole', const Slider(value: 0.25, onChanged: ignore, activeColor: red, inactiveColor: green), 'Slider', {'value': 0.25, ..._on}, [
     ['Slider.activeColor', red],
     ['Slider.inactiveColor', green],
   ], width: 160),
-  _dressed('slider_thumb', const Slider(value: 0.25, onChanged: ignore, activeColor: red, thumbColor: blue), 'Slider', {'value': 0.25, ..._on}, [
+  dressed('slider_thumb', const Slider(value: 0.25, onChanged: ignore, activeColor: red, thumbColor: blue), 'Slider', {'value': 0.25, ..._on}, [
     ['Slider.thumbColor', blue],
     ['Slider.activeColor', red],
   ], width: 160),
-  _dressed(
+  dressed(
       'slider_theme',
       const SliderTheme(
         data: SliderThemeData(thumbColor: blue, activeTrackColor: red, inactiveTrackColor: sand, activeTickMarkColor: sand, inactiveTickMarkColor: green),
@@ -96,7 +109,7 @@ final dressedSpecs = [
         ['SliderThemeData.inactiveTickMarkColor', green],
       ],
       width: 160),
-  _dressed(
+  dressed(
       'slider_off',
       const SliderTheme(
         data: SliderThemeData(thumbColor: green, disabledThumbColor: blue, disabledActiveTrackColor: red, disabledInactiveTrackColor: sand),
@@ -112,17 +125,17 @@ final dressedSpecs = [
         ['SliderThemeData.disabledInactiveTrackColor', sand],
       ],
       width: 160),
-  _dressed('slider_loaded', const Slider(value: 0.25, secondaryTrackValue: 0.6, onChanged: ignore, secondaryActiveColor: red), 'Slider', {'value': 0.25, 'secondaryTrackValue': 0.6, ..._on}, [
+  dressed('slider_loaded', const Slider(value: 0.25, secondaryTrackValue: 0.6, onChanged: ignore, secondaryActiveColor: red), 'Slider', {'value': 0.25, 'secondaryTrackValue': 0.6, ..._on}, [
     ['Slider.secondaryActiveColor', red],
   ], width: 160),
-  _dressed('switch_on', const Switch(value: true, onChanged: ignore, activeThumbColor: red), 'Switch', {'value': true, ..._on}, [
+  dressed('switch_on', const Switch(value: true, onChanged: ignore, activeThumbColor: red), 'Switch', {'value': true, ..._on}, [
     ['Switch.activeThumbColor', red],
   ]),
-  _dressed('switch_track', const Switch(value: true, onChanged: ignore, activeThumbColor: sand, activeTrackColor: blue), 'Switch', {'value': true, ..._on}, [
+  dressed('switch_track', const Switch(value: true, onChanged: ignore, activeThumbColor: sand, activeTrackColor: blue), 'Switch', {'value': true, ..._on}, [
     ['Switch.activeThumbColor', sand],
     ['Switch.activeTrackColor', blue],
   ]),
-  _dressed(
+  dressed(
       'switch_edge',
       const Switch(value: false, onChanged: ignore, inactiveThumbColor: red, inactiveTrackColor: sand, trackOutlineColor: WidgetStatePropertyAll(blue), trackOutlineWidth: WidgetStatePropertyAll(4)),
       'Switch',
@@ -133,7 +146,7 @@ final dressedSpecs = [
         ['Switch.trackOutlineColor', blue],
         ['Switch.trackOutlineWidth', 4, 'dp'],
       ]),
-  _dressed(
+  dressed(
       'switch_theme',
       const SwitchTheme(
         data: SwitchThemeData(thumbColor: WidgetStatePropertyAll(blue), trackColor: WidgetStatePropertyAll(sand)),
@@ -146,45 +159,45 @@ final dressedSpecs = [
         ['SwitchThemeData.trackColor', sand],
         ['Switch.activeTrackColor', green],
       ]),
-  _dressed('switch_tile', const Material(type: MaterialType.transparency, child: SwitchListTile(value: true, onChanged: ignore, title: Text('Tile'), activeThumbColor: sand, activeTrackColor: red)),
+  dressed('switch_tile', const Material(type: MaterialType.transparency, child: SwitchListTile(value: true, onChanged: ignore, title: Text('Tile'), activeThumbColor: sand, activeTrackColor: red)),
       'SwitchListTile', {'value': true, 'title': 'Tile', ..._on}, [
     ['SwitchListTile.activeThumbColor', sand],
     ['SwitchListTile.activeTrackColor', red],
   ], width: 240),
-  _dressed('checkbox_on', const Checkbox(value: true, onChanged: ignore, activeColor: red, checkColor: sand), 'Checkbox', {'value': true, ..._on}, [
+  dressed('checkbox_on', const Checkbox(value: true, onChanged: ignore, activeColor: red, checkColor: sand), 'Checkbox', {'value': true, ..._on}, [
     ['Checkbox.activeColor', red],
     ['Checkbox.checkColor', sand],
   ]),
-  _dressed('radio_on', const RadioGroup<int>(groupValue: 1, onChanged: ignore, child: Radio<int>(value: 1, activeColor: red)), 'Radio', {'value': 1, 'groupValue': 1, ..._on}, [
+  dressed('radio_on', const RadioGroup<int>(groupValue: 1, onChanged: ignore, child: Radio<int>(value: 1, activeColor: red)), 'Radio', {'value': 1, 'groupValue': 1, ..._on}, [
     ['Radio.activeColor', red],
   ]),
-  _dressed(
+  dressed(
       'chip_removed',
       Chip(label: const Text('Chip'), labelStyle: const TextStyle(color: red, fontSize: 18), deleteIconColor: blue, onDeleted: noop),
       'Chip',
       {'label': 'Chip', 'onDeleted': true},
       [
-        ['Chip.labelStyle', _ink(red, 18)],
+        ['Chip.labelStyle', ink(red, 18)],
         ['Chip.deleteIconColor', blue],
       ]),
-  _dressed(
+  dressed(
       'chip_chosen',
       const ChipTheme(
-        data: ChipThemeData(checkmarkColor: green, labelStyle: TextStyle(color: red)),
+        data: ChipThemeData(checkmarkColor: green, labelStyle: TextStyle(fontFamily: face, color: red)),
         child: FilterChip(label: Text('Chip'), selected: true, onSelected: ignore, checkmarkColor: blue),
       ),
       'FilterChip',
       {'label': 'Chip', 'selected': true, 'onSelected': true},
       [
         ['ChipThemeData.checkmarkColor', green],
-        ['ChipThemeData.labelStyle', _ink(red)],
+        ['ChipThemeData.labelStyle', ink(red)],
         ['FilterChip.checkmarkColor', blue],
       ]),
-  _dressed('tile_colors', const Material(type: MaterialType.transparency, child: ListTile(title: Text('Tile'), subtitle: Text('More'), trailing: Text('9'), textColor: red)), 'ListTile',
+  dressed('tile_colors', const Material(type: MaterialType.transparency, child: ListTile(title: Text('Tile'), subtitle: Text('More'), trailing: Text('9'), textColor: red)), 'ListTile',
       {'title': 'Tile', 'subtitle': 'More', 'trailing': '9'}, [
     ['ListTile.textColor', red],
   ], width: 240),
-  _dressed(
+  dressed(
       'tile_styles',
       const Material(
         type: MaterialType.transparency,
@@ -192,20 +205,20 @@ final dressedSpecs = [
           title: Text('Tile'),
           subtitle: Text('More'),
           trailing: Text('9'),
-          titleTextStyle: TextStyle(color: red, fontSize: 20),
-          subtitleTextStyle: TextStyle(color: green, fontSize: 12),
-          leadingAndTrailingTextStyle: TextStyle(color: blue, fontSize: 16),
+          titleTextStyle: TextStyle(fontFamily: face, color: red, fontSize: 20),
+          subtitleTextStyle: TextStyle(fontFamily: face, color: green, fontSize: 12),
+          leadingAndTrailingTextStyle: TextStyle(fontFamily: face, color: blue, fontSize: 16),
         ),
       ),
       'ListTile',
       {'title': 'Tile', 'subtitle': 'More', 'trailing': '9'},
       [
-        ['ListTile.titleTextStyle', _ink(red, 20)],
-        ['ListTile.subtitleTextStyle', _ink(green, 12)],
-        ['ListTile.leadingAndTrailingTextStyle', _ink(blue, 16)],
+        ['ListTile.titleTextStyle', ink(red, 20)],
+        ['ListTile.subtitleTextStyle', ink(green, 12)],
+        ['ListTile.leadingAndTrailingTextStyle', ink(blue, 16)],
       ],
       width: 240),
-  _dressed(
+  dressed(
     'switch_icon',
     const Switch(
       value: true,
@@ -225,7 +238,7 @@ final dressedSpecs = [
     },
     const [],
   ),
-  _dressed(
+  dressed(
     'checkbox_off',
     const Checkbox(
       value: false,
@@ -237,10 +250,10 @@ final dressedSpecs = [
     {'value': false, ..._on},
     [
       ['Checkbox.activeColor', red],
-      ['Checkbox.side', _side(blue, 3)],
+      ['Checkbox.side', side(blue, 3)],
     ],
   ),
-  _dressed(
+  dressed(
     'checkbox_disabled',
     const Checkbox(value: true, onChanged: null, activeColor: red, checkColor: sand),
     'Checkbox',
@@ -250,7 +263,7 @@ final dressedSpecs = [
       ['Checkbox.checkColor', sand],
     ],
   ),
-  _dressed(
+  dressed(
     'chip_avatar',
     const Chip(
       avatar: Icon(Icons.add),
@@ -262,12 +275,12 @@ final dressedSpecs = [
     'Chip',
     {'label': 'Chip', 'avatar': _add},
     [
-      ['Chip.iconTheme', _ink(red)],
+      ['Chip.iconTheme', ink(red)],
       ['Chip.backgroundColor', sand],
-      ['Chip.side', _side(blue, 1)],
+      ['Chip.side', side(blue, 1)],
     ],
   ),
-  _dressed(
+  dressed(
     'tile_icons',
     const Material(
       type: MaterialType.transparency,
@@ -280,7 +293,7 @@ final dressedSpecs = [
     ],
     width: 240,
   ),
-  _dressed(
+  dressed(
     'tile_selected',
     const Material(
       type: MaterialType.transparency,
@@ -310,11 +323,11 @@ final dressedSpecs = [
     ),
     {'labelText': 'Name', 'helperText': 'More', 'prefixText': r'$', 'suffixText': 'kg', 'counterText': '3'},
     [
-      ['InputDecoration.floatingLabelStyle', _ink(red)],
-      ['InputDecoration.helperStyle', _ink(green)],
-      ['InputDecoration.prefixStyle', _ink(blue)],
-      ['InputDecoration.suffixStyle', _ink(red)],
-      ['InputDecoration.counterStyle', _ink(blue)],
+      ['InputDecoration.floatingLabelStyle', ink(red)],
+      ['InputDecoration.helperStyle', ink(green)],
+      ['InputDecoration.prefixStyle', ink(blue)],
+      ['InputDecoration.suffixStyle', ink(red)],
+      ['InputDecoration.counterStyle', ink(blue)],
     ],
   ),
   _field(
@@ -325,7 +338,7 @@ final dressedSpecs = [
     ),
     {'hintText': 'Hint'},
     [
-      ['InputDecoration.hintStyle', _ink(red)],
+      ['InputDecoration.hintStyle', ink(red)],
     ],
     text: '',
   ),
@@ -337,7 +350,7 @@ final dressedSpecs = [
     ),
     {'labelText': 'Name'},
     [
-      ['InputDecoration.labelStyle', _ink(red)],
+      ['InputDecoration.labelStyle', ink(red)],
     ],
     text: '',
   ),
@@ -349,7 +362,7 @@ final dressedSpecs = [
     ),
     {'errorText': 'Wrong'},
     [
-      ['InputDecoration.errorStyle', _ink(blue)],
+      ['InputDecoration.errorStyle', ink(blue)],
     ],
   ),
   _field(
@@ -361,7 +374,7 @@ final dressedSpecs = [
       ['InputDecoration.suffixIconColor', blue],
     ],
   ),
-  _dressed(
+  dressed(
     'bar',
     SizedBox(
       height: 56,
@@ -372,7 +385,7 @@ final dressedSpecs = [
         actions: const [Icon(Icons.add)],
         iconTheme: const IconThemeData(color: red),
         actionsIconTheme: const IconThemeData(color: blue),
-        titleTextStyle: const TextStyle(color: green, fontSize: 20),
+        titleTextStyle: const TextStyle(fontFamily: face, color: green, fontSize: 20),
       ),
     ),
     'AppBar',
@@ -383,27 +396,27 @@ final dressedSpecs = [
       'actions': const [_add],
     },
     [
-      ['AppBar.iconTheme', _ink(red)],
-      ['AppBar.actionsIconTheme', _ink(blue)],
-      ['AppBar.titleTextStyle', _ink(green, 20)],
+      ['AppBar.iconTheme', ink(red)],
+      ['AppBar.actionsIconTheme', ink(blue)],
+      ['AppBar.titleTextStyle', ink(green, 20)],
     ],
     width: 360,
   ),
-  _dressed('progress_line', const LinearProgressIndicator(value: 0.4, color: red, backgroundColor: sand), 'LinearProgressIndicator', {'value': 0.4}, [
+  dressed('progress_line', const LinearProgressIndicator(value: 0.4, color: red, backgroundColor: sand), 'LinearProgressIndicator', {'value': 0.4}, [
     ['LinearProgressIndicator.color', red],
     ['LinearProgressIndicator.backgroundColor', sand],
   ], width: 160),
-  _dressed('progress_ring', const CircularProgressIndicator(value: 0.4, color: red, backgroundColor: sand), 'CircularProgressIndicator', {'value': 0.4}, [
+  dressed('progress_ring', const CircularProgressIndicator(value: 0.4, color: red, backgroundColor: sand), 'CircularProgressIndicator', {'value': 0.4}, [
     ['CircularProgressIndicator.color', red],
     ['CircularProgressIndicator.backgroundColor', sand],
   ]),
-  _dressed('divider', const Divider(color: red, thickness: 4, indent: 10, endIndent: 20), 'Divider', const {}, [
+  dressed('divider', const Divider(color: red, thickness: 4, indent: 10, endIndent: 20), 'Divider', const {}, [
     ['Divider.color', red],
     ['Divider.thickness', 4, 'dp'],
     ['Divider.indent', 10, 'dp'],
     ['Divider.endIndent', 20, 'dp'],
   ], width: 160),
-  _dressed('toggles', ToggleButtons(isSelected: const [true, false], onPressed: ignore, color: blue, selectedColor: sand, fillColor: red, children: const [Text('A'), Text('B')]), 'ToggleButtons', {
+  dressed('toggles', ToggleButtons(isSelected: const [true, false], onPressed: ignore, color: blue, selectedColor: sand, fillColor: red, children: const [Text('A'), Text('B')]), 'ToggleButtons', {
     'isSelected': [true, false],
     'onPressed': true,
     'children': ['A', 'B'],
@@ -412,4 +425,39 @@ final dressedSpecs = [
     ['ToggleButtons.selectedColor', sand],
     ['ToggleButtons.fillColor', red],
   ]),
+  dressed(
+    'divider_plain',
+    const Divider(),
+    'Divider',
+    const {},
+    const [],
+    width: 160,
+  ),
+  dressed(
+    'button_text',
+    const TextButton(
+      onPressed: noop,
+      style: ButtonStyle(textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: face, fontSize: 20))),
+      child: Text('Go'),
+    ),
+    'TextButton',
+    {'child': 'Go', 'onPressed': true},
+    [
+      ['ButtonStyle.textStyle', {'fontSize': dp(20)}],
+    ],
+  ),
+  dressed(
+    'slider_sizes',
+    SliderTheme(
+      data: SliderThemeData(trackHeight: 10, thumbShape: RoundSliderThumbShape(enabledThumbRadius: 14)),
+      child: const Slider(value: 0.25, onChanged: ignore),
+    ),
+    'Slider',
+    {'value': 0.25, ..._on},
+    [
+      ['SliderThemeData.trackHeight', 10, 'dp'],
+      ['RoundSliderThumbShape.enabledThumbRadius', 14, 'dp'],
+    ],
+    width: 160,
+  ),
 ];
