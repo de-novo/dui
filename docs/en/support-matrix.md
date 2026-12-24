@@ -29,19 +29,19 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 6964/8864 |
+| `gpui` | 6964/8877 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8864 |
+| `web` | 5791/8877 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 304
 - Paint only: 212
-- Unsupported gpui style cells and no geometry consumption: 31
-- Recorded by neither source: 2
+- Unsupported gpui style cells and no geometry consumption: 33
+- Recorded by neither source: 0
 
 ## Table 1: model style properties
 
@@ -593,11 +593,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textWidthRounding` | — | — | yes | yes | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `decorationArea` | — | — | yes | no | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `shrinkOrder` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `fontMetricsRounding` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `fontMetricsRounding` | — | — | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
 | `letterSpacingEdges` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `activityOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
-| `selectionHandles` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `selectionHandleColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `selectionHandles` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `selectionHandleColor` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
