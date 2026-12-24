@@ -3,8 +3,15 @@
 // and what UIKit answers about each one. It runs as a background-only app: no window is
 // attached to a scene, nothing takes focus, and it asks for no permission.
 //
-//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--only a,b] [--tint #RRGGBB]
+// Built for an iPhone it runs in the bare runtime of a simulator that is not started.
+//
+//   uikit-host.app/Contents/MacOS/uikit-host --list
+//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--only a,b | --cases a,b] [--tint #RRGGBB]
 import UIKit
+
+#if targetEnvironment(simulator)
+standsAlone = true
+#endif
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 let scales: [CGFloat] = {
@@ -14,11 +21,26 @@ let scales: [CGFloat] = {
   return arguments[index + 1].split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
 }()
 
-/// The host draws the cases whose name has one of these, to try a change; all without `--only`.
-let only: [String] = {
-  guard let index = arguments.firstIndex(of: "--only"), index + 1 < arguments.count else { return [] }
+private func names(after option: String) -> [String] {
+  guard let index = arguments.firstIndex(of: option), index + 1 < arguments.count else { return [] }
   return arguments[index + 1].split(separator: ",").map(String.init)
-}()
+}
+
+/// The host draws the cases whose name has one of these, to try a change; all without `--only`.
+/// `--cases` gives whole names.
+let (only, whole) = (names(after: "--only"), names(after: "--cases"))
+
+private func isWanted(_ spec: Spec) -> Bool {
+  whole.isEmpty ? only.isEmpty || only.contains(where: spec.name.contains) : whole.contains(spec.name)
+}
+
+/// Says which case comes next. Alone, some views stop the process and others wait for ever: the
+/// script that started it then knows the case, and goes on without it.
+private func announce(_ spec: Spec) {
+  guard standsAlone else { return }
+  FileHandle.standardError.write("case \(spec.name)\n".data(using: .utf8)!)
+  alarm(30)
+}
 
 /// The color of an app that tints everything: `--tint #2e7d32` gives it to the window of each case
 /// (`UIView.tintColor`) and to the SwiftUI views in it (`View.tint(_:)`).
@@ -90,6 +112,11 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    finish()
+  }
+
+  /// Runs, and ends the process.
+  func finish() -> Never {
     do {
       try run()
       exit(0)
@@ -109,18 +136,33 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
   }
 
+  /// Adds the facts of one case to `cases.jsonl`: what is measured before a view stops the
+  /// process stays.
+  private func note(_ found: Facts, in output: URL) throws {
+    let line = try JSONSerialization.data(withJSONObject: found, options: [.sortedKeys, .withoutEscapingSlashes])
+    let file = output.appendingPathComponent("cases.jsonl")
+    if !FileManager.default.fileExists(atPath: file.path) { try Data().write(to: file) }
+    let handle = try FileHandle(forWritingTo: file)
+    try handle.seekToEnd()
+    try handle.write(contentsOf: line + Data("\n".utf8))
+    try handle.close()
+  }
+
   func run() throws {
+    if arguments == ["--list"] { return print(specs.map(\.name).joined(separator: "\n")) }
     guard let first = arguments.first else { throw HostError("usage: uikit-host OUTPUT") }
     let output = URL(fileURLWithPath: first)
     let pictures = output.appendingPathComponent("pictures")
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
     warmUp()
     var cases: Facts = [:]
-    for spec in specs where only.isEmpty || only.contains(where: spec.name.contains) {
+    for spec in specs where isWanted(spec) {
+      announce(spec)
       for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
         for states in spec.states {
           if let found = try record(spec, size: size, states: states, into: pictures) {
             cases[found["id"] as! String] = found["facts"]
+            if standsAlone { try note(found.merging(["name": spec.name]) { $1 }, in: output) }
           }
         }
       }
@@ -128,7 +170,7 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     let info = ProcessInfo.processInfo
     let document: Facts = [
       "system": ["os": info.operatingSystemVersionString, "scales": scales.map { Double($0) },
-                 "idiom": UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "other",
+                 "idiom": standsAlone ? "phone" : UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "other",
                  "catalyst": info.isMacCatalystApp],
       "colors": colors(), "cases": cases,
     ]
@@ -139,4 +181,5 @@ final class Delegate: UIResponder, UIApplicationDelegate {
   }
 }
 
+if standsAlone { Delegate().finish() }
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
