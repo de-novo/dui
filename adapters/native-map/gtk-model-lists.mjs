@@ -37,6 +37,33 @@ function shownRows(rules, { model }, factories) {
   return { rows: Array.from({ length: count }, (_, at) => ({ ...rows?.[at], cells: made.map(({ views }) => views[at]) })) };
 }
 
+/** The titles that the factory for headers made for the sections, as rows before the first row of each: a function
+ * of the place of a row. A list without one has none. */
+function titlesOf(headers, rows, variant) {
+  if (!headers) return { before: () => [] };
+  const titles = returned(headers);
+  const starts = rows.flatMap(({ starts }, at) => (starts || at === 0 ? [at] : []));
+  if (!Array.isArray(titles) || titles.length !== starts.length) return { before: () => [], unknown: "What the code in header-factory of the list returns is not known" };
+  const titled = (view) => ({ type: "GtkListHeader", control: { kind: "list-section-header", ...(variant && { variant }) }, children: [heldBy(view, "GtkListHeader").child].filter((inside) => inside !== undefined) });
+  return { before: (at) => (starts.includes(at) ? [titled(titles[starts.indexOf(at)])] : []) };
+}
+
+/** What the header of a table shows of its order: each column that can be sorted keeps the room of
+ * an arrow, and the one that is sorted has it. */
+function orderOf(columns, sorter) {
+  const at = columns.flatMap(({ sorter: own }, place) => (own ? [place] : []));
+  const sortable = Object.fromEntries(at.map((place, index) => [index ? `sortable-${index + 1}` : "sortable", place]));
+  const { "primary-sort-column": primary, "primary-sort-order": order = "ascending" } = sorter?.arguments ?? {};
+  if (!primary) return { numbers: sortable };
+  const { title, id } = primary.arguments ?? { title: primary };
+  const sorted = columns.findIndex((column) => (id === undefined ? column.title === title : column.id === id));
+  if (sorted < 0) return { numbers: sortable, unknown: "The column that the table is sorted by is not one of its columns" };
+  const isUp = /(^|_)ascending$/i.test(order);
+  // The arrow of that column takes its room already.
+  const others = Object.fromEntries(at.filter((place) => place !== sorted).map((place, index) => [index ? `sortable-${index + 1}` : "sortable", place]));
+  return { numbers: { ...others, [isUp ? "ascending" : "descending"]: sorted } };
+}
+
 const does = {
   /** A row, or a cell of a grid, for each view of the factory. Where a section begins, the view
    * of the factory for headers stands before it. */
@@ -46,18 +73,15 @@ const does = {
     if (unknown) return filled(node, ["model", "factory", "header-factory"], { unknown });
     // Where the titles of the sections of a grid stand between its cells is not measured.
     if (headers && row === "grid-cell") return filled(node, ["model", "factory", "header-factory"], { unknown: "The titles of the sections of a grid are not converted" });
-    const titles = returned(headers);
-    const starts = rows.map(({ starts }, at) => starts || at === 0);
-    const wrong = headers && (!Array.isArray(titles) || titles.length !== starts.filter(Boolean).length);
-    let section = 0;
+    const { before, unknown: wrong } = titlesOf(headers, rows);
+    // With one number of columns only, each cell has its share of the width.
+    const { "min-columns": least = 1, "max-columns": most = 7 } = node.arguments;
+    const numbers = row === "grid-cell" && least === most ? { numbers: { share: 1 / most } } : {};
     const items = rows.flatMap(({ cells: [view], selected }, at) => {
       const held = heldBy(view, "GtkListItem");
-      const one = { type: "GtkListItem", control: { kind: row }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) };
-      if (!headers || wrong || !starts[at]) return [one];
-      const { child } = heldBy(titles[section++], "GtkListHeader");
-      return [{ type: "GtkListHeader", children: [child].filter((inside) => inside !== undefined) }, one];
+      return [...before(at), { type: "GtkListItem", control: { kind: row, ...numbers }, ...inStates((selected ?? held.selected) ? ["selected"] : []), children: [held.child].filter((child) => child !== undefined) }];
     });
-    return filled(node, ["model", "factory", "header-factory"], { rows: items, unknown: wrong ? "What the code in header-factory of the list returns is not known" : undefined });
+    return filled(node, ["model", "factory", "header-factory"], { rows: items, unknown: wrong });
   },
 
   /** A row with the titles of the columns, and one with a cell of each column for each row. */
@@ -67,16 +91,16 @@ const does = {
     const shown = columns.map(({ arguments: given = {} }) => given).filter(({ visible }) => visible !== false);
     const { rows = [], unknown } = shownRows(rules, { model }, shown.map(({ factory }) => factory ?? null));
     const kept = shown.flatMap(({ expand }, at) => (expand === true ? [] : [at]));
-    const numbers = kept.length === shown.length ? {} : { numbers: Object.fromEntries(kept.map((at, place) => [place ? `kept-${place + 1}` : "kept", at])) };
-    const line = (cells, { variant, states = [] }) => ({ type: variant ? "GtkColumnViewTitle" : "GtkColumnViewRow", control: { kind: row, ...(variant && { variant }), ...numbers }, ...inStates(states), children: cells.map((cell) => cell ?? "") });
-    const title = line(shown.map(({ title }) => title ?? ""), { variant: "header" });
-    const lines = rows.map(({ cells, selected }) => {
+    const widths = kept.length === shown.length ? {} : Object.fromEntries(kept.map((at, place) => [place ? `kept-${place + 1}` : "kept", at]));
+    const line = (cells, { variant, states = [], numbers = widths }) => ({ type: variant ? "GtkColumnViewTitle" : "GtkColumnViewRow", control: { kind: row, ...(variant && { variant }), ...(Object.keys(numbers).length && { numbers }) }, ...inStates(states), children: cells.map((cell) => cell ?? "") });
+    const order = orderOf(shown, sorter);
+    const title = line(shown.map(({ title }) => title ?? ""), { variant: "header", numbers: { ...widths, ...order.numbers } });
+    const { before, unknown: untitled } = titlesOf(headers, rows, "table");
+    const lines = rows.flatMap(({ cells, selected }, at) => {
       const held = cells.map((cell) => heldBy(cell, "GtkColumnViewCell"));
-      return line(held.map(({ child }) => child), { states: (selected ?? held.some((one) => one.selected)) ? ["selected"] : [] });
+      return [...before(at), line(held.map(({ child }) => child), { states: (selected ?? held.some((one) => one.selected)) ? ["selected"] : [] })];
     });
-    const sorted = own(sorter?.arguments, "primary-sort-column") ? "The header of a table has no arrow for the column it is sorted by" : undefined;
-    const sections = headers ? "The titles of the sections of a table are not converted" : undefined;
-    return filled(node, ["model", "columns", "header-factory", "sorter"], { rows: [title, ...lines], unknown: unknown ?? sections ?? sorted });
+    return filled(node, ["model", "columns", "header-factory", "sorter"], { rows: [title, ...lines], unknown: unknown ?? untitled ?? order.unknown });
   },
 
   /** The rows of a table of values, those of an open row below it. The renderers of a column take
@@ -111,7 +135,7 @@ const does = {
     const words = (values) => (markup >= 0 ? [{ type: "GtkLabel", arguments: { label: values[markup], "use-markup": true } }] : text >= 0 ? [values[text]] : []);
     const items = rows.map(({ value: { values, selected } }) => ({
       type: "GtkIconViewItem",
-      control: { kind: row },
+      control: { kind: row, variant: "icons", ...(Number.isFinite(values[picture]?.height) && { numbers: { picture: values[picture].height } }) },
       ...inStates(selected ? ["selected"] : []),
       slots: known({ icon: picture >= 0 ? [{ type: "GtkCellRendererPixbuf", arguments: { pixbuf: values[picture] } }] : undefined, title: words(values).length ? words(values) : undefined }),
     }));

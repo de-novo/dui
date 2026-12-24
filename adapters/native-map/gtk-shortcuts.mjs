@@ -46,6 +46,17 @@ export const gtkShortcutsActions = {
     if (text === undefined) return false;
     if (given.subtitle === undefined) (found.slots.subtitle ??= []).push(text);
   },
+  /** The one section on show: the one that the window names, or the first. How the title bar of a
+   * window with several sections looks is not measured, so that stays open. */
+  shownSection(found, value, { rule, given }) {
+    const sections = [value].flat();
+    if (!sections.every(isNode)) return false;
+    const name = given[rule.shownSection];
+    const at = name == null ? 0 : sections.findIndex((section) => section.arguments?.[rule.shownSection] === name);
+    if (at < 0) return false;
+    found.children.push(...sections.slice(at, at + 1));
+    if (sections.length > 1) return false;
+  },
   /** The groups of a section, in as many columns as they need. Which groups a page of several
    * shows is not documented, so that stays open. */
   keyColumns(found, value, { rule, given }) {

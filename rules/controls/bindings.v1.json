@@ -1595,6 +1595,7 @@
           },
           "numbers": {"maximum": 100}
         },
+        "GtkCellRendererSpin": {"kind": "text-label", "arguments": {"editing": {"kindWhen": "number-field"}}},
         "GtkCellRendererSpinner": {"kind": "progress-ring", "variant": "cell"},
         "GtkCellRendererToggle": {"kind": "checkbox", "arguments": {"active": {"state": "checked"}, "radio": {"kindWhen": "radio-button"}}},
         "GtkCheckButton": {"kind": "checkbox", "arguments": {"group": {"kindWhen": "radio-button"}}},
@@ -1625,7 +1626,7 @@
         "GtkFrame": {"kind": "group-box"},
         "GtkGridView": {"kind": "grid-list"},
         "GtkHeaderBar": {"kind": "title-bar"},
-        "GtkIconView": {"kind": "grid-list"},
+        "GtkIconView": {"kind": "grid-list", "variant": "icons"},
         "GtkImage": {"kind": "icon"},
         "GtkInfoBar": {
           "kind": "message-bar",
@@ -1684,7 +1685,7 @@
         "GtkTextView": {"kind": "text-area"},
         "GtkToggleButton": {"kind": "toggle-button"},
         "GtkTooltip": {"kind": "tooltip"},
-        "GtkTreeExpander": {"kind": "expander", "arguments": {"expanded": {"state": "expanded"}}},
+        "GtkTreeExpander": {"kind": "tree-expander", "arguments": {"expanded": {"state": "expanded"}}},
         "GtkTreeView": {"kind": "tree"},
         "GtkVideo": {"kind": "video-player"},
         "GtkVolumeButton": {"kind": "volume-button"},
