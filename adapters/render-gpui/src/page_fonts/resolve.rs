@@ -254,6 +254,8 @@ pub(crate) fn changes(
         },
         palette,
         shape,
+        // Core Text spaces the installed system font for its size.
+        tracked_at: (planned.family == super::system_font::NAME).then_some(request.size),
     }
 }
 

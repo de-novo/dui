@@ -11,7 +11,10 @@
 
 mod contour;
 
-use super::sfnt::{Tables, set_i16, set_u16};
+use super::{
+    pair_spacing,
+    sfnt::{Tables, set_i16, set_u16},
+};
 use contour::Contour;
 use ttf_parser::{Face, GlyphId, OutlineBuilder, Tag};
 
@@ -63,6 +66,9 @@ pub(crate) fn apply(
         .then(|| axes.iter().find(|(tag, _)| tag == b"wght"))
         .flatten()
         .map(|(_, value)| value.clamp(1.0, 1000.0).round() as u16);
+    if instanced && let Some(gpos) = tables.get_mut(b"GPOS") {
+        pair_spacing::apply(&face, gpos);
+    }
     for tag in DROPPED {
         tables.tables.remove(tag);
     }
