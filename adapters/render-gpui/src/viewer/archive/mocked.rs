@@ -56,10 +56,10 @@ impl Card {
         found
     }
 
-    /// The mark of a drawn card. Its own sign-in counts only when nothing else is mocked.
+    /// The mark of the data behind the card. The application's own sign-in counts only when nothing else is mocked.
     pub fn data_mark(&self) -> Option<DataMark> {
         let data = self.mocked_data();
-        if self.frame.is_err() || data.is_empty() {
+        if data.is_empty() {
             None
         } else if data.iter().all(|data| data.from.starts_with(OWN_FORM)) {
             Some(DataMark::OwnSignIn)

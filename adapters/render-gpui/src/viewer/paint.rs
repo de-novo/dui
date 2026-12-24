@@ -391,7 +391,9 @@ impl Viewer {
         if max < 3 || self.camera.label_band < 23. || rect.size.width < px(38.) {
             return None;
         }
-        Some(captioned(label, card.data_mark(), max))
+        // A card without a picture shows no data.
+        let mark = card.data_mark().filter(|_| card.frame.is_ok());
+        Some(captioned(label, mark, max))
     }
 }
 
