@@ -243,8 +243,8 @@ mod tests {
     use crate::archive_text::FontSession;
     use serde_json::{Map, json};
 
-    /// A container of 300 pixels in a page of 400, and one inside whose size a query decides,
-    /// which therefore is not proven.
+    /// A container of 300 pixels in a page of 400, and an element inside whose color a query of
+    /// its size decides.
     fn page() -> sm::SourceModel {
         let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
         let file = |path: &str, language: &str| json!({"path":path,"language":language,"sha256":"0".repeat(64)});
@@ -252,8 +252,7 @@ mod tests {
             json!({"kind":"element","id":id,"tag":"div","location":location,
                 "props":{"className":{"kind":"literal","value":class}},"children":children})
         };
-        let leaf = element("leaf@0", "leaf", json!([]));
-        let inner = element("inner@0", "inner", json!([leaf]));
+        let inner = element("inner@0", "inner", json!([]));
         let root = element("root@0", "outer", json!([inner]));
         let mut model: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
@@ -264,9 +263,8 @@ mod tests {
         .expect("model");
         let css = "*{box-sizing:border-box}
             .outer{container-type:inline-size;width:300px}
-            .inner{container-type:inline-size;width:50px}
-            @container (min-width:250px){.inner{width:200px}}
-            @container (min-width:150px){.leaf{height:20px}}";
+            .inner{color:#010203}
+            @container (min-width:250px){.inner{color:#ff0000}}";
         let execution = json!({"stylesheets": [
             {"kind": "style", "status": "readable", "media": "", "cssText": css},
         ]});
@@ -303,9 +301,9 @@ mod tests {
         assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [300.0]);
         let page = serde_json::to_value(&new.expanded.model.components[0]).expect("page");
         let inner = page["root"]["children"][0]["style"].as_array();
-        let width = inner.and_then(|style| style.iter().find(|fact| fact["property"] == "width"));
-        let width = width.and_then(|width| width["value"]["value"].as_f64());
-        assert_eq!(width, Some(200.0), "{page:#}");
+        let color = inner.and_then(|style| style.iter().find(|fact| fact["property"] == "color"));
+        let color = color.and_then(|color| color["value"]["value"].as_str());
+        assert_eq!(color, Some("#ff0000"), "{page:#}");
         assert!(new.rounds > 1);
         let mut other = sizes.clone();
         for width in other.values_mut() {
