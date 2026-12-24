@@ -532,6 +532,22 @@ The suggestions under a text field are a window that AppKit opens in the program
 
 A swipe over a table row uncovers its actions. The host sends the table a scroll event of its own process, so AppKit asks for the actions and makes their buttons, and reads them once each has stopped growing ([`SwipeCases.swift`](../../scripts/platforms/appkit-host/SwipeCases.swift)). A hidden window does not carry the swipe on, so the host gives the buttons the width they ask for. The row's cells move aside by that width, as they do while the buttons open. Whether the fill of a selected row moves with them is not measured.
 
+Flags that change a control in one state only are numbers too, drawn by [`FlagCases.swift`](../../scripts/platforms/appkit-host/FlagCases.swift): `hugging` puts the picture of a wide button beside its title, `hover-border` leaves the bezel out until the pointer is over the button or presses it, and `full-size` lets the content of a popover fill its window with the arrow.
+
+The bar of a window is drawn in all of its styles by [`BarCases.swift`](../../scripts/platforms/appkit-host/BarCases.swift). A centered group stands in the middle of the window while there is room for it, items before the title are `navigational`, and a space is a gap of its own ([`bar-items.mjs`](../../adapters/native-map/bar-items.mjs)). A search field can stand in the middle of the bar or, with the placement `sidebar`, over the list of the side pane, 9 points from what is above and below it and 10 from the sides. That is the room AppKit keeps around every accessory of a pane.
+
+A SwiftUI sheet offers its content 470 points across, and `page` 704 points and the height of the window less 40. Whether the sheet takes them depends on the content: a text takes what it needs, a list all of it. [`offered-room.mjs`](../../adapters/native-map/offered-room.mjs) finds that out with the list of views in the rule `$offers`. The smallest sheet is 100 by 80 points.
+
+AppKit's own layouts place the items of a collection view as a CSS grid does ([`collection-grids.mjs`](../../adapters/native-map/collection-grids.mjs)). A grid layout has as many columns as `maximumNumberOfColumns` says, or as there are items when these are fewer. Columns and rows share the view, up to the largest size of an item. A flow layout has as many columns as fit into the width of the view, spreads them from edge to edge, and puts a column that is alone in the middle. Without that width the places stay open.
+
+A SwiftUI list on iOS that is edited puts signs beside its rows, drawn by [`CasesListEdit.swift`](../../scripts/platforms/uikit-host/CasesListEdit.swift): a disc that deletes the row, a circle for a row that can be chosen, which becomes a disc with a check, and a handle that moves the row. Each sign before the row takes its content 40 points aside. The circle and the handle have the color `tertiaryLabel`. The converter gives them as numbers of the row (`editing`, `delete`, `choose`, `chosen`, `reorder`), and the look draws them.
+
+A set of masks says which states an AppKit button shows (`highlightsBy`, `showsStateBy`). A press shows with `pushInCellMask` or `changeGrayCellMask`, and that the button is on with `changeGrayCellMask` or `changeBackgroundCellMask`. The other title and the other picture show when exactly one of the two sets has `contentsCellMask` for a state that the button is in ([`shown-states.mjs`](../../adapters/native-map/shown-states.mjs)).
+
+A menu in the style of a palette stands in its parent as a row of its items (`menu-palette`, `menu-swatch`): discs of a color, or the pictures of the application. The items share the width of the menu, and the menu is at least as wide as they ask for. A menu that holds a submenu keeps the column of the arrows in every row.
+
+The pictures of the hosts give each control the frame that its toolkit gave it, so they cannot show that a control asks for a wrong size by itself. That size is compared with the `fittingSize` that AppKit answers.
+
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
 | `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |

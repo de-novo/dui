@@ -103,6 +103,7 @@ mod radii;
 mod row_stripes;
 mod scroll_edge_lines;
 mod scroll_indicators;
+mod selection_handles;
 mod shadow_edges;
 mod shadow_outline;
 mod style_values;

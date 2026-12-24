@@ -192,6 +192,16 @@ export function search(facts) {
   return look;
 }
 
+/// The search field on the glass of a sidebar, a darker shape without a line around it.
+export function inSidebar(look, facts) {
+  const color = (token, probe) => facts.color(`sidebarSearch${token}`, "split-view-search", ...probe);
+  look.root.when.push({ if: ["variant:sidebar"], style: { background: color("Fill", ["searchFill"]), boxShadow: "none" } });
+  const dressed = { magnifier: color("Mark", ["searchMark", "color"]), placeholder: color("Hint", ["searchWords", "color"]) };
+  for (const part of look.root.parts)
+    if (dressed[part.name]) part.when = [...(part.when ?? []), { if: ["variant:sidebar"], style: { color: dressed[part.name] } }];
+  return look;
+}
+
 /// A combo box: a field with its arrow button at the end, a filled rounded box with a
 /// chevron down, where the host measured them in each size.
 export function combo(facts) {

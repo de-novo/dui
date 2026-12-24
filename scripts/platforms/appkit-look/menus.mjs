@@ -24,7 +24,7 @@ export function menu(facts) {
   const shape = continuous(facts.case("menu").parts.corners[0].radius);
   return {
     source: "menu",
-    hands: ["number:state-column"],
+    hands: ["number:state-column", "number:submenu-column"],
     open: [{ what: "What shines through the glass from behind the window; it is drawn as over a plain window" }],
     root: {
       name: "menu",
@@ -157,7 +157,8 @@ export function menuItem(facts) {
         { if: ["slot:subtitle"], style: { height: height + facts.frame("menu-subtitle").height - facts.frame("menu").height } },
         { if: ["slot:shortcut"], style: { paddingEnd: at.keys.end } },
         { if: ["slot:badge"], style: { paddingEnd: at.badge.end } },
-        { if: ["has:submenu"], style: { paddingEnd: at.submenu } },
+        // The column of the arrows is as long as the menu.
+        { if: ["has:submenu|submenu-column"], style: { paddingEnd: at.submenu } },
         { if: ["variant:section-header"], style: { fontSize: header.font.pointSize, fontWeight: header.font.weight, color: token(header), paddingTop: 2 * (header.frame.y - side) + header.frame.height - height } },
         { if: ["slot:content"], style: { height: "auto", paddingStart: 0, paddingEnd: 0 } },
         ...inks(facts),
@@ -228,6 +229,7 @@ export function popover(facts) {
       name: "popover",
       source: "measured",
       style: { position: "relative", direction: "column", padding: body.x, color: "$label" },
+      when: [{ if: ["has:full-size"], style: { padding: 0 } }],
       parts: [
         { name: "body", source: "measured", style: { position: "absolute", inset: body.x, background: fill, ...continuous(facts.case("popover").parts.corners[0].radius) } },
         ...arrows,

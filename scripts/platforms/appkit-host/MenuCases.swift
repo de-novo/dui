@@ -134,7 +134,7 @@ let menuSpecs: [Spec] = menuCases.map { one in
   Spec(
     kind: "menu", variant: nil, source: "NSMenu", part: one.name, probes: menuProbes(one),
     given: ["content": one.items.enumerated().map { $1.given(highlighted: $0 + 1 == one.highlight) }],
-    counts: ["state-column": one.items.contains { $0.state != .off || $0.ownMark } ? 1 : 0].filter { $0.value > 0 },
+    counts: ["state-column": one.items.contains { $0.state != .off || $0.ownMark } ? 1 : 0, "submenu-column": one.items.contains { $0.submenu } ? 1 : 0].filter { $0.value > 0 },
     stage: { scene in
       let menu = NSMenu(title: "")
       for one in one.items { menu.addItem(one.item) }
@@ -164,8 +164,20 @@ private func popoverProbes(_ edge: NSRectEdge) -> (NSView) -> [String: Probe] {
   }
 }
 
-let popoverSpecs: [Spec] = edges.map { name, edge in
+private func popover(_ name: String?, _ edge: NSRectEdge) -> Spec {
   Spec(
     kind: "popover", variant: name, source: "NSPopover", probes: popoverProbes(edge), given: ["content": [clear]],
     stage: { openPopover(NSView(frame: NSRect(x: 0, y: 0, width: 160, height: 80)), edge: edge, in: $0) }, make: { NSView() })
 }
+
+/// The content reaches under the arrow, which cuts it as it cuts the body.
+private func filledPopover(_ name: String?, _ edge: NSRectEdge) -> Spec {
+  let isLying = edge == .minX || edge == .maxX
+  let size = NSSize(width: isLying ? 173 : 160, height: isLying ? 80 : 93)
+  return Spec(
+    kind: "popover", variant: name, source: "NSPopover.hasFullSizeContent", part: "filled",
+    given: ["content": [["block": ["width": size.width, "height": size.height, "color": "#008080"]] as Facts]], counts: ["full-size": 1],
+    stage: { openPopover(blockView(size.width, size.height), edge: edge, isFull: true, in: $0) }, make: { NSView() })
+}
+
+let popoverSpecs: [Spec] = edges.map(popover) + edges.map(filledPopover)

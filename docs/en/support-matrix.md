@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 547
+- Model properties: 549
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 59
+- Model properties with zero supported renderer cells anywhere: 61
 - Native input converter registry entries: 15
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -41,7 +41,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 - Consumed by dui-layout: 304
 - Paint only: 212
 - Unsupported gpui style cells and no geometry consumption: 31
-- Recorded by neither source: 0
+- Recorded by neither source: 2
 
 ## Table 1: model style properties
 
@@ -596,6 +596,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontMetricsRounding` | — | — | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `letterSpacingEdges` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `activityOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `selectionHandles` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `selectionHandleColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

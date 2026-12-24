@@ -50,6 +50,26 @@
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.Gauge","arguments":{"value":0.4,"label":{"type":"SwiftUICore.Text","arguments":{"_":"Speed"}}},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"accessoryLinear"}}]}]},"modifiers":[{"name":"gaugeStyle","arguments":{"_":"linearCapacity"}}]},
       "proves": {"arguments/content/0/modifiers/0":["SwiftUI.GaugeStyle.accessoryLinear","SwiftUI.SwiftUICore.View.gaugeStyle(_:)"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"accessory-linear","numbers":{"value":0.4}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Speed"]}]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"badge","arguments":{"_":5}},{"name":"badgeProminence","arguments":{"_":"increased"}}]}]},"modifiers":[{"name":"badgeProminence","arguments":{"_":"standard"}}]},
+      "proves": {"arguments/content/0/modifiers/1":["SwiftUI.BadgeProminence.increased","SwiftUI.SwiftUICore.View.badgeProminence(_:)"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row","numbers":{"prominentBadge":1}},"slots":{"badge":["5"]},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"badge","arguments":{"_":5}},{"name":"badgeProminence","arguments":{"_":"standard"}}]}]},"modifiers":[{"name":"badgeProminence","arguments":{"_":"increased"}}]},
+      "proves": {"arguments/content/0/modifiers/1":["SwiftUI.BadgeProminence.standard","SwiftUI.SwiftUICore.View.badgeProminence(_:)"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row"},"slots":{"badge":["5"]},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"badge","arguments":{"_":5}},{"name":"badgeProminence","arguments":{"_":"decreased"}}]}]},"modifiers":[{"name":"badgeProminence","arguments":{"_":"increased"}}]},
+      "proves": {"arguments/content/0/modifiers/1":["SwiftUI.BadgeProminence.decreased","SwiftUI.SwiftUICore.View.badgeProminence(_:)"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"appkit"},"content":[{"tag":"list-row","control":{"look":"appkit","kind":"list-row","numbers":{"paleBadge":1}},"slots":{"badge":["5"]},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSScrubber","arguments":{"itemViews":[{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"One"}},{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"Two"}}],"selectedIndex":0,"selectionOverlayStyle":"outlineOverlay"}},
+      "proves": {"arguments/selectionOverlayStyle":["AppKit.NSScrubber.selectionOverlayStyle","AppKit.NSScrubberSelectionStyle.outlineOverlayStyle"]},
+      "gives": {"tag":"AppKit.NSScrubber","control":{"kind":"carousel","look":"appkit","variant":"outlined"},"content":[{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item","state":["selected"]},"content":["One"]},{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["Two"]}]}
     }
   ]
 }

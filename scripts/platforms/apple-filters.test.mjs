@@ -77,3 +77,13 @@ test("a rendering attribute paints its run, and one that moves text is reported"
   assert.ok(added("backgroundColor", [255, 221, 0, 255]).open.length === 0);
   assert.match(added("kern", 4).open[0], /only paints/);
 });
+
+test("the textured ground of a scrubber has a darker stripe at every fourth point", () => {
+  // Measured on macOS 26.5: the stripes begin at the left edge of the scrubber, in both appearances.
+  const { fillLayers, open } = converted("AppKit.NSScrubber.backgroundColor", { api: "AppKit.NSColor.scrubberTexturedBackgroundColor" });
+  const { repeating, stops } = fillLayers.layers[0].paint;
+  assert.equal(repeating, true);
+  assert.deepEqual(stops.map(({ color, start, end }) => [color, start.value, end.value]), [["#444444", 0, 3], ["#333333", 3, 4]]);
+  assert.deepEqual(open, []);
+  assert.equal(converted("AppKit.NSScrubber.backgroundColor", [1, 2, 3, 255]).background.value, "#010203ff");
+});

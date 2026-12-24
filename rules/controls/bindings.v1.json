@@ -2341,8 +2341,8 @@
             "placeholderVisibility": {"by": "kind", "rating-bar": {"numberWhen": {"automatic": null, "always": null, "whileEditing": "filled-only"}}, "default": {}}
           }
         },
-        "AppKit.NSMenu": {"kind": "menu"},
-        "AppKit.NSMenuItem": {"kind": "menu-item", "arguments": {"isHighlighted": {"state": "hovered"}, "indentationLevel": {"number": "indentation"}}},
+        "AppKit.NSMenu": {"kind": "menu", "arguments": {"presentationStyle": {"kindWhen": {"palette": "menu-palette", "regular": null}}}},
+        "AppKit.NSMenuItem": {"kind": "menu-item", "arguments": {"inPalette": {"kindWhen": {"true": "menu-swatch", "false": null}}, "isHighlighted": {"state": "hovered"}, "indentationLevel": {"number": "indentation"}}},
         "AppKit.NSPathCell": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"standard": null, "popUp": "pop-up"}}}},
         "AppKit.NSPathControl": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"standard": null, "popUp": "pop-up"}}}},
         "AppKit.NSPopUpButton": {
@@ -2552,7 +2552,7 @@
                 "glass": "glass",
                 "glassProminent": "prominent-glass"
               },
-              "numberWhen": {"glass": "pale-text"},
+              "numberWhen": {"glass": "pale-text", "borderless": "close"},
               "parts": {"_": {"numberWhen": {"regular": null, "clear": "clear", "identity": "no-glass"}}}
             },
             "buttonBorderShape": {"numberWhen": {"automatic": null, "roundedRectangle": null, "capsule": "capsule", "circle": "circle"}},

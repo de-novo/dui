@@ -257,4 +257,11 @@ function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
   return { slots: { ...shown, content: content.map(segmentOf) } };
 }
 
-export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tools, screen };
+/** The line over the browser of documents: at its end the items of the application stand on the
+ * glass of the browser's own buttons. */
+function files({ leading = [], trailing = [], ...slots }) {
+  const ends = { leading: spaced(joined(leading.flatMap(membersOf), isPicture)), trailing: trailing.map((item) => withValues(item, { toolbarRole: "shared" })) };
+  return { slots: { ...slots, ...Object.fromEntries(Object.entries(ends).filter(([, items]) => items.length)) } };
+}
+
+export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tools, screen, files };

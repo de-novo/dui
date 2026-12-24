@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mjs";
 import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { numbersOfItems } from "./look-places.mjs";
 import { convertWidget, proofFiles, proofOf, provenInputs, readCases } from "./input-proofs.mjs";
 
 for (const name of proofFiles())
@@ -130,4 +131,9 @@ test("content over the screen or beside its widget is placed there", () => {
   assert.deepEqual([styles.position, styles.top, styles.right, styles.bottom, styles.left], ["fixed", 0, 0, 0, 0]);
   args.drawerState.arguments.currentValue = "Closed";
   assert.equal(controlTree({ platform: "compose", type: "ModalNavigationDrawer", arguments: args, location }, convert).children.length, 1);
+});
+
+test("a number of a row counts when the list around it draws it", () => {
+  const list = { root: { repeat: "slot:content", when: [{ if: ["item:has:line-start", "!next:has:hidden"], style: { left: { times: "item:indent", dp: 1 } } }, { if: ["item:selected", "has:own"], style: {} }] } };
+  assert.deepEqual([...numbersOfItems({ list })], ["number line-start", "number hidden", "number indent"]);
 });

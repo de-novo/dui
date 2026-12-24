@@ -237,3 +237,21 @@ export function star(mark, side, source) {
   });
   return { viewBox: `0 0 ${side} ${side}`, d: `M${points.join("L")}Z`, source };
 }
+
+/// A circle of one stroke that touches the box from inside: the painted area is that of the ring.
+export function ring(mark, source) {
+  const outer = mark.width / 2;
+  const stroke = outer - Math.sqrt(outer ** 2 - mark.area / Math.PI);
+  const [middle, radius] = [round(outer), round(outer - stroke / 2)];
+  const arc = `A${radius} ${radius} 0 1 1`;
+  return glyph(mark, `M${round(middle - radius)} ${middle}${arc} ${round(middle + radius)} ${middle}${arc} ${round(middle - radius)} ${middle}Z`, stroke, source);
+}
+
+/// Strokes of the width of the box, one under the other over its whole height.
+export function strokes(mark, count, source) {
+  const shape = (stroke) => ({ length: count * (mark.width - stroke) + ((count - 1) * Math.PI * stroke) / 4 });
+  const stroke = strokeFor(mark.area, shape);
+  const at = (line) => round(stroke / 2 + (line * (mark.height - stroke)) / (count - 1));
+  const lines = Array.from({ length: count }, (_, line) => `M${round(stroke / 2)} ${at(line)}L${round(mark.width - stroke / 2)} ${at(line)}`);
+  return glyph(mark, lines.join(""), stroke, source);
+}

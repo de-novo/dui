@@ -2,6 +2,7 @@
 // label, an icon is given by its name, and some arguments are an object that holds others.
 import { contentRules } from "./content-rules.mjs";
 import { holds } from "./rule-conditions.mjs";
+import { shownStates } from "./shown-states.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -29,9 +30,8 @@ export function factsInside({ platform, type, arguments: given = {}, kind }) {
   return Object.entries(given).flatMap(([name, value]) => (ruleOf(rules, name)?.spread && isNode(value) && value.facts) || []);
 }
 
-/** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
- * control is its label, and the name of an icon becomes the widget that draws it. */
-export function namedArguments({ platform, type, arguments: given = {}, kind }) {
+// The arguments of a widget, with those of the objects that hold some of them.
+function readArguments({ platform, type, arguments: given = {}, kind }) {
   const { exact, any } = contentRules(platform, type, kind);
   const output = {};
   const joined = {};
@@ -45,8 +45,8 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
     // An object that holds arguments of the widget itself, such as an input decoration. The
     // class of the object may have names of its own for them.
     if (rule?.spread && isNode(value) && (!rule.of || rule.of.includes(value.type))) {
-      const held = renamed(namedArguments({ platform, type: value.type, arguments: value.arguments }), rule.spread);
-      Object.assign(output, namedArguments({ platform, type, kind, arguments: held }), output);
+      const held = renamed(readArguments({ platform, type: value.type, arguments: value.arguments }), rule.spread);
+      Object.assign(output, readArguments({ platform, type, kind, arguments: held }), output);
       continue;
     }
     // An object that holds arguments of the widget in another argument.
@@ -70,3 +70,7 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
     output[name] = { ...label, arguments: { ...(output[name] === undefined ? {} : { [name]: output[name] }), ...label.arguments } };
   return output;
 }
+
+/** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
+ * control is its label, and the name of an icon becomes the widget that draws it. */
+export const namedArguments = (node) => shownStates(contentRules(node.platform, node.type, node.kind).exact?.$shows, readArguments(node));

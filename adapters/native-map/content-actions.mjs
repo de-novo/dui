@@ -8,12 +8,13 @@ import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
-import { beside, isAnchored, overlay } from "./overlays.mjs";
+import { beside, isAnchored, overlay, standing } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
 import { gtkAppsActions } from "./gtk-apps.mjs";
+import { paletteActions } from "./menu-palettes.mjs";
 import { gtkCellActions } from "./gtk-cells.mjs";
 import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
@@ -28,6 +29,11 @@ import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { spellingActions } from "./spelling-suggestions.mjs";
 import { stepsActions } from "./steps.mjs";
+import { collectionActions } from "./collection-grids.mjs";
+import { edgeActions } from "./edge-rooms.mjs";
+import { sizingActions } from "./offered-room.mjs";
+import { maskActions } from "./shown-states.mjs";
+import { stripActions } from "./strip-items.mjs";
 import { treeActions } from "./tree-rows.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -178,6 +184,12 @@ export const ACTIONS = {
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // A view that fills the widget behind all that it shows.
+  // Where the content of a slot stands in the room of the slot.
+  standsIn(found, value, { rule }) {
+    const placed = (found.slots[rule.standsIn] ?? []).map((view) => standing(view, lastName(value)));
+    if (!placed.length || !placed.every(Boolean)) return false;
+    found.slots[rule.standsIn] = placed;
+  },
   behind(found, value) {
     if (!isNode(value)) return false;
     found.children = [overlay("filled", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
@@ -237,7 +249,9 @@ export const ACTIONS = {
     if (value !== null && !Number.isInteger(value)) return false;
     found.pick = value;
   },
+  // A number of a style property. `none` is the one that sets nothing.
   number(found, value, { rule }) {
+    if (value === rule.none) return;
     if (!Number.isFinite(value)) return false;
     found.style.push([rule.number, value]);
   },
@@ -343,6 +357,9 @@ export const ACTIONS = {
   },
   decorations,
   ...hiddenTextActions,
+  ...collectionActions,
+  ...edgeActions,
+  ...sizingActions,
   ...movedContentActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
@@ -354,6 +371,9 @@ export const ACTIONS = {
   ...cellPulseActions,
   ...gtkAboutActions,
   ...gtkAppsActions,
+  ...maskActions,
+  ...paletteActions,
+  ...stripActions,
   ...gtkCellActions,
   ...gtkFontsActions,
   ...treeActions,

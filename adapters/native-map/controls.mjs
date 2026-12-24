@@ -9,6 +9,7 @@ import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { offeredRoom } from "./offered-room.mjs";
 import { withCurrentTab } from "./current-tab.mjs";
 import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
@@ -295,8 +296,9 @@ function filledControl(node, read, own, rest) {
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
   for (const slot of read.hidden ?? []) delete filled[slot];
-  const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
+  const { $dialog: dialog, $bar: bar, $offers: offers } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
+  if (offers) Object.assign(own.numbers, offeredRoom(filled.content ?? [], offers, node.arguments ?? {}));
   // Pages in columns have no bar over all of them.
   if (bar && (!["page", "screen"].includes(bar) || read.control.kind === "navigation-bar")) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
