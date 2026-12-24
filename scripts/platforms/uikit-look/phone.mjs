@@ -41,12 +41,13 @@ const hasOwnKnob = ({ kind, numbers = {}, slots = {} }) => kind in KNOBS && !("n
 /// Why a picture of the iPhone does not show all of a case.
 export function limitOfPhone(id, one) {
   if (hasOwnKnob(one) || WITH_KNOBS.includes(id)) return "the bare runtime of an iPhone leaves out the knobs of glass";
+  if (one.kind === "refresh-indicator") return "the bare runtime of an iPhone draws every bar of the ring in full, and in black or white";
   return ON_MATERIAL.includes(id) ? "the bare runtime of an iPhone leaves out the material under the dots" : undefined;
 }
 
 /// The kinds that an iPhone gives another shape than Mac Catalyst does: nothing of the Mac's says how
 /// they look.
-export const SHAPED_BY_PHONE = ["color-button", "alert-dialog"];
+export const SHAPED_BY_PHONE = ["color-button", "alert-dialog", "refresh-indicator", "scrollbar", "text-cursor"];
 const kindsIn = ({ kind, slots = {} }) => [kind, ...Object.values(slots).flat().flatMap((piece) => (isObject(piece) ? kindsIn(piece) : []))];
 /// Why a picture of Mac Catalyst does not show all of a case as an iPhone does.
 export function limitOfMac(id, one) {

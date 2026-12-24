@@ -33,6 +33,9 @@
     "secretField": "https://developer.apple.com/documentation/uikit/uitextinputtraits/issecuretextentry",
     "swiftLink": "https://developer.apple.com/documentation/swiftui/link",
     "divider": "https://developer.apple.com/documentation/swiftui/divider",
+    "textCursor": "https://developer.apple.com/documentation/uikit/uistandardtextcursorview",
+    "scrollView": "https://developer.apple.com/documentation/uikit/uiscrollview",
+    "refresh": "https://developer.apple.com/documentation/uikit/uirefreshcontrol",
     "textView": "https://developer.apple.com/documentation/uikit/uitextview",
     "selection": "docs/en/platform-inventory.md, the selected text of a field, measured on an iPhone 17 Pro with iOS 26.5",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
@@ -556,6 +559,12 @@
       "light": "#00000033",
       "dark": "#0000007a",
       "source": "measured"
+    },
+    "cursor": {
+      "light": "#426bf2",
+      "dark": "#426bf2",
+      "source": "measured",
+      "author": "accentColor"
     },
     "destructiveFill": {
       "light": "#ff383c",
@@ -1215,6 +1224,12 @@
       "dark": "#3a3a3c",
       "source": "measured"
     },
+    "loadingBar": {
+      "dark": "#ebebf5",
+      "light": "#3c3c43",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "magnifier": {
       "light": "#000000",
       "dark": "#f4f4f4",
@@ -1467,6 +1482,21 @@
     "rowCheckMark": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "scrollIndicator": {
+      "light": "#00000059",
+      "dark": "#ffffff80",
+      "source": "measured"
+    },
+    "scrollIndicatorBlack": {
+      "light": "#00000080",
+      "dark": "#00000080",
+      "source": "measured"
+    },
+    "scrollIndicatorWhite": {
+      "light": "#ffffff80",
+      "dark": "#ffffff80",
       "source": "measured"
     },
     "searchBarBlack": {
@@ -13846,6 +13876,196 @@
         ]
       }
     },
+    "refresh-indicator": {
+      "source": "refresh",
+      "open": [
+        {
+          "if": [
+            "indeterminate"
+          ],
+          "what": "The turning of the bars is motion; the ring is drawn as it begins"
+        }
+      ],
+      "root": {
+        "name": "room",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": [
+              "indeterminate"
+            ],
+            "style": {
+              "height": 60,
+              "paddingTop": 15
+            }
+          },
+          {
+            "if": [
+              "indeterminate",
+              "slot:content"
+            ],
+            "style": {
+              "height": 82,
+              "paddingTop": 26
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "ring",
+            "only": [
+              "indeterminate"
+            ],
+            "style": {
+              "position": "relative",
+              "shrink": 0,
+              "square": 30
+            },
+            "parts": [
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.08",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 45
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.16",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 90
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.24",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 135
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.32",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 180
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.4",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 225
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.48",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 270
+                  }
+                }
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 13.33,
+                  "top": 0,
+                  "width": 3.6667,
+                  "height": 10,
+                  "borderRadius": 2,
+                  "background": "$loadingBar/0.56",
+                  "transformOriginX": "50%",
+                  "transformOriginY": 15,
+                  "transform": {
+                    "rotate": 315
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "indeterminate"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "lineHeight": 15,
+              "whiteSpace": "nowrap",
+              "color": "$label",
+              "fontSize": 12,
+              "marginTop": 3.5
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "row-check": {
       "source": "listCell",
       "root": {
@@ -13968,6 +14188,79 @@
               "borderRadius": 0.665,
               "background": "$tertiaryLabel"
             }
+          }
+        ]
+      }
+    },
+    "scrollbar": {
+      "source": "scrollView",
+      "open": [
+        {
+          "if": [
+            "has:extent"
+          ],
+          "what": "Where the indicator stands follows the scroll position; it fades away when nothing scrolls"
+        },
+        {
+          "if": [
+            "has:extent"
+          ],
+          "what": "The indicator along the bottom of a page that is wider than its view"
+        }
+      ],
+      "root": {
+        "name": "view",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "indicator",
+            "source": "measured",
+            "only": [
+              "has:extent"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 3,
+              "top": 3,
+              "width": 3,
+              "minHeight": 36,
+              "height": {
+                "times": "extent",
+                "percent": 100,
+                "dp": -6
+              },
+              "borderRadius": 1.5,
+              "background": "$scrollIndicator"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:black"
+                ],
+                "style": {
+                  "background": "$scrollIndicatorBlack"
+                }
+              },
+              {
+                "if": [
+                  "variant:white"
+                ],
+                "style": {
+                  "background": "$scrollIndicatorWhite"
+                }
+              }
+            ]
           }
         ]
       }
@@ -17734,6 +18027,37 @@
               "minWidth": 0
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "text-cursor": {
+      "source": "textCursor",
+      "open": [
+        {
+          "what": "The height follows the text beside the cursor; that of a line in the font of the body is drawn"
+        },
+        {
+          "what": "The blinking is motion"
+        }
+      ],
+      "root": {
+        "name": "cursor",
+        "source": "measured",
+        "style": {
+          "justifyContent": "center",
+          "alignItems": "stretch",
+          "height": 23,
+          "width": 2
+        },
+        "parts": [
+          {
+            "name": "bar",
+            "style": {
+              "width": 2,
+              "borderRadius": 1,
+              "background": "$cursor"
+            }
           }
         ]
       }

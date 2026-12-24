@@ -13,6 +13,7 @@ import { controlGroup, iconLabel, labeledValue, menuPicker } from "./layout.mjs"
 import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
 import { colorButton } from "./color-well.mjs";
+import { loadingRing, scrollIndicator, textCursor } from "./live.mjs";
 import { gauge } from "./meters.mjs";
 import { expander } from "./outline.mjs";
 import { pageDot, pageIndicator } from "./page-dots.mjs";
@@ -68,8 +69,10 @@ export const CONTROLS = {
   "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
+  "refresh-indicator": loadingRing,
   "row-check": rowCheck,
   "row-handle": rowHandle,
+  scrollbar: scrollIndicator,
   "search-field": search,
   segment,
   "segmented-control": segmentedControl,
@@ -84,6 +87,7 @@ export const CONTROLS = {
   table,
   "table-row": tableRow,
   "text-area": textArea,
+  "text-cursor": textCursor,
   "text-field": field,
   "text-label": textLabel,
   toolbar,

@@ -69,11 +69,8 @@
     "menu-button",
     "menu-item",
     "paste-button",
-    "refresh-indicator",
-    "scrollbar",
     "swipe-action",
     "swipe-actions",
-    "text-cursor",
     "text-magnifier",
     "text-selection-toolbar"
   ]
