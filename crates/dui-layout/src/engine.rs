@@ -27,6 +27,7 @@ mod decoration_area;
 mod document_scope;
 mod element_style;
 mod facts;
+mod fitted_rows;
 mod fitting_alternative;
 mod fixed;
 mod flex_shares;

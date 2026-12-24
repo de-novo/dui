@@ -1,8 +1,12 @@
 //! Minimum and maximum sizes given as `min-content`, `max-content` or `fit-content`
 //! (CSS Sizing 3 §4.1). The solver takes only lengths, percentages and `auto` for a limit,
 //! so the size is measured and set as a length.
+//!
+//! So is the width of a row that is as wide as its content while its items take shares: the
+//! solver adds up the bases of the items, and shares that start from zero would leave no width.
 use super::{
     content_box::{layout_content_height, layout_content_width},
+    fitted_rows,
     output::LayoutError,
     solver::compute_tree_layout,
     style_values::keyword,
@@ -31,6 +35,8 @@ pub(super) struct IntrinsicLimits {
     max_width: Option<Intrinsic>,
     min_height: Option<Intrinsic>,
     max_height: Option<Intrinsic>,
+    /// The width itself, of a row that `fitted_rows` found.
+    fitted: bool,
 }
 
 impl IntrinsicLimits {
@@ -47,8 +53,25 @@ impl IntrinsicLimits {
             max_width: limit(P::MaxWidth),
             min_height: limit(P::MinHeight),
             max_height: limit(P::MaxHeight),
+            fitted: false,
         };
         (limits.inline() || limits.block()).then_some(limits)
+    }
+
+    /// A row whose width is measured, with the limits it has besides.
+    fn fitted(node: NodeId, limits: &[Self]) -> Self {
+        let own = limits.iter().find(|limit| limit.node == node).copied();
+        Self {
+            fitted: true,
+            ..own.unwrap_or(Self {
+                node,
+                min_width: None,
+                max_width: None,
+                min_height: None,
+                max_height: None,
+                fitted: true,
+            })
+        }
     }
 
     pub(super) fn node(&self) -> NodeId {
@@ -64,7 +87,7 @@ impl IntrinsicLimits {
     }
 
     fn inline(&self) -> bool {
-        self.min_width.is_some() || self.max_width.is_some()
+        self.min_width.is_some() || self.max_width.is_some() || self.fitted
     }
 
     fn block(&self) -> bool {
@@ -78,7 +101,12 @@ pub(super) fn resolve(
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
-    let limits = builder.intrinsic_limits.clone();
+    let mut limits = builder.intrinsic_limits.clone();
+    for node in fitted_rows::of(builder)? {
+        let row = IntrinsicLimits::fitted(node, &limits);
+        limits.retain(|limit| limit.node != node);
+        limits.push(row);
+    }
     if limits.is_empty() {
         return Ok(());
     }
@@ -147,14 +175,18 @@ fn limit_width(
         BoxSizing::BorderBox => 0.0,
         BoxSizing::ContentBox => layout.size.width - layout_content_width(layout) as f32,
     };
+    let fit = largest.min((room - insets).max(smallest));
     let size = |kind| {
         LengthPercentageAuto::length(match kind {
             Intrinsic::MinContent => smallest,
             Intrinsic::MaxContent => largest,
-            Intrinsic::Fit => largest.min((room - insets).max(smallest)),
+            Intrinsic::Fit => fit,
         })
     };
     let mut used = style;
+    if limit.fitted {
+        used.size.width = Dimension::length(fit);
+    }
     if let Some(kind) = limit.min_width {
         used.min_size.width = size(kind);
     }
