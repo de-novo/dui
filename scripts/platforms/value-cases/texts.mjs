@@ -21,7 +21,12 @@ const text = (system, content, size, facts, first = font(17)) => ({ size, root: 
 const underlined = (style) => text("NSLayoutManager", "one two  three", [140, 28], [[`UIKit.NSAttributedString.Key.${style}`, ["single", "byWord"]]]);
 const LINES = "Harbour\nBridge\nLantern";
 const PLAIN = { decimal: "{decimal}.", disc: "{disc}", roman: "{upper-roman})" };
-const listed = (name) => text("NSTextLayoutManager", "Harbour\nBridge\nLantern", [160, 72], [[`${PARAGRAPH}.textLists`, [{ markerFormat: PLAIN[name], listOptions: [] }]]]);
+/// `shows` is what stands in the picture of a case, where that is not the text that it is given:
+/// here the markers of the lines too.
+const listed = (name, ...markers) => ({
+  ...text("NSTextLayoutManager", LINES, [160, 72], [[`${PARAGRAPH}.textLists`, [{ markerFormat: PLAIN[name], listOptions: [] }]]]),
+  shows: LINES.split("\n").map((line, at) => `${markers[at]}\t${line}`).join("\n"),
+});
 
 /// A text in SwiftUI in one of Apple's text styles. Mac Catalyst sets the system font wider
 /// than the Mac below 20 points, so the style is one of 28.
@@ -70,7 +75,7 @@ export const texts = {
   "text-tabs-center": tabbed("center"),
   "text-tabs-end": tabbed("right"),
   "text-tabs-decimal": tabbed("natural", { columnTerminators: { value: "." } }),
-  "text-marks-invisible": marked("Invisible"),
+  "text-marks-invisible": { ...marked("Invisible"), shows: "one\u2423two\tthree\nfour" },
   "text-marks-control": marked("Control"),
   "text-spacing-before": text("NSAttributedString", LINES, [120, 88], [[`${PARAGRAPH}.paragraphSpacingBefore`, 10, "dp"]]),
   "text-line-multiple": {
@@ -83,8 +88,8 @@ export const texts = {
   "text-struck-words": underlined("strikethroughStyle"),
   "text-letterpress": text("UILabel", "Pressed", [120, 37], [["UIKit.NSAttributedString.Key.textEffect", "letterpressStyle"]], font(32)),
   "text-exclusion": text("NSLayoutManager", "The harbour lights go out one after another when morning comes", [160, 116], [["UIKit.NSTextContainer.exclusionPaths", [{ data: "M0 0H56V36H0Z", fillType: "nonZero" }]]]),
-  "text-list-decimal": listed("decimal"),
-  "text-list-roman": listed("roman"),
+  "text-list-decimal": listed("decimal", "1.", "2.", "3."),
+  "text-list-roman": listed("roman", "I)", "II)", "III)"),
   "text-cut-tail": text("UILabel", "The harbour lights go out one after another when morning comes", [168, 40], [["UIKit.UILabel.numberOfLines", 2], ["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", false]]),
   "text-tightened": text("UILabel", "Harbour lights at dawn", [168, 20], [["UIKit.UILabel.lineBreakMode", "byTruncatingTail"], ["UIKit.UILabel.numberOfLines", 1], ["UIKit.UILabel.allowsDefaultTighteningForTruncation", true]]),
   "text-clipped-center": wide(DAWN, "byClipping", "center"),
