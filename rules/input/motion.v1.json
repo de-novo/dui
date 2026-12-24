@@ -886,6 +886,7 @@
         "TargetedFlingBehavior.performFling": {"moves": "flings", "default": "splineBasedDecay"},
         "ScrollState.animateScrollTo": {"moves": "goes", "spec": "animationSpec", "default": "spring", "threshold": 0.01},
         "ScrollExtensionsKt.animateScrollBy": {"same": "ScrollState.animateScrollTo"},
+        "SharedContentState.prepareTransitionWithInitialVelocity": {"moves": "momentum", "stiffness": 400, "dampingRatio": 1, "threshold": 0.5},
         "LazyListState.animateScrollToItem": {"moves": "goes", "default": "spring", "threshold": 0.01, "inView": "lazyFar"},
         "LazyGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
         "LazyStaggeredGridState.animateScrollToItem": {"same": "LazyListState.animateScrollToItem"},
