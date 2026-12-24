@@ -16,17 +16,22 @@ const INDEXED = "list.plain.index";
 const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
 const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
 /// The height of a row of a table, from one title to the next.
-const rowHeight = (facts) => round(titleTop(facts, TABLE.plain, "Second") - titleTop(facts, TABLE.plain));
+const rowHeight = (facts, id = TABLE.plain) => round(titleTop(facts, id, "Second") - titleTop(facts, id));
 const cover = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 
 /// Where the first row and a title of a section begin. The first row of a plain table begins at
 /// its top.
 const rowTop = (facts, id) => round(titleTop(facts, id) - titleTop(facts, TABLE.plain));
-const headerTop = (facts, id, section) => round(titleTop(facts, id, `Header ${section}`) - padding(facts));
-/// Above and below the words of a section's title.
-const padding = (facts) => {
-  const { frame } = label(facts, `${TABLE.grouped}.sections`, "Header 0");
-  return round((rowTop(facts, `${TABLE.grouped}.sections`) - frame.height) / 2);
+/// Above and below the words of a section's title, and the space before the title of a section that
+/// follows another.
+const around = (facts, table, line) => {
+  const id = `${table}.sections`;
+  const [first, second] = ["Header 0", "Header 1"].map((words) => label(facts, id, words).frame);
+  const top = rowTop(facts, id);
+  const above = round(second.y - top - 2 * rowHeight(facts));
+  // A label that is higher than its line has the words at its end.
+  const start = round(first.y + first.height - line);
+  return { above: start, under: round(top - first.y - first.height), between: round(above - first.y) };
 };
 
 /// How far the sections of the inset style stand from the sides of the table.
@@ -42,6 +47,7 @@ export function rowGrounds(facts) {
   const [topLeft, topRight, bottomRight, bottomLeft] = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
   return [
     { if: [STYLES], style: { minHeight: rowHeight(facts) } },
+    { if: [STYLES, "has:cell"], style: { minHeight: rowHeight(facts, `${TABLE.plain}.cells`) } },
     { if: ["variant:plain"], style: { background: facts.color("tableRow", TABLE.plain, "row") } },
     { if: [GROUPED], style: { background: facts.color("groupedTableRow", TABLE.grouped, "row") } },
     { if: [GROUPED, "has:untitled"], style: { marginTop: rowTop(facts, TABLE.grouped) } },
@@ -53,11 +59,17 @@ export function rowGrounds(facts) {
 /// The color that the application gives the lines, or that of the platform.
 const ofApp = (color) => ({ author: "rowDividerColor", else: color });
 
+/// How far a line ends before the side of a row.
+const lineEnd = (facts, id = TABLE.plain, inset = 0) => {
+  const { x, width } = facts.probe(id, "line");
+  return round(facts.frame(id).width - inset - x - width);
+};
+
 /// The lines over the whole width at both ends of a section, and the one over every row that a
 /// list layout can show (`line-above`): in a section with a ground, those of the first and the last
 /// row are as wide as the section. A layout that shows every line has one under the last row too
 /// (`line-last`).
-export function rowEdges(facts, start, end) {
+export function rowEdges(facts, start) {
   const { height } = facts.probe(TABLE.grouped, "top", "dark");
   const line = { ...cover, height, background: ofApp(lineColor(facts, TABLE.grouped)) };
   const edge = (name, only, at) => ({ name: `${name}-line`, only: [`has:${name}`, "!has:bare", ...only], style: { ...line, ...at } });
@@ -67,7 +79,7 @@ export function rowEdges(facts, start, end) {
     {
       name: "above-line",
       only: ["has:line-above", "!variant:grouped or !has:first"],
-      style: { ...line, bottom: "auto", left: start, right: end, background: ofApp(lineColor(facts, TABLE.plain)) },
+      style: { ...line, bottom: "auto", left: start, right: lineEnd(facts), background: ofApp(lineColor(facts, TABLE.plain)) },
       when: [
         { if: [GROUPED], style: { background: line.background } },
         { if: [GROUPED, "has:first|last"], style: { left: 0, right: 0 } },
@@ -76,18 +88,33 @@ export function rowEdges(facts, start, end) {
   ];
 }
 
+/// What the application puts behind a chosen row ends over the line, and the color of the platform
+/// covers the line too. A row that is chosen by a touch hides the line over it as well, and a row
+/// that is chosen by its circle (`has:choosing`) does not.
+export function chosenGround(facts) {
+  const { height } = facts.probe(TABLE.plain, "line");
+  const color = (id) => facts.color(id === TABLE.plain ? "tableRow" : "groupedTableRow", id, "row");
+  return {
+    above: {
+      name: "no-line-above",
+      only: [STYLES, "selected", "!has:choosing", "!has:first"],
+      style: { position: "absolute", left: 0, right: 0, top: -height, height, background: color(TABLE.plain) },
+      when: [{ if: [GROUPED], style: { background: color(TABLE.grouped) } }],
+    },
+    own: { if: [STYLES, "selected", "has:line"], style: { bottom: height } },
+  };
+}
+const SHOWS_LINE = ["!selected or has:choosing", "!selected or slot:background"];
+
 /// The line under a row, from where its words begin. `side` and `below` are the room the row
 /// leaves after and under them. Insets of the application count from the sides of the row, which
 /// is the box of `rowInsetLine`.
 export function rowLine(facts, side, below) {
   const { height } = facts.probe(TABLE.plain, "line");
-  const right = (id, inset = 0) => {
-    const { x, width } = facts.probe(id, "line");
-    return round(facts.frame(id).width - inset - x - width - side);
-  };
+  const right = (id, inset) => round(lineEnd(facts, id, inset) - side);
   return {
     name: "line",
-    only: ["has:line", `!${INSET}`],
+    only: ["has:line", `!${INSET}`, ...SHOWS_LINE],
     style: { position: "absolute", left: 0, right: right(TABLE.plain), bottom: -below, height, background: ofApp(lineColor(facts, TABLE.plain)) },
     when: [
       { if: [GROUPED], style: { background: ofApp(lineColor(facts, TABLE.grouped)) } },
@@ -99,18 +126,19 @@ export function rowLine(facts, side, below) {
 }
 
 /// The same with the insets of the application. A cell of a list layout (`has:cell`) begins its line
-/// at its words whatever they say.
+/// at its words whatever they say. The insets of `has:line-automatic` add to those of the platform.
 export function rowInsetLine(facts, start) {
   const { height } = facts.probe(TABLE.plain, "line");
   return {
     name: "inset-line",
-    only: ["has:line", INSET],
+    only: ["has:line", INSET, ...SHOWS_LINE],
     style: {
       position: "absolute", left: { author: "rowDividerInsetCapStart", else: 0 }, right: { author: "rowDividerInsetCapEnd", else: 0 }, bottom: 0, height, background: ofApp(lineColor(facts, TABLE.plain)),
     },
     when: [
       { if: [GROUPED], style: { background: ofApp(lineColor(facts, TABLE.grouped)) } },
       { if: ["has:cell"], style: { left: start } },
+      { if: ["has:line-automatic"], style: { marginStart: start, marginEnd: lineEnd(facts) } },
     ],
   };
 }
@@ -129,7 +157,7 @@ export function editSign(facts, start) {
     return {
       name,
       only: [`has:${name}`],
-      style: { position: "absolute", left: round(mark.x - start), top: round(mark.y - titleTop(facts, gone)), width: mark.width, height: mark.height },
+      style: { position: "absolute", left: round(mark.x - start), top: round(mark.y - facts.case("list-row").parts.margins.top), width: mark.width, height: mark.height },
       parts: [
         { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
         { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
@@ -146,9 +174,11 @@ export function editSign(facts, start) {
 
 /// The title over a section.
 export function sectionHeader(facts) {
-  const sections = (id) => `${id}.sections`;
-  const title = label(facts, sections(TABLE.plain), "Header 0");
-  const above = { grouped: round(headerTop(facts, sections(TABLE.grouped), 1) - rowTop(facts, sections(TABLE.grouped)) - 2 * rowHeight(facts)), plain: headerTop(facts, sections(TABLE.plain), 0) };
+  const title = label(facts, `${TABLE.plain}.sections`, "Header 0");
+  const { height: line } = label(facts, `${TABLE.grouped}.sections`, "Header 0").frame;
+  const [plain, grouped] = [TABLE.plain, TABLE.grouped].map((table) => around(facts, table, line));
+  // The room that UIKit leaves over a title of a plain table is the same as in a List of SwiftUI.
+  const { y: apart } = facts.case("list.plain.prominent").parts.places.headers[0];
   return {
     source: "tableHeader",
     open: [unmeasured("The smaller text under a section: UIKit has one class for both, and which one it is depends on the place in the table")],
@@ -158,14 +188,16 @@ export function sectionHeader(facts) {
       source: "measured",
       style: { position: "relative", width: "fill", ...type(facts, "tableHeader", title) },
       when: [
-        { if: ["slot:title"], style: { paddingX: title.frame.x, paddingY: padding(facts) } },
-        { if: ["variant:plain"], style: { marginTop: above.plain } },
-        { if: [GROUPED, "has:below"], style: { marginTop: above.grouped } },
+        { if: ["slot:title"], style: { paddingX: title.frame.x } },
+        { if: ["slot:title", "variant:plain"], style: { paddingTop: round(plain.above - apart), paddingBottom: plain.under } },
+        { if: ["slot:title", GROUPED], style: { paddingTop: grouped.above, paddingBottom: grouped.under } },
+        { if: ["variant:plain"], style: { marginTop: apart } },
+        ...(grouped.between ? [{ if: [GROUPED, "has:below"], style: { marginTop: grouped.between } }] : []),
       ],
       parts: [
         { name: "background", style: cover, when: [{ if: ["variant:inset-grouped"], style: { left: -insetSide(facts), right: -insetSide(facts) } }], slot: "background" },
         { name: "content", style: { position: "relative" }, slot: "content" },
-        text("title", "title", { position: "relative", lineHeight: title.frame.height }),
+        text("title", "title", { position: "relative", lineHeight: line }),
       ],
     },
   };

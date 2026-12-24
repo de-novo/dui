@@ -9886,6 +9886,288 @@
     }
    }
   },
+  "popover": {
+   "source": "UIPopoverPresentationController.sourceView",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       41.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 90
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 0.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 0.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 0.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#f5f5f5",
+      "rim.0": "#f9f9f9",
+      "rim.1": "#fbfbfb",
+      "rim.2": "#f8f8f8",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4186,
+       "leftY": 52.3445,
+       "rightY": 53.539,
+       "topX": 48.2681,
+       "bottomX": 48.4682,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#141614",
+      "rim.0": "#1e231e",
+      "rim.1": "#262a26",
+      "rim.2": "#212421",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4831,
+       "leftY": 52.3438,
+       "rightY": 53.5393,
+       "topX": 48.2839,
+       "bottomX": 48.4771,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "popover-below": {
+   "source": "UIPopoverPresentationController.arrowDirection",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       28.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "variant": "below",
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 103
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 13.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 13.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 13.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#f5f5f5",
+      "rim.0": "#f5f5f4",
+      "rim.1": "#fbfbfb",
+      "rim.2": "#f6f6f6",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4186,
+       "leftY": 52.3445,
+       "rightY": 53.539,
+       "topX": 48.2681,
+       "bottomX": 48.4682,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#131613",
+      "rim.0": "#1b1f1b",
+      "rim.1": "#2f3331",
+      "rim.2": "#262826",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4285,
+       "leftY": 52.3439,
+       "rightY": 53.5377,
+       "topX": 48.2703,
+       "bottomX": 48.5096,
+       "color": "#f3f3f3"
+      }
+     }
+    }
+   }
+  },
+  "popover-color": {
+   "source": "UIPopoverPresentationController.backgroundColor",
+   "states": [],
+   "kind": "popover",
+   "given": {
+    "width": 200,
+    "height": 120,
+    "background": "#3366ff"
+   },
+   "slots": {
+    "content": [
+     {
+      "at": [
+       20,
+       28.83
+      ],
+      "kind": "text-label",
+      "slots": {
+       "content": [
+        "Inside"
+       ]
+      }
+     }
+    ]
+   },
+   "variant": "below",
+   "geometry": {
+    "frame": {
+     "width": 200,
+     "height": 133
+    }
+   },
+   "points": {
+    "surface": {
+     "x": 100,
+     "y": 103
+    },
+    "rim.0": {
+     "x": 50,
+     "y": 13.17
+    },
+    "rim.1": {
+     "x": 50,
+     "y": 13.5
+    },
+    "rim.2": {
+     "x": 50,
+     "y": 13.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#ffffff",
+     "measured": {
+      "surface": "#3366ff",
+      "rim.0": "#7193f8",
+      "rim.1": "#3366ff",
+      "rim.2": "#3366ff",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4065,
+       "leftY": 52.3441,
+       "rightY": 53.5389,
+       "topX": 48.2704,
+       "bottomX": 48.4753,
+       "color": "#000000"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "surface": "#3366ff",
+      "rim.0": "#2245a9",
+      "rim.1": "#3366ff",
+      "rim.2": "#3366ff",
+      "words.inside": {
+       "x": 21.3333,
+       "y": 45.6667,
+       "width": 43.3333,
+       "height": 13,
+       "area": 170.4145,
+       "leftY": 52.3448,
+       "rightY": 53.5387,
+       "topX": 48.2644,
+       "bottomX": 48.4878,
+       "color": "#ffffff"
+      }
+     }
+    }
+   }
+  },
   "knob-slider": {
    "source": "UISlider, UISwitch, UISegmentedControl",
    "states": [],

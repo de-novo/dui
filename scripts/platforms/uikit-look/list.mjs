@@ -7,7 +7,7 @@ import { rowBackgrounds, rowContents } from "./list-content.mjs";
 import { indentation, openArrows, rowArrows } from "./outline.mjs";
 import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
-import { editSign, rowEdges, rowGrounds, rowInsetLine, rowLine } from "./tables.mjs";
+import { chosenGround, editSign, rowEdges, rowGrounds, rowInsetLine, rowLine } from "./tables.mjs";
 
 const PLAIN = "list-row";
 const end = ({ x, width }) => x + width;
@@ -47,7 +47,9 @@ export function listRow(facts) {
   const mark = facts.probe("list-row.chevron", "chevron");
   facts.glyph("listChevron", sideChevron(mark, "right", "drawn"));
   const side = round(width - end(value.frame));
-  const paddingY = round((height - title.frame.height) / 2);
+  const { top: paddingY } = facts.case(PLAIN).parts.margins;
+  const chosen = chosenGround(facts);
+  const leading = (name) => ({ name, style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, slot: name });
   const [content, ground] = [rowContents(facts), rowBackgrounds(facts)];
   return {
     source: "listCell",
@@ -58,7 +60,6 @@ export function listRow(facts) {
       unmeasured("The space before accessories other than the arrow", "slot:trailing"),
       unmeasured("A disabled row", "disabled"),
       openArrows,
-      unmeasured("The circle before a row while several can be chosen", "has:choose"),
     ],
     root: {
       name: "row",
@@ -68,18 +69,21 @@ export function listRow(facts) {
         ...rowGrounds(facts),
         sectionedRow(facts),
         ...ground.under,
-        { if: ["selected", "!has:unmarked"], style: { background: facts.color("listSelected", "list-row-selected", "background", "color") } },
+        { if: ["selected", "!has:unmarked", "!slot:background"], style: { background: facts.color("listSelected", "list-row-selected", "background", "color") } },
         { if: ["pressed", "!has:unmarked"], style: { background: facts.color("listSelected", "list-row-pressed", "background", "color") } },
         ...ground.over,
         ...content.root,
       ],
       parts: [
-        { name: "background", only: ["slot:background"], style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, slot: "background" },
-        ...rowEdges(facts, title.frame.x, side),
+        { name: "background", only: ["slot:background"], style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }, when: [chosen.own], slot: "background" },
+        chosen.above,
+        ...rowEdges(facts, title.frame.x),
         rowInsetLine(facts, title.frame.x),
         editSign(facts, title.frame.x),
+        // An accessory of a cell stays where it is when the content is indented.
+        { ...leading("leading-accessory"), when: content.leading },
         indentation(facts),
-        { name: "leading", style: { marginEnd: round(beside.frame.x - end(picture)), color: tinted(facts, "listIcon", "list-row.image", "icon") }, when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading], slot: "leading" },
+        { ...leading("leading"), when: [{ if: ["variant:suggestion"], style: { color: "$label" } }, ...content.leading] },
         {
           name: "rest",
           style: { position: "relative", alignItems: "center", alignSelf: "stretch", grow: 1, shrink: 1, minWidth: 0 },

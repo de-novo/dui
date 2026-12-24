@@ -34,11 +34,12 @@ function spaces(facts) {
 }
 
 /// A title or a footer: its text on one line at the measured place. `words` is its font.
-function heading({ name, slot, at, only = [], words: { x, y, height, ...look } }) {
+function heading({ name, slot, at, only = [], words: { x, y, height, ...look }, when }) {
   return {
     name,
     only: [`slot:${slot}`, ...only],
     style: { ...PLAIN_SPACING, height: at.height, paddingTop: round(y - at.y), paddingX: round(x - at.x), whiteSpace: "nowrap", lineHeight: height, ...look },
+    ...(when ? { when } : {}),
     slot,
   };
 }
@@ -50,9 +51,20 @@ function titleWords(facts, at) {
   return { x: at.x + frame.x, y: at.y + (at.height - frame.height) / 2, height: frame.height, ...font({ font: own }), color };
 }
 
+/// The title of a section that is said to stand out: an iPhone writes it with 20 points instead of
+/// 17 and as high as that makes the line, and Mac Catalyst as any other.
+function standingOut(facts, at) {
+  const id = "list.grouped.prominent";
+  const [own] = places(facts, id).headers;
+  const larger = round(own.height - at.height);
+  const color = facts.color("listSectionProminentText", id, "header", "color", pair(facts, GROUPED, "ground"));
+  const size = larger > 0 ? { height: own.height, fontSize: 20, lineHeight: round(label(facts, "list.grouped.sections", "Header 0").frame.height + larger) } : {};
+  return { if: ["has:prominent"], style: { ...size, color } };
+}
+
 function footerWords(facts) {
-  const word = facts.probe(GROUPED, "words.footer");
-  const color = facts.color("listSectionText", GROUPED, "words.footer", "color", pair(facts, GROUPED, "ground"));
+  const word = facts.probe(GROUPED, "footer");
+  const color = facts.color("listSectionText", GROUPED, "footer", "color", pair(facts, GROUPED, "ground"));
   return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: WEIGHTS[word.weight], color };
 }
 
@@ -67,12 +79,14 @@ function rowLine(facts, id, token) {
   };
 }
 
+/// The room of a label's icon, which its text and a line under it begin after.
+const ICON_ROOM = LABEL_COLUMN.width + LABEL_COLUMN.gap;
+
 /// The line that a row of the app shows, which may lie in another row. The app can hide it from
 /// either side, give it a color, and say where it begins and ends, from where the content begins.
 function line(facts, id, token, only) {
   const { left, style, color } = rowLine(facts, id, token);
   const from = (start) => ({ times: "item:depth", dp: step(facts), plus: round(start) });
-  const text = LABEL_COLUMN.width + LABEL_COLUMN.gap;
   const reach = (plus = 0) => ({ right: "auto", width: { times: "item:line-end", dp: 1, plus } });
   return {
     name: "line",
@@ -82,8 +96,8 @@ function line(facts, id, token, only) {
       { if: ["item:has:line-start"], style: { paddingStart: { times: "item:line-start", dp: 1 } } },
       { if: ["item:has:line-end"], style: reach() },
       // It begins under the text of a label, not under its icon.
-      { if: ["item:has:labelled", "!item:has:line-start"], style: { left: from(left + text) } },
-      { if: ["item:has:labelled", "!item:has:line-start", "item:has:line-end"], style: reach(-text) },
+      { if: ["item:has:labelled", "!item:has:line-start"], style: { left: from(left + ICON_ROOM) } },
+      { if: ["item:has:labelled", "!item:has:line-start", "item:has:line-end"], style: reach(-ICON_ROOM) },
     ],
     parts: [{ name: "paint", style: { width: "fill", height: "fill", background: ofRow(color) } }],
   };
@@ -92,11 +106,13 @@ function line(facts, id, token, only) {
 /// The color that the app gives the lines of a row, or that of the platform.
 const ofRow = (color) => ({ author: "item:rowDividerColor", else: color });
 
-/// The lines over the whole width at both ends of a grouped section.
+/// The lines over the whole width at both ends of a grouped section. Under a label the last one
+/// begins at its text, as the lines between the rows do.
 const edge = (facts, end, hidden, side) => ({
   name: "edge",
   only: ["variant:grouped", end, `!item:has:${hidden}`],
   style: { position: "absolute", left: 0, right: 0, ...side, height: facts.probe(GROUPED, "bottom", "dark").height, background: ofRow(rowLine(facts, GROUPED, "groupedTableLine").color) },
+  when: end === "last" ? [{ if: ["item:has:labelled", "!item:has:line-start"], style: { left: rowLine(facts, GROUPED, "groupedTableLine").left + ICON_ROOM } }] : [],
 });
 
 /// What a row that stands in such a section (`has:sectioned`) has of its own.
@@ -183,7 +199,7 @@ export function listSection(facts) {
       style: { direction: "column", width: "fill" },
       when: around(facts),
       parts: [
-        heading({ name: "header", slot: "title", at: headers[0], words: titleWords(facts, headers[0]) }),
+        heading({ name: "header", slot: "title", at: headers[0], words: titleWords(facts, headers[0]), when: [standingOut(facts, headers[0])] }),
         rows(facts),
         heading({ name: "footer", slot: "footer", at: footers[0], only: ["!variant:plain"], words: footerWords(facts) }),
         footerRow(facts),

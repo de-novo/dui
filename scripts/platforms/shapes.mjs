@@ -152,10 +152,10 @@ export function cross(mark, source) {
 }
 
 /// Two arrows away from the middle, to the upper left and the lower right corner of the box: each has
-/// a shaft over 45 of 100 of its half of the diagonal and arms along the sides of the box.
+/// a shaft that ends at 41.5 of 100 of the diagonal and arms along the sides of the box.
 export function apartArrows(mark, stroke, source) {
   const edge = stroke / 2;
-  const [arm, inner] = [mark.width * 0.42, mark.width * 0.45];
+  const [arm, inner] = [mark.width * 0.337, mark.width * 0.415];
   const arrow = (corner, way) => {
     const at = (step) => round(corner + way * step);
     return `M${at(arm)} ${at(0)}H${at(0)}V${at(arm)}M${at(0)} ${at(0)}L${at(inner - edge)} ${at(inner - edge)}`;
@@ -235,6 +235,14 @@ export function disc(mark, source) {
   const [side, radius] = [round(mark.width), round(mark.width / 2)];
   const arc = `A${radius} ${radius} 0 1 1`;
   return { viewBox: `0 0 ${side} ${side}`, d: `M0 ${radius}${arc} ${side} ${radius}${arc} 0 ${radius}Z`, source };
+}
+
+/// A circle over the whole width of its box, whose line covers the measured area: π · line · (width − line).
+export function ring(mark, source) {
+  const line = (mark.width - Math.sqrt(mark.width * mark.width - (4 * mark.area) / Math.PI)) / 2;
+  const radius = round((mark.width - line) / 2);
+  const [left, middle, arc] = [round(line / 2), round(mark.height / 2), `a${radius} ${radius} 0 1 1`];
+  return glyph(mark, `M${left} ${middle}${arc} ${round(2 * radius)} 0${arc} ${round(-2 * radius)} 0`, line, source);
 }
 
 /// A regular five-pointed star of the measured area, with its feet on the lower edge of a square

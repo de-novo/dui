@@ -5,6 +5,7 @@
 
 import { BAR_PLACES } from "./ios-bar-places.mjs";
 import { KNOBS } from "./ios-knob-places.mjs";
+import { POPOVER_PLACES } from "./ios-popover-places.mjs";
 import { SHEET_PLACES } from "./ios-sheet-places.mjs";
 
 /// The sheet of text formats stands 8 points from the sides and from the bottom of the screen.
@@ -198,5 +199,6 @@ export const PANELS = {
   "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
   ...SHEET_PLACES,
   ...BAR_PLACES,
+  ...POPOVER_PLACES,
   ...KNOBS,
 };

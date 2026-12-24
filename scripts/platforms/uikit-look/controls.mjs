@@ -18,10 +18,12 @@ import { expander } from "./outline.mjs";
 import { pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
 import { progressRing } from "./ring.mjs";
+import { textLabel } from "./plain.mjs";
 import { search, token } from "./search.mjs";
 import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { slider } from "./sliders.mjs";
+import { rowCheck, rowHandle } from "./row-marks.mjs";
 import { splitView } from "./split.mjs";
 import { stepper } from "./steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
@@ -59,6 +61,8 @@ export const CONTROLS = {
   "picker-wheel": pickerWheel,
   "progress-bar": progress,
   "progress-ring": progressRing,
+  "row-check": rowCheck,
+  "row-handle": rowHandle,
   "search-field": search,
   segment,
   "segmented-control": segmentedControl,
@@ -74,6 +78,7 @@ export const CONTROLS = {
   "table-row": tableRow,
   "text-area": textArea,
   "text-field": field,
+  "text-label": textLabel,
   toolbar,
   "toggle-button": buttonToggle,
   "toolbar-button": toolbarButton,

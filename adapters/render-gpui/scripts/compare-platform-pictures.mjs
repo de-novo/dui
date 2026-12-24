@@ -134,6 +134,8 @@ const HOSTS = {
     scale: 3,
     pictures: "target/ios-panels/pictures",
     margin: 0,
+    // A bubble has a size of its own beside its arrow.
+    framesRoom: (one) => one.given?.width !== undefined,
     look: () => "uikit",
     compared: () => true,
   },

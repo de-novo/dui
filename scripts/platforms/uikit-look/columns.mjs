@@ -3,7 +3,7 @@
 // the colors. An iPhone shows one column alone, which the converter chooses.
 import { round } from "../look-facts.mjs";
 import { apartArrows } from "../shapes.mjs";
-import { apart, placed } from "./shared.mjs";
+import { apart, film, placed } from "./shared.mjs";
 import { bent } from "./sheets.mjs";
 import { sidebarMark } from "./split.mjs";
 
@@ -36,13 +36,16 @@ function pane(facts) {
       { if: ["slot:supplementary"], style: { width: NARROW } },
       { if: [IS_END], style: { paddingStart: 0, paddingEnd: APART } },
       { if: ["has:no-button"], style: { paddingStart: 0, paddingEnd: 0 } },
-      { if: ["has:over"], style: { position: "absolute", left: 0, top: 0, bottom: 0, background: color("columnGlassOver", OVER, "panel") } },
+      { if: ["has:over"], style: { position: "absolute", zIndex: 1, left: 0, top: 0, bottom: 0, background: color("columnGlassOver", OVER, "panel") } },
       { if: ["has:over", IS_END], style: { left: "auto", right: 0 } },
       { if: [IS_PLAIN], style: { marginX: 0, marginBottom: 0, paddingStart: 0, paddingEnd: 0, ...bent(0), background: "#00000000", boxShadow: "none" } },
     ],
     slot: "pane",
   };
 }
+
+/// The black over the page beside the first column, from its ground and its title.
+const scrim = (facts) => film(facts, "columnScrim", [{ id: OVER, name: "page", under: ["#ffffff", "#000000"] }, { id: OVER, name: "title", under: ["#000000", "#ffffff"] }]);
 
 /// The hairline at the start of the column after a bare one or a second one.
 const line = (facts, name, only) => ({ name, only, style: { position: "relative", width: 0, shrink: 0 }, parts: [{ name: "line", style: { position: "absolute", left: 0, top: 0, bottom: 0, width: 0.5, background: apart(facts, "columnLine", PLAIN, "line") } }] });
@@ -55,6 +58,7 @@ function toggle(facts, surface) {
   const button = "!has:no-button";
   return [
     { name: "column-button", only: [...SHOWN, button, `!${IS_PLAIN}`], glyph: "column-sidebar", style: { position: "absolute", left: inside.x, top: inside.y, width: inside.width, height: inside.height, color: "$label" }, when: [
+      { if: ["has:over"], style: { zIndex: 1 } },
       { if: ["slot:supplementary"], style: { left: round(inside.x - FIRST + NARROW) } },
       { if: [IS_END], style: { left: "auto", right: round(facts.frame(END).width - mirrored.x - mirrored.width), transform: { kind: "transforms", operations: [{ scale: { x: -1, y: 1 } }] } } },
     ] },
@@ -88,13 +92,13 @@ export function wideColumns(facts, { surface }, catalyst) {
       style: { position: "relative", width: "fill", height: "fill", background: "$systemBackground" },
       when: [{ if: [IS_END], style: { direction: "row-reverse" } }],
       parts: [
-        { name: "scrim", only: [...SHOWN, "has:over"], style: { ...COVER, background: "#00000033" } },
         pane(facts),
         line(facts, "first-line", [...SHOWN, IS_PLAIN]),
         { name: "second", only: ["slot:supplementary"], style: { direction: "column", shrink: 0, width: BETWEEN }, when: [{ if: ["has:hiddenSidebar"], style: { width: SECOND } }], slot: "supplementary" },
         line(facts, "second-line", ["slot:supplementary"]),
         { name: "content", style: { position: "relative", direction: "column", grow: 1, shrink: 1 }, parts: [{ name: "page", style: { direction: "column", grow: 1 }, slot: "content" }, expand(facts, surface)] },
         { ...inspector, source: "catalyst" },
+        { name: "scrim", only: [...SHOWN, "has:over"], style: { ...COVER, background: scrim(facts) } },
         ...toggle(facts, surface),
       ],
     },

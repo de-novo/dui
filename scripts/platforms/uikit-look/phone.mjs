@@ -2,7 +2,7 @@
 // Catalyst (uikit-controls.mjs) for the rest: a case that the runtime of the iPhone cannot draw,
 // and the window of a Mac that is not the active one. Every device has its own values for the colors
 // of the system, so a case of the Mac takes those of the iPhone.
-import { over } from "../look-facts.mjs";
+import { over, round } from "../look-facts.mjs";
 
 const always = () => true;
 /// The cases that stay those of Mac Catalyst, by the reason.
@@ -34,8 +34,13 @@ export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[
 /// ios-knob-places.mjs), where it is there.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
 const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields"];
+/// The dots of a page on a material, which the same runtime leaves out as well.
+const ON_MATERIAL = ["page.prominent"];
 /// Why a picture of the iPhone does not show all of a case.
-export const limitOfPhone = (id, { kind }) => (kind in KNOBS || WITH_KNOBS.includes(id) ? "the bare runtime of an iPhone leaves out the knobs of glass" : undefined);
+export function limitOfPhone(id, { kind }) {
+  if (kind in KNOBS || WITH_KNOBS.includes(id)) return "the bare runtime of an iPhone leaves out the knobs of glass";
+  return ON_MATERIAL.includes(id) ? "the bare runtime of an iPhone leaves out the material under the dots" : undefined;
+}
 
 /// The kinds that an iPhone gives another shape than Mac Catalyst does: nothing of the Mac's says how
 /// they look.
@@ -60,6 +65,28 @@ function inactiveScene(scheme, phone, mac) {
   return { ...own, measured: Object.fromEntries(probes) };
 }
 
+/// How much further from the letters of a picture the best font may be before the other host tells
+/// the font: both idioms set a control in the same one.
+const SURE = 0.05;
+
+/// The words of an iPhone's picture in the font that the letters of the Mac's show, where the bare
+/// runtime draws them too thin to tell one: their place stays that of the iPhone.
+function inSurerFont(phone, mac) {
+  if (!isObject(phone) || !isObject(mac) || phone.distance === undefined || mac.distance === undefined || phone.distance - mac.distance < SURE) return phone;
+  const { fontSize, weight, top, bearing, distance } = mac;
+  if (fontSize === phone.fontSize && weight === phone.weight) return phone;
+  return { ...phone, fontSize, weight, top, bearing, distance, lineHeight: round((phone.lineHeight / phone.fontSize) * fontSize) };
+}
+
+function withSurerFonts(phone, mac) {
+  const scenes = SCHEMES.map((scheme) => {
+    const [own, other] = [phone.scenes[scheme], mac?.scenes[scheme]?.measured];
+    if (!own?.measured || !other) return [scheme, own];
+    return [scheme, { ...own, measured: Object.fromEntries(Object.entries(own.measured).map(([name, probe]) => [name, inSurerFont(probe, other[name])])) }];
+  });
+  return { ...phone, scenes: Object.fromEntries(scenes) };
+}
+
 /// The color of a knob on the page of a started iPhone.
 const colorOn = (page, scheme, name) => page?.scenes[scheme]?.measured[name];
 
@@ -79,7 +106,7 @@ function withKnobs(phone, mac, page) {
 }
 
 function merged(answered, mac, page) {
-  const phone = withKnobs(answered, mac, page);
+  const phone = withSurerFonts(withKnobs(answered, mac, page), mac);
   const scenes = Object.fromEntries(["light", "dark"].flatMap((scheme) => [[scheme, phone.scenes[scheme]], [`${scheme}-inactive`, inactiveScene(scheme, phone, mac)]]));
   return { ...phone, scenes };
 }
