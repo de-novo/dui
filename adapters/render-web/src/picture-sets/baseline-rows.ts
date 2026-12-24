@@ -3,8 +3,10 @@
 import { type SceneNode } from "../fixturelib.js";
 import { type Style, div, el, picture, px } from "./kit.js";
 
-const small = (style: Style = {}) => div({ background: "#ddddff", fontSize: "12px", ...style }, "Ag");
-const large = (style: Style = {}) => div({ background: "#ffdddd", fontSize: "34px", ...style }, "Bg");
+const small = (style: Style = {}) =>
+  div({ background: "#ddddff", fontSize: "12px", ...style }, "Ag");
+const large = (style: Style = {}) =>
+  div({ background: "#ffdddd", fontSize: "34px", ...style }, "Bg");
 const row = (style: Style, items: SceneNode[]) =>
   div({ display: "flex", background: "#eeeeee", alignItems: "baseline", ...style }, items);
 
@@ -24,7 +26,12 @@ export function baselineRows(): void {
     ]),
   ]);
   picture("alignItems", "baseline-grid", [
-    row({ display: "grid", gridTemplateColumns: { kind: "tracks", tracks: [px(40), px(60)] } }, [small(), large(), large(), small()]),
+    row({ display: "grid", gridTemplateColumns: { kind: "tracks", tracks: [px(40), px(60)] } }, [
+      small(),
+      large(),
+      large(),
+      small(),
+    ]),
   ]);
   picture("alignItems", "baseline-controls", [
     row({}, [
