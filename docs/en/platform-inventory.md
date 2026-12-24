@@ -920,11 +920,11 @@ Text pixels count apart, because the two sides rasterize glyphs differently. So 
 
 A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 12 in AppKit (8 in text fields, 4 in navigation bars), 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
 
-`textColor` stands in 30 pictures, and each of them is open:
+`textColor` stands in 27 pictures, and each of them is open:
 
 - UIKit, 15: a drop-down list in an inactive window, whose title keeps the tint; a disabled title in a navigation bar, which UIKit draws fainter; texts on the glass of navigation bars, tab bars and toolbars in light mode, where ours are 25 steps lighter; the large title;
 - Android Material, 8: the labels of checkboxes and radio buttons, which take `onSurface` and not black or white;
-- Flutter, 5: the text cursor of an empty focused field (3), and the content of a step (2), whose icons take the color of the app's own icon theme;
+- Flutter, 2: a block in the content of a step in dark mode, which takes the color of Flutter's icon theme (white) and not that of the text. The converter gives an `Icon` without a color of its own the color of the text around it;
 - GTK's own theme, 2: the page buttons of a shortcuts window without the focus, which GTK dims.
 
 AppKit, Compose, Android's own views and libadwaita have none.

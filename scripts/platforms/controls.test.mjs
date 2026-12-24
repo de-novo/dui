@@ -359,6 +359,8 @@ test("a class that is no platform control stays without one", () => {
  * look that draws it. */
 function* kindsIn(rule, look) {
   if (!rule || typeof rule !== "object") return;
+  // A color of the model has a kind too, which is no control.
+  if (rule.kind === "color" && rule.value !== undefined) return;
   const inside = rule.look ?? look;
   for (const [key, value] of Object.entries(rule)) {
     const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];

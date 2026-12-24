@@ -298,7 +298,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (written === undefined) continue;
     found.slots[slot] = [written].flat();
     if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected) found.selected = { ranges: [[0, written.length]], while: "always" };
+    if (text.isSelected) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
   }
   if (rule.grid && shown)
     Object.assign(

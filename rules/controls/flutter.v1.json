@@ -1487,9 +1487,10 @@
                             },
                             "parts": [
                               {
-                                "name": "text",
-                                "type": "bodyLarge",
+                                "name": "typed",
+                                "only": ["slot:text"],
                                 "style": {
+                                  "display": "block",
                                   "gridRowStart": 1,
                                   "gridColumnStart": 1,
                                   "maxHeight": {"times": "most-lines", "dp": 24},
@@ -1497,11 +1498,30 @@
                                 },
                                 "when": [
                                   {"if": ["is:most-lines=0"], "style": {"maxHeight": "none"}},
-                                  {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}},
-                                  {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
+                                  {"if": ["is:most-lines=1"], "style": {"whiteSpace": "nowrap"}}
                                 ],
-                                "slot": "text",
-                                "selection": {"background": "$primary/0.4"}
+                                "parts": [
+                                  {
+                                    "name": "text",
+                                    "type": "bodyLarge",
+                                    "style": {"display": "inline"},
+                                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
+                                    "slot": "text",
+                                    "selection": {"background": "$primary/0.4"}
+                                  },
+                                  {
+                                    "name": "caret-place",
+                                    "only": ["focused", "!is:selecting=1"],
+                                    "style": {"display": "inline-block", "verticalAlign": "top", "width": 0, "height": 0},
+                                    "parts": [
+                                      {
+                                        "name": "caret",
+                                        "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                        "when": [{"if": ["error"], "style": {"background": "$error"}}]
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
                                 "name": "placeholder",
@@ -1531,6 +1551,18 @@
                                   {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "placeholder"
+                              },
+                              {
+                                "name": "caret-place",
+                                "only": ["focused", "!slot:text"],
+                                "style": {"gridRowStart": 1, "gridColumnStart": 1, "width": 0, "height": 0},
+                                "parts": [
+                                  {
+                                    "name": "caret",
+                                    "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                    "when": [{"if": ["error"], "style": {"background": "$error"}}]
+                                  }
+                                ]
                               },
                               {
                                 "name": "content",
@@ -2638,6 +2670,7 @@
                     "label": "Enter Date",
                     "placeholder": "mm/dd/yyyy"
                   },
+                  "shared": ["selecting"],
                   "state": [
                     "focused"
                   ]
@@ -2676,6 +2709,7 @@
                     "label": "Start Date",
                     "placeholder": "mm/dd/yyyy"
                   },
+                  "shared": ["selecting"],
                   "state": [
                     "focused"
                   ]
