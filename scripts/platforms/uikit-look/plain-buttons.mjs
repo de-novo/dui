@@ -3,7 +3,6 @@
 // font and the colors of the title are UIKit's answers; how a disabled or a touched button changes
 // its pictures is read from the host's pictures.
 import { round } from "../look-facts.mjs";
-import { FULL } from "../appkit-look/colors.mjs";
 import { glow } from "./buttons.mjs";
 import { opacity, seen, unmeasured } from "./shared.mjs";
 

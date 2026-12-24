@@ -34,11 +34,11 @@ const BESIDE = [["has:side-by-side"], ["has:content-value-cell", "!has:stacked"]
 const tokenOf = (family, part) => `list${family.replaceAll(/(?:^|-)([a-z])/g, (_, letter) => letter.toUpperCase())}${part}`;
 
 /// The color of the picture before a content, where it is not the tint: in a sidebar on an iPhone it has
-/// the color of the title.
+/// the color of the title. Mac Catalyst writes the title in a see-through black and the picture in a full one.
 function pictureColor(facts, id, title) {
   const seen = (one) => facts.case(one).scenes.light.measured.icon;
   if (seen(id) === undefined || seen(id) === seen("list-row.image")) return {};
-  if (seen(id) !== title.color.light) throw new Error(`${id}: the picture has neither the tint nor the title's color`);
+  if (seen(id) !== title.color.light.slice(0, "#rrggbb".length)) throw new Error(`${id}: the picture has neither the tint nor the title's color`);
   return { color: "$label" };
 }
 
