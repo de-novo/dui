@@ -51,6 +51,7 @@ mod served_documents;
 mod server_rendering;
 mod session_material;
 mod session_recovery;
+mod session_samples;
 mod shadow_trees;
 mod shell_discovery;
 mod static_additions;

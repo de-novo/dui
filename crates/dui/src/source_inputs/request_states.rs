@@ -51,23 +51,51 @@ fn empty_resources(execution: &mut Map<String, Value>) -> bool {
     changed
 }
 
-/// The state that `name` belongs to and how it differs, for the name of a generated state.
-fn parsed(name: &str) -> Option<(&str, Variant)> {
+/// Ends the name of the state that shows a screen behind a login with sample values. What it stores
+/// is found by the execution; its entry only asks for it.
+const SAMPLE_SESSION: &str = "@session";
+/// Asks the execution for a sample session, in what a state supplies for it.
+pub(crate) const ASKS_FOR_SAMPLE: &str = "sampleSession";
+
+/// The parts of the name of a generated state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct GeneratedName<'a> {
+    /// The state of the project that it belongs to.
+    base: &'a str,
+    has_session: bool,
+    variant: Option<Variant>,
+}
+
+impl<'a> GeneratedName<'a> {
+    fn of(name: &'a str) -> Option<Self> {
+        let (rest, variant) = without_variant(name);
+        let base = rest.strip_suffix(SAMPLE_SESSION);
+        let generated = Self {
+            base: base.unwrap_or(rest),
+            has_session: base.is_some(),
+            variant,
+        };
+        let is_generated = generated.has_session || variant.is_some();
+        (is_generated && !generated.base.is_empty()).then_some(generated)
+    }
+}
+
+fn without_variant(name: &str) -> (&str, Option<Variant>) {
     Variant::ALL
         .into_iter()
-        .find_map(|variant| Some((name.strip_suffix(variant.suffix())?, variant)))
-        .filter(|(base, _)| !base.is_empty())
+        .find_map(|variant| Some((name.strip_suffix(variant.suffix())?, Some(variant))))
+        .unwrap_or((name, None))
 }
 
 /// Whether `name` is a generated state of the requests. It says nothing about who is signed in.
 pub(crate) fn is_request_state(name: &str) -> bool {
-    parsed(name).is_some()
+    GeneratedName::of(name).is_some_and(|name| name.variant.is_some())
 }
 
 /// The generated states beside `state`, which can be one of them itself. `lists` says that a
 /// written answer the screen read has a list with items.
 pub(crate) fn request_state_names(state: &str, lists: bool) -> Vec<String> {
-    let (base, own) = parsed(state).map_or((state, None), |(base, own)| (base, Some(own)));
+    let (base, own) = without_variant(state);
     Variant::ALL
         .into_iter()
         .filter(|variant| *variant != Variant::Empty || lists || own == Some(Variant::Empty))
@@ -75,14 +103,21 @@ pub(crate) fn request_state_names(state: &str, lists: bool) -> Vec<String> {
         .collect()
 }
 
+/// The state that shows the screen of `state` with a sample session.
+pub(crate) fn sample_session_name(state: &str) -> String {
+    let base = GeneratedName::of(state).map_or(state, |name| name.base);
+    format!("{base}{SAMPLE_SESSION}")
+}
+
 /// The inputs with the generated state that `state` names. A state of the project keeps its name.
-pub(crate) fn with_request_state(inputs: Option<Value>, state: Option<&str>) -> Option<Value> {
-    let Some((name, (base, variant))) = state.and_then(|name| Some((name, parsed(name)?))) else {
+pub(crate) fn with_generated_state(inputs: Option<Value>, state: Option<&str>) -> Option<Value> {
+    let Some((name, generated)) = state.and_then(|name| Some((name, GeneratedName::of(name)?)))
+    else {
         return inputs;
     };
     let mut inputs =
         inputs.unwrap_or_else(|| json!({"defaultState":"default","states":{"default":{}}}));
-    if let Some(entry) = generated_state(&inputs, base, variant)
+    if let Some(entry) = generated_state(&inputs, generated)
         && let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut)
         && !states.contains_key(name)
     {
@@ -91,13 +126,18 @@ pub(crate) fn with_request_state(inputs: Option<Value>, state: Option<&str>) -> 
     Some(inputs)
 }
 
-fn generated_state(inputs: &Value, base: &str, variant: Variant) -> Option<Value> {
-    let mut entry = crate::browserless_expand::layered_values(inputs, base)?;
+fn generated_state(inputs: &Value, name: GeneratedName<'_>) -> Option<Value> {
+    let mut entry = crate::browserless_expand::layered_values(inputs, name.base)?;
     let mut execution = match entry.remove("execution") {
         Some(Value::Object(execution)) => execution,
         _ => Map::new(),
     };
-    if !variant.apply(&mut execution) {
+    if name.has_session {
+        execution.insert(ASKS_FOR_SAMPLE.into(), json!(true));
+    }
+    if let Some(variant) = name.variant
+        && !variant.apply(&mut execution)
+    {
         return None;
     }
     entry.insert("execution".into(), Value::Object(execution));
@@ -107,7 +147,7 @@ fn generated_state(inputs: &Value, base: &str, variant: Variant) -> Option<Value
 
 #[cfg(test)]
 mod tests {
-    use super::{request_state_names, with_request_state};
+    use super::{request_state_names, sample_session_name, with_generated_state};
     use serde_json::json;
 
     #[test]
@@ -118,7 +158,8 @@ mod tests {
             "signed-in":{"execution":{"storage":{"token":"t"},"resources":{"/me":{"body":[1]}}}}
         }});
         let states = |name| {
-            with_request_state(Some(inputs.clone()), Some(name)).expect("inputs")["states"].clone()
+            with_generated_state(Some(inputs.clone()), Some(name)).expect("inputs")["states"]
+                .clone()
         };
         assert_eq!(
             states("signed-in@loading")["signed-in@loading"]["execution"],
@@ -147,13 +188,13 @@ mod tests {
             Some("a@b"),
         ] {
             assert_eq!(
-                with_request_state(Some(inputs.clone()), name),
+                with_generated_state(Some(inputs.clone()), name),
                 Some(inputs.clone()),
                 "{name:?}"
             );
         }
-        assert_eq!(with_request_state(None, None), None);
-        let added = with_request_state(None, Some("default@error")).expect("inputs");
+        assert_eq!(with_generated_state(None, None), None);
+        let added = with_generated_state(None, Some("default@error")).expect("inputs");
         assert_eq!(
             added["states"]["default@error"]["execution"]["requests"],
             "failed"
@@ -167,5 +208,25 @@ mod tests {
         assert_eq!(request_state_names("signed-in@error", true), expected);
         assert_eq!(request_state_names("signed-in@empty", false), expected);
         assert_eq!(request_state_names("signed-in", false), expected[..2]);
+    }
+    #[test]
+    fn a_sample_session_is_asked_for_beside_the_requests_of_its_state() {
+        let inputs = json!({"defaultState":"default","states":{"default":{}}});
+        let execution = |name: &str| {
+            with_generated_state(Some(inputs.clone()), Some(name)).expect("inputs")["states"][name]
+                ["execution"]
+                .clone()
+        };
+        assert_eq!(execution("default@session"), json!({"sampleSession":true}));
+        assert_eq!(
+            execution("default@session@error"),
+            json!({"sampleSession":true,"requests":"failed"})
+        );
+        assert_eq!(sample_session_name("guest"), "guest@session");
+        assert_eq!(sample_session_name("guest@session@error"), "guest@session");
+        assert_eq!(
+            request_state_names("guest@session", false),
+            ["guest@session@loading", "guest@session@error"]
+        );
     }
 }
