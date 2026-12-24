@@ -1,0 +1,86 @@
+// Windows that a navigation brings or takes away on Android, against what the framework did on
+// the Android host (`window-*` and `curve-*` in fixtures/native-motion/android.json): the theme's
+// window animation style names a resource for the attribute, and the resource runs on the window.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { approximated } from "../../adapters/native-map/motion-approximated.mjs";
+import { convertMotion } from "./convert-motion.mjs";
+import { windowAt } from "./window-values.mjs";
+
+const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));
+const from = { syntax: "attribute", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
+const convert = (fact) => convertMotion([{ from, platform: "Android", motion: "navigation", ...fact }], { target: "card" });
+/** The host writes its values to three places. */
+const NEAR = 0.001;
+const windows = Object.entries(takes).filter(([name]) => name.startsWith("window-"));
+const screen = (take) => ({ window: take.given.window, screen: take.given.window, screenCornerRadius: 28 });
+const named = (style, attribute) => takes[`window-${style}-${attribute}`];
+
+test("a window moves as the framework moves it for each attribute of the platform's styles", () => {
+  assert.equal(windows.length, 30);
+  for (const [name, take] of windows) {
+    const { windowAnimationStyle, attribute, window } = take.given;
+    const { animations, unresolved } = convert({ windowAnimationStyle, attribute, ...screen(take) });
+    assert.deepEqual(unresolved, [], name);
+    const box = { width: window[0], height: window[1] };
+    // The first frame is read before the window has drawn with the animation.
+    for (const [time, scaleX, scaleY, x, y, alpha, ...rest] of take.frames.slice(1)) {
+      if (!rest.at(-1)) continue;
+      const shown = windowAt(animations, time, box);
+      const pairs = [[shown.scaleX, scaleX], [shown.scaleY, scaleY], [shown.x, x], [shown.y, y], [shown.alpha, alpha], ...shown.extension.map((side, index) => [side, -rest[index]])];
+      for (const [actual, expected] of pairs) assert.ok(Math.abs(actual - expected) <= NEAR, `${name} at ${time} ms: ${actual}, not ${expected}`);
+    }
+  }
+});
+
+test("a path interpolator reads the table that the platform makes of its curve", () => {
+  const { frames } = takes["curve-pathInterpolator-0.5-1.0"];
+  const { points } = approximated([[0.5, 1, 1, 1]], 0.002);
+  const at = (share) => {
+    const next = points.findIndex(({ input }) => input > share);
+    if (next < 1) return points.at(next === 0 ? 0 : -1).output;
+    const [one, other] = [points[next - 1], points[next]];
+    return one.output + ((share - one.input) / (other.input - one.input)) * (other.output - one.output);
+  };
+  for (const [share, thousandths] of frames) assert.ok(Math.abs(at(share) * 1000 - thousandths) <= NEAR, `${share}: ${at(share) * 1000}, not ${thousandths}`);
+  // The curve itself is more than a thousandth away from the table at a tenth of the time.
+  const exact = 0.19;
+  assert.ok(Math.abs(exact * 1000 - frames.find(([share]) => share === 0.1)[1]) > 0.5);
+});
+
+test("the stacking and the corners of a moving window are those of its set", () => {
+  const take = named("Animation.Activity", "taskOpenEnterAnimation");
+  const { animations } = convert({ windowAnimationStyle: "Animation.Activity", attribute: "taskOpenEnterAnimation", ...screen(take) });
+  const around = animations.find(({ tracks }) => tracks.some(({ property }) => property === "zIndex"));
+  assert.deepEqual([around.trigger, around.timing.durationMs], [{ kind: "presence", phase: "enter" }, 500]);
+  const clip = around.tracks.find(({ property }) => property === "clipShape").keyframes[0].value.clips[0].shape.inset.round.topLeft;
+  assert.deepEqual(clip, { x: { value: 28, unit: "dp" }, y: { value: 28, unit: "dp" } });
+  // The window that leaves stays under the one that comes.
+  const exit = convert({ windowAnimationStyle: "Animation.Activity", attribute: "taskOpenExitAnimation", ...screen(take) }).animations;
+  assert.ok(!exit.some(({ tracks }) => tracks.some(({ property }) => property === "zIndex")));
+});
+
+test("the style and the resources of the application take the place of the platform's", () => {
+  const take = named("Animation.Activity", "activityOpenEnterAnimation");
+  const fade = { type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, duration: 120 } };
+  const styles = { "AppTheme.Windows": { activityOpenEnterAnimation: "@anim/fade", activityOpenExitAnimation: "@null" } };
+  const own = (attribute) => convert({ windowAnimationStyle: "AppTheme.Windows", attribute, styles, resources: { "@anim/fade": fade }, ...screen(take) });
+  const [shown] = own("activityOpenEnterAnimation").animations;
+  assert.deepEqual([shown.trigger.phase, shown.timing.durationMs, shown.tracks[0].property], ["enter", 120, "opacity"]);
+  // @null, and an attribute the style does not name, show the window at once.
+  assert.deepEqual(own("activityOpenExitAnimation"), { ...own("activityOpenExitAnimation"), animations: [], unresolved: [] });
+  assert.deepEqual(own("taskOpenEnterAnimation").animations, []);
+});
+
+test("a navigation without the facts around it stays unresolved", () => {
+  const take = named("Animation.Activity", "taskOpenEnterAnimation");
+  const reason = (fact) => convert(fact).unresolved[0]?.reason ?? "";
+  const full = { windowAnimationStyle: "Animation.Activity", attribute: "taskOpenEnterAnimation", ...screen(take) };
+  assert.match(reason({ ...full, attribute: undefined }), /names the attribute/);
+  assert.match(reason({ ...full, windowAnimationStyle: undefined }), /names its window animation style/);
+  assert.match(reason({ ...full, windowAnimationStyle: "AppTheme.Windows" }), /fact of the application/);
+  assert.match(reason({ ...full, screenCornerRadius: undefined }), /corners of the screen/);
+  const dialog = { ...full, windowAnimationStyle: "Animation.Activity", attribute: "launchTaskBehindSourceAnimation", window: [200, 300] };
+  assert.match(reason(dialog), /share of the screen/);
+});

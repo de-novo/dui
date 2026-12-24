@@ -1882,13 +1882,13 @@
           "defaults": {"factor": 1}
         },
         "fast_out_slow_in": {
-          "bezier": [0.4, 0, 0.2, 1]
+          "bezier": [0.4, 0, 0.2, 1], "approximate": 0.002
         },
         "fast_out_linear_in": {
-          "bezier": [0.4, 0, 1, 1]
+          "bezier": [0.4, 0, 1, 1], "approximate": 0.002
         },
         "linear_out_slow_in": {
-          "bezier": [0, 0, 0.2, 1]
+          "bezier": [0, 0, 0.2, 1], "approximate": 0.002
         },
         "cycleInterpolator": {
           "call": "cycle",
@@ -1900,7 +1900,8 @@
         },
         "pathInterpolator": {
           "call": "path",
-          "points": ["controlX1", "controlY1", "controlX2", "controlY2"]
+          "points": ["controlX1", "controlY1", "controlX2", "controlY2"],
+          "approximate": 0.002
         },
         "anticipate_interpolator": {
           "bezier": [0.333333333, 0, 0.666666667, -0.666666667]
@@ -1952,8 +1953,14 @@
           "flipped": {"power": 5}
         },
         "fast_out_extra_slow_in": {
-          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]]
-        }
+          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]], "approximate": 0.002
+        },
+        "standard": {"bezier": [0.2, 0, 0, 1], "approximate": 0.002},
+        "standard_accelerate": {"bezier": [0.3, 0, 1, 1], "approximate": 0.002},
+        "standard_decelerate": {"bezier": [0, 0, 0, 1], "approximate": 0.002},
+        "launch_task_behind_source_scale_1": {"bezier": [0.541795, 0, 0.2, 1], "approximate": 0.002},
+        "launch_task_behind_source_scale_2": {"bezier": [0.220434, 0, 0.833333, 1], "approximate": 0.002},
+        "launch_task_behind_target_ydelta": {"bezier": [0.3, 0, 0, 1], "approximate": 0.002}
       },
       "timings": {
         "animator": {

@@ -54,6 +54,8 @@ import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
+import { complexOf } from "./android-complex.mjs";
+import { navigationMotion } from "./motion-navigation.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -260,11 +262,17 @@ function widget(fact, options) {
 }
 
 /** A number or percentage of an Android animation resource. */
+/** The units of an Android dimension (resources: "Dimension") that the model has. */
+const DIMENSIONS = { dp: "dp", dip: "dp", sp: "sp", px: "px" };
+
 function resourceValue(value, what, moves = false) {
   if (typeof value !== "string") return value;
+  // A compiled resource holds dimensions and shares as complex values.
+  const dimension = value.match(/^(-?[\d.]+)(dp|dip|sp|px)$/);
+  if (dimension) return { value: complexOf(Number(dimension[1])), unit: DIMENSIONS[dimension[2]] };
   const share = value.match(/^(-?[\d.]+)%(p?)$/);
   if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
-  const fraction = Number(share[1]) / 100;
+  const fraction = complexOf(Number(share[1]), 0.01);
   if (!share[2]) return { fraction };
   return moves ? { container: fraction } : gap("parentShare", what);
 }
@@ -274,7 +282,7 @@ function pivotOf(rule, given) {
   // Without a pivot the point is the first corner of the view.
   return rule.pivot.map((name) => {
     const value = resourceValue(given[name] ?? 0, name);
-    return isRecord(value) ? value.fraction : value === 0 ? 0 : gap("pixelPivot", name);
+    return isRecord(value) && !value.unit ? value.fraction : value === 0 ? 0 : gap("pixelPivot", name);
   });
 }
 
@@ -283,7 +291,9 @@ function effectTracks(platform, name, rule, given, context) {
   if (rule.extends) return extendTracks({ read: (key) => given[key] === undefined ? undefined : resourceValue(given[key], key), size: context.size });
   const read = (field) => {
     const names = rule[field];
-    const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate");
+    // A scale that is a share is one of the view's own size: the view is that share as large.
+    const scaled = (value) => (rule.part === "scale" && isRecord(value) && Number.isFinite(value.fraction) ? value.fraction : value);
+    const value = (key) => scaled(resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate"));
     return Array.isArray(names) ? names.map(value) : value(names);
   };
   const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];
@@ -338,7 +348,9 @@ const scrollTo = (fact) => scrollToMotion(fact, fact.spec && held(fact.platform,
 
 const started = (fact, options) => startedMotion(fact, (inner, frames) => tracksOf(inner, frames, options));
 
-const KINDS = { change, animate, started, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const navigation = (fact, options) => navigationMotion(fact, (inner) => effect(inner, options));
+
+const KINDS = { change, animate, started, navigation, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

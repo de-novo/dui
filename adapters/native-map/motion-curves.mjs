@@ -1,4 +1,5 @@
 // Easing curves of the platforms as easings of the model (source model §9).
+import { approximated } from "./motion-approximated.mjs";
 import { catmullRom } from "./motion-splines.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } from "./motion-table.mjs";
 
@@ -43,7 +44,8 @@ const ENDS = {
 function written(entry) {
   if (typeof entry === "string") return { kind: entry };
   if (entry.open) gap(entry.open);
-  const [[kind, value]] = Object.entries(entry);
+  if (entry.approximate) return tabled(written({ ...entry, approximate: undefined }), entry.approximate);
+  const [[kind, value]] = Object.entries(entry).filter(([, given]) => given !== undefined);
   switch (kind) {
     case "bezier":
       return bezier(value);
@@ -62,6 +64,13 @@ function written(entry) {
     default:
       return gap("The motion table has an unknown curve", kind);
   }
+}
+
+/** A Bézier curve or path of curves as the table of points that the platform reads instead. */
+function tabled(easing, near) {
+  if (easing.kind === "cubicBezier") return approximated([[...easing.points, 1, 1]], near);
+  if (easing.kind === "bezierPath") return approximated(easing.segments, near);
+  return gap("Only a curve of Bézier segments is read from a table", easing.kind);
 }
 
 // `controlPoint1.x` reads the member of an argument, `controlPoints.0` an item of a list.
@@ -94,11 +103,12 @@ const CALLS = {
   cycle: ({ numbers, rule }) => ({ kind: "cycle", count: numbers(rule.count) }),
   // One control point makes a quadratic curve, whose cubic form has both of its points two
   // thirds of the way to it.
-  path({ points, values, numbers }) {
+  path({ points, values, numbers, rule }) {
     const [x1, y1, x2] = points;
     if (values.pathData !== undefined) gap("A curve drawn as path data is not read");
-    if (values[x2] !== undefined) return bezier(points.map(numbers));
+    if (values[x2] !== undefined) return rule.approximate ? tabled(bezier(points.map(numbers)), rule.approximate) : bezier(points.map(numbers));
     const [x, y] = [numbers(x1), numbers(y1)];
+    if (rule.approximate) return approximated([[x, y, 1, 1]], rule.approximate);
     return bezier([(2 * x) / 3, (2 * y) / 3, (2 * x + 1) / 3, (2 * y + 1) / 3]);
   },
   // The factor counts squares: 1 is the square of the time.

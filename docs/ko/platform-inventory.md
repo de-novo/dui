@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 내비게이션이 띄우거나 닫는 Android 창의 애니메이션(`navigation` 사실, `android-windows.v1.json`), 리소스의 complex 값, path interpolator의 점 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 손가락을 뗀 Flutter 스크롤 뷰가 physics에 따라 움직이는 규칙(`ballistic`)과 측정값(`flutter-physics.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 시작·즉시 이동·정지·탐색하는 값(`started` 사실)과 Compose의 `starts` 표, 측정값(`compose-started.json`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `children`이 있는 목록의 행, 접힌 항목을 뺀 컬렉션 뷰의 행, 사용자가 숨긴 탭, 셀 상태별로 바뀌는 것과 macOS 슬라이더 눈금의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.

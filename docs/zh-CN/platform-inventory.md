@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
 > 2026-12-24：英文版新增了手指松开后 Flutter 滚动视图按其 physics 移动的规则（`ballistic`）及其测量值（`flutter-physics.json`）。本译文尚未同步。
 > 2026-12-24：英文版新增了应用启动、跳转、停止或定位的值（`started` 事实）、Compose 的 `starts` 表及其测量值（`compose-started.json`）。本译文尚未同步。
 > 2026-12-24：英文版新增了带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
