@@ -14,6 +14,7 @@ mod inventory;
 mod loaded_sheets;
 mod order;
 pub mod remote;
+pub mod woff;
 pub mod woff2;
 
 pub use cascade::{BuiltCssCascadeEvidence, cascade_model};
