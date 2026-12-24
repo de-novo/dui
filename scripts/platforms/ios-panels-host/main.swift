@@ -34,7 +34,7 @@ private struct Facts: Encodable {
 private final class Page: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + knobCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
+    guard presentedViewController == nil, let one = (panelCases + sheetCases + barCases + knobCases + edgeCases + fileCases).first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) else { return }
     let panel = one.make()
     if one.isFull { panel.modalPresentationStyle = .fullScreen }
     present(panel, animated: false)
@@ -72,4 +72,10 @@ NSSetUncaughtExceptionHandler { exception in
   let reason = exception.reason ?? exception.name.rawValue
   try? reason.write(toFile: NSHomeDirectory() + "/Documents/\(id).txt", atomically: true, encoding: .utf8)
 }
-UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
+MainActor.assumeIsolated {
+  if let one = sceneCases.first(where: { $0.id == ProcessInfo.processInfo.environment["DUI_PANEL"] }) {
+    one.start()
+  } else {
+    _ = UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
+  }
+}
