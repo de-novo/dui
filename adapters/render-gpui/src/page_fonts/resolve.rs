@@ -37,6 +37,8 @@ pub(crate) struct Request {
     pub explicit_axes: Vec<([u8; 4], f32)>,
     pub synthesis: dui_layout::FontSynthesis,
     pub palette: Option<String>,
+    /// Whether the letters keep the spacing that the system font brings for its size.
+    pub tracked: bool,
     key: String,
 }
 
@@ -61,8 +63,9 @@ impl Request {
             .find(|(tag, _)| tag == b"opsz")
             .map(|(_, value)| value);
         let explicit_axes: Vec<_> = axis(Origin::Explicit).collect();
+        let tracked = !super::system_font::untracked(font);
         let key = format!(
-            "{wanted:?}/{}/{optical_size:?}/{explicit_axes:?}/{:?}/{:?}",
+            "{wanted:?}/{}/{optical_size:?}/{explicit_axes:?}/{tracked}/{:?}/{:?}",
             font.size, font.synthesis, font.palette
         );
         Self {
@@ -72,6 +75,7 @@ impl Request {
             explicit_axes,
             synthesis: font.synthesis,
             palette: font.palette.clone(),
+            tracked,
             key,
         }
     }
@@ -79,7 +83,9 @@ impl Request {
     /// What a piece of text asks of the system font, when that is more than Core Text gives it
     /// on its own and the file of the font is at hand.
     pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
-        super::system_font::varied(font, web)?;
+        if super::system_font::varied(font, web).is_none() && !super::system_font::untracked(font) {
+            return None;
+        }
         let page = hidden::page(super::system_font::NAME)?;
         if !page.unprepared.borrow().is_empty() {
             return None;
@@ -261,7 +267,8 @@ pub(crate) fn changes(
         palette,
         shape,
         // Core Text spaces the installed system font for its size.
-        tracked_at: (planned.family == super::system_font::NAME).then_some(request.size),
+        tracked_at: (request.tracked && planned.family == super::system_font::NAME)
+            .then_some(request.size),
     }
 }
 
