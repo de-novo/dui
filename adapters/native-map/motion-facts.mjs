@@ -20,6 +20,8 @@
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `scrollTo`: the content of a scroll view moves to a `target` in it, or gets another size
 //   (motion-scroll-places.mjs);
+// - `started`: the application starts, snaps, stops or seeks a value with `call`, and the facts
+//   around it give the values on both sides (motion-started.mjs);
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
@@ -44,6 +46,7 @@ import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
 import { scrolled } from "./motion-scrolls.mjs";
 import { scrollToMotion } from "./motion-scroll-places.mjs";
+import { startedMotion } from "./motion-started.mjs";
 import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
@@ -333,7 +336,9 @@ function scroll(fact, options) {
 /** Content that the application scrolls or that grows, by the timing of the transaction. */
 const scrollTo = (fact) => scrollToMotion(fact, fact.spec && held(fact.platform, timingOf(fact.platform, fact.spec).timing));
 
-const KINDS = { change, animate, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
+const started = (fact, options) => startedMotion(fact, (inner, frames) => tracksOf(inner, frames, options));
+
+const KINDS = { change, animate, started, phases: throughPhases, group, transition, widget, shared, effect, bodies, scroll, scrollTo, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

@@ -398,6 +398,13 @@ fn sampled_animations_of_an_application_go_as_swiftui_shows_them() {
     ));
 }
 
+#[test]
+fn started_values_of_compose_move_as_compose_moves_them() {
+    compare_recorded(include_str!(
+        "../../../fixtures/native-motion/compose-started.json"
+    ));
+}
+
 fn compare(rows: &[Animated]) {
     for row in rows {
         let model = screen(row);
