@@ -108,16 +108,41 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
                 cx.background_executor().timer(RETRY).await;
                 continue;
             };
-            for screen in answer["screens"].as_array().into_iter().flatten() {
-                if !self.is_shown(cx) {
-                    return;
-                }
-                self.hear(screen, cx).await;
-            }
-            if self.is_shown(cx) {
+            if self.hear_all(&answer, cx).await {
                 self.heard.borrow_mut().revision = answer["revision"].as_u64();
             }
         }
+    }
+
+    /// Takes in what is known of all screens, the shown one first, and at most one picture of
+    /// another screen: a new picture of the shown one never waits for the rest of the map.
+    /// Whether nothing is left.
+    async fn hear_all(&self, answer: &Value, cx: &mut AsyncWindowContext) -> bool {
+        let mut screens: Vec<&Value> = answer["screens"].as_array().into_iter().flatten().collect();
+        screens.sort_by_key(|screen| screen["screen"] != self.query.screen);
+        let mut others = 0;
+        for screen in screens {
+            if !self.is_shown(cx) {
+                return false;
+            }
+            if screen["screen"] != self.query.screen && self.new_picture(screen).is_some() {
+                others += 1;
+                if others > 1 {
+                    continue;
+                }
+            }
+            self.hear(screen, cx).await;
+        }
+        others <= 1 && self.is_shown(cx)
+    }
+
+    /// The number of a picture that is not drawn yet.
+    fn new_picture(&self, screen: &Value) -> Option<u64> {
+        let number = screen["picture"]["number"].as_u64();
+        let drawn = screen["screen"]
+            .as_str()
+            .and_then(|name| self.heard.borrow().drawn.get(name).copied());
+        number.filter(|_| number != drawn)
     }
 
     fn is_shown(&self, cx: &mut AsyncWindowContext) -> bool {
@@ -133,10 +158,8 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Shown<V, S> {
         else {
             return;
         };
-        let number = screen["picture"]["number"].as_u64();
-        let new = number.filter(|_| number != self.heard.borrow().drawn.get(name).copied());
         let mut picture = None;
-        if let Some(new) = new {
+        if let Some(new) = self.new_picture(screen) {
             // A newer picture may have replaced this one meanwhile; the next answer names it.
             let Ok((read, times)) = self.load(new, screen).await else {
                 return;
