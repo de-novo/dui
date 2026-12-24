@@ -15,6 +15,9 @@ use crate::corner_radii::CornerRadii;
 use crate::engine::{BoxNode, EdgeSizes};
 use crate::transform::{Matrix4, multiply, translation};
 
+mod svg;
+pub use svg::svg_offset_transform;
+
 /// The element that establishes the containing block of a box with an offset path or a move by
 /// the size of that block.
 #[derive(Clone, Debug, PartialEq)]
@@ -217,13 +220,6 @@ fn rotation_matrix(degrees: f64) -> Matrix4 {
     m
 }
 
-fn keyword<'a>(input: &'a MotionInput<'_>, property: sm::StyleProperty) -> Option<&'a str> {
-    match input.values.get(&property) {
-        Some(sm::StyleValue::Keyword { value }) => Some(value),
-        _ => None,
-    }
-}
-
 /// The offset starting position (CSS Motion Path 1 §2.3) in page coordinates, or `None`
 /// for `normal`. Its lengths count in the box the path is laid in. CSS has its keywords only
 /// for both axes at once; an axis alone at its initial `normal` is the middle, where `normal`
@@ -273,12 +269,24 @@ fn distance(input: &MotionInput<'_>, length: f64) -> Result<f64, String> {
 /// The rotation in degrees, clockwise (CSS Motion Path 1 §2.5). `direction` is the path
 /// direction at the offset position.
 fn rotation(input: &MotionInput<'_>, direction: f64) -> Result<f64, String> {
-    let angle = match input.values.get(&sm::StyleProperty::OffsetRotateAngle) {
+    rotation_of(input.values, direction)
+}
+
+/// The rotation that `values` give at a path direction of `direction`.
+fn rotation_of(
+    values: &std::collections::BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    direction: f64,
+) -> Result<f64, String> {
+    let angle = match values.get(&sm::StyleProperty::OffsetRotateAngle) {
         None => 0.0,
         Some(sm::StyleValue::Number { value }) => *value,
         Some(_) => return Err("offsetRotateAngle: angle is unresolved".into()),
     };
-    match keyword(input, sm::StyleProperty::OffsetRotateMode) {
+    let mode = match values.get(&sm::StyleProperty::OffsetRotateMode) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.as_str()),
+        _ => None,
+    };
+    match mode {
         None | Some("auto") => Ok(direction + angle),
         Some("reverse") => Ok(direction + 180.0 + angle),
         Some("fixed") => Ok(angle),
