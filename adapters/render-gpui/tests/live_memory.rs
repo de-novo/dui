@@ -155,8 +155,13 @@ fn stays_within(elements: usize) {
     };
     // The viewer asks for the next screen in each of its frames, until none is left.
     while archive.draw_next(&env, &surface) {}
+    // As many as fit: at least the nine that were planned for, and no room for one more.
+    let is_full = || held() + kept > limit;
     let first = drawn(&archive);
-    assert!((9..=12).contains(&first.len()), "{first:?}");
+    println!("{} of {IN_VIEW} in view drawn", first.len());
+    assert!((9..IN_VIEW).contains(&first.len()), "{first:?}");
+    assert!(is_full(), "{} of {limit}: {first:?}", held());
+    assert!(held() <= limit + kept, "{} of {limit}", held());
     assert_eq!(first, (0..first.len()).collect::<Vec<_>>());
     for card in &archive.cards {
         if let Err(reason) = &card.frame {
@@ -170,7 +175,7 @@ fn stays_within(elements: usize) {
     while archive.draw_next(&env, &surface) {}
     let second = drawn(&archive);
     assert!(second.contains(&75) && second.contains(&60), "{second:?}");
-    assert!((9..=12).contains(&second.len()), "{second:?}");
+    assert!(is_full(), "{} of {limit}: {second:?}", held());
 
     let most = MOST.load(Relaxed);
     println!("limit {limit}, most {most}");
