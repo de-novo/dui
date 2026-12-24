@@ -146,6 +146,7 @@ function scalar(write) {
       return { value: [{ x: 1, y: 2, blur: 3, ...(write.spread === false ? {} : { spread: 4 }), color: rgba }] };
     case "dashes":
       return { value: [2, 1], unit: "dp" };
+    case "alphaGradient":
     case "axisGradient":
       return {
         value: {

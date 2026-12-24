@@ -1,5 +1,6 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
+import { onlyAlpha } from "./gradient-masks.mjs";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
@@ -136,7 +137,7 @@ function constant(meaning) {
 // One axis-aligned gradient whose ends lie on the line through the box centre.
 // `begin` and `end` are fractions of the box, so the angle and the stop positions
 // do not depend on the laid-out size. Other geometry needs the size and stays unresolved.
-function axisGradient(gradient, unit) {
+export function axisGradient(gradient, unit, { isMask = false } = {}) {
   const point = (p) =>
     hasOnly(p, ["x", "y"]) && Number.isFinite(p.x) && Number.isFinite(p.y)
       ? unit === "alignment"
@@ -150,7 +151,7 @@ function axisGradient(gradient, unit) {
   if (!begin || !end || tileMode !== "clamp" || !Array.isArray(colors) || colors.length < 2)
     return;
   // Platforms interpolate unpremultiplied or do not document it. Opaque stops agree.
-  if (!colors.every((c) => isColor(c) && c[3] === 255)) return;
+  if (!colors.every((c) => isColor(c) && (isMask || c[3] === 255))) return;
   if (stops !== null) {
     if (!Array.isArray(stops) || stops.length !== colors.length) return;
     if (!stops.every((t, k) => Number.isFinite(t) && t >= 0 && t <= 1 && (!k || t >= stops[k - 1])))
@@ -252,6 +253,7 @@ function convertValue(kind, value, unit, values, options = {}) {
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
   if (kind === "axisGradient") return axisGradient(value, options.coordinates);
+  if (kind === "alphaGradient") return axisGradient(onlyAlpha(value), options.coordinates, { isMask: true });
   if (kind === "translate") {
     if (!hasOnly(value, ["x", "y"])) return;
     const [x, y] = [value.x, value.y].map((v) => convertValue("signedDp", v?.value, v?.unit));

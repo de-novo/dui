@@ -8,6 +8,8 @@ import rules from "../../rules/input/native-surroundings.v1.json" with { type: "
 import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
+import { appleBackgroundRules } from "./apple-backgrounds.mjs";
+import { appleMaskRules } from "./apple-masks.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
 import { appleSizeRules } from "./apple-sizes.mjs";
 import { appleStrokeRules } from "./apple-strokes.mjs";
@@ -43,7 +45,7 @@ function allOf(modules) {
   return Object.fromEntries(entries);
 }
 const OPERATIONS = allOf([
-  androidParentRules, androidPartRules, androidWindowRules, applePlaceRules, appleSizeRules, appleStrokeRules, barRules, callbackRules, carouselRules,
+  androidParentRules, androidPartRules, androidWindowRules, appleBackgroundRules, appleMaskRules, applePlaceRules, appleSizeRules, appleStrokeRules, barRules, callbackRules, carouselRules,
   composeDefaultRules, composeRules, directionRules, edgeRules, flutterButtonRules, flutterDefaultRules, flutterTypographyRules,
   gtkDesktopRules, gtkPlaceRules, gtkSizeRules, insetRules, limitRules, notchRules, pairRules, scrollRules, toolbarRules,
 ]);
@@ -102,7 +104,8 @@ export function withSurroundings(facts, around = []) {
     try {
       const change = OPERATIONS[rule.by]({ rule, read, given, near, take, facts: found, around: reader(platform, around), like });
       const at = found.indexOf(read[0]);
-      const rest = (list) => list.filter((fact) => !used.has(fact)).map((fact) => change.change?.(fact) ?? fact);
+      // `instead` has facts for the place of a single one, where their order counts.
+      const rest = (list) => list.flatMap((fact) => change.instead?.get(fact) ?? (used.has(fact) ? [] : [change.change?.(fact) ?? fact]));
       found = [...rest(found.slice(0, at)), ...(change.gives ?? []), ...rest(found.slice(at)), ...(change.last ?? [])];
     } catch (error) {
       if (!(error instanceof Missing)) throw error;

@@ -2394,6 +2394,23 @@
      "inputs": [
       "SwiftUICore.Shape.fill(style:)"
      ]
+    },
+    {
+     "as": "SwiftUICore.View.mask(_:)",
+     "value": {
+      "drop": [
+       "alignment"
+      ]
+     },
+     "inputs": [
+      "SwiftUICore.View.mask(alignment:_:)"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.compositingGroup()",
+     "inputs": [
+      "SwiftUICore.View.drawingGroup(opaque:colorMode:)"
+     ]
     }
    ],
    "bundles": [
@@ -3426,8 +3443,7 @@
       "UIKit.UIPopoverController.backgroundViewClass",
       "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass",
       "UIKit.UITableViewCell.multipleSelectionBackgroundView",
-      "UIKit.UITableViewCell.selectedBackgroundView",
-      "UIKit.UIView.mask"
+      "UIKit.UITableViewCell.selectedBackgroundView"
      ]
     },
     {
@@ -3637,7 +3653,6 @@
       "SwiftUICore.ShapeStyle.separator",
       "SwiftUICore.ShapeStyle.tertiary",
       "SwiftUICore.ShapeStyle.tint",
-      "SwiftUICore.View.backgroundStyle(_:)",
       "UIKit.UIColor.prominence",
       "UIKit.UIColor.withProminence(_:)"
      ]
@@ -3798,13 +3813,6 @@
       "UIKit.UITableViewCell.showsReorderControl",
       "UIKit.UIView.focusEffect",
       "UIKit.UIView.tintAdjustmentMode"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the superview's y axis: a flipped layer places its children from the top",
-     "inputs": [
-      "QuartzCore.CALayer.isGeometryFlipped"
      ]
     },
     {
@@ -5115,13 +5123,6 @@
      ]
     },
     {
-     "reason": "resource",
-     "needs": "the layer or view that masks",
-     "inputs": [
-      "QuartzCore.CALayer.mask"
-     ]
-    },
-    {
      "reason": "no-recipe",
      "needs": "which safe-area regions the deprecated modifier ignores",
      "inputs": [
@@ -5338,7 +5339,12 @@
       "SwiftUICore.Shape.stroke(style:)",
       "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)",
       "SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "SwiftUICore.View.background(ignoresSafeAreaEdges:)",
+      "SwiftUICore.View.background(in:fillStyle:)",
+      "SwiftUICore.View.backgroundStyle(_:)",
       "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
+      "SwiftUICore.View.overlay(_:in:fillStyle:)",
       "SwiftUICore.View.position(_:)",
       "SwiftUICore.View.position(x:y:)",
       "SwiftUICore.View.visualEffect(_:)"
@@ -6656,6 +6662,25 @@
      "inputs": [
       "SwiftUICore.Shape.fill(style:)"
      ]
+    },
+    {
+     "as": "SwiftUICore.View.mask(_:)",
+     "from": "iOS",
+     "value": {
+      "drop": [
+       "alignment"
+      ]
+     },
+     "inputs": [
+      "SwiftUICore.View.mask(alignment:)"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.compositingGroup()",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.drawingGroup(opaque:colorMode:)"
+     ]
     }
    ],
    "bundles": [
@@ -7237,7 +7262,6 @@
       "SwiftUICore.View.backgroundPreferenceValue(_:)",
       "SwiftUICore.View.backgroundPreferenceValue(_:alignment:)",
       "SwiftUICore.View.backgroundPreferenceValue(_v0:)",
-      "SwiftUICore.View.mask(alignment:)",
       "SwiftUICore.View.overlay(alignment:)",
       "SwiftUICore.View.overlayPreferenceValue(_:)",
       "SwiftUICore.View.overlayPreferenceValue(_:alignment:)",
@@ -7386,8 +7410,7 @@
       "SwiftUICore.ShapeStyle.secondary",
       "SwiftUICore.ShapeStyle.separator",
       "SwiftUICore.ShapeStyle.tertiary",
-      "SwiftUICore.ShapeStyle.tint",
-      "SwiftUICore.View.backgroundStyle(_:)"
+      "SwiftUICore.ShapeStyle.tint"
      ]
     },
     {
@@ -8335,13 +8358,6 @@
      ]
     },
     {
-     "reason": "resource",
-     "needs": "the layer or view that masks",
-     "inputs": [
-      "QuartzCore.CALayer.mask"
-     ]
-    },
-    {
      "reason": "no-recipe",
      "needs": "which safe-area regions the deprecated modifier ignores",
      "inputs": [
@@ -8503,7 +8519,12 @@
       "SwiftUICore.Shape.stroke(style:)",
       "SwiftUICore.ShapeView.strokeBorder(_:style:antialiased:)",
       "SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "SwiftUICore.View.background(ignoresSafeAreaEdges:)",
+      "SwiftUICore.View.background(in:fillStyle:)",
+      "SwiftUICore.View.backgroundStyle(_:)",
       "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
+      "SwiftUICore.View.overlay(_:in:fillStyle:)",
       "SwiftUICore.View.position(_:)",
       "SwiftUICore.View.position(x:y:)",
       "SwiftUICore.View.visualEffect(_:)"

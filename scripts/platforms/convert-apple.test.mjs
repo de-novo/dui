@@ -355,7 +355,43 @@ test("a later modifier that paints outside an effect stays unresolved instead of
   assert.deepEqual(drawn([background, [V + "opacity(_:)", 0.5]]), {
     background: "#ff0000ff",
     opacity: 0.5,
+    opacityCompositing: "per-draw",
   });
+});
+
+test("opacity fades each drawing of a view, and a view that is a group before that as one picture", () => {
+  const [faded, group] = [[V + "opacity(_:)", 0.5], [V + "compositingGroup()", {}]];
+  const compositing = (...facts) => drawn(facts).opacityCompositing;
+  assert.equal(compositing(faded), "per-draw");
+  assert.equal(compositing(group, faded), "group");
+  assert.equal(compositing(faded, group), "per-draw");
+  assert.equal(drawn([group]).isolation, "isolate");
+  assert.equal(compositing([V + "drawingGroup(opaque:colorMode:)", { opaque: v(false) }], faded), "group");
+  // An opaque group has black where the view is clear.
+  assert.equal(reasons([V + "drawingGroup(opaque:colorMode:)", { opaque: v(true) }]).length, 1);
+});
+
+test("a layer with a flipped geometry mirrors its content and not itself", () => {
+  const flipped = (value) => convertElement([fact("iOS/QuartzCore.CALayer.isGeometryFlipped", value)]);
+  const [part] = flipped(true).parts;
+  assert.equal(part.on, "content");
+  assert.deepEqual(part.style[0].value.operations, [{ scale: { x: 1, y: -1, z: 1 } }]);
+  assert.deepEqual(flipped(false).parts, [{ on: "content", style: [], unresolvedStyle: [] }]);
+});
+
+test("a mask is the outline of its shape or the opacities of its gradient", () => {
+  const mask = (value) => [V + "mask(_:)", { mask: v(value) }];
+  const circle = api("SwiftUICore.Circle.init()");
+  assert.deepEqual(drawn([mask(circle)]), drawn([[V + "clipShape(_:style:)", { shape: v(circle) }]]));
+  const point = (name) => v(api("SwiftUICore.UnitPoint." + name));
+  const colors = v([[255, 0, 0, 255], [0, 0, 255, 0]]);
+  const fade = api("SwiftUICore.LinearGradient.init(colors:startPoint:endPoint:)", { colors, startPoint: point("leading"), endPoint: point("trailing") });
+  const { maskLayers } = drawn([mask(fade)]);
+  assert.deepEqual(maskLayers.layers[0].paint.stops, [{ color: "#000000ff" }, { color: "#00000000" }]);
+  // A shadow after the mask falls outside it, and so does a background.
+  const shadow = [V + "shadow(color:radius:x:y:)", { color: v(RED), radius: dp(4) }];
+  assert.match(reasons(mask(fade), shadow)[0], /already clipped/);
+  assert.match(reasons(mask(fade), [V + "background(_:ignoresSafeAreaEdges:)", { style: v(RED) }])[0], /wrapper node/);
 });
 
 test("shapes: rounded boxes are corner radii and a clip, circles are inscribed", () => {

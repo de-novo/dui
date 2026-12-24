@@ -23657,6 +23657,34 @@
       }
     },
     {
+      "input": "iOS/QuartzCore.CALayer.isGeometryFlipped",
+      "on": "content",
+      "writes": [
+        {
+          "property": "transform",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "transforms",
+              "operations": [
+                {
+                  "scale": {
+                    "x": 1,
+                    "y": -1,
+                    "z": 1
+                  }
+                }
+              ]
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.isHidden",
       "writes": [
         {
@@ -26391,6 +26419,32 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.compositingGroup()",
+      "writes": [
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "group",
+          "always": true
+        },
+        {
+          "property": "isolation",
+          "kind": "constant",
+          "constant": "isolate",
+          "always": true
+        }
+      ],
+      "accepts": {
+        "opaque": [
+          false
+        ],
+        "colorMode": [
+          "nonLinear"
+        ]
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.contrast(_:)",
       "property": "filter",
       "kind": "filterAmount",
@@ -27135,6 +27189,82 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.mask(_:)",
+      "writes": [
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "topLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "topRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "bottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "shapeRadius",
+          "field": "mask.box",
+          "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerTopLeftShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerTopRightShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerBottomRightShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "cornerBottomLeftShape",
+          "kind": "shapeCorner",
+          "field": "mask.box"
+        },
+        {
+          "property": "overflowX",
+          "kind": "shapeOverflow",
+          "field": "mask.box"
+        },
+        {
+          "property": "overflowY",
+          "kind": "shapeOverflow",
+          "field": "mask.box"
+        },
+        {
+          "property": "clipShape",
+          "kind": "shapeClip",
+          "field": "mask.inscribed"
+        },
+        {
+          "property": "clipShape",
+          "kind": "outlineClip",
+          "field": "mask.outline"
+        },
+        {
+          "property": "maskLayers",
+          "kind": "alphaGradient",
+          "field": "mask.linearGradient",
+          "coordinates": "unit"
+        }
+      ],
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.materialActiveAppearance(_:)",
       "property": "materialActivity",
       "kind": "keyword",
@@ -27275,8 +27405,18 @@
     },
     {
       "input": "iOS/SwiftUICore.View.opacity(_:)",
-      "property": "opacity",
-      "kind": "opacity",
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -34056,8 +34196,18 @@
     },
     {
       "input": "macOS/SwiftUICore.View.opacity(_:)",
-      "property": "opacity",
-      "kind": "opacity",
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -34699,43 +34849,11 @@
       "reason": "resource"
     },
     {
-      "input": "iOS/SwiftUICore.View.background(ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.background(in:fillStyle:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.compositingGroup()",
-      "reason": "context"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
-      "reason": "context"
-    },
-    {
       "input": "iOS/SwiftUICore.View.frame()",
       "reason": "not-visual"
     },
     {
-      "input": "iOS/SwiftUICore.View.mask(_:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.mask(alignment:_:)",
-      "reason": "resource"
-    },
-    {
       "input": "iOS/SwiftUICore.View.overlay(_:alignment:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.overlay(_:in:fillStyle:)",
       "reason": "resource"
     },
     {
@@ -34759,39 +34877,11 @@
       "reason": "resource"
     },
     {
-      "input": "macOS/SwiftUICore.View.background(ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.background(in:fillStyle:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.compositingGroup()",
-      "reason": "context"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
-      "reason": "context"
-    },
-    {
       "input": "macOS/SwiftUICore.View.frame()",
       "reason": "not-visual"
     },
     {
-      "input": "macOS/SwiftUICore.View.mask(_:)",
-      "reason": "resource"
-    },
-    {
       "input": "macOS/SwiftUICore.View.overlay(_:alignment:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.overlay(_:ignoresSafeAreaEdges:)",
-      "reason": "resource"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.overlay(_:in:fillStyle:)",
       "reason": "resource"
     }
   ]
