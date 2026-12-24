@@ -1,6 +1,7 @@
 // Windows that a navigation brings or takes away on Android, against what the framework did on
 // the Android host (`window-*` and `curve-*` in fixtures/native-motion/android.json): the theme's
-// window animation style names a resource for the attribute, and the resource runs on the window.
+// window animation style names a resource for the attribute, and the resource runs on the window,
+// or, for a fragment, its animators run on the fragment's view.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -18,16 +19,18 @@ const screen = (take) => ({ window: take.given.window, screen: take.given.window
 const named = (style, attribute) => takes[`window-${style}-${attribute}`];
 
 test("a window moves as the framework moves it for each attribute of the platform's styles", () => {
-  assert.equal(windows.length, 30);
+  assert.equal(windows.length, 36);
   for (const [name, take] of windows) {
-    const { windowAnimationStyle, attribute, window } = take.given;
+    const { windowAnimationStyle, attribute, window, resource } = take.given;
+    // An animator starts with the frame after the one it is started in, as on a device.
+    const late = resource.startsWith("@android:animator/") ? 20 : 0;
     const { animations, unresolved } = convert({ windowAnimationStyle, attribute, ...screen(take) });
     assert.deepEqual(unresolved, [], name);
     const box = { width: window[0], height: window[1] };
     // The first frame is read before the window has drawn with the animation.
     for (const [time, scaleX, scaleY, x, y, alpha, ...rest] of take.frames.slice(1)) {
       if (!rest.at(-1)) continue;
-      const shown = windowAt(animations, time, box);
+      const shown = windowAt(animations, time - late, box);
       const pairs = [[shown.scaleX, scaleX], [shown.scaleY, scaleY], [shown.x, x], [shown.y, y], [shown.alpha, alpha], ...shown.extension.map((side, index) => [side, -rest[index]])];
       for (const [actual, expected] of pairs) assert.ok(Math.abs(actual - expected) <= NEAR, `${name} at ${time} ms: ${actual}, not ${expected}`);
     }
@@ -83,4 +86,20 @@ test("a navigation without the facts around it stays unresolved", () => {
   assert.match(reason({ ...full, screenCornerRadius: undefined }), /corners of the screen/);
   const dialog = { ...full, windowAnimationStyle: "Animation.Activity", attribute: "launchTaskBehindSourceAnimation", window: [200, 300] };
   assert.match(reason(dialog), /share of the screen/);
+});
+
+test("the animators of a fragment's set run together or one after the other", () => {
+  const take = named("Animation.Activity", "fragmentOpenEnterAnimation");
+  const animator = (propertyName, valueFrom, valueTo, more = {}) => ({ type: "objectAnimator", arguments: { propertyName, valueFrom, valueTo, duration: 100, ...more } });
+  const set = (ordering, children) => ({ type: "set", arguments: ordering ? { ordering } : {}, children });
+  const run = (resource) => convert({ windowAnimationStyle: "App.Fragments", attribute: "fragmentOpenEnterAnimation", styles: { "App.Fragments": { fragmentOpenEnterAnimation: "@animator/in" } }, resources: { "@animator/in": resource }, ...screen(take) });
+  const starts = (resource) => run(resource).animations.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs]);
+  const parts = [animator("alpha", 0, 1), animator("translationX", "48dp", 0, { startOffset: 20 })];
+  assert.deepEqual(starts(set(undefined, parts)), [[0, 100], [20, 100]]);
+  assert.deepEqual(starts(set("sequentially", parts)), [[0, 100], [120, 100]]);
+  assert.deepEqual(starts(set("sequentially", [set(undefined, parts), animator("scaleX", 1, 2)])), [[0, 100], [20, 100], [120, 100]]);
+  const [, moved] = run(set(undefined, parts)).animations;
+  assert.deepEqual(moved.tracks[0].keyframes[0].value.operations[0].translate.x, { value: 48, unit: "dp" });
+  assert.equal(moved.trigger.phase, "enter");
+  assert.match(run(set(undefined, [animator("alpha", undefined, 1)])).unresolved[0].reason, /starts from the view's own/);
 });

@@ -79,7 +79,8 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "converted");
-  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "converted");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterTransition").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");
   for (const rule of Object.values(platforms).flat()) {

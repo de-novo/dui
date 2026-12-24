@@ -1,5 +1,7 @@
 package dui.host;
 
+import android.animation.Animator;
+import android.animation.AnimatorInflater;
 import android.content.res.TypedArray;
 import android.graphics.Insets;
 import android.graphics.Matrix;
@@ -52,6 +54,12 @@ final class WindowTakes {
     ATTRIBUTES.put("wallpaperIntraCloseExitAnimation", android.R.attr.wallpaperIntraCloseExitAnimation);
     ATTRIBUTES.put("windowEnterAnimation", android.R.attr.windowEnterAnimation);
     ATTRIBUTES.put("windowExitAnimation", android.R.attr.windowExitAnimation);
+    ATTRIBUTES.put("fragmentOpenEnterAnimation", android.R.attr.fragmentOpenEnterAnimation);
+    ATTRIBUTES.put("fragmentOpenExitAnimation", android.R.attr.fragmentOpenExitAnimation);
+    ATTRIBUTES.put("fragmentCloseEnterAnimation", android.R.attr.fragmentCloseEnterAnimation);
+    ATTRIBUTES.put("fragmentCloseExitAnimation", android.R.attr.fragmentCloseExitAnimation);
+    ATTRIBUTES.put("fragmentFadeEnterAnimation", android.R.attr.fragmentFadeEnterAnimation);
+    ATTRIBUTES.put("fragmentFadeExitAnimation", android.R.attr.fragmentFadeExitAnimation);
   }
 
   /** The window animation styles that the themes of the framework name. */
@@ -69,7 +77,26 @@ final class WindowTakes {
     });
   }
 
+  /** A fragment's view, which the framework's FragmentManager moves by the animator resource. */
+  private static Take animatorTake(Stage stage, String style, String attribute, int resource) {
+    FrameLayout screen = stage.show(WIDTH, HEIGHT, context -> {
+      FrameLayout made = new FrameLayout(context);
+      made.addView(new View(context), new FrameLayout.LayoutParams(stage.pixels(WIDTH), stage.pixels(HEIGHT)));
+      return made;
+    });
+    View view = screen.getChildAt(0);
+    Animator animator = stage.make(context -> AnimatorInflater.loadAnimator(context, resource));
+    animator.setTarget(view);
+    int length = (int) animator.getTotalDuration();
+    List<double[]> frames = stage.record(animator::start, length + EVERY * 2, EVERY, () -> new double[] {view.getScaleX(), view.getScaleY(), stage.dp(view.getTranslationX()), stage.dp(view.getTranslationY()), view.getAlpha(), 0, 0, 0, 0, animator.isRunning() ? 1 : 0});
+    String name = stage.make(context -> context.getResources().getResourceEntryName(resource));
+    Map<String, Object> given = Map.of("windowAnimationStyle", style, "attribute", attribute, "resource", "@android:animator/" + name, "window", List.of(WIDTH, HEIGHT), "duration", length);
+    return Take.of("window-" + style + "-" + attribute, given, "scaleX scaleY x y alpha left top right bottom running", frames);
+  }
+
   private static Take take(Stage stage, String style, String attribute, int resource) {
+    String folder = stage.make(context -> context.getResources().getResourceTypeName(resource));
+    if (folder.equals("animator")) return animatorTake(stage, style, attribute, resource);
     FrameLayout screen = stage.show(WIDTH, HEIGHT, context -> {
       FrameLayout made = new FrameLayout(context);
       made.addView(new View(context), new FrameLayout.LayoutParams(stage.pixels(WIDTH), stage.pixels(HEIGHT)));
