@@ -195,10 +195,20 @@ impl Builder<'_> {
         let width_auto = css_size_auto_with_pending(style, sm::StyleProperty::Width) == Some(true);
         let height_auto =
             css_size_auto_with_pending(style, sm::StyleProperty::Height) == Some(true);
-        if !width_auto && !height_auto {
+        // A share of the parent's width is automatic while the parent asks for the width of its
+        // contents (CSS Sizing 3 §5.2.1), so the control's own width still counts there.
+        let width_share = matches!(
+            style.values.get(&sm::StyleProperty::Width),
+            Some(sm::StyleValue::Length {
+                unit: sm::LengthUnit::Percent,
+                ..
+            })
+        );
+        if !width_auto && !height_auto && !width_share {
             return None;
         }
         let control = form_control_intrinsic_size(element, style, self.env, self.measurer);
+        let shared_width = control.width.clone().ok().filter(|_| width_share);
         let mut proven = |auto: bool, axis: &str, size: Result<f64, String>| {
             if !auto {
                 return None;
@@ -215,7 +225,7 @@ impl Builder<'_> {
         // zero-box measure fallback. The missing axes remain unknown evidence;
         // they are never written as proven zero dimensions.
         Some(IntrinsicSize {
-            width: proven(width_auto, "width", control.width),
+            width: shared_width.or_else(|| proven(width_auto, "width", control.width)),
             height: proven(height_auto, "height", control.height),
         })
     }

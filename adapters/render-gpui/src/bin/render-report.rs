@@ -36,6 +36,7 @@ fn report(path: &str, text: Rc<gpui::WindowTextSystem>) -> Result<RenderReport, 
             color_scheme_unproven,
             unresolved_labels: true,
             asset_dir: None,
+            page_references: Default::default(),
         },
     );
     let mut report = analyze_model(&model, &env);

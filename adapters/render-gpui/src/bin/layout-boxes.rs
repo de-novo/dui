@@ -43,6 +43,7 @@ fn boxes(
             color_scheme_unproven,
             unresolved_labels: true,
             asset_dir: None,
+            page_references: Default::default(),
         },
     );
     let layout = layout_shared(&model, &env, None, text).map_err(|error| error.to_string())?;

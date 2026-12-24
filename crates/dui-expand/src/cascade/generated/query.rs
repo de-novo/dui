@@ -39,6 +39,8 @@ pub(super) fn side(name: &str) -> Option<usize> {
         "first-letter" => Some(2),
         "first-line" => Some(3),
         "selection" => Some(4),
+        // Chromium's older name for the same box.
+        "placeholder" | "-webkit-input-placeholder" => Some(5),
         _ => None,
     }
 }

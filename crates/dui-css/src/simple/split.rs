@@ -25,11 +25,12 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
 /// model, so that no part of it is guessed.
 pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
     let raw = raw.trim();
+    let facts = crate::property_values::facts(css_property)?;
+    let initial = facts.initial.as_str();
     let raw = match crate::css_text::css_wide_keyword(raw) {
-        // None of these properties inherits, so `unset` is `initial`.
-        Some("initial" | "unset") => crate::property_values::facts(css_property)?
-            .initial
-            .as_str(),
+        Some("initial") => initial,
+        // `unset` names the value of the parent where the property inherits.
+        Some("unset") if crate::property_values::inherited(css_property) == Some(false) => initial,
         Some(_) => return None,
         None => raw,
     };

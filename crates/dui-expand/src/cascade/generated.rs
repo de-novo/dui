@@ -80,10 +80,14 @@ pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> 
 }
 
 /// Elements whose content is replaced or built by the engine generate no `::before` or
-/// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit.
-fn can_generate(record: &super::element_tree::ElementRecord) -> bool {
+/// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit. Only fields have
+/// a placeholder.
+fn can_generate(record: &super::element_tree::ElementRecord, slot: usize) -> bool {
     if record.namespace.is_svg() || record.opaque_component || is_generated(&record.tag) {
         return false;
+    }
+    if TAGS[slot] == super::selection_box::PLACEHOLDER_TAG {
+        return super::selection_box::holds_placeholder(&record.tag);
     }
     match record.tag.as_str() {
         "img" | "br" | "wbr" | "textarea" | "select" | "option" | "optgroup" | "video"
@@ -180,10 +184,9 @@ pub(super) fn insert_candidates(
         }
         if let sm::Node::Element(host) = node
             && let Some(&element) = tree.by_id.get(&host.id)
-            && can_generate(tree.element(element))
         {
             for slot in 0..TAGS.len() {
-                if !possible(element, slot) {
+                if !can_generate(tree.element(element), slot) || !possible(element, slot) {
                     continue;
                 }
                 let at = if slot == 0 { 0 } else { host.children.len() };
@@ -365,8 +368,10 @@ fn detach_host_boxes(host: &mut sm::Element, parent: Result<Option<&str>, ()>) {
     let mut highlights = Vec::new();
     for child in std::mem::take(&mut host.children) {
         let mut generated = match child {
-            sm::Node::Element(generated) if generated.tag == super::selection_box::TAG => {
-                highlights.push(generated);
+            sm::Node::Element(generated)
+                if let Some(part) = super::selection_box::part(&generated.tag) =>
+            {
+                highlights.push((part, generated));
                 continue;
             }
             sm::Node::Element(generated) if is_generated(&generated.tag) => generated,
@@ -416,8 +421,8 @@ fn detach_host_boxes(host: &mut sm::Element, parent: Result<Option<&str>, ()>) {
         host.generated_boxes = Some(Box::new(boxes));
     }
     host.unresolved_style.extend(unproven);
-    for highlight in highlights {
-        super::selection_box::fold(host, highlight);
+    for (part, highlight) in highlights {
+        super::selection_box::fold(host, part, highlight);
     }
 }
 

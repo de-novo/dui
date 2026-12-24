@@ -1,13 +1,13 @@
 //! Logical properties in proven and unproven writing modes.
 
-use crate::support::cases::{border_logical_case, expand};
+use crate::support::cases::{border_logical_case, expand, expand_stylesheet};
 use crate::support::model::{
     class, close_static_document, declaration, element, model, model_with_keyframes,
 };
 use crate::support::rules::{
     border_reset_rule, border_width_value, keyframes, logical_length_rule, rule,
 };
-use crate::support::values::target;
+use crate::support::values::{style_of, target};
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
 
@@ -327,4 +327,16 @@ fn physical_overflow_cache_separates_inline_competitors_in_both_orders() {
             );
         }
     }
+}
+
+#[test]
+fn a_border_side_named_by_the_text_direction_takes_a_colour_variable() {
+    let css = ".quote { --line: oklch(92.8% .006 264.531); border: 0 solid;
+        border-inline-start-width: 4px; border-inline-start-color: var(--line) }";
+    let elements = expand_stylesheet(css, &["quote"]);
+    let color = style_of(&elements[0], sm::StyleProperty::BorderLeftColor);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value, .. }) if value == "#e5e7eb"),
+        "{color:?}"
+    );
 }
