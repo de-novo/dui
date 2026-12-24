@@ -16,6 +16,7 @@ let configurations: [(String, UIButton.Configuration)] = [
   ("filled", .filled()), ("tinted", .tinted()), ("gray", .gray()),
   ("plain", .plain()), ("bordered", .bordered()), ("bordered-prominent", .borderedProminent()),
   ("glass", .glass()), ("prominent-glass", .prominentGlass()),
+  ("clear-glass", .clearGlass()), ("prominent-clear-glass", .prominentClearGlass()),
 ]
 
 let buttonSpecs: [Spec] = configurations.map { name, configuration in
@@ -134,7 +135,7 @@ let spacingSpecs: [Spec] = [
 ]
 
 let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listLineSpecs + textAreaSpecs
-  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainSpecs
+  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainSpecs + variantSpecs + imageSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec

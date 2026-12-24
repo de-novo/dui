@@ -28,7 +28,7 @@ func shownMonth<View: UICalendarView>(_ view: View, month: Int, _ selection: UIC
   return view
 }
 
-private func calendarView(_ selection: UICalendarSelection?, from first: Int? = nil, to last: Int? = nil, month: Int = 1) -> UIView {
+func calendarView(_ selection: UICalendarSelection?, from first: Int? = nil, to last: Int? = nil, month: Int = 1) -> UIView {
   let view = UICalendarView()
   if let first, let last {
     view.availableDateRange = DateInterval(
