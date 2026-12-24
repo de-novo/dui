@@ -13288,6 +13288,10 @@
             },
             "drawing": {
               "$ref": "#/$defs/drawing"
+            },
+            "pixelsPerUnit": {
+              "type": "number",
+              "exclusiveMinimum": 0
             }
           }
         },

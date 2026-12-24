@@ -29,6 +29,8 @@ import UIKit
 }
 
 @MainActor func pages(_ root: UIViewController, _ name: String) async {
+  // The first page of an app comes late, while UIKit loads what it needs.
+  _ = await turn(root, .horizontal, .forward, 20)
   var found: Facts = ["rightToLeft": root.view.effectiveUserInterfaceLayoutDirection == .rightToLeft]
   found["horizontal forward"] = await turn(root, .horizontal, .forward, 20)
   found["horizontal reverse"] = await turn(root, .horizontal, .reverse, 20)

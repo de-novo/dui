@@ -32,36 +32,73 @@ import UIKit
   [box, field].forEach { $0.removeFromSuperview() }
 }
 
-/// What a view of the application is given that moves beside a transition of the system.
+/// A transition of the application's own: the screen fades in evenly.
+private final class Fade: NSObject, UIViewControllerAnimatedTransitioning, UIViewControllerTransitioningDelegate {
+  func transitionDuration(using context: UIViewControllerContextTransitioning?) -> TimeInterval { 0.8 }
+  func animateTransition(using context: UIViewControllerContextTransitioning) {
+    let shown = context.view(forKey: .to)!
+    context.containerView.addSubview(shown)
+    shown.alpha = 0
+    UIView.animate(withDuration: 0.8, delay: 0, options: .curveLinear) { shown.alpha = 1 } completion: { context.completeTransition($0) }
+  }
+  func animationController(forPresented _: UIViewController, presenting _: UIViewController, source _: UIViewController) -> UIViewControllerAnimatedTransitioning? { self }
+}
+
+/// Views of the application that move beside a transition of the system: `around` is in the window,
+/// and `inside` where the transition draws the two screens.
+@MainActor private func beside(_ from: UIViewController, _ window: UIWindow, _ start: () -> Void) async -> Facts {
+  let boxes = [UIView(frame: CGRect(x: 20, y: 300, width: 20, height: 20)), UIView(frame: CGRect(x: 20, y: 340, width: 20, height: 20))]
+  window.addSubview(boxes[0])
+  start()
+  let coordinator = from.transitionCoordinator ?? from.presentedViewController?.transitionCoordinator
+  coordinator?.containerView.addSubview(boxes[1])
+  coordinator?.animateAlongsideTransition(in: window, animation: { _ in boxes[0].center.x += 100 })
+  coordinator?.animate(alongsideTransition: { _ in boxes[1].center.x += 100 }) { _ in boxes.forEach { $0.removeFromSuperview() } }
+  // The coordinator is gone when the transition is over.
+  let told: Facts = ["duration": coordinator?.transitionDuration ?? -1, "curve": coordinator?.completionCurve.rawValue ?? -1]
+  var steps: [[[Double]]] = [[], []]
+  var given: [[Facts]] = []
+  await Frames.during(1.2) { time in
+    if given.isEmpty { given = boxes.map { animations(of: $0.layer) } }
+    for (index, box) in boxes.enumerated() {
+      guard let x = box.layer.presentation()?.position.x, steps[index].last?[1] != rounded(x) else { continue }
+      steps[index].append([rounded(time), rounded(x)])
+    }
+  }
+  return told.merging([
+    "around": ["animations": given.first ?? [], "steps": steps[0]], "inside": ["animations": given.last ?? [], "steps": steps[1]],
+  ]) { $1 }
+}
+
 @MainActor func alongside(_ root: UIViewController) async {
   var found: [Facts] = []
-  let beside = { (name: String, from: UIViewController, start: () -> Void) in
-    let box = UIView(frame: CGRect(x: 20, y: 300, width: 20, height: 20))
-    from.view.window!.addSubview(box)
-    start()
-    let coordinator = from.transitionCoordinator
-    coordinator?.animate(alongsideTransition: { _ in box.center.x += 100 }) { _ in box.removeFromSuperview() }
-    await pause(0.05)
-    found.append(["name": name, "duration": coordinator?.transitionDuration ?? -1, "curve": coordinator?.completionCurve.rawValue ?? -1, "animations": animations(of: box.layer)])
-    await pause(1.2)
+  // A screen that covers another one takes its view out of the window.
+  let window = root.view.window!
+  let see = { (name: String, from: UIViewController, start: () -> Void) in
+    found.append(await beside(from, window, start).merging(["name": name]) { $1 })
+    Record.shared.write("alongside", found)
   }
   let styles: [(String, UIModalTransitionStyle, UIModalPresentationStyle)] = [("cover", .coverVertical, .fullScreen), ("dissolve", .crossDissolve, .fullScreen), ("flip", .flipHorizontal, .fullScreen), ("page sheet", .coverVertical, .pageSheet), ("form sheet", .coverVertical, .formSheet)]
   for (name, style, presentation) in styles {
     let shown = UIViewController()
     shown.view.backgroundColor = .yellow
     (shown.modalTransitionStyle, shown.modalPresentationStyle) = (style, presentation)
-    await beside(name + " comes", root) { root.present(shown, animated: true) }
-    await beside(name + " goes", root) { root.dismiss(animated: true) }
+    await see(name + " comes", root) { root.present(shown, animated: true) }
+    await see(name + " goes", root) { root.dismiss(animated: true) }
   }
+  let (own, fade) = (UIViewController(), Fade())
+  (own.modalPresentationStyle, own.transitioningDelegate) = (.fullScreen, fade)
+  await see("own comes", root) { root.present(own, animated: true) }
+  root.dismiss(animated: false)
+  await pause(0.5)
   let navigation = UINavigationController(rootViewController: UIViewController())
   navigation.modalPresentationStyle = .fullScreen
   root.present(navigation, animated: false)
   await pause(0.5)
-  await beside("push", navigation) { navigation.pushViewController(UIViewController(), animated: true) }
-  await beside("pop", navigation) { navigation.popViewController(animated: true) }
+  await see("push", navigation) { navigation.pushViewController(UIViewController(), animated: true) }
+  await see("pop", navigation) { navigation.popViewController(animated: true) }
   root.dismiss(animated: false)
   await pause(0.5)
-  Record.shared.write("alongside", found)
 }
 
 @MainActor func tilts() {
