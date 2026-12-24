@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|uikit-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -38,11 +38,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { marks, windowEnd } from "./picture-diff.mjs";
+import { exactMarks, marks, windowEnd } from "./picture-diff.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, proofsPath, triedPictures, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
@@ -66,6 +67,18 @@ const HOSTS = {
     compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
+  },
+  // Small trees of UIKit's own objects that show one native value each, for the values that no
+  // browser can show; see scripts/platforms/value-cases.mjs.
+  "uikit-values": {
+    measured: "rules/controls/measured/uikit-values.v1.json",
+    pictures: "target/uikit-values/pictures",
+    margin: 8,
+    windowColor: "window",
+    // Catalyst draws every layer with two pixels for a point and shrinks a picture at 1x.
+    scale: 2,
+    values: "uikit",
+    compared: () => true,
   },
   // The panels that iOS lays out itself, cut from pictures of a simulated iPhone; see
   // scripts/platforms/ios-panels.mjs. A panel reaches to the sides of the screen.
@@ -218,9 +231,10 @@ const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 /// How many pixels of the compared pictures one point has.
 const scale = Number(option("--scale", host.scale ?? 1));
-const measured = read(host.measured);
+const measured = host.values ? valueCases(host.values, read(host.measured)) : read(host.measured);
 const tables = lookTables();
-const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
+const drawn = (one) => Boolean(host.values || controlOf(tables, lookOf(one), one.kind));
+const modelOf = host.values ? valueModel(host.values, host.margin, windowOf) : model;
 
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
@@ -413,12 +427,15 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
   return pixels <= near * width * height * scale ** 2 ? "near" : "different";
 }
 
+/// A case that is there for the pixels an edge covers is compared pixel for pixel.
+const marksOf = (one) => (one.exact ? exactMarks : marks);
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
-  const mark = marks(dui, platform, limit);
+  const mark = marksOf(job.case)(dui, platform, limit);
   const rects = textRects(job.case);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text] = [0, 0];
@@ -448,7 +465,7 @@ for (const [id, one] of Object.entries(measured.cases)) {
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
+    fs.writeFileSync(file, JSON.stringify(modelOf(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
     jobs.push({ id, scene, case: one, name, width, height, model: file, host: picture,
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
@@ -484,7 +501,7 @@ const most = Number(option("--pixels", "8"));
 const near = Number(option("--near", "2")) / 100;
 const rows = jobs.map((job) => {
   const shown = rootOf(job).children[0];
-  const open = (shown.control ?? shown.children[0].control).open ?? [];
+  const open = (shown.control ?? shown.children?.[0]?.control)?.open ?? [];
   const found = compare(job, limit);
   return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
 });
@@ -546,7 +563,7 @@ async function recordProofs(rows) {
     const entry = shown.get(draw.cell) ?? {};
     shown.set(draw.cell, entry);
     if (entry.shown || JSON.parse(fs.readFileSync(`${draw.png}.json`, "utf8")).error) continue;
-    const changed = marks(readPng(draw.png), readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    const changed = marksOf(draw.picture.job.case)(readPng(draw.png), readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
     if (changed) entry.shown = draw.picture.name;
     else entry.unseen ??= draw.picture.name;
   }

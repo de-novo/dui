@@ -101,7 +101,8 @@ test("fonts: system sizes, weights and text styles of the Human Interface Guidel
   ])
     assert.deepEqual(
       drawn([style(platform, name)]),
-      { fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight },
+      // A label leaves out the line gap of its font.
+      { ...(platform === "iOS" ? { fontLeading: "none" } : {}), fontSize: size + "dp", fontFamily: "system-ui", fontWeight: weight },
       platform + " " + name,
     );
   const system = (name, args) => [U + "UILabel.font", api("UIKit.UIFont." + name, args)];
@@ -429,16 +430,13 @@ test("attributed strings and paragraph styles", () => {
     textDecorationStyle: "dashed",
   });
   assert.equal(drawn([[K + "underlineStyle", ["patternDash"]]]).textDecorationLine, "none");
-  // NSAttributedString.h: `byWord` draws the line only under the words.
-  assert.deepEqual(drawn([[K + "underlineStyle", ["single", "byWord"]]]), {
-    textDecorationLine: "underline",
-    textDecorationStyle: "solid",
-    textDecorationSkipSpaces: "all",
-  });
-  assert.equal(
-    drawn([[K + "strikethroughStyle", ["single", "byWord"]]]).textDecorationSkipSpaces,
-    "all",
-  );
+  // NSAttributedString.h: `byWord` draws the line only under the words. A label, a drawn
+  // string and TextKit 2 draw it through the spaces too (measured, `text-underlined-words`).
+  for (const key of ["underlineStyle", "strikethroughStyle"]) {
+    const owned = (owner) => convertElement([{ platform: "iOS", path: `UIKit.NSAttributedString.Key.${key}`, value: ["single", "byWord"], owner, from }]);
+    const skips = (owner) => owned(owner).style.some(({ property }) => property === "textDecorationSkipSpaces");
+    assert.deepEqual([skips("NSLayoutManager"), skips("UILabel"), skips(undefined)], [true, false, false]);
+  }
   // NSFontDescriptor.h: "Glyph advancement"; 0 leaves the advances of the font.
   assert.deepEqual(drawn([[U + "UIFontDescriptor.AttributeName.fixedAdvance", 9, "dp"]]), {
     fixedGlyphAdvance: "9dp",
@@ -459,7 +457,7 @@ test("attributed strings and paragraph styles", () => {
       [P + "minimumLineHeight", 20, "dp"],
       [P + "maximumLineHeight", 0, "dp"],
     ]),
-    { minLineBoxHeight: "20dp", maxLineBoxHeight: "none" },
+    { minLineBoxHeight: "20dp", leadingDistribution: 1, maxLineBoxHeight: "none" },
   );
   assert.deepEqual(
     drawn([
@@ -964,15 +962,16 @@ test("SwiftUI line heights: a multiple of the point size, a fixed total, or the 
 });
 
 test("NSParagraphStyle lineHeightMultiple: a multiple of the font's natural line height, 0 for none", () => {
+  // TextKit adds all of the extra height above the glyphs (measured, `text-line-multiple`).
   for (const on of [
     U + "NSMutableParagraphStyle.",
     U + "NSParagraphStyle.",
     A + "NSParagraphStyle.",
   ]) {
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", 1.5]]), { lineHeightMultiple: 1.5 });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 1.5]]), { lineHeightMultiple: 1.5, leadingDistribution: 1 });
     // "The default value of this property is 0.0": the natural line height.
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", 0]]), { lineHeightMultiple: "none" });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 0]]), { lineHeightMultiple: "none", leadingDistribution: 1 });
     // "(if positive)": another factor leaves it too.
-    assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none" });
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none", leadingDistribution: 1 });
   }
 });

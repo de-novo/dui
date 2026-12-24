@@ -131,16 +131,20 @@ export function depthTurn(value, unit) {
 }
 
 const EDGES = ["top", "right", "bottom", "left"];
-/** `CALayer.edgeAntialiasingMask`. Its bottom edge is the one of the least y, which is drawn
- * at the top where y grows downwards. */
-export function smoothedEdges(value, unit, { yAxis }) {
-  if (unit !== undefined || !Array.isArray(value)) return;
-  const [low, high] = yAxis === "down" ? ["top", "bottom"] : ["bottom", "top"];
+/** `CALayer.edgeAntialiasingMask` of a layer that `allowsEdgeAntialiasing`; one that does not
+ * smooths none, whatever its mask says, and UIKit's layers do not unless they are told to. Its bottom edge is the one of the least y, which is
+ * drawn at the top where y grows downwards. */
+function layerEdges(entries) {
+  const { allows, mask } = Object.fromEntries(entries.map(({ fact, rule }) => [rule.part, fact]));
+  if (allows && typeof allows.value !== "boolean") return;
+  const sides = mask ? mask.value : ["layerLeftEdge", "layerRightEdge", "layerBottomEdge", "layerTopEdge"];
+  if (!Array.isArray(sides)) return;
+  const phone = (allows ?? mask).platform === "iOS";
+  const [low, high] = phone || mask?.yAxis === "down" ? ["top", "bottom"] : ["bottom", "top"];
   const names = { layerLeftEdge: "left", layerRightEdge: "right", layerBottomEdge: low, layerTopEdge: high };
-  if (!value.every((name) => Object.hasOwn(names, name))) return;
-  const edges = new Set(value.map((name) => names[name]));
-  if (edges.size === EDGES.length) return word("auto");
-  return word(EDGES.filter((edge) => edges.has(edge)).join(" ") || "none");
+  if (!sides.every((name) => Object.hasOwn(names, name))) return;
+  const edges = new Set((allows?.value ?? !phone) ? sides.map((name) => names[name]) : []);
+  return [{ property: "edgeAntialiasing", value: word(EDGES.filter((edge) => edges.has(edge)).join(" ") || "none") }];
 }
 
 const dp = (field, least = -Infinity) => {
@@ -299,6 +303,7 @@ export const lightBlend = (value, unit) =>
   unit === undefined && Object.hasOwn(BLENDS, value) ? word(BLENDS[value]) : undefined;
 
 export const OPEN_PROPERTY_GROUPS = {
+  layerEdges: [layerEdges, "The edges that a layer smooths are a list of its four, for a layer that may smooth them"],
   monochrome: [monochrome, "A monochrome effect needs an opaque color, its amount and its bias"],
   threshold: [threshold, "An alpha threshold needs its color and its amount"],
   invisibleMarks: [invisibleMarks, "The marks of invisible characters are switched on or off"],
@@ -312,7 +317,6 @@ export const OPEN_PROPERTY_KINDS = {
   luminanceFilter,
   matrixFields,
   layerPerspective,
-  smoothedEdges,
   styleShadow,
   depthTurn,
   gridColor,

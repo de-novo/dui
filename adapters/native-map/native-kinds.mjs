@@ -451,7 +451,18 @@ function layerShadow(entries) {
   if (clips.value || opacity.value === 0) return [{ property: "filter", value: filters() }];
   if (!flipped && points(offset.height) !== 0) return;
   const shadow = dropShadow({ color, radius, opacity, x: offset.width, y: offset.height });
-  return shadow && [{ property: "filter", value: filters(shadow) }];
+  if (!shadow) return;
+  // A path casts the shadow in place of what the layer draws (`shadowOutline`).
+  const path = entries[0].fact.siblings?.(`${entries[0].fact.platform}/QuartzCore.CALayer.shadowPath`)?.value;
+  return path ? outlinedShadow(shadow) : [{ property: "filter", value: filters(shadow) }];
+}
+
+function outlinedShadow({ x, y, blur, color }) {
+  const lengths = { shadowX: x, shadowY: y, shadowBlur: blur, shadowSpread: dp(0) };
+  return [
+    ...Object.entries(lengths).map(([property, length]) => ({ property, value: { kind: "length", ...length } })),
+    { property: "shadowColor", value: { kind: "color", value: color } },
+  ];
 }
 
 // The geometry properties of a layer-backed view: its size is `bounds`, its place is the

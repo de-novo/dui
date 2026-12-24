@@ -497,6 +497,8 @@ function convertCompound(rule, fact) {
       continue;
     }
     if (!write) return;
+    // `owner` names the only ones that do this with the value, such as a text system.
+    if (write.when?.owner && !write.when.owner.includes(fact.owner)) continue;
     if (write.when) {
       const set = args[write.when.field]?.value;
       const members = Array.isArray(set) ? set : [set];

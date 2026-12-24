@@ -1171,8 +1171,8 @@ pub enum StyleProperty {
     /// counter styles in place of the number and `{enclosing}` in place of the marker of the
     /// outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`).
     ListMarkerFormat,
-    /// How much of the line gap of its font a line keeps: `none` leaves it out
-    /// (`usesFontLeading`), and the others are the variants of a system font (SwiftUI
+    /// How much of the line gap of its font a line keeps: `none` leaves it out, `below` keeps
+    /// the whole gap under the line (`usesFontLeading`), and the others are the variants of a system font (SwiftUI
     /// `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`).
     FontLeading,
     /// The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`,
