@@ -237,7 +237,15 @@ impl PlacedCard {
         let painter = SharedPainter::new(context, env, &layout.coverage, self.scale)
             .with_known(std::mem::take(&mut self.known))
             .with_canvas(&self.root.id, background);
+        let t0 = std::time::Instant::now();
         painter.paint_tree(&self.root, window, cx);
+        if std::env::var_os("COUNT").is_some() {
+            eprintln!(
+                "TIME run {:.1} | {}",
+                t0.elapsed().as_secs_f64() * 1e3,
+                crate::pen::span::report()
+            );
+        }
         self.known = painter.into_known();
     }
 }

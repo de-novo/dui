@@ -170,7 +170,7 @@ mod native {
             }
         };
         if env::var_os("COUNT").is_some() {
-            for _ in 0..8 {
+            for _ in 0..40 {
                 drive("getting ready", 1, |_| (), watched, window, cx);
             }
             return;

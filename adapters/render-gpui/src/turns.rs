@@ -66,7 +66,10 @@ fn alone<R>(paint: impl FnOnce() -> R) -> R {
 pub(crate) fn step(paint: impl FnOnce()) {
     match turn() {
         Turn::Free => paint(),
-        Turn::Now(_) => alone(paint),
+        Turn::Now(_) => {
+            let _span = crate::pen::span::span("t.now");
+            alone(paint)
+        }
         Turn::Done(_) | Turn::Later => {}
     }
 }

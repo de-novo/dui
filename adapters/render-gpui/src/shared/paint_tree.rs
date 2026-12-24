@@ -143,10 +143,17 @@ impl SharedPainter<'_> {
 
 impl<'a> SharedPainter<'a> {
     pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
+        let lights = crate::pen::span::span("t.lights");
         self.find_light_anchors(root);
+        drop(lights);
+        let glass = crate::pen::span::span("t.glass");
         self.find_glass(root);
+        drop(glass);
+        let ordered = crate::pen::span::span("t.order");
         let steps = crate::paint_order::order(self, root);
+        drop(ordered);
         collect_raised(&steps, &mut self.raised.borrow_mut());
+        let _steps = crate::pen::span::span("t.steps");
         self.paint_steps(&steps, window, cx);
         turns::step(|| {
             // Blend modes and backdrop filters whose backdrop is the page.
