@@ -40,8 +40,8 @@
           "horizontalSizeClass": null,
           "verticalSizeClass": null,
           "isLuminanceReduced": null,
-          "appearsActive": {"states":{"true":null,"false":"inactive"},"on":["button:bordered-prominent"]},
-          "controlActiveState": {"states":{"key":null,"active":null,"inactive":"inactive"},"on":["button:bordered-prominent"]}
+          "appearsActive": {"states":{"true":null,"false":"inactive"},"on":["button:default"]},
+          "controlActiveState": {"states":{"key":null,"active":null,"inactive":"inactive"},"on":["button:default"]}
         }
       }
     }

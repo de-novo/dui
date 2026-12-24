@@ -86,7 +86,8 @@ function asText(entry, { bare = [] }) {
 
 /** Which side of its page a bar stands on, and its size. Without tabs there is no bar. */
 function sideOf({ sides, sized }, given) {
-  const side = sides && own(sides.of, lastName(given[sides.by]));
+  const by = sides && [sides.by].flat().find((name) => given[name] !== undefined);
+  const side = by && own(sides.of, lastName(given[by]));
   const size = sized && lastName(given[sized]);
   return { isHidden: side === null, look: { ...(side ? { variant: side } : {}), ...(size && size !== "regular" ? { size } : {}) } };
 }

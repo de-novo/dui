@@ -229,6 +229,13 @@ function segmentOf(view) {
   return { type: view.type, control: { kind: "segment", ...(disabled === true ? { numbers: { off: 1 } } : {}) }, slots };
 }
 
+/** The same on macOS, where the buttons are segments in each style that shows them, and a menu
+ * shows its name only. */
+function segmentGroup({ content = [], label, ...slots }, { controlGroupStyle }) {
+  const isMenu = !["automatic", "navigation"].includes(lastName(controlGroupStyle) ?? "automatic");
+  return { slots: isMenu ? { ...slots, ...(label ? { label } : {}) } : { ...slots, content: content.map(segmentOf) } };
+}
+
 /** What a `ControlGroup` makes of its buttons: segments of which none is chosen, or the rows of a
  * menu. Those that stand apart stay buttons. */
 function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
@@ -239,4 +246,4 @@ function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
   return { slots: { ...shown, content: content.map(segmentOf) } };
 }
 
-export const UIKIT_BARS = { controlGroup, navigationItem, navigationBar, tools, screen };
+export const UIKIT_BARS = { controlGroup, segmentGroup, navigationItem, navigationBar, tools, screen };

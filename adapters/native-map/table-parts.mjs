@@ -9,6 +9,7 @@ import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { rowLabel } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
+import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -174,7 +175,8 @@ function rowed(list, rule, kindOf) {
   const edits = editsOf(given, rule);
   if (!rule.loose) return withRows(list, { edits });
   const [[usual], rest] = takenOut(list, rule.badges ? [PROMINENCE] : []);
-  const filled = withChildren(rest, (items) => inSections(items.flatMap(rowsOf({ usual, edits })), rule.sections[0], control));
+  const [[spacing], bare] = takenOut(rest, ["listSectionSpacing"]);
+  const filled = withChildren(bare, (items) => spaced(inSections(items.flatMap(rowsOf({ usual, edits })), rule.sections[0], control), spacing));
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 
