@@ -33282,6 +33282,59 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSScrubber.backgroundColor",
+      "writes": [
+        {
+          "property": "fillLayers",
+          "kind": "keyword",
+          "values": {
+            "scrubberTexturedBackground": {
+              "kind": "fillLayers",
+              "layers": [
+                {
+                  "paint": {
+                    "kind": "linearGradient",
+                    "angle": 90,
+                    "repeating": true,
+                    "stops": [
+                      {
+                        "color": "#444444",
+                        "start": {
+                          "value": 0,
+                          "unit": "px"
+                        },
+                        "end": {
+                          "value": 3,
+                          "unit": "px"
+                        }
+                      },
+                      {
+                        "color": "#333333",
+                        "start": {
+                          "value": 3,
+                          "unit": "px"
+                        },
+                        "end": {
+                          "value": 4,
+                          "unit": "px"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "partial": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
       "property": "tickMarks",
       "kind": "nonnegativeInteger",

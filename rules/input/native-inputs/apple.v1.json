@@ -5536,7 +5536,6 @@
       "AppKit.NSImage.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
-      "AppKit.NSScrubber.backgroundColor",
       "AppKit.NSTableRowView.backgroundColor",
       "AppKit.NSTableView.backgroundColor",
       "AppKit.NSTableViewRowAction.backgroundColor",
@@ -8289,7 +8288,6 @@
       "AppKit.NSBrowserCell.branchImage",
       "AppKit.NSBrowserCell.highlightedBranchImage",
       "AppKit.NSColor.patternImage",
-      "AppKit.NSColor.scrubberTexturedBackgroundColor",
       "AppKit.NSTextAttachment.bounds",
       "AppKit.NSTextAttachment.lineLayoutPadding"
      ]
