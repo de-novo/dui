@@ -1,0 +1,74 @@
+{
+  "description": "What color an icon of Flutter has that says none. `icons`: the classes that ask the nearest `IconTheme`, not the text around them. `data`: the class of an icon theme, whose arguments become facts of the icon, those of `lengths` in dp. `roots`: the themes of an app, and the look that has the color of their icons. `themes`: the widgets that give a theme of their own; one with `merges` keeps the rest of the theme around it, another has `color` when it says none. `controls` and `classes`: where a control colors its icons itself, in all of its slots or in those listed.",
+  "sources": [
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/widgets/icon.dart", "facts": "an icon takes the color of the nearest IconTheme"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart", "facts": "the icon theme of a Material theme: 87% black in a light one, white in a dark one"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/cupertino/theme.dart", "facts": "the icon theme of a Cupertino theme: its primary color"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/tree/3.50.4/packages/flutter/lib/src/material", "facts": "the controls that put an IconTheme around their parts"}
+  ],
+  "platforms": {
+    "flutter": {
+      "icons": {
+        "usual": "flutter",
+        "platform": "Flutter",
+        "data": "widgets.IconThemeData",
+        "lengths": ["size"],
+        "icons": {"widgets.Icon": true, "material.AnimatedIcon": true},
+        "roots": {"material.MaterialApp": "flutter", "material.Theme": "flutter", "material.AnimatedTheme": "flutter", "cupertino.CupertinoApp": "cupertino", "cupertino.CupertinoTheme": "cupertino"},
+        "themes": {
+          "widgets.IconTheme": {
+            "color": [0, 0, 0, 255]
+          },
+          "widgets.IconTheme.merge": {"merges": true}
+        },
+        "controls": {
+          "cupertino/back-button": true,
+          "cupertino/button": true,
+          "cupertino/menu-item": true,
+          "cupertino/search-field": true,
+          "cupertino/tab-bar-item": ["icon"],
+          "flutter/alert-dialog": ["icon"],
+          "flutter/autocomplete-field": ["outside-icon", "leading-icon", "trailing-icon"],
+          "flutter/avatar": ["content"],
+          "flutter/back-button": true,
+          "flutter/button": true,
+          "flutter/chip": ["avatar", "icon", "trailing-icon"],
+          "flutter/classic-tab-bar-item": ["icon"],
+          "flutter/date-picker": ["mode-icon"],
+          "flutter/drop-down-button": ["trailing-icon"],
+          "flutter/drop-down-list": ["leading-icon", "trailing-icon"],
+          "flutter/floating-action-button": true,
+          "flutter/grid-cell": true,
+          "flutter/icon-button": true,
+          "flutter/list-row": true,
+          "flutter/menu-button": ["icon"],
+          "flutter/navigation-bar": ["leading", "title", "actions", "content"],
+          "flutter/navigation-drawer-item": ["icon"],
+          "flutter/navigation-rail-item": ["icon"],
+          "flutter/password-field": ["outside-icon", "leading-icon", "trailing-icon"],
+          "flutter/search-field": ["leading-icon", "trailing-icon"],
+          "flutter/switch": ["icon"],
+          "flutter/tab": true,
+          "flutter/tab-bar-item": ["icon"],
+          "flutter/text-area": ["outside-icon", "leading-icon", "trailing-icon"],
+          "flutter/text-field": ["outside-icon", "leading-icon", "trailing-icon"],
+          "flutter/text-selection-toolbar": true,
+          "flutter/time-input": ["mode-icon"],
+          "flutter/time-picker": ["mode-icon"]
+        },
+        "classes": {
+          "cupertino.CupertinoSegmentedControl": true,
+          "material.CheckboxMenuButton": true,
+          "material.CheckedPopupMenuItem": true,
+          "material.DropdownMenuEntry": true,
+          "material.ExpansionTile": ["leading", "title", "supporting-text", "trailing"],
+          "material.MenuItemButton": true,
+          "material.RadioMenuButton": true,
+          "material.SegmentedButton": true,
+          "material.SubmenuButton": true,
+          "material.ToggleButtons": true
+        }
+      }
+    }
+  }
+}

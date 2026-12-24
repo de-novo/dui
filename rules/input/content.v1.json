@@ -163,6 +163,7 @@
           "inputDecorationTheme": {"by":"material.InputDecorationTheme","gives":["isDense","isCollapsed","floatingLabelBehavior","visualDensity","alignLabelWithHint","hintMaxLines"]},
           "sliderTheme": {"by":"material.SliderTheme","gives":["year2023","trackGap","trackShape","thumbShape","tickMarkShape","overlayShape","valueIndicatorShape","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","rangeValueIndicatorShape","showValueIndicator"]},
           "progressIndicatorTheme": {"by":"material.ProgressIndicatorTheme","gives":["year2023","trackGap"]},
+          "iconTheme": {"gives": []},
           "snackBarTheme": {"gives":["behavior","showCloseIcon"]},
           "bottomNavigationBarTheme": {"by":"material.BottomNavigationBarTheme","gives":["type","landscapeLayout","showSelectedLabels","showUnselectedLabels"]},
           "actionIconTheme": {"by":"material.ActionIconTheme","gives":["backButtonIconBuilder","closeButtonIconBuilder","drawerButtonIconBuilder","endDrawerButtonIconBuilder"]},

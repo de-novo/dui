@@ -5,7 +5,8 @@ import 'package:flutter/material.dart' hide Ink;
 import 'cases.dart';
 import 'options.dart';
 
-const _drawn = {'block': 32, 'slot': 'content'};
+/// The content of a step stands in no icon theme of the stepper, so an icon there has the app's.
+const _drawn = {'block': 32, 'themed': true, 'slot': 'content'};
 
 /// The states of a step that our model tells apart, as the control's own.
 Map<String, Object> _factsOf(StepState state) => switch (state) {
@@ -63,7 +64,7 @@ Spec _steps(
             if (!isLying && at == open) ...[_drawn, ...written],
           ],
         },
-      if (isLying) ...[const {'block': 32, 'slot': 'body'}, ...written],
+      if (isLying) ...[const {'block': 32, 'themed': true, 'slot': 'body'}, ...written],
     ],
     build: (_) => SizedBox(
       width: 400,

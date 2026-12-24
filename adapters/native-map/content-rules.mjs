@@ -28,6 +28,7 @@ function tableOf(platform) {
     themes: table.themes ?? base.themes,
     words: table.words ?? base.words,
     tooltips: table.tooltips ?? base.tooltips,
+    icons: table.icons ?? base.icons,
   };
 }
 const tables = new Map();
