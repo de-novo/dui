@@ -168,7 +168,7 @@ impl Viewer {
                 );
         }
         match &card.frame {
-            Err(error) => body.child(error.clone()).child(card.source.clone()),
+            Err(error) => body.child(error.clone()).children(card.source.clone()),
             Ok(frame) => self.node_details(body, card, frame),
         }
     }
@@ -386,14 +386,14 @@ impl Viewer {
             .nodes
             .get(&node.id)
             .and_then(|n| location(&n["location"]))
-            .unwrap_or_else(|| card.source.clone());
+            .or_else(|| card.source.clone());
         body = body
             .child(div().font_weight(FontWeight::BOLD).child(node.id.clone()))
             .child(format!(
                 "x {:.1}    y {:.1}    ·    {:.1} × {:.1}",
                 node.x, node.y, node.width, node.height
             ))
-            .child(div().text_color(rgb(p.secondary)).child(source));
+            .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
         for issue in self.node_issues(frame, &node.unresolved) {
             body = body.child(issue);
         }
