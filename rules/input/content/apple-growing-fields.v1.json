@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "description": "A text field of SwiftUI with the axis `vertical` grows with its lines; with `horizontal` it stays on one.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "SwiftUI.TextField": {"axis":{"marks":{"horizontal":null,"vertical":"number grows"}}}
+      }
+    }
+  }
+}

@@ -16,12 +16,26 @@ let configurations: [(String, UIButton.Configuration)] = [
   ("filled", .filled()), ("tinted", .tinted()), ("gray", .gray()),
   ("plain", .plain()), ("bordered", .bordered()), ("bordered-prominent", .borderedProminent()),
   ("glass", .glass()), ("prominent-glass", .prominentGlass()),
+  ("clear-glass", .clearGlass()), ("prominent-clear-glass", .prominentClearGlass()),
 ]
 
 let buttonSpecs: [Spec] = configurations.map { name, configuration in
   Spec(
     kind: "button", variant: name, source: "UIButton.Configuration.\(name)", sizes: allSizes,
     states: pressable, make: { button(configuration) })
+}
+
+/// The styles whose fill may let through what they stand on, over a gray of the application: over a
+/// white window alone a see-through color looks like a solid one.
+let groundedSpecs: [Spec] = configurations.filter { ["tinted", "gray", "bordered"].contains($0.0) }.map { name, configuration in
+  Spec(
+    kind: "button", variant: name, example: "on-gray", source: "UIButton.Configuration.\(name)", sizes: [.medium],
+    states: pressable, background: "#808080",
+    make: {
+      let view = button(configuration)
+      view.backgroundColor = UIColor(red: 128 / 255, green: 128 / 255, blue: 128 / 255, alpha: 1)
+      return view
+    })
 }
 
 private func ring(_ style: UIActivityIndicatorView.Style) -> UIView {
@@ -89,9 +103,16 @@ func hosted<Content: View>(_ content: Content, size: CGSize? = nil) -> UIView {
 private func hosting<Content: View>(_ content: Content, size: CGSize?) -> UIView {
   let controller = UIHostingController(rootView: content)
   controller.view.backgroundColor = .clear
-  controller.view.frame.size = size ?? controller.sizeThatFits(in: CGSize(width: 1000, height: 1000))
+  let fit = { controller.sizeThatFits(in: CGSize(width: 1000, height: 1000)) }
+  controller.view.frame.size = size ?? fit()
+  if size == nil { fits[ObjectIdentifier(controller.view)] = fit }
   return controller.view
 }
+
+/// How large the views of SwiftUI want to be that the last case made. SwiftUI rounds to the pixels
+/// of the screen a view is on, and to whole points before it is on one, so a view is asked again
+/// once it is in its window. The question keeps the view until the next case is made.
+var fits: [ObjectIdentifier: () -> CGSize] = [:]
 
 /// A plain rectangle stands in for content, so the gaps around it read exactly.
 func block(_ width: CGFloat, _ height: CGFloat) -> some View {
@@ -126,10 +147,10 @@ let spacingSpecs: [Spec] = [
        }),
 ]
 
-let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listLineSpecs + textAreaSpecs
-  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs
+let newSpecs = listSpecs + listContentSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs + outlineSpecs + listEditSpecs + listLineSpecs + textAreaSpecs
+  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs + plainButtonSpecs + searchBarSpecs + partImageSpecs + setValueSpecs + formSpecs + plainSpecs + variantSpecs
 
-let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
+let specs = (buttonSpecs + groundedSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec
   spec.probes = spec.ownProbes ?? probes(spec)
   return spec

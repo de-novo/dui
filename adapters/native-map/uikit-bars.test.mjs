@@ -103,3 +103,11 @@ test("a principal item takes the place of an inline title, and the middle over a
   assert.deepEqual(shown(".inline").title, [words]);
   assert.deepEqual([shown(undefined).title, shown(undefined).center], [["Title"], [words]]);
 });
+
+test("the items at the end of the browser of documents stand on the glass of its own buttons", () => {
+  const item = (title) => ({ type: "UIKit.UIBarButtonItem", arguments: { title } });
+  const { slots } = UIKIT_BARS.files({ title: ["Notes"], leading: [item("First")], trailing: [item("Last")] });
+  assert.deepEqual(slots.leading, [item("First")]);
+  assert.equal(slots.trailing[0].arguments.toolbarRole, "shared");
+  assert.deepEqual(UIKIT_BARS.files({ title: ["Notes"] }), { slots: { title: ["Notes"] } });
+});

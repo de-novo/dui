@@ -125,17 +125,36 @@ export function findBar(facts) {
   };
 }
 
-/// A sheet with an app's own content, as large as that, and with what the app puts behind it.
-export function sheet() {
+/// How far a sheet that takes the height of its window stays from the edges of that.
+const SHEET_EDGE = 20;
+
+/// A sheet with an app's own content, as large as that, and with what the app puts behind it. It
+/// offers the content some room: views that take all they are offered are `wide` and `high`.
+export function sheet(facts) {
+  const size = (name) => facts.frame(`bottom-sheet-${name}`);
+  const small = size("small");
   return {
     source: "sheet",
     open: [{ what: "The round corners, the shadow and the place of a sheet, which the window server gives it" }],
     root: {
       name: "sheet",
-      style: { position: "relative", direction: "column", background: "$window", color: "$label" },
+      source: "measured",
+      style: { position: "relative", direction: "column", background: "$window", color: "$label", minWidth: small.width, minHeight: small.height },
+      when: [
+        { if: ["has:wide"], style: { width: size("wide").width } },
+        { if: ["has:wide", "has:page"], style: { width: size("page").width } },
+        { if: ["has:high", "has:form"], style: { height: size("form").height } },
+        { if: ["has:high", "has:page"], style: { alignSelf: "stretch", marginTop: SHEET_EDGE, marginBottom: SHEET_EDGE } },
+      ],
       parts: [
         { name: "backdrop", style: { position: "absolute", inset: 0, direction: "column" }, slot: "background", stretch: true },
-        { name: "content", style: { position: "relative", direction: "column" }, slot: "content" },
+        {
+          name: "content",
+          // Content smaller than the smallest sheet stands in its middle.
+          style: { position: "relative", direction: "column", grow: 1, alignItems: "center", justifyContent: "center" },
+          when: [{ if: ["has:wide"], style: { alignItems: "stretch" } }, { if: ["has:high"], style: { justifyContent: "start" } }],
+          slot: "content",
+        },
       ],
     },
   };

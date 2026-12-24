@@ -42,18 +42,22 @@ private func candidates(of text: String, scale: CGFloat) -> [(size: CGFloat, wei
 
 /// A text no label answers for, such as one SwiftUI draws: the box of its ink inside `rect`, on
 /// the color at the rect's corner, its color, and the system font size and weight whose ink
-/// has the same width and height and the closest area.
+/// has the same width and height and the closest area. A picture tells where ink ends only to a
+/// pixel, and a digit is few pixels wide: so what is less than a pixel counts a quarter, and a font
+/// of another weight, whose ink covers more, does not win by it.
 func textInk(_ pixels: some Raster, in rect: CGRect, text: String) -> Facts? {
   guard var found = mark(pixels, in: rect, on: (rect.minX, rect.minY)),
     let width = found["width"] as? Double, let height = found["height"] as? Double,
     let area = found["area"] as? Double
   else { return nil }
   var best = Double.infinity
+  let pixel = 1 / Double(pixels.scale)
   for (size, weight, line, own) in candidates(of: text, scale: pixels.scale) {
     guard let ownWidth = own["width"] as? Double, let ownHeight = own["height"] as? Double,
       let ownArea = own["area"] as? Double
     else { continue }
-    let distance = abs(ownWidth - width) + abs(ownHeight - height) + abs(ownArea - area) / max(area, 1)
+    let ends = [abs(ownWidth - width), abs(ownHeight - height)]
+    let distance = ends.reduce(0) { $0 + max(0, $1 - pixel) + min($1, pixel) / 4 } + abs(ownArea - area) / max(area, 1)
     guard distance < best else { continue }
     best = distance
     found.merge(["fontSize": Double(size), "weight": weight, "lineHeight": number(line)]) { $1 }

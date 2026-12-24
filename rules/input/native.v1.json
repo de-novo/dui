@@ -12342,6 +12342,11 @@
       ]
     },
     {
+      "input": "Flutter/material.TextSelectionThemeData.selectionHandleColor",
+      "property": "selectionHandleColor",
+      "kind": "rgba"
+    },
+    {
       "input": "Flutter/material.ToggleButtons.borderColor",
       "writes": [
         {
@@ -14183,6 +14188,20 @@
       }
     },
     {
+      "input": "Flutter/widgets.EditableText.selectionControls",
+      "writes": [],
+      "noEffect": [
+        "materialTextSelectionControls",
+        "materialTextSelectionHandleControls",
+        "cupertinoTextSelectionControls",
+        "cupertinoTextSelectionHandleControls",
+        "desktopTextSelectionControls",
+        "desktopTextSelectionHandleControls",
+        "cupertinoDesktopTextSelectionControls",
+        "cupertinoDesktopTextSelectionHandleControls"
+      ]
+    },
+    {
       "input": "Flutter/widgets.EditableText.showCursor",
       "writes": [
         {
@@ -14200,6 +14219,53 @@
       ],
       "noEffect": [
         true
+      ]
+    },
+    {
+      "input": "Flutter/widgets.EditableText.showSelectionHandles",
+      "writes": [
+        {
+          "property": "selectionHandles",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "true": "drops"
+          },
+          "by": {
+            "input": "Flutter/widgets.EditableText.selectionControls",
+            "cases": {
+              "materialTextSelectionControls": {
+                "values": {
+                  "true": "drops"
+                }
+              },
+              "materialTextSelectionHandleControls": {
+                "values": {
+                  "true": "drops"
+                }
+              },
+              "cupertinoTextSelectionControls": {
+                "values": {
+                  "true": "pins"
+                }
+              },
+              "cupertinoTextSelectionHandleControls": {
+                "values": {
+                  "true": "pins"
+                }
+              },
+              "desktopTextSelectionControls": null,
+              "desktopTextSelectionHandleControls": null,
+              "cupertinoDesktopTextSelectionControls": null,
+              "cupertinoDesktopTextSelectionHandleControls": null,
+              "null": null
+            },
+            "missing": "null"
+          }
+        }
+      ],
+      "noEffect": [
+        false
       ]
     },
     {
@@ -30721,6 +30787,16 @@
       "assigns": true
     },
     {
+      "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.transform",
+      "property": "textTransform",
+      "kind": "keyword",
+      "values": {
+        "uppercase": "uppercase",
+        "lowercase": "lowercase",
+        "none": "none"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
       "property": "columnGap",
       "kind": "dp",
@@ -31607,8 +31683,18 @@
     },
     {
       "input": "iOS/UIKit.UIView.backgroundColor",
-      "property": "background",
-      "kind": "rgba"
+      "writes": [
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "partial": true
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "partial": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIView.bounds",
@@ -32590,6 +32676,28 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSControl.baseWritingDirection",
+      "writes": [
+        {
+          "property": "writingDirection",
+          "kind": "keyword",
+          "values": {
+            "leftToRight": "ltr",
+            "rightToLeft": "rtl"
+          }
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "values": {
+            "leftToRight": "start",
+            "rightToLeft": "end"
+          },
+          "default": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSControl.controlSize",
       "property": "controlSize",
       "kind": "keyword",
@@ -33191,6 +33299,59 @@
           "field": "right",
           "equal": "left",
           "mirrored": true
+        }
+      ]
+    },
+    {
+      "input": "macOS/AppKit.NSScrubber.backgroundColor",
+      "writes": [
+        {
+          "property": "fillLayers",
+          "kind": "keyword",
+          "values": {
+            "scrubberTexturedBackground": {
+              "kind": "fillLayers",
+              "layers": [
+                {
+                  "paint": {
+                    "kind": "linearGradient",
+                    "angle": 90,
+                    "repeating": true,
+                    "stops": [
+                      {
+                        "color": "#444444",
+                        "start": {
+                          "value": 0,
+                          "unit": "px"
+                        },
+                        "end": {
+                          "value": 3,
+                          "unit": "px"
+                        }
+                      },
+                      {
+                        "color": "#333333",
+                        "start": {
+                          "value": 3,
+                          "unit": "px"
+                        },
+                        "end": {
+                          "value": 4,
+                          "unit": "px"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "partial": true
         }
       ]
     },

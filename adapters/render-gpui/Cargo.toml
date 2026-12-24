@@ -31,7 +31,8 @@ dui-layout = { path = "../../crates/dui-layout" }
 resvg = "0.49.0"
 wuff = "=0.2.10"
 # Glyph outlines for text drawn from its outlines; the version gpui already uses.
-ttf-parser = "=0.25.1"
+# `gvar-alloc`: glyphs with more than 32 variations, as those of the system font of macOS.
+ttf-parser = { version = "=0.25.1", features = ["gvar-alloc"] }
 
 # Outlines fitted to pixels as FreeType fits them (`glyphHinting`); already used by gpui.
 [target.'cfg(not(target_family = "wasm"))'.dependencies.skrifa]

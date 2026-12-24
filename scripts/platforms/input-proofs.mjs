@@ -8,9 +8,10 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
+import { callsOn } from "../../adapters/native-map/widget-changes.mjs";
 import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
-import { placesOf } from "./look-places.mjs";
+import { placesOf, placesOfItems } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";
 import { differences, openReasons, shortForm } from "./model-facts.mjs";
@@ -38,16 +39,20 @@ function without(widget, path, other) {
   return copy;
 }
 
+// The controls that draw a part of another one around it.
+const AROUND = { "list-row": ["list", "list-section"] };
 const placesByControl = new Map();
-function hasPlace([look, kind, place]) {
+/** The places of a control in a look, with those that the control around it has for it. */
+function allPlaces(look, kind) {
+  const [found, ...around] = [kind, ...(AROUND[kind] ?? [])].map((one) => controlOf(tables, look, one));
+  return found && new Set([...placesOf(found.control), ...around.filter(Boolean).flatMap(({ control }) => [...placesOfItems(control)])]);
+}
+export function hasPlace([look, kind, place]) {
   // A look draws every control in both schemes, and with the colors of a theme that it uses.
   if (!look || place === "scheme") return true;
   if (place.startsWith("color ")) return colorsOf(look, kind).has(place.slice("color ".length));
   const key = `${look}/${kind}`;
-  if (!placesByControl.has(key)) {
-    const found = controlOf(tables, look, kind);
-    placesByControl.set(key, found && placesOf(found.control));
-  }
+  if (!placesByControl.has(key)) placesByControl.set(key, allPlaces(look, kind));
   const places = placesByControl.get(key);
   // `index-2` is the second of several places that `index` names, and `mark-after-2` is drawn
   // as `mark-after-1` is.
@@ -95,8 +100,9 @@ function isQuiet({ platform, widget }, path, label) {
     const { rule } = contentRule(platform, change.type, label, bindingFor(platform, change.type)?.kind);
     return rule === null || Boolean(rule?.through) || (rule ? !holds(rule, change.arguments) : SILENT.test(label));
   }
-  const { modifiers, calls } = changeRules(platform);
-  const said = path.includes("modifiers/") ? modifiers?.[change.name] : calls?.[change.name];
+  const rules = changeRules(platform);
+  const owner = path.split("/").slice(0, -2).reduce((inner, key) => inner?.[key], widget);
+  const said = path.includes("modifiers/") ? rules.modifiers?.[change.name] : callsOn(owner?.type, rules)[change.name];
   const when = [...(said?.shown ?? []), ...(said?.silent ?? []), said?.at, said?.named, ...Object.keys(said?.when ?? {})];
   return SILENT.test(label) || label === "animated" || when.includes(label);
 }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UIDocumentBrowserViewController","arguments":{"title":"Notes","additionalLeadingNavigationBarButtonItems":[{"type":"UIKit.UIBarButtonItem","arguments":{"title":"First"}}],"additionalTrailingNavigationBarButtonItems":[{"type":"UIKit.UIBarButtonItem","arguments":{"image":{"type":"UIKit.UIImage","arguments":{"systemName":"star"}}}}]}},
+      "proves": {"":["UIKit.UIDocumentBrowserViewController"],"arguments/additionalLeadingNavigationBarButtonItems":["UIKit.UIDocumentBrowserViewController.additionalLeadingNavigationBarButtonItems"],"arguments/additionalTrailingNavigationBarButtonItems":["UIKit.UIDocumentBrowserViewController.additionalTrailingNavigationBarButtonItems"]},
+      "gives": {"tag":"UIKit.UIDocumentBrowserViewController","control":{"look":"uikit","kind":"file-picker","variant":"browser"},"slots":{"leading":[{"tag":"UIKit.UIBarButtonItem","control":{"kind":"toolbar-button","look":"uikit"},"slots":{"label":["First"]}}],"title":["Notes"],"trailing":[{"tag":"UIKit.UIBarButtonItem","control":{"kind":"toolbar-button","look":"uikit","variant":"shared"},"slots":{"icon":[{"tag":"UIKit.UIImage","symbol":"star"}]}}]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIDocumentPickerViewController","arguments":{}},
+      "proves": {"":["UIKit.UIDocumentPickerViewController"]},
+      "gives": {"tag":"UIKit.UIDocumentPickerViewController","control":{"kind":"file-picker","look":"uikit"}}
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
+import { offeredRoom } from "./offered-room.mjs";
 import { withCurrentTab } from "./current-tab.mjs";
 import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
@@ -211,6 +212,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   }
   const absent = Object.entries(binding.absent ?? {}).filter(([name]) => !Object.hasOwn(given, name));
   for (const [, rule] of absent) {
+    if (rule.kind) found.kind = rule.kind;
     if (rule.variant) found.variant ??= rule.variant;
     if (rule.state) found.state.add(rule.state);
     if (rule.number) numbers[rule.number] = 1;
@@ -305,14 +307,16 @@ function filledControl(node, read, own, rest) {
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
   for (const slot of read.hidden ?? []) delete filled[slot];
-  const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
+  const { $dialog: dialog, $bar: bar, $offers: offers } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
+  if (offers) Object.assign(own.numbers, offeredRoom(filled.content ?? [], offers, node.arguments ?? {}));
   // Pages in columns have no bar over all of them.
   if (bar && (!["page", "screen"].includes(bar) || read.control.kind === "navigation-bar")) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
     Object.assign(own.numbers, arranged.numbers);
+    rest.unresolved.push(...(arranged.unread ?? []));
   }
   // What the widget around it says comes after what it says itself.
   const { numbers, variant, states = [] } = node.gives ?? {};

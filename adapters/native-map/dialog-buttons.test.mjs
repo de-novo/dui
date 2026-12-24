@@ -50,3 +50,11 @@ test("A text field among the actions stands above the buttons", () => {
   const { actions, content } = dialogSlots({ actions: [field, button("A")] }, $dialog, isButton);
   assert.deepEqual([content, actions.length], [[field], 1]);
 });
+
+test("A page that draws the buttons itself takes only what they say", () => {
+  const { $dialog } = contentRules("ios", "SwiftUI.DocumentLaunchView").exact;
+  const picture = { type: "SwiftUI.Label", arguments: { _: "New" } };
+  const { actions } = dialogSlots({ actions: [button("Open"), { type: "SwiftUI.Button", arguments: { label: [picture] } }] }, $dialog, isButton);
+  assert.deepEqual(actions, ["Open", picture]);
+  assert.deepEqual(dialogSlots({ title: ["Notes"] }, $dialog, isButton), { title: ["Notes"] });
+});

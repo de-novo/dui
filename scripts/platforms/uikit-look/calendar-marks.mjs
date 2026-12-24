@@ -1,13 +1,16 @@
 // What UICalendarView draws at its days besides their numbers: the ground of a chosen week, the
 // days of the months around it, and the decorations the application puts under a day.
 import { round } from "../look-facts.mjs";
-import { cornerAt, font, ink, label, opacity, seen, tinted, unmeasured } from "./shared.mjs";
+import { cornerAt, font, ink, label, opacity, seeThrough, seen, steadyTint, unmeasured } from "./shared.mjs";
 
 const WEEK = "calendar.week";
 const DOTS = "calendar.dots";
 const HAS_WEEK = "has:range-end";
 /// The days of the month that a chosen week holds.
 export const IN_WEEK = [HAS_WEEK, "!before:index", "!after:range-end"];
+
+/// The fill behind a chosen day: the tint, through which the page shows, also in an inactive window.
+export const discOf = (facts, id, name) => `${steadyTint(facts)}/${opacity(facts.system.tokens.tint.light, seen(facts, id, name).color, facts.system.window.light)}`;
 
 /// The ground of a day in a chosen week. It covers the column, but stays clear of both sides of
 /// the calendar: `sides` are the conditions of the days there.
@@ -16,13 +19,12 @@ function ground(facts, only, sides) {
   const { height } = corner;
   // The host reads a pixel of half a point, so its middle is a quarter further.
   const borderRadius = cornerAt(round(corner.x - side.x), round(corner.at.y + 0.25 - corner.y));
-  const tint = label(facts, WEEK, "11").color.light;
   return {
     name: "week",
     only,
     style: {
       position: "absolute", left: 0, right: 0, top: "50%", marginTop: -height / 2, height, borderRadius,
-      background: `$tint/${opacity(tint, seen(facts, WEEK, "week").color, facts.system.window.light)}`,
+      background: discOf(facts, WEEK, "week"),
     },
     when: Object.entries(sides).map(([edge, condition]) => ({ if: [condition], style: { [edge]: side.x } })),
   };
@@ -75,7 +77,7 @@ export const decorated = (facts) => ({ if: ["has:decorated"], style: { marginBot
 /// One decoration: a dot in one of three sizes, a picture, or a view of the application.
 export function decoration(facts) {
   const across = (size) => facts.probe(DOTS, `dot.${size}`).width;
-  const color = tinted(facts, "calendarDecoration", DOTS, "dot.medium", "color");
+  const color = seeThrough(facts, "calendarDecoration", "systemFill", DOTS, "dot.medium", "color");
   facts.tokens.calendarDecoration.author = "color";
   const dot = (width) => ({ width, height: width, borderRadius: width / 2 });
   return {

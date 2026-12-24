@@ -1,7 +1,6 @@
 // One builder per control kind the UIKit host measured. Each reads its measured cases and
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
-import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button, buttonToggle } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
@@ -16,13 +15,16 @@ import { listRow } from "./list.mjs";
 import { colorButton } from "./color-well.mjs";
 import { gauge } from "./meters.mjs";
 import { expander } from "./outline.mjs";
-import { pageIndicator } from "./page-dots.mjs";
+import { pageDot, pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
+import { plainButton } from "./plain-buttons.mjs";
 import { progressRing } from "./ring.mjs";
+import { textLabel } from "./plain.mjs";
 import { search, token } from "./search.mjs";
 import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { slider } from "./sliders.mjs";
+import { rowCheck, rowHandle } from "./row-marks.mjs";
 import { splitView } from "./split.mjs";
 import { stepper } from "./steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
@@ -34,7 +36,6 @@ import { progress, toggle } from "./values.mjs";
 import { pickerWheel } from "./wheels.mjs";
 
 export const CONTROLS = {
-  "alert-dialog": alertDialog,
   "back-button": backButton,
   button,
   "button-group": controlGroup,
@@ -43,7 +44,6 @@ export const CONTROLS = {
   chip: token,
   "color-button": colorButton,
   "date-picker": datePicker,
-  "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
   expander,
@@ -58,10 +58,14 @@ export const CONTROLS = {
   "list-section-header": sectionHeader,
   "navigation-bar": navigationBar,
   page,
+  "page-dot": pageDot,
   "page-indicator": pageIndicator,
   "picker-wheel": pickerWheel,
+  "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
+  "row-check": rowCheck,
+  "row-handle": rowHandle,
   "search-field": search,
   segment,
   "segmented-control": segmentedControl,
@@ -77,6 +81,7 @@ export const CONTROLS = {
   "table-row": tableRow,
   "text-area": textArea,
   "text-field": field,
+  "text-label": textLabel,
   toolbar,
   "toggle-button": buttonToggle,
   "toolbar-button": toolbarButton,

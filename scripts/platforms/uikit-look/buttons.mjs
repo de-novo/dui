@@ -70,7 +70,7 @@ function paint(facts, style, state) {
 
 /// The light a touch leaves under the title of a button that asks for it. It is white in both
 /// schemes, so how strong it is at each distance from its middle is read over the dark window.
-function glow(facts) {
+export function glow(facts) {
   const at = "button.touch-pressed";
   const window = parseInt(facts.system.window.dark.slice(1, 3), 16);
   const seen = (distance) => parseInt(facts.case(at).scenes.dark.measured[`glow.${distance}`].slice(1, 3), 16);

@@ -23,13 +23,15 @@ function accessories(facts) {
 export function gauge(facts) {
   const id = "gauge";
   const [bare, full] = ["gauge.bare", id].map((one) => facts.probe(one, "track"));
-  const [word, filled] = [facts.probe(id, "words.minimum"), facts.probe(id, "fill")];
+  const [word, name, filled] = ["words.minimum", "words.label", "fill"].map((probe) => facts.probe(id, probe));
+  // One digit does not tell its font: the name, which is a word, does.
+  const { fontSize } = name;
   const line = lineOf(facts);
   const { height } = facts.frame(id);
   const above = round(bare.y - line);
   // The digit's own space at its right is as wide as at its left.
   const beside = Math.round(filled.x - end(word) - word.x);
-  const label = (name) => text(name, name, { fontSize: word.fontSize });
+  const label = (slot) => text(slot, slot, { fontSize });
   const plainly = (part) => ({ ...part, only: [`!${ACCESSORY}`] });
   return {
     source: "gauge",
@@ -45,7 +47,7 @@ export function gauge(facts) {
       when: [{ if: ["variant:accessory-circular|accessory-circular-capacity"], style: { width: "auto" } }],
       parts: [
         ...accessories(facts),
-        plainly(text("label", "label", { fontSize: word.fontSize, lineHeight: line, marginBottom: above })),
+        plainly(text("label", "label", { fontSize, lineHeight: line, marginBottom: above })),
         {
           name: "row",
           only: [`!${ACCESSORY}`],
@@ -61,7 +63,7 @@ export function gauge(facts) {
             label("maximum-label"),
           ],
         },
-        plainly(text("value-label", "value-label", { fontSize: word.fontSize, lineHeight: line, marginTop: round(height - 3 * line - above) })),
+        plainly(text("value-label", "value-label", { fontSize, lineHeight: line, marginTop: round(height - 3 * line - above) })),
       ],
     },
   };

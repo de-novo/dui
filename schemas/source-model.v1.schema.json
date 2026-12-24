@@ -3518,7 +3518,12 @@
         "shrinkOrder",
         "fontMetricsRounding",
         "letterSpacingEdges",
-        "activityOffset"
+        "activityOffset",
+        "selectionHandles",
+        "selectionHandleColor",
+        "fontAscentOverride",
+        "fontDescentOverride",
+        "fontTracking"
       ]
     },
     "length": {

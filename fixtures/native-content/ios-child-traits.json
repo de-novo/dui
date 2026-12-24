@@ -1,0 +1,10 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":true}},"children":[{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":true}}}},{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":false}}}}]},"calls":[{"name":"setOverrideTraitCollection(_:forChild:)","arguments":{"_":{"type":"UIKit.UITraitCollection","arguments":{"activeAppearance":".inactive"}},"forChild":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UISwitch","arguments":{"isOn":false}}}}}}]},
+      "proves": {"calls/0":["UIKit.UIViewController.setOverrideTraitCollection(_:forChild:)"]},
+      "gives": {"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked"]}},{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["checked"]}}]},{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UISwitch","control":{"kind":"switch","look":"uikit","state":["inactive"]}}]}]}
+    }
+  ]
+}

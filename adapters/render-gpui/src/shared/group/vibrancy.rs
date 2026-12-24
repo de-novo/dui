@@ -7,6 +7,9 @@
 //! content. For the others only the coverage of the content counts, and the shade is a straight
 //! line of the brightness behind it with a part of the color around that. All the content of
 //! one box is one shape: what lies on top of something else in it does not show.
+//!
+//! `glass-label` is what stands on the glass of the bars of iOS 26, read from the pictures of
+//! scripts/platforms/ios-panels.mjs over white, black, red and blue.
 
 use super::{
     material::{Level, Material},
@@ -31,13 +34,29 @@ pub(super) struct Vibrancy {
     brightness: f32,
     /// The part that stays of how far a channel is from the brightness.
     color: f32,
+    /// How much each channel counts in the brightness.
+    weights: [f32; 3],
 }
+
+/// The brightness of a color by Rec. 601, which the effects of UIKit take, and by Rec. 709, which
+/// the glass of iOS 26 takes.
+const REC_601: [f32; 3] = [0.299, 0.587, 0.114];
+const REC_709: [f32; 3] = [0.2126, 0.7152, 0.0722];
 
 const fn shade(ground: f32, brightness: f32, color: f32) -> Vibrancy {
     Vibrancy {
         ground,
         brightness,
         color,
+        weights: REC_601,
+    }
+}
+
+/// The shade of a label on glass: the color behind it with another brightness.
+const fn glass_label(ground: f32, brightness: f32) -> Vibrancy {
+    Vibrancy {
+        weights: REC_709,
+        ..shade(ground, brightness, 1.0)
     }
 }
 
@@ -90,13 +109,19 @@ impl Vibrancy {
             ("fill", true) => shade(0.5, 0.5, 1.75),
             ("tertiary-fill", false) => shade(-0.084, 1.01, 1.25),
             ("tertiary-fill", true) => shade(0.123, 0.96, 1.1),
+            ("glass-label", false) => glass_label(0.0, 0.099),
+            ("glass-label", true) => glass_label(0.948, 0.055),
             _ => return None,
         })
     }
 
-    fn over(self, [red, green, blue]: [f32; 3]) -> [f32; 3] {
-        let luma = 0.299 * red + 0.587 * green + 0.114 * blue;
-        [red, green, blue].map(|part| {
+    fn over(self, behind: [f32; 3]) -> [f32; 3] {
+        let luma: f32 = behind
+            .iter()
+            .zip(self.weights)
+            .map(|(part, weight)| part * weight)
+            .sum();
+        behind.map(|part| {
             let shown = self.ground + self.brightness * luma + self.color * (part - luma);
             shown.clamp(0.0, 1.0)
         })
@@ -191,6 +216,26 @@ mod tests {
             }
         }
         assert_eq!(checked, 5 * 2 * 12 * 7);
+    }
+
+    /// The words of a bar button on its glass over a white, a black, a red and a blue bar.
+    #[test]
+    fn a_label_on_glass_has_the_shade_of_an_iphone() {
+        for (dark, glass, shown) in [
+            (false, [253.0, 253.0, 253.0], [25.0, 25.0, 25.0]),
+            (false, [255.0, 154.0, 154.0], [97.0, 0.0, 0.0]),
+            (false, [171.0, 195.0, 255.0], [0.0, 20.0, 80.0]),
+            (true, [19.0, 19.0, 19.0], [243.0, 243.0, 243.0]),
+            (true, [169.0, 9.0, 9.0], [255.0, 210.0, 210.0]),
+            (true, [38.0, 69.0, 161.0], [215.0, 246.0, 255.0]),
+        ] {
+            let vibrancy = Vibrancy::on("glass-label", Level::Regular, dark).expect("a shade");
+            let drawn = vibrancy.over(glass.map(|part| part / 255.0));
+            for (drawn, shown) in drawn.into_iter().zip::<[f32; 3]>(shown) {
+                let drawn = drawn * 255.0;
+                assert!((drawn - shown).abs() < 2.5, "{glass:?}: {drawn} {shown}");
+            }
+        }
     }
 
     #[test]

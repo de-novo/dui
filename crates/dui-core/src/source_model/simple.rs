@@ -555,7 +555,8 @@ simple_styles! {
         SimpleValue::Color(&["none"]);
     ContentVibrancy, "contentVibrancy", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "label", "secondary-label", "tertiary-label",
-        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator"]);
+        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator",
+        "glass-label"]);
     LeadingDistribution, "leadingDistribution", true, true, SimpleInitial::Number(0.5),
         SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["proportional"] };
     MinLineBoxHeight, "minLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
@@ -884,7 +885,7 @@ simple_styles! {
     GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
     GlyphPlacement, "glyphPlacement", true, false, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free"]);
+        SimpleValue::Keywords(&["auto", "subpixel", "pixel", "free", "row-under"]);
     LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     LensFocusOffsetY, "lensFocusOffsetY", false, false, SimpleInitial::Px(0.0),
@@ -977,7 +978,7 @@ simple_styles! {
     GlyphAdvanceRounding, "glyphAdvanceRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     FontMetricsRounding, "fontMetricsRounding", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "none", "whole"]);
+        SimpleValue::Keywords(&["auto", "none", "whole", "line"]);
     TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),
@@ -985,6 +986,16 @@ simple_styles! {
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
     ActivityOffset, "activityOffset", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
+    SelectionHandles, "selectionHandles", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "drops", "pins"]);
+    SelectionHandleColor, "selectionHandleColor", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
+    FontAscentOverride, "fontAscentOverride", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["normal"] };
+    FontDescentOverride, "fontDescentOverride", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["normal"] };
+    FontTracking, "fontTracking", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

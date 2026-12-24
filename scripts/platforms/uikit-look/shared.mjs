@@ -1,9 +1,12 @@
 // Helpers the UIKit control builders share.
 import { edgeLight } from "../glass-edge.mjs";
-import { round } from "../look-facts.mjs";
+import { near, over, round } from "../look-facts.mjs";
 
 /// A part that shows the text of one slot on one line.
 export const text = (name, slot, style = {}) => ({ name, style: { whiteSpace: "nowrap", ...style }, slot });
+
+/// Digits of one width, as UIKit writes a time.
+export const evenDigits = { fontFeatures: { kind: "fontFeatures", settings: [{ tag: "tnum", value: 1 }] } };
 
 /// What UIKit answers about the label that shows `words` in a case: its frame, font and color.
 export function label(facts, id, words) {
@@ -59,7 +62,7 @@ export const unmeasured = (what, ...conditions) => ({
 export const cornerAt = (inset, depth) => round(inset + depth + Math.sqrt(2 * inset * depth));
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
+export const byte = (value) => Math.round(Math.min(Math.max(value, 0), 255)).toString(16).padStart(2, "0");
 const total = (values) => values.reduce((all, value) => all + value, 0);
 
 /// The translucent color that turns two grounds into two seen colors: what is left of their
@@ -112,12 +115,28 @@ export function apart(facts, token, ...probe) {
   return name;
 }
 
+/// The same for a see-through color of the system, which a picture shows mixed with its window: the
+/// token has the color itself, so that it is right on every ground.
+export function seeThrough(facts, token, system, ...probe) {
+  const name = apart(facts, token, ...probe);
+  const [own, color, window] = [facts.tokens[token], facts.system.tokens[system], facts.system.window];
+  for (const scheme of ["light", "dark"]) if (!near(over(color[scheme], window[scheme]), own[scheme])) throw new Error(`${token} is not ${system} in the ${scheme}`);
+  Object.assign(own, { light: color.light, dark: color.dark, source: color.source });
+  return name;
+}
+
 /// The same for a color that stands for the tint: an app replaces it with its own. So it is apart
 /// from the tint that a button dims in an inactive window.
 export function tinted(facts, token, ...probe) {
   const name = apart(facts, token, ...probe);
   facts.tokens[token].author = "accentColor";
   return name;
+}
+
+/// The tint where UIKit keeps it in an inactive window. A button dims there.
+export function steadyTint(facts) {
+  facts.add("steadyTint", { ...facts.system.tokens.tint, source: "elementColors" });
+  return "$steadyTint";
 }
 
 /// The color that an app gives this property of the control, or else the one of the look.

@@ -3439,9 +3439,7 @@
       "SwiftUICore.View.overlayPreferenceValue(_:alignment:_:)",
       "UIKit.UICollectionViewCell.selectedBackgroundView",
       "UIKit.UIPopoverController.backgroundViewClass",
-      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass",
-      "UIKit.UITableViewCell.multipleSelectionBackgroundView",
-      "UIKit.UITableViewCell.selectedBackgroundView"
+      "UIKit.UIPopoverPresentationController.popoverBackgroundViewClass"
      ]
     },
     {
@@ -3464,17 +3462,6 @@
      "inputs": [
       "SwiftUICore.HorizontalDirection.Set.leading",
       "SwiftUICore.HorizontalDirection.Set.trailing"
-     ]
-    },
-    {
-     "reason": "context",
-     "needs": "the depth of the row: the indent is level times width",
-     "inputs": [
-      "UIKit.UICollectionViewListCell.indentationLevel",
-      "UIKit.UICollectionViewListCell.indentationWidth",
-      "UIKit.UICollectionViewListCell.indentsAccessories",
-      "UIKit.UITableViewCell.indentationLevel",
-      "UIKit.UITableViewCell.indentationWidth"
      ]
     },
     {
@@ -3557,22 +3544,14 @@
      "reason": "context",
      "needs": "the function: the caller resolves the color or attributes it returns",
      "inputs": [
-      "UIKit.UIBackgroundConfiguration.backgroundColorTransformer",
-      "UIKit.UIBackgroundConfiguration.strokeColorTransformer",
       "UIKit.UIButton.Configuration.activityIndicatorColorTransformer",
       "UIKit.UIButton.Configuration.imageColorTransformer",
       "UIKit.UIButton.Configuration.indicatorColorTransformer",
       "UIKit.UIButton.Configuration.subtitleTextAttributesTransformer",
       "UIKit.UIButton.Configuration.titleTextAttributesTransformer",
-      "UIKit.UIConfigurationColorTransformer.grayscale",
-      "UIKit.UIConfigurationColorTransformer.monochromeTint",
       "UIKit.UIConfigurationColorTransformer.preferredTint",
       "UIKit.UIConfigurationColorTransformer.transform",
-      "UIKit.UIConfigurationTextAttributesTransformer.transform",
-      "UIKit.UIListContentConfiguration.ImageProperties.strokeColorTransformer",
-      "UIKit.UIListContentConfiguration.ImageProperties.tintColorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.colorTransformer",
-      "UIKit.UIListContentConfiguration.TextProperties.transform"
+      "UIKit.UIConfigurationTextAttributesTransformer.transform"
      ]
     },
     {
@@ -3806,7 +3785,6 @@
       "UIKit.UITab.isHiddenByDefault",
       "UIKit.UITableViewCell.focusStyle",
       "UIKit.UITableViewCell.selectionStyle",
-      "UIKit.UITableViewCell.showsReorderControl",
       "UIKit.UIView.focusEffect"
      ]
     },
@@ -4046,9 +4024,6 @@
       "SwiftUI.TabBarPlacement.bottomBar",
       "SwiftUI.TabBarPlacement.sidebar",
       "SwiftUI.TabContent.defaultVisibility(_:for:)",
-      "SwiftUI.TabContent.tabPlacement(_:)",
-      "SwiftUI.TabPlacement.pinned",
-      "SwiftUI.TabPlacement.sidebarOnly",
       "SwiftUI.TabViewStyle.page",
       "SwiftUI.TabViewStyle.page(indexDisplayMode:)",
       "SwiftUI.TabViewStyle.sidebarAdaptable",
@@ -4286,7 +4261,6 @@
       "UIKit.UIStatusBarManager.statusBarStyle",
       "UIKit.UISwitch.preferredStyle",
       "UIKit.UISwitch.style",
-      "UIKit.UITab.preferredPlacement",
       "UIKit.UITabBar.barStyle",
       "UIKit.UITabBar.isTranslucent",
       "UIKit.UITabBar.itemPositioning",
@@ -5058,7 +5032,6 @@
       "UIKit.UIBarButtonItem.setBackgroundImage(_:for:style:barMetrics:)",
       "UIKit.UIBarButtonItemStateAppearance.backgroundImage",
       "UIKit.UIButton.setBackgroundImage(_:for:)",
-      "UIKit.UIColor.init(patternImage:)",
       "UIKit.UINavigationBar.backIndicatorImage",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:)",
       "UIKit.UINavigationBar.setBackgroundImage(_:for:barMetrics:)",
@@ -5157,7 +5130,6 @@
       "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
       "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
-      "UIKit.UITableView.separatorInsetReference",
       "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
      ]
     },
@@ -5469,9 +5441,13 @@
      "as": "UIKit.NSParagraphStyle.baseWritingDirection",
      "from": "iOS",
      "inputs": [
-      "AppKit.NSCell.baseWritingDirection",
-      "AppKit.NSControl.baseWritingDirection",
       "AppKit.NSText.baseWritingDirection"
+     ]
+    },
+    {
+     "as": "AppKit.NSControl.baseWritingDirection",
+     "inputs": [
+      "AppKit.NSCell.baseWritingDirection"
      ]
     },
     {
@@ -5532,7 +5508,6 @@
       "AppKit.NSImage.backgroundColor",
       "AppKit.NSPathCell.backgroundColor",
       "AppKit.NSPathControl.backgroundColor",
-      "AppKit.NSScrubber.backgroundColor",
       "AppKit.NSTableRowView.backgroundColor",
       "AppKit.NSTableView.backgroundColor",
       "AppKit.NSTableViewRowAction.backgroundColor",
@@ -8285,7 +8260,6 @@
       "AppKit.NSBrowserCell.branchImage",
       "AppKit.NSBrowserCell.highlightedBranchImage",
       "AppKit.NSColor.patternImage",
-      "AppKit.NSColor.scrubberTexturedBackgroundColor",
       "AppKit.NSTextAttachment.bounds",
       "AppKit.NSTextAttachment.lineLayoutPadding"
      ]

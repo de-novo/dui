@@ -34,10 +34,16 @@ function joined(items) {
 /** What an item leaves out when the toolbar shows only icons, or only labels. */
 const UNSEEN = { iconOnly: "label", labelOnly: "image" };
 
+/** An item as its toolbar shows it: a room, or with the image or label that the mode leaves. */
+function shown(item, displayMode) {
+  if (isSpaceItem(item)) return spaceOf(SPACE_ITEMS[lastName(given(item).itemIdentifier)]);
+  const unseen = UNSEEN[lastName(displayMode)];
+  return unseen && isItem(item) ? { ...item, arguments: without(given(item), unseen) } : item;
+}
+
 /** The items of an `NSToolbar`. Its labels stand under the items unless it shows only one of both. */
 function toolbar({ content = [], ...slots }, { displayMode, selectedItemIdentifier: chosen }) {
-  const unseen = UNSEEN[lastName(displayMode)];
-  const items = content.map((item) => (unseen && isItem(item) ? { ...item, arguments: without(given(item), unseen) } : item));
+  const items = content.map((item) => shown(item, displayMode));
   if (chosen === undefined || chosen === null) return { slots: { ...slots, content: joined(items) } };
   const selected = items.map((item) => (isItem(item) ? withRole(item, "selectable", { isSelected: given(item).itemIdentifier === chosen }) : item));
   return { slots: { ...slots, content: selected } };
@@ -60,24 +66,58 @@ function toolOf(view, labelStyle) {
 /** The end of the bar that a placement names; the others are at the trailing one. */
 const PLACES = { navigation: "leading", principal: "center" };
 
+/** The room that SwiftUI leaves between two items. Items on both sides of it stand on glass of their own. */
+const SPACES = { fixed: ["width", 0], flexible: ["grow", 1] };
+const spaceOf = (sizing) => ({ type: "space", declares: [SPACES[lastName(sizing)] ?? SPACES.flexible] });
+/** The same between the items of an `NSToolbar`, which are items with these names. */
+const SPACE_ITEMS = { space: "fixed", flexibleSpace: "flexible" };
+const isSpaceItem = (item) => isItem(item) && Object.hasOwn(SPACE_ITEMS, lastName(given(item).itemIdentifier));
+
 /** The bar SwiftUI makes for a page: its tools at the end, after them the search field, and
  * under the bar the scopes of the search. */
 function page({ trailing = [], leading = [], center = [], scopes = [], ...slots }, { tools, searchScope, toolbarLabelStyle, windowStyle, windowToolbarStyle }) {
   const ends = { leading: [...leading], center: [...center], trailing: [] };
   for (const tool of listOf(tools).filter(isInBar)) {
     const isHolder = ["ToolbarItem", "ToolbarItemGroup"].includes(nameOf(tool));
-    const place = isHolder ? PLACES[lastName(given(tool).placement)] : undefined;
+    const isSpace = nameOf(tool) === "ToolbarSpacer";
+    const place = isHolder || isSpace ? PLACES[lastName(given(tool).placement)] : undefined;
+    if (isSpace) {
+      ends[place ?? "trailing"].push(spaceOf(given(tool)._));
+      continue;
+    }
     ends[place ?? "trailing"].push(...(isHolder ? listOf(given(tool).content) : [tool]).map((view) => toolOf(view, lastName(toolbarLabelStyle))));
   }
   const places = scopes.map((scope, index) => ({ type: ITEM, arguments: { title: scope, toolbarRole: "scope", isSelected: (scope.tag ?? given(scope).tag ?? index) === (searchScope ?? 0) } }));
   const search = searchApart(trailing, ["toolbar"]);
-  const filled = { ...slots, leading: joined(ends.leading), center: [...ends.center, ...search.center], trailing: [...joined(ends.trailing), ...search.others], scopes: places };
+  const filled = { ...slots, leading: joined(ends.leading), center: [...ends.center, ...search.center.map((field) => ({ ...field, arguments: { ...given(field), isInMiddle: true } }))], trailing: [...joined(ends.trailing), ...search.others], scopes: places };
   const isUntitled = isNode(windowToolbarStyle) && given(windowToolbarStyle).showsTitle === false;
   if (isUntitled || lastName(windowStyle) === "hiddenTitleBar") [filled.title, filled.subtitle] = [[], []];
   return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items?.length)) };
 }
 
 const IN_BAR = new Set(["title", "subtitle", "toolbar", "below"]);
+
+/** A toolbar can name items that stand before the title, and those in the middle of the window. The
+ * bar of the window has a place for each. The items around the middle ones lean on them, as far as
+ * the next flexible space. */
+function arranged(slots) {
+  const [bar, ...others] = listOf(slots.toolbar);
+  if (!isNode(bar) || others.length) return slots;
+  const { centeredItemIdentifiers: several, centeredItemIdentifier: one, items, ...values } = given(bar);
+  const leading = listOf(items).filter((item) => isItem(item) && given(item).isNavigational === true);
+  const rest = listOf(items).filter((item) => !leading.includes(item));
+  const centered = new Set([...listOf(several), ...listOf(one)].map(lastName));
+  const isCentered = (item) => isItem(item) && centered.has(lastName(given(item).itemIdentifier));
+  const [first, last] = [rest.findIndex(isCentered), rest.findLastIndex(isCentered)];
+  if (first < 0 && !leading.length) return slots;
+  const isFlexible = (item) => isSpaceItem(item) && SPACE_ITEMS[lastName(given(item).itemIdentifier)] === "flexible";
+  const after = rest.slice(last + 1);
+  const free = after.findIndex(isFlexible);
+  const places = first < 0 ? { leading, toolbar: rest } : { leading, preceding: rest.slice(0, first), center: rest.slice(first, last + 1), following: free < 0 ? after : after.slice(0, free), toolbar: free < 0 ? [] : after.slice(free + 1) };
+  const apart = (some) => joined(some.map((item) => shown(isItem(item) ? { ...item, arguments: without(given(item), "isNavigational") } : item, values.displayMode)));
+  const beside = Object.entries(places).filter(([place, some]) => place !== "toolbar" && some.length);
+  return { ...slots, ...Object.fromEntries(beside.map(([place, some]) => [place, apart(some)])), toolbar: [{ ...bar, arguments: { ...values, items: places.toolbar } }] };
+}
 
 /** Views in the title bar of a window: at its end, or under it, which is the default. The view that
  * a toolbar keeps for a window that fills the screen stands there too, as the SDK says of the title
@@ -88,7 +128,7 @@ function window({ accessory = [], ...slots }, { styleMask }) {
   const isBeside = (item) => ["trailing", "right"].includes(lastName(given(item).layoutAttribute));
   const [beside, below] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
   if (styles?.includes("fullScreen")) below.unshift(...listOf(slots.toolbar).flatMap((bar) => listOf(given(bar).fullScreenAccessoryView)));
-  return { slots: { ...slots, ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
+  return { slots: { ...arranged(slots), ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
 }
 
 /** A group of items. One made of titles or images is a row of segments; one made of items

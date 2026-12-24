@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "description": "The traits that a container gives one of its view controllers. They reach the views of that one as its own overrides do.",
+  "platforms": {
+    "ios": {
+      "calls": {
+        "setOverrideTraitCollection(_:forChild:)": {"child":"forChild","among":["children","viewControllers"],"gives":{"_":"traitOverrides"}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"converted","where":"the environment of the child","inputs":["UIKit.UIViewController.setOverrideTraitCollection(_:forChild:)"]},
+      {"verdict":"not-visual","note":"UIViewController.h: it reports the traits that `setOverrideTraitCollection(_:forChild:)` gave a child, and changes nothing","inputs":["UIKit.UIViewController.overrideTraitCollection(forChild:)"]}
+    ]
+  }
+}

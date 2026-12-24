@@ -13,7 +13,8 @@ const wordOf = (value) => (typeof value === "string" ? value.split(".").at(-1) :
 const argument = ({ value }, name) => (isObject(value) ? value[name] : undefined);
 
 /** The color of a measured part in the appearance around the view. */
-const schemeColor = (colors, { rule, around }) => own(colors, around(rule.scheme, "the appearance around the view"));
+/** The color of a pair for the appearance around the view. */
+export const schemeColor = (colors, { rule, around }) => own(colors, around(rule.scheme, "the appearance around the view"));
 
 /** The first letter with a direction decides that of the line, as Unicode's bidirectional rules say. */
 const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
@@ -100,9 +101,11 @@ export const applePlaceRules = {
     return { gives: [like(rule.gives, Object.fromEntries(sides.map(([side, length]) => [side, { value: length, unit: "dp" }])))] };
   },
 
-  /** A text without a side of its own that begins where its first letter says. */
+  /** A text without a side of its own that begins where its writing direction says, or its first
+   * letter when the app gives no direction. */
   naturalSide({ rule, read: [{ value }], near, around, like }) {
     if (value !== true || !["natural", undefined].includes(wordOf(near(rule.alignment)))) return {};
+    if (["leftToRight", "rightToLeft"].includes(wordOf(near(rule.direction)))) return { gives: [like(rule.gives, "natural")] };
     const isTurned = RIGHT_TO_LEFT.test(around(rule.text, "the text of the field"));
     return { gives: [like(rule.gives, isTurned ? "right" : "left")] };
   },

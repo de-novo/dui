@@ -8,9 +8,11 @@
   "base": {
     "fontFamily": "Roboto",
     "elevationLight": "overhead",
-    "pixelSnapping": "none"
+    "pixelSnapping": "none",
+    "fontMetricsRounding": "line"
   },
   "sources": {
+    "flutterType": "rules/controls/measured/flutter.v1.json: the line heights are 1.27 * 22 and 1.12 * 57, not the whole numbers of the type scale, and Flutter rounds the place of the baseline from them",
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "flutterIcon": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart: the icon theme of a theme without one of its own is kDefaultIconDarkColor in a light theme and kDefaultIconLightColor in a dark one",
     "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
@@ -137,6 +139,14 @@
         "letterSpacing": 0
       },
       "source": "flutterTimePicker"
+    },
+    "titleLarge": {
+      "style": {"fontSize": 22, "lineHeight": 27.94, "fontWeight": 400, "letterSpacing": 0},
+      "source": "flutterType"
+    },
+    "displayLarge": {
+      "style": {"fontSize": 57, "lineHeight": 63.84, "fontWeight": 400, "letterSpacing": -0.25},
+      "source": "flutterType"
     }
   },
   "glyphs": {
@@ -8070,7 +8080,8 @@
                       "borderRadius": 9999,
                       "background": "$onSurface/0.38",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "when": [
                       {"if": ["scheme:dark"], "style": {"background": "$surface"}},
@@ -8116,7 +8127,8 @@
                           "direction": "column",
                           "alignItems": "center",
                           "color": "#ffffff",
-                          "fontSize": 12
+                          "fontSize": 12,
+                          "lineHeight": 17.16
                         },
                         "parts": [
                           {"name": "above", "style": {"grow": 9}},
@@ -8132,10 +8144,11 @@
                           "position": "absolute",
                           "left": 0,
                           "right": 0,
-                          "top": 5,
+                          "top": 3.5,
                           "justifyContent": "center",
                           "color": "#ffffff",
-                          "fontSize": 12
+                          "fontSize": 12,
+                          "lineHeight": 17.16
                         },
                         "text": "!"
                       }
@@ -8286,7 +8299,8 @@
                   "borderRadius": 9999,
                   "background": "$onSurface/0.38",
                   "color": "#ffffff",
-                  "fontSize": 12
+                  "fontSize": 12,
+                  "lineHeight": 17.16
                 },
                 "when": [
                   {"if": ["scheme:dark"], "style": {"background": "$surface"}},
@@ -8323,7 +8337,8 @@
                       "direction": "column",
                       "alignItems": "center",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "parts": [
                       {"name": "above", "style": {"grow": 9}},
@@ -8339,10 +8354,11 @@
                       "position": "absolute",
                       "left": 0,
                       "right": 0,
-                      "top": 5,
+                      "top": 3.5,
                       "justifyContent": "center",
                       "color": "#ffffff",
-                      "fontSize": 12
+                      "fontSize": 12,
+                      "lineHeight": 17.16
                     },
                     "text": "!"
                   }

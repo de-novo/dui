@@ -131,6 +131,9 @@ pub(super) struct Part {
     /// The controls of the slot are as wide as this part.
     #[serde(default)]
     pub stretch: bool,
+    /// Nothing in the slot is larger than this part.
+    #[serde(default)]
+    pub fits: bool,
     /// Each repetition of the parts around holds the slot's nodes, copied.
     #[serde(default)]
     pub copies: bool,

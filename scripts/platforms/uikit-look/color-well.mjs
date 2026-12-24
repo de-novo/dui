@@ -27,12 +27,13 @@ function hues(facts, middle, radius) {
   });
   const stops = [{ color: middle, start: percent(0) }, { color: `${middle}00`, start: percent(100) }];
   const fade = { kind: "radialGradient", shape: "circle", extent: "closestSide", center: MIDDLE, stops };
-  return { kind: "fillLayers", layers: [...layers(fade).layers, wheel(around)] };
+  return { kind: "fillLayers", layers: [wheel(around), ...layers(fade).layers] };
 }
 
 export function colorButton(facts) {
   const { width } = facts.frame(ID);
-  const [ring, color] = [facts.probe(ID, "ring"), facts.probe(ID, "color")];
+  // The host leaves out the first pixel, in which the edge mixes both colors.
+  const [ring, color] = ["ring", "color"].map((name) => Math.floor(facts.probe(ID, name).x));
   const word = facts.probe(`${ID}.label`, "words.label");
   const circle = (inset) => ({ position: "absolute", left: inset, top: inset, width: round(width - 2 * inset), height: round(width - 2 * inset), borderRadius: round(width / 2 - inset) });
   return {
@@ -49,8 +50,8 @@ export function colorButton(facts) {
           name: "well",
           style: { position: "relative", width, height: width, shrink: 0, borderRadius: width / 2, fillLayers: hues(facts, facts.probe(EMPTY, "color").color, width / 2) },
           parts: [
-            { name: "ring", only: ["accent:any"], style: { ...circle(ring.x), background: facts.color("colorWellRing", ID, "ring", "color") } },
-            { name: "color", only: ["accent:any"], style: { ...circle(color.x), background: { author: "accentColor", else: "#ffffff" } } },
+            { name: "ring", only: ["accent:any"], style: { ...circle(ring), background: facts.color("colorWellRing", ID, "ring", "color") } },
+            { name: "color", only: ["accent:any"], style: { ...circle(color), background: { author: "accentColor", else: "#ffffff" } } },
           ],
         },
       ],

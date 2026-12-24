@@ -596,8 +596,8 @@ function convertCompound(rule, fact) {
       if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
     }
     if (!converted) {
-      // A partial constant map: this write has no meaning for the given constant.
-      if (write.partial && !Object.hasOwn(write.values, String(value))) continue;
+      // A partial write: it has no meaning for the given constant, and another one may.
+      if (write.partial && !Object.hasOwn(write.values ?? {}, String(value))) continue;
       return;
     }
     // A platform default that any explicit setting of the property replaces.

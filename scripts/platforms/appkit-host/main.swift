@@ -2,7 +2,7 @@
 // light and dark, in an active and an inactive window, and writes the pictures and what
 // AppKit answers about each one.
 //
-//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--skip a,b] [--part 0/4]
+//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--skip a,b] [--part 0/4] [--ground 808080]
 //
 // OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. With `--part` the host
 // draws every fourth entry of the list into facts-0.json, so four of them share the work. It uses public API

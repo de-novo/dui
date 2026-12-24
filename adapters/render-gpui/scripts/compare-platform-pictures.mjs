@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -17,7 +17,9 @@
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
-// glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
+// glyphs with their own antialiasing. What no rasterizer makes counts all the same
+// (picture-extents.mjs): a box behind the text that ends elsewhere or has another color, and a
+// text whose ink is over a point wider or narrower. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A case with
 // a `gap` shows a known difference: it counts as what it is, is listed with its reason, and
@@ -42,6 +44,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
+import { extentsIn, reportWider } from "./picture-extents.mjs";
 import { exactMarks, gapsGone, marks, reportGaps, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { androidEnvironment, androidTree, factEnvironment, factSelection, factTree } from "./style-cases.mjs";
 import { isAnotherText, movedTexts, reportMoved } from "./picture-shifts.mjs";
@@ -53,8 +56,8 @@ import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { valueCases, valueModel } from "./value-models.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
-import { colorsOfMac } from "../../../scripts/platforms/uikit-look.mjs";
-import { SHAPED_BY_PHONE, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
+import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
+import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
 const HOSTS = {
@@ -86,8 +89,9 @@ const HOSTS = {
     compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
-    // The look has the colors of an iPhone.
-    colors: colorsOfMac,
+    limit: limitOfMac,
+    // The table has the values of an iPhone.
+    ownLook: tableOfMac,
   },
   // Small trees of UIKit's own objects that show one native value each, for the values that no
   // browser can show; see scripts/platforms/value-cases.mjs.
@@ -100,7 +104,7 @@ const HOSTS = {
     scale: 2,
     values: "uikit",
     compared: () => true,
-    colors: colorsOfMac,
+    ownLook: tableOfMac,
   },
   // The same cases and the materials on a simulated iPhone.
   "iphone-values": {
@@ -130,6 +134,17 @@ const HOSTS = {
     measured: "rules/controls/measured/ios-panels.v1.json",
     scale: 3,
     pictures: "target/ios-panels/pictures",
+    margin: 0,
+    // A bubble has a size of its own beside its arrow.
+    framesRoom: (one) => one.given?.width !== undefined,
+    look: () => "uikit",
+    compared: () => true,
+  },
+  // The same of an iPad, whose window is wide enough for columns.
+  "ipad-panels": {
+    measured: "rules/controls/measured/ipad-panels.v1.json",
+    scale: 2,
+    pictures: "target/ipad-panels/pictures",
     margin: 0,
     look: () => "uikit",
     compared: () => true,
@@ -276,9 +291,10 @@ HOSTS["uikit-phone"] = {
   ...HOSTS.uikit,
   measured: "rules/controls/measured/uikit-phone.v1.json",
   pictures: "target/uikit-phone/pictures",
+  look: () => "uikit",
   scale: 3,
   compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
-  colors: undefined,
+  ownLook: undefined,
   limit: limitOfPhone,
   // macOS thickens glyphs for its own screens; an iPhone does not.
   plainGlyphs: true,
@@ -316,9 +332,6 @@ const material = () => ({ colors: seedColors(look, seed), beside: { look: "cuper
 const seedsOf = (one) => (host.seeds ? tintAt(host.platform, { arguments: { [host.seeds(one)]: seed } }) : material());
 /// The colors of the app around the control of a case: of the whole app, and of a view in it.
 const appTheme = (one) => (one.given?.said ? tintAt(host.platform, { arguments: one.given.said }, seed ? seedsOf(one) : undefined) : seed ? seedsOf(one) : undefined);
-/// The colors that the host's own system has in place of those of the look.
-const systemColors = host.colors?.();
-const themeOf = (one) => (systemColors ? { ...appTheme(one), colors: { ...systemColors, ...appTheme(one)?.colors } } : appTheme(one));
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node, theme) {
   if (node.control) node.control = withThemeColors(node.control, theme);
@@ -355,7 +368,7 @@ const bareModelOf = host.values ? valueModel(host.values, host.margin, windowOf)
 /// The model of a case, its controls in the colors of the app and the system around them.
 function modelOf(id, one, ...rest) {
   const made = bareModelOf(id, one, ...rest);
-  for (const component of made.components) dressed(component.root, themeOf(one));
+  for (const component of made.components) dressed(component.root, appTheme(one));
   return made;
 }
 
@@ -493,12 +506,14 @@ function item(kind, text, at, numbers, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. One
+/// that is tight around the ink of a text leaves out its faintest pixels, so it gets a point.
 function textRects(one) {
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
-  return textFrames(one, marginOf(one), scale).map(({ x, y, width, height }) => {
-    const [left, top] = [Math.floor(x) - 1, Math.floor(y) - 1];
-    return { left, top, right: Math.ceil(left + width) + 2, bottom: Math.ceil(top + height) + 2 };
+  return textFrames(one, marginOf(one), scale).map((frame) => {
+    const more = frame.tight ? scale : 1;
+    const [left, top] = [Math.floor(frame.x) - more, Math.floor(frame.y) - more];
+    return { frame, left, top, right: Math.ceil(left + frame.width) + 2 * more, bottom: Math.ceil(top + frame.height) + 2 * more };
   });
 }
 
@@ -587,7 +602,11 @@ function compare(job, limit) {
   const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
   const mark = marksOf(job.case)(dui, platform);
-  const rects = textRects(job.case);
+  // The pixels of a text do not count, but for those that no rasterizer makes.
+  const rects = textRects(job.case).map((rect) => ({ ...rect, ...extentsIn([dui, platform], rect.frame, scale) }));
+  const excused = rects.filter(({ wider }) => !wider);
+  const boxes = new Set(rects.flatMap(({ box }) => box));
+  for (const at of boxes) mark[at] = 1;
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text, skipped] = [0, 0, 0];
   mark.forEach((set, at) => {
@@ -597,7 +616,7 @@ function compare(job, limit) {
       skipped += 1;
       return;
     }
-    if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
+    if (!boxes.has(at) && excused.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
@@ -605,7 +624,9 @@ function compare(job, limit) {
   const places = textPlaces(job.case, marginOf(job.case), scale);
   const words = otherWords(job, places, report.texts, [dui, platform]);
   const moved = movedTexts(places, [dui, platform], scale);
-  return { pixels, text, skipped, texts, words, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  // The places begin with the frames of the rects.
+  const resized = rects.flatMap(({ wider }, at) => (wider ? [{ text: places[at].text, wider }] : []));
+  return { pixels, text, skipped, texts, words, moved, resized, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -632,7 +653,17 @@ if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its scri
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 // The tables as they are on disk, so that a changed look needs no build.
-const looks = ["--looks", path.join(repoRoot, "rules/controls")];
+/// The tables of the looks, with the one that a host has in place of its own.
+function looksOf() {
+  const shared = path.join(repoRoot, "rules/controls");
+  if (!host.ownLook) return shared;
+  const folder = path.join(out, "looks");
+  fs.cpSync(shared, folder, { recursive: true, filter: (file) => file === shared || file.endsWith(".v1.json") });
+  const own = host.ownLook();
+  fs.writeFileSync(path.join(folder, `${own.look}.v1.json`), JSON.stringify(own));
+  return folder;
+}
+const looks = ["--looks", looksOf()];
 // A look has thousands of pictures, more than one command line can name.
 const FILES_OF_ONE_RUN = 500;
 /// Draws the controls of models into others: each entry is `{ case, model, expanded }`.
@@ -685,7 +716,7 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
   console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
-for (const line of reportMoved(rows, look)) console.log(line);
+for (const line of [...reportMoved(rows, look), ...reportWider(rows, look)]) console.log(line);
 for (const line of reportSkipped(rows)) console.log(line);
 for (const line of reportGaps(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
