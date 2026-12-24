@@ -4807,7 +4807,8 @@ phone.addEventListener("change", update);
             .canonicalize()
             .expect("site directory");
         let first = extract_with_assets(&site, Path::new("showcase.html")).expect("first extract");
-        let second = extract_with_assets(&site, Path::new("showcase.html")).expect("second extract");
+        let second =
+            extract_with_assets(&site, Path::new("showcase.html")).expect("second extract");
         m::validate(&first.model).expect("valid site source model");
         assert_eq!(
             serde_json::to_vec(&first.model).expect("first json"),
