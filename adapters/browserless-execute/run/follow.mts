@@ -21,11 +21,15 @@ import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
 
-/** The caller holds the other end of a pipe: nobody reads the page's facts once it is closed. */
+/**
+ * The caller holds the other end of a pipe: nobody reads the page's facts once it is closed. The
+ * wait for that alone does not keep a page open that nothing can change any more.
+ */
 function endWithCaller() {
   const input = fstatSync(0);
   if (!input.isFIFO() && !input.isSocket()) return;
   process.stdin.on("end", () => process.exit()).resume();
+  process.stdin.unref();
 }
 
 export async function followServer(progress: object, write: Write) {
