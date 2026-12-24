@@ -80,5 +80,5 @@ final List<Spec> enteredSpecs = [
         act: _typed(texts)),
   _entered('time-input', 'own-words', 'TimePickerDialog(errorInvalidText)', const {'hour': '13', 'minute': '05', 'supporting-text': 'Text'}, const {'hour-error': 1}, () => _time(invalid: 'Text'),
       act: _typed(const ['13', '05'])),
-  _entered('time-input', 'empty', 'TimePickerDialog(emptyInitialInput: true)', const {}, const {}, () => _time(empty: true)),
+  _entered('time-input', 'empty', 'TimePickerDialog(emptyInitialInput: true)', const {'title': 'Enter time'}, const {}, () => _time(empty: true)),
 ];

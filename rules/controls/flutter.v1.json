@@ -2224,14 +2224,19 @@
                   "alignItems": "center",
                   "justifyContent": "spaceBetween",
                   "marginTop": 28,
-                  "height": 40
+                  "height": 40,
+                  "gap": 4
                 },
                 "parts": [
                   {
                     "name": "headline",
                     "type": "headlineLarge",
                     "style": {
-                      "whiteSpace": "nowrap"
+                      "whiteSpace": "nowrap",
+                      "shrink": 1,
+                      "minWidth": 0,
+                      "overflow": "hidden",
+                      "inlineTruncation": "ellipsis"
                     },
                     "slot": "headline"
                   },
@@ -2445,7 +2450,7 @@
             },
             "style": {
               "direction": "column",
-              "height": 448
+              "height": 388
             }
           },
           {
