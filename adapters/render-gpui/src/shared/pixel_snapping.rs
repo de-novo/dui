@@ -2,7 +2,8 @@
 //! ([`dui_layout::BoxNode::pixel_snapping`]); the device scale is known only here.
 //!
 //! - `round`: after the card is projected the painter moves the box's edges, and the origins
-//!   and baselines of its text lines, to the nearest device pixels.
+//!   and baselines of its text lines, to the nearest device pixels. What `textAlign` and
+//!   `textIndent` put before a line inside the width of its text stays a part of a pixel.
 //! - `auto` and `half-down` leave the box where it is; [`super::style_values::frame`] and the
 //!   overflow clips say to which pixel a half goes.
 //! - `none`: the background and border cover the pixels at their edges in part
@@ -12,7 +13,7 @@
 use super::{
     group::fill_ring,
     radii::EllipticalRadii,
-    style_values::{Rect, Values, keyword},
+    style_values::{Rect, Values, keyword, length_px_value},
 };
 use crate::raster::{self, Place, Raster};
 use dui_layout::{BoxNode, PixelSnapping, TextLineFragment};
@@ -211,6 +212,24 @@ fn settle_text(node: &mut BoxNode, device: f64, centered: Option<Middle>) {
     }
 }
 
+/// How far a line starts inside the text it belongs to: a text takes whole pixels, `textAlign`
+/// shares out what the line leaves of them, and `textIndent` moves the first line.
+fn inside_text(own: Option<&Values>, line: &TextLineFragment, device: f64) -> f64 {
+    let Some(values) = own else { return 0.0 };
+    let width = line.width * device;
+    let left = ((width - ON_PLACE).ceil() - width).max(0.0) / device;
+    let aligned = match keyword(values, "textAlign") {
+        Some("center") => left / 2.0,
+        Some("end" | "right") => left,
+        Some(_) | None => 0.0,
+    };
+    let indent = match line.line {
+        0 => length_px_value(values, "textIndent").unwrap_or(0.0),
+        _ => 0.0,
+    };
+    aligned + f64::from(indent)
+}
+
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
 pub(super) fn apply(
@@ -231,6 +250,7 @@ fn settle(
     if zoomed && node.pixel_snapping == PixelSnapping::None {
         node.pixel_snapping = PixelSnapping::Auto;
     }
+    let own = styles.get(&node.id);
     if node.pixel_snapping == PixelSnapping::Round && device > 0.0 {
         let edge = |at: f64| (at * device).round() / device;
         let (left, top) = (edge(node.x), edge(node.y));
@@ -243,13 +263,13 @@ fn settle(
         for line in &mut node.text_lines {
             // Line positions are relative to the box; keep them where they were on the page,
             // then snap them.
-            line.x = edge(left + line.x + dx) - left;
+            let inside = inside_text(own, line, device);
+            line.x = edge(left + line.x + dx - inside) - left + inside;
             let baseline = edge(top + line.baseline + dy) - top;
             line.y += baseline - line.baseline;
             line.baseline = baseline;
         }
     }
-    let own = styles.get(&node.id);
     settle_text(node, device, Middle::of(own, around));
     for child in &mut node.children {
         settle(child, styles, (device, zoomed), own);
@@ -358,6 +378,27 @@ mod tests {
             apply(&mut free, &BTreeMap::new(), 2.0, false);
             assert_eq!((free.x, free.width), (10.3, 30.4));
         }
+    }
+
+    #[test]
+    fn a_line_keeps_its_place_inside_a_rounded_text() {
+        // The digit of a day in a Compose date picker: 9.48 wide in the middle of 10 pixels
+        // (date-picker-compose-light@1x, the 1).
+        let start = |values: &[(&str, crate::RValue)]| {
+            let mut day = node(PixelSnapping::Round);
+            (day.x, day.y, day.width, day.height) = (176.0, 232.0, 40.0, 40.0);
+            let style = serde_json::json!({"font": {"family": "sans-serif", "size": 16.0, "weight": 400.0, "italic": false, "letterSpacing": 0.5}, "whiteSpace": "normal", "overflowWrap": "normal"});
+            day.text_lines = serde_json::from_value(serde_json::json!([
+                {"line": 0, "text": "1", "x": 15.26, "y": 8.0, "width": 9.48, "height": 24.0, "baseline": 25.0, "style": style},
+            ]))
+            .expect("line");
+            let values = values.iter().map(|(name, value)| ((*name).to_owned(), value.clone()));
+            apply(&mut day, &[("b".to_owned(), values.collect())].into(), 1.0, false);
+            day.text_lines[0].x
+        };
+        let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-6, "{found}");
+        near(start(&[]), 15.0);
+        near(start(&[("textAlign", crate::RValue::Keyword("center".into()))]), 15.26);
     }
 
     #[test]
