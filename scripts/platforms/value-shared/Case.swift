@@ -22,6 +22,12 @@ struct Node: Decodable {
   let values: [String: Value]?
   /// The size that the view has while its children are added, before it gets its own.
   let designed: [Double]?
+
+  /// The values, each twice: a view cuts a value to the range that it has by then.
+  var members: [(String, Any)] {
+    let all = (values ?? [:]).map { ($0, $1.any) }
+    return all + all
+  }
 }
 
 /// A picture of SF Symbols, as filled as its value says.

@@ -4,13 +4,15 @@
 // Xcode. The pictures stay in target/uikit-values and target/appkit-values; compare them with
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit-values
 //
-//   node scripts/platforms/value-cases.mjs [--only a,b]
+//   node scripts/platforms/value-cases.mjs [--iphone] [--only a,b]
 // writes the tools and the names of the cases to rules/controls/measured/uikit-values.v1.json
-// and appkit-values.v1.json.
+// and appkit-values.v1.json. With --iphone it draws only the cases of an iPhone, on a simulator
+// (iphone-values.mjs), and writes iphone-values.v1.json.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { format } from "./appkit-controls.mjs";
+import * as iphone from "./iphone-values.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 import { cases } from "./value-cases/index.mjs";
 import { pictures } from "./value-cases/pictures.mjs";
@@ -27,23 +29,32 @@ function tool(name, sources) {
   return executable;
 }
 
-const hosts = {
+const start = (executable, args) => execFileSync(executable, args, { stdio: "inherit" });
+const ofUIKit = () => [...swift("value-host"), ...swift("value-shared"), ...taken("uikit-host", ["Capture"])];
+const macs = {
   uikit: {
-    build: () => build("uikit-values", [...swift("value-host"), ...swift("value-shared"), ...taken("uikit-host", ["Capture"])]),
+    draw: (args) => start(build("uikit-values", ofUIKit()), args),
     source: "scripts/platforms/value-host under Mac Catalyst with the iPad idiom",
   },
   appkit: {
-    build: () => tool("appkit-values", [...swift("appkit-value-host"), ...swift("value-shared"), ...swift("host-shared"), ...taken("appkit-host", ["Capture", "Facts", "Layers", "Staged"])]),
+    draw: (args) => start(tool("appkit-values", [...swift("appkit-value-host"), ...swift("value-shared"), ...swift("host-shared"), ...taken("appkit-host", ["Capture", "Facts", "Layers", "Staged"])]), args),
     source: "scripts/platforms/appkit-value-host",
   },
 };
 
-for (const [name, host] of Object.entries(hosts)) {
+const phone = {
+  iphone: {
+    draw: (args) => iphone.draw(iphone.build(ofUIKit()), args),
+    source: "scripts/platforms/value-host on a simulated iPhone SE",
+  },
+};
+
+for (const [name, host] of Object.entries(process.argv.includes("--iphone") ? phone : macs)) {
   const output = path(`target/${name}-values/`);
   mkdirSync(`${output}given`, { recursive: true });
   for (const [picture, bytes] of Object.entries(pictures)) writeFileSync(`${output}given/${picture}.png`, bytes);
   writeFileSync(`${output}cases.json`, JSON.stringify(cases[name]));
-  execFileSync(host.build(), [output, ...only], { stdio: "inherit" });
+  host.draw([output, ...only]);
   if (!only.length) record(name, host.source, JSON.parse(readFileSync(`${output}system.json`, "utf8")));
   console.log(`${Object.keys(cases[name]).length} cases of ${name}`);
 }

@@ -14,9 +14,10 @@ import { pictures } from "../../../scripts/platforms/value-cases/pictures.mjs";
 const from = { syntax: "inline", text: "host", location };
 const keyword = (value) => ({ kind: "keyword", value });
 const environment = { contentSize: "large" };
-const PLATFORM = { uikit: "iOS", appkit: "macOS" };
+const PLATFORM = { uikit: "iOS", iphone: "iOS", appkit: "macOS" };
 /// The y axis of AppKit runs up unless a view says otherwise; those of the host do.
 const DOWN = { macOS: { yAxis: "down" } };
+const TOOLKIT = { iOS: "UIKit", macOS: "AppKit" };
 const LOOK = { iOS: "uikit", macOS: "appkit" };
 
 /// The style that the converter makes of the facts of one node. A fact it cannot convert is an
@@ -100,10 +101,10 @@ function readTree(root, platform) {
 /// A case that goes through the reader of whole trees as the views of an application do.
 export function readerTree(root, platform) {
   const node = ({ view, facts, children, id, values }) => ({
-    type: `UIKit.${view}`,
+    type: `${TOOLKIT[platform]}.${view}`,
     id,
     ...(values ? { arguments: values } : {}),
-    facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, from, ...more })),
+    facts: facts.map(([path, value, unit, more]) => ({ platform, path, value, ...(unit ? { unit } : {}), owner: view, direction: "ltr", environment, ...DOWN[platform], from, ...more })),
     ...(children ? { children: children.map(node) } : {}),
   });
   return controlTree({ ...node(root), id: "case.0", platform: platform.toLowerCase(), location }, convertElement);
@@ -118,9 +119,12 @@ function rootOf({ root, tree }, platform) {
   return element;
 }
 
-const WINDOW = { uikit: "systemBackground", appkit: "windowBackgroundColor" };
+const WINDOW = { uikit: ["uikit", "systemBackground"], iphone: ["uikit", "systemBackground"], appkit: ["appkit", "windowBackgroundColor"] };
 /// The color behind a case, which the host of the controls of the same toolkit measured.
-const windowOf = (host) => JSON.parse(fs.readFileSync(path.join(repoRoot, `rules/controls/measured/${host}.v1.json`), "utf8")).colors[WINDOW[host]];
+const windowOf = (host) => {
+  const [toolkit, color] = WINDOW[host];
+  return JSON.parse(fs.readFileSync(path.join(repoRoot, `rules/controls/measured/${toolkit}.v1.json`), "utf8")).colors[color];
+};
 
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {

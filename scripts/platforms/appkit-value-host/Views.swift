@@ -108,7 +108,7 @@ func viewOf(_ node: Node) throws -> NSView {
   }
   guard let type = NSClassFromString(node.view) as? NSView.Type else { throw HostError("no view \(node.view)") }
   let view = type.init()
-  for (name, value) in node.values ?? [:] { view.setValue(value.any, forKey: name) }
+  for (name, value) in node.members { view.setValue(value, forKey: name) }
   try set(node.facts, on: view)
   for child in node.children ?? [] { view.addSubview(try viewOf(child)) }
   return view

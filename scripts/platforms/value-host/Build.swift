@@ -1,7 +1,7 @@
 // Builds the tree of a case from the toolkit's own objects.
 import UIKit
 
-private let setters = [layerSetters, viewSetters, textSetters, symbolSetters].reduce(into: [String: Setter]()) { $0.merge($1) { _, new in new } }
+private let setters = [layerSetters, viewSetters, textSetters, symbolSetters, materialSetters].reduce(into: [String: Setter]()) { $0.merge($1) { _, new in new } }
 
 func set(_ facts: [Fact], on object: NSObject) throws {
   for fact in facts {
@@ -33,7 +33,7 @@ func viewOf(_ node: Node) throws -> UIView {
   if node.view == "UIImageView", let picture = node.picture { return try imageView(node.unconstrained, picture) }
   guard let type = NSClassFromString(node.view) as? UIView.Type else { throw HostError("no view \(node.view)") }
   let view = type.init()
-  for (name, value) in node.values ?? [:] { view.setValue(value.any, forKey: name == "isOn" ? "on" : name) }
+  for (name, value) in node.members { view.setValue(value, forKey: name == "isOn" ? "on" : name) }
   try set(node.unconstrained.facts, on: view)
   let frame = view.frame
   if let size = node.designed { view.frame.size = CGSize(width: size[0], height: size[1]) }

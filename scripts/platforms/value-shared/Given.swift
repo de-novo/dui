@@ -1,6 +1,6 @@
 // The facts of a case as the toolkit takes them. A fact is `[input, value, unit]`, written as
 // the converter takes it: a length is a number of points or `{ value, unit }`.
-#if targetEnvironment(macCatalyst)
+#if canImport(UIKit)
   import UIKit
   typealias NativeColor = UIColor
 #else
@@ -52,7 +52,7 @@ struct Given {
   func color() throws -> NativeColor {
     let parts = try list().map { try Given($0).number() / 255 }
     guard parts.count == 4 else { throw HostError("not a color: \(value)") }
-    #if targetEnvironment(macCatalyst)
+    #if canImport(UIKit)
       return UIColor(red: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
     #else
       return NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
