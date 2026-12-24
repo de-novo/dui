@@ -1,5 +1,5 @@
 use super::{
-    table::{Amount, Part},
+    table::{Amount, Linear, Part},
     *,
 };
 use crate::source_model::{
@@ -166,9 +166,12 @@ fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BT
 /// The numbers that `part` hands on to the controls it is made of, and the one that turns it.
 fn handed_on(part: &Part, found: &mut BTreeSet<String>) {
     let amounts = part.control.iter().flat_map(|used| used.numbers.values());
-    found.extend(amounts.filter_map(|amount| match amount {
-        Amount::Linear(linear) => linear.times.clone(),
-        Amount::Fixed(_) => None,
+    found.extend(amounts.flat_map(|amount| match amount {
+        Amount::Linear(Linear {
+            times: Some(factors),
+            ..
+        }) => factors.names().to_vec(),
+        Amount::Linear(_) | Amount::Fixed(_) => Vec::new(),
     }));
     let turned = part
         .style

@@ -4,6 +4,7 @@ use super::{
     Chain, Looks, app_size,
     copy::copies,
     drawing::{drawing, whole},
+    fitted::fit,
     hands::Item,
     repetition::Repetition,
     shapes,
@@ -345,6 +346,14 @@ impl Scene<'_> {
             };
             if part.stretch {
                 children.iter_mut().for_each(widen);
+            }
+            if let Some(room) = part.fits {
+                for picture in &mut children {
+                    let size = fit(picture, room).unwrap_or_default();
+                    if let Node::Element(element) = picture {
+                        element.style.extend(self.declarations(size, part));
+                    }
+                }
             }
         }
         let text = match self.item {
