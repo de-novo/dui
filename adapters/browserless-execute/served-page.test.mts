@@ -43,6 +43,22 @@ test("a server is asked for parts of the page, never for the data the page fetch
   assert.deepEqual(pending.sort(), ["/api/plain", "/api/preload", "/api/xhr"]);
 });
 
+test("an answer that is no image fires the error of the image", async (context) => {
+  const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+  const image = (name: string) =>
+    `<img src="${name}" onload="this.alt='shown'" onerror="this.alt='broken'">`;
+  const server = await serve(context, {
+    "/": ["text/html", `<!doctype html>${image("/page.png")}${image("/a.svg")}`],
+    // A server of a single-page app answers any address with its page.
+    "/page.png": ["text/html", "<!doctype html><p>the app</p>"],
+    "/a.svg": ["image/svg+xml", pixel],
+  });
+  const page = open(context, server.origin, false);
+  await page.ended;
+  const { html } = page.result();
+  assert.deepEqual([...html.matchAll(/alt="(\w+)"/g)].map((match) => match[1]), ["broken", "shown"]);
+});
+
 test("a result names what the page loaded, with a digest, and what the server refused", async (context) => {
   const files: Record<string, [string, string]> = {
     "/": [
