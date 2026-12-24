@@ -9,9 +9,10 @@ use super::{
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
     },
-    BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files, execute_first,
-    first_run::RecoveredReads,
+    BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
+    first_run::{FirstRun, RecoveredReads},
     layout_bridge::KnownGeometry,
+    opening,
     plan::{ExecutionPlan, plan_execution},
     stop::Stop,
 };
@@ -47,8 +48,13 @@ pub fn served_model(
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let (mut active, output, executed, recovered) = match execute_first(model, request, &plan) {
-        Ok(first) => first,
+    let FirstRun {
+        mut active,
+        output,
+        model: executed,
+        recovered,
+    } = match opening::open(model, request, &plan) {
+        Ok(chosen) => chosen.run,
         Err(failure) => {
             take(failed(model, failure));
             return Ok(FollowEnd::Closed);

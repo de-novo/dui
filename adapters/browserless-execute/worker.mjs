@@ -28,7 +28,7 @@ import { installPerformance } from './time/performance.mjs';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
 import { installRequestGlobals } from './network/request-globals.mjs';
 import { installFetch } from './network/fetch.mjs';
-import { installXhr } from './network/xhr.mjs';
+import { installXhr } from './network/xhr.mts';
 import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
@@ -67,6 +67,7 @@ import { installCanvasContexts, installCanvasElements } from './canvas/canvas-el
 import { executionResult, writeResult } from './report/result.mjs';
 import { followServer } from './run/follow.mts';
 import { installNavigation } from './run/navigation.mts';
+import { signIn } from './run/sign-in.mts';
 import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 import { followMode, servedMode } from './host/options.mjs';
 
@@ -142,6 +143,7 @@ if (servedMode) installNavigation();
 await runDocument(mappedDialog);
 const progress = settlingProgress();
 await settleDocument(progress);
+await signIn(progress);
 await memoryCheckpoint('settled');
 await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');

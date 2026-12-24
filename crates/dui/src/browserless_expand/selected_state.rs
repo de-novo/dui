@@ -65,6 +65,13 @@ pub(super) fn layered_state(
     Some((selected, merged))
 }
 
+/// Everything the named state supplies, or none when the inputs have no such state.
+pub(crate) fn layered_values(inputs: &Value, state: &str) -> Option<Map<String, Value>> {
+    let (name, values) = layered_state(Some(inputs), Some(state))?;
+    inputs["states"].get(&name)?;
+    Some(values)
+}
+
 pub(super) fn execution_overlay(
     inputs: Option<&Value>,
     explicit: Option<&str>,
@@ -129,6 +136,9 @@ pub(super) fn worker_state(
         merge_objects(&mut resources, values);
     }
     env.insert("resources".into(), Value::Object(resources));
+    if let Some(requests) = execution.get("requests") {
+        env.insert("requests".into(), requests.clone());
+    }
     let mut state = Map::new();
     state.insert("environment".into(), Value::Object(env));
     if let Some(slots) =
@@ -160,6 +170,7 @@ pub(super) fn state_input_provenance(
         .pointer("/environment/storage")
         .and_then(Value::as_object)
         .is_some_and(|storage| !storage.is_empty());
+    let has_request_mode = worker_state.pointer("/environment/requests").is_some();
     let has_slots = worker_state
         .get("slots")
         .and_then(Value::as_object)
@@ -186,6 +197,7 @@ pub(super) fn state_input_provenance(
         });
     if mock_route_input
         || has_mock_resources
+        || has_request_mode
         || has_mock_storage
         || has_slots
         || has_boot_data

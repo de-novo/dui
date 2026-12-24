@@ -2,8 +2,8 @@
 
 use crate::fixture::write_fixture;
 use crate::route_fixture::{
-    compiler_fetch_read, compiler_session_read, patch_session_model, run_session_expand,
-    session_shape,
+    compiler_fetch_read, compiler_session_read, compiler_session_write, patch_session_model,
+    patch_session_writes, run_session_expand, session_shape,
 };
 use serde_json::Value;
 use std::fs;
@@ -270,13 +270,20 @@ if (!session) {
 }
 
 #[test]
-fn runtime_observed_storage_key_is_seeded_with_opaque_mock_provenance() {
+fn a_key_that_only_the_run_names_gets_the_value_that_the_source_writes() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), presence_gate_script());
     patch_session_model(
         directory.path(),
         serde_json::json!([]),
         serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write(
+            "runtime-session-key",
+            serde_json::json!({"kind":"boolean"})
+        )]),
     );
     let out = directory.path().join("observed.json");
     let report_path = directory.path().join("observed-report.json");
@@ -303,4 +310,34 @@ fn runtime_observed_storage_key_is_seeded_with_opaque_mock_provenance() {
     let expanded = fs::read_to_string(&out).expect("expanded");
     assert!(expanded.contains("Signed-in screen"), "{expanded}");
     assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn a_key_that_nothing_states_is_not_given_as_the_cause_on_the_same_address() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), presence_gate_script());
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("needed.json");
+    let report_path = directory.path().join("needed-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let execution = &response["execution"];
+    assert_eq!(execution["status"], "execution-failed", "{response}");
+    // The run was not sent anywhere, so the key can be a preference as well.
+    let reason = execution["reason"].as_str().unwrap_or_default();
+    assert!(reason.starts_with("execution-proof-missing"), "{response}");
+    assert!(
+        reason.contains(
+            "found nothing under storage.runtime-session-key, which may not be why it failed"
+        ),
+        "{response}"
+    );
+    assert!(
+        execution["evidence"]["needsSession"].is_null(),
+        "{response}"
+    );
 }

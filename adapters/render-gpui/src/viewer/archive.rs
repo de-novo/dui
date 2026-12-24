@@ -11,6 +11,7 @@ mod expressions;
 mod frames;
 mod kept_model;
 mod mock_values;
+mod mocked;
 mod node_facts;
 mod overlay;
 mod projection;
@@ -30,6 +31,8 @@ use executed_models::ViewportCard;
 use frames::Frames;
 pub use frames::Surface;
 pub(super) use frames::{NO_ROOM, WAITING};
+use gpui::Window;
+pub use mocked::{DataMark, MockedData};
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -95,6 +98,14 @@ impl Archive {
                 self.cards[from].overlays.push(overlay);
             }
         }
+    }
+
+    /// The screens that the application left for another screen of the map, with that screen.
+    pub(super) fn ends(&self) -> Vec<(usize, usize)> {
+        let at = |route: &str| self.cards.iter().position(|card| card.route == route);
+        let ends = self.cards.iter().enumerate();
+        ends.filter_map(|(from, card)| Some((from, at(card.ends_at()?)?)))
+            .collect()
     }
 
     /// Draws the one screen `id` as `executed` has it; the position of its card.

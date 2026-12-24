@@ -56,6 +56,14 @@ impl RecoveredReads {
     }
 }
 
+/// The first execution that proved the screen, with what later runs of it need.
+pub(super) struct FirstRun {
+    pub(super) active: ProbeContext,
+    pub(super) output: Value,
+    pub(super) model: SourceModel,
+    pub(super) recovered: RecoveredReads,
+}
+
 /// The files the document names before anything runs.
 pub(super) fn document_files(context: &ProbeContext) -> BTreeSet<String> {
     let mut files = BTreeSet::new();
@@ -85,14 +93,15 @@ pub(super) fn layout_options(
     options
 }
 
-/// Runs the plan until its routing, session and resources are answered. A boot that failed on
-/// a missing rectangle runs again with rectangles measured from its own document.
+/// Runs the plan in `context`, its own or one derived from it, until its routing, session and
+/// resources are answered. A boot that failed on a missing rectangle runs again with rectangles
+/// measured from its own document.
 pub(super) fn execute_first(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
-) -> Result<(ProbeContext, Value, SourceModel, RecoveredReads), ProbeFailure> {
-    let context = &plan.context;
+    context: &ProbeContext,
+) -> Result<FirstRun, ProbeFailure> {
     let mut recovered = RecoveredReads::default();
     let (active, output, executed) = execute_context_with_runtime_resources(
         context,
@@ -123,5 +132,10 @@ pub(super) fn execute_first(
             Some((output, converted))
         },
     )?;
-    Ok((active, output, executed, recovered))
+    Ok(FirstRun {
+        active,
+        output,
+        model: executed,
+        recovered,
+    })
 }

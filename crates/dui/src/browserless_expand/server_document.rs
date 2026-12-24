@@ -2,6 +2,7 @@
 
 use super::{
     artifacts::path_in_project,
+    routes::route_from_url,
     selected_state::{execution_overlay, layered_state, merge_objects},
 };
 use dui_ports::BrowserlessServerRenderJob;
@@ -17,6 +18,18 @@ pub(super) struct ServerDocumentBudget {
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) cancellation: Option<Arc<AtomicBool>>,
+}
+
+/// What the built server gave for a route.
+pub(super) enum ServerAnswer {
+    /// The document, in a directory that goes with it, and all that the worker reported.
+    Document {
+        directory: tempfile::TempDir,
+        html: PathBuf,
+        output: Value,
+    },
+    /// Another route of the application, where a browser goes with this answer.
+    SentOn(String),
 }
 
 /// What the server worker needs to know of the build, the route and the selected state.
@@ -97,7 +110,7 @@ pub(super) fn server_document_html(
     inputs: Option<&Value>,
     state: Option<&str>,
     budget: ServerDocumentBudget,
-) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
+) -> Result<ServerAnswer, String> {
     let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
         format!("execution-input-missing: route {route}: built server entry is not recorded")
     })?;
@@ -128,11 +141,33 @@ pub(super) fn server_document_html(
     let rendered = dui_ports::Renderer::render_browserless_server(&mut renderer, &job)
         .map_err(|error| error.to_string())?;
     let output = rendered.output;
+    if let Some(next) = sent_on(route, &output) {
+        return Ok(ServerAnswer::SentOn(next));
+    }
     let html = rendered_html(route, &output)?;
     let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
     let path = directory.path().join("index.html");
     fs::write(&path, html).map_err(|error| error.to_string())?;
-    Ok((directory, path, output))
+    Ok(ServerAnswer::Document {
+        directory,
+        html: path,
+        output,
+    })
+}
+
+/// The route of the same application that a redirect of the server names. A browser follows the
+/// `Location` of these statuses with a new request.
+fn sent_on(route: &str, output: &Value) -> Option<String> {
+    let status = output["status"].as_u64()?;
+    if !matches!(status, 301 | 302 | 303 | 307 | 308) {
+        return None;
+    }
+    let asked = url::Url::parse("https://dui.local")
+        .ok()?
+        .join(route)
+        .ok()?;
+    let next = asked.join(output["headers"]["location"].as_str()?).ok()?;
+    (next.origin() == asked.origin()).then(|| route_from_url(next.as_str()))?
 }
 
 /// The document of a server render, or why it proves none.
@@ -210,6 +245,20 @@ mod tests {
             None,
             directory.path(),
         )
+    }
+
+    #[test]
+    fn a_redirect_inside_the_application_names_the_next_route() {
+        let answer = |status: u64, location: &str| json!({"status":status,"headers":{"location":location},"html":""});
+        let next = |status, location| sent_on("/account", &answer(status, location));
+        assert_eq!(next(307, "/login?from=/account").as_deref(), Some("/login"));
+        assert_eq!(next(302, "profile").as_deref(), Some("/profile"));
+        assert_eq!(next(302, "https://elsewhere.test/login"), None);
+        assert_eq!(next(200, "/login"), None);
+        assert_eq!(
+            sent_on("/account", &json!({"status":302,"headers":{}})),
+            None
+        );
     }
 
     #[test]

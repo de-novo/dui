@@ -242,3 +242,26 @@ fn redirect_edges_reject_screens_templates_and_old_readers() {
         "{errors:?}"
     );
 }
+
+#[test]
+fn a_screen_ends_at_another_route_than_its_own() {
+    let with_end = |end: &str| {
+        let mut document = reference();
+        document["screens"][0]["endsAt"] = json!(end);
+        (
+            document["screens"][0]["route"].clone(),
+            SourceModel::from_json(&document.to_string()),
+        )
+    };
+    let (own, model) = with_end("/elsewhere");
+    let model = model.expect("valid");
+    assert_eq!(model.screens[0].ends_at.as_deref(), Some("/elsewhere"));
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::ScreenEnd)
+    );
+    for end in ["elsewhere", own.as_str().expect("route")] {
+        assert!(with_end(end).1.is_err(), "{end}");
+    }
+}

@@ -7,19 +7,23 @@ use super::{
         mapped_page::static_document_component,
         probe_context::ProbeContext,
         request::{ExecuteOptions, PrepareModelRequest},
-        routes::{RedirectExpectation, execution_base_url},
+        routes::{RedirectExpectation, execution_base_url, route_from_url},
         selected_state::{
             execution_overlay, selected_state_name, state_input_provenance, worker_state,
         },
-        server_document::{ServerDocumentBudget, server_document_html},
+        server_document::{ServerAnswer, ServerDocumentBudget, server_document_html},
     },
     built_document::{BuiltDocument, DocumentSearch},
     client_entry::{ClientEntry, EntryQuery, classic_scripts_in_document_order},
     route_document::{RouteChoice, RouteShell, apply_route_shell, choose_route},
+    server_forward::plan_where_the_server_sends,
     stop::Stop,
     worker_settings::{add_document_resources, bind_document, select_environment},
 };
-use crate::remote_resources::{RemoteDocumentResources, read_document_resources};
+use crate::{
+    remote_resources::{RemoteDocumentResources, read_document_resources},
+    source_inputs::ASKS_FOR_SAMPLE,
+};
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::{
@@ -38,13 +42,53 @@ pub(super) struct ExecutionPlan {
     pub(super) input_provenance: &'static str,
     pub(super) color_scheme: sm::ColorScheme,
     pub(super) detect_hash_routing: bool,
+    /// Whether a screen behind a login is shown with a sample session. A state that is named
+    /// shows what the app itself does.
+    pub(super) shows_sample_session: bool,
     pub(super) shell_report: Option<Value>,
+}
+
+impl ExecutionPlan {
+    pub(super) fn requested_route(&self) -> Option<String> {
+        route_from_url(&self.context.base_url)
+    }
+}
+
+/// Why a screen has no plan of its own.
+pub(super) enum Unplanned {
+    Stopped(Stop),
+    /// The built server sends the request on to this route.
+    SentOn(String),
+}
+
+impl From<Stop> for Unplanned {
+    fn from(stop: Stop) -> Self {
+        Self::Stopped(stop)
+    }
 }
 
 pub(super) fn plan_execution(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPlan, Stop> {
+    plan_screen(model, request).or_else(|unplanned| match unplanned {
+        Unplanned::Stopped(stop) => Err(stop),
+        Unplanned::SentOn(route)
+            if request.options.archive_navigation && request.state.is_none() =>
+        {
+            plan_where_the_server_sends(model, request, route)
+        }
+        // One screen that is asked for alone, or in a named state, is meant at its own address.
+        Unplanned::SentOn(route) => Err(Stop::fallback(format!(
+            "execution-route-mismatch: the built server sends this address to {route}"
+        ))),
+    })
+}
+
+pub(super) fn plan_screen(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+) -> Result<ExecutionPlan, Unplanned> {
     let selected_state = executable_state(request.inputs, request.state)?;
     let routed = RoutedRequest::resolve(model, request)?;
     let mut opened = routed.open_document()?;
@@ -58,6 +102,8 @@ pub(super) fn plan_execution(
         && routed.options.base_url.is_none()
         && routed.execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
+    let shows_sample_session = request.state.is_none()
+        || routed.execution.get(ASKS_FOR_SAMPLE) == Some(&Value::Bool(true));
     Ok(ExecutionPlan {
         context,
         options: routed.options,
@@ -66,6 +112,7 @@ pub(super) fn plan_execution(
         input_provenance: input.provenance,
         color_scheme: input.color_scheme,
         detect_hash_routing,
+        shows_sample_session,
         shell_report,
     })
 }
@@ -210,7 +257,7 @@ impl<'r> RoutedRequest<'r> {
         })
     }
 
-    fn open_document(&self) -> Result<OpenedDocument, Stop> {
+    fn open_document(&self) -> Result<OpenedDocument, Unplanned> {
         let project = &self.snapshot.project;
         let component = self.request.component;
         let server = self.render_on_server()?;
@@ -266,11 +313,11 @@ impl<'r> RoutedRequest<'r> {
         })
     }
 
-    fn render_on_server(&self) -> Result<Option<ServerDocument>, Stop> {
+    fn render_on_server(&self) -> Result<Option<ServerDocument>, Unplanned> {
         let Some((route, server)) = &self.shell.server else {
             return Ok(None);
         };
-        let (directory, html, output) = server_document_html(
+        let answer = server_document_html(
             &self.snapshot.project,
             route,
             server,
@@ -283,11 +330,18 @@ impl<'r> RoutedRequest<'r> {
             },
         )
         .map_err(Stop::fallback)?;
-        Ok(Some(ServerDocument {
-            directory: Arc::new(directory),
-            html,
-            output: Arc::new(output),
-        }))
+        match answer {
+            ServerAnswer::SentOn(route) => Err(Unplanned::SentOn(route)),
+            ServerAnswer::Document {
+                directory,
+                html,
+                output,
+            } => Ok(Some(ServerDocument {
+                directory: Arc::new(directory),
+                html,
+                output: Arc::new(output),
+            })),
+        }
     }
 
     fn worker_input(&self, opened: &mut OpenedDocument) -> Result<WorkerInput, Stop> {
@@ -415,6 +469,7 @@ impl<'r> RoutedRequest<'r> {
             remote_unavailable: remote.unavailable.into(),
             redirect: self.redirect.clone(),
             known_stylesheets: None,
+            forwarded: None,
         })
     }
 }

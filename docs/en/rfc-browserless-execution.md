@@ -29,7 +29,7 @@ Runtime facts:
 - virtual application timers with a callback bound, plus microtask/task draining;
 - no app server, dev server, browser, emulator, or network;
 - local built files answer same-origin resource requests when their path is inside the copied artifact root;
-- declared resource inputs may answer or fail exactly; every other fetch, XHR, module preload and external script stays pending;
+- declared resource inputs may answer with a status, headers and a body, or fail exactly; every other fetch, XHR, module preload and external script stays pending, and `execution.requests` can let all of them wait or fail (see [Written answers](source-model.md));
 - unknown browser capabilities are inert stubs, not fabricated responses;
 - project-specific hydration data is supplied through an explicit `--bootstrap-js` input, never through a framework conditional in the executor.
 

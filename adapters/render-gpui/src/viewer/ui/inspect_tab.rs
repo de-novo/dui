@@ -5,7 +5,7 @@ use crate::{
     LengthValue, RValue,
     viewer::{
         Action, Viewer,
-        archive::{Card, Choice, Frame, ListControl, SourceInputTruncation, location},
+        archive::{Card, Choice, Frame, ListControl, MockedData, SourceInputTruncation, location},
         paint::find,
         value_sets::{ListCount, SavedValueSet},
     },
@@ -70,6 +70,22 @@ fn truncation_notice(truncation: &SourceInputTruncation) -> String {
     notice
 }
 
+/// Lists the mocked data of a screen with the origin of each value.
+fn mocked_section(data: &[MockedData], p: &Palette) -> Option<Div> {
+    let row = |entry: &MockedData| {
+        p.notice(11., entry.what.clone())
+            .child(div().child(format!("from: {}", entry.from)))
+    };
+    (!data.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(heading("Mock data", p.secondary))
+            .children(data.iter().map(row))
+    })
+}
+
 impl Viewer {
     pub(super) fn inspect_body(
         &self,
@@ -87,6 +103,7 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        body = body.children(mocked_section(&card.mocked_data(), &p));
         if !card.states.is_empty() {
             body = body
                 .child(heading("Declared states", p.secondary))

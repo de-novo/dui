@@ -8,6 +8,7 @@ import { countDocumentElements, serializeDocumentTree } from '../document/docume
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
 import { mountEvidence } from '../document/mount.mjs';
 import { documentRouting } from '../document/routing.mjs';
+import { pageAddress } from '../document/address-reads.mts';
 import { sitePrefix } from '../document/shell-content.mjs';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
@@ -27,6 +28,7 @@ import { measurementReads } from '../layout/reads.mjs';
 import { layoutMeasurements } from '../layout/replay.mjs';
 import { network } from '../network/ledger.mjs';
 import { servedInputs } from '../network/served-inputs.mts';
+import { signInReport } from '../run/sign-in.mts';
 import { serverMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
 import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
@@ -81,12 +83,7 @@ function documentReport(snapshot, final) {
     tree: snapshot?.tree ?? final.tree,
     html: snapshot?.html ?? window.document.documentElement.outerHTML,
     settledUrl: snapshot?.settledUrl ?? (window.location?.href ?? baseUrl),
-    location: snapshot?.location ?? {
-      href: window.location.href,
-      pathname: window.location.pathname,
-      search: window.location.search,
-      hash: window.location?.hash ?? '',
-    },
+    location: snapshot?.location ?? pageAddress(),
   };
 }
 
@@ -163,6 +160,7 @@ export function executionResult(dialog, progress) {
     modules: [...moduleCache.keys()],
     probe: probeOutput(),
     mount: snapshot?.mount ?? mountEvidence(),
+    signIn: signInReport(),
     storageReads: snapshot?.storageReads ?? runtimeStorageReads,
     html: report.html,
     preferredColorScheme,
