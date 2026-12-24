@@ -544,7 +544,11 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let settled = settled::settled(model);
-    let model = settled.as_ref().unwrap_or(model);
+    analyze_settled(settled.as_ref().unwrap_or(model), env)
+}
+
+/// The same for a model that is settled already.
+pub(crate) fn analyze_settled(model: &Value, env: &RenderEnv) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);

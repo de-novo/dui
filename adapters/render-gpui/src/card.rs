@@ -5,8 +5,8 @@
 
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    page_fonts::PageFonts, render_env_for_model, report_layout, resolve_document_color_scheme,
-    shared::layout_page,
+    page_fonts::PageFonts, render_env_for_model, report::analyze_settled, report_layout,
+    resolve_document_color_scheme, shared::layout_page,
 };
 use gpui::{App, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
@@ -75,7 +75,11 @@ impl Card {
         } else if let Some(folder) = &env.asset_dir {
             crate::card_images::share(&mut context, folder);
         }
-        let mut report = analyze_model(model, &env);
+        let mut report = if layout.settles {
+            analyze_model(model, &env)
+        } else {
+            analyze_settled(model, &env)
+        };
         report_layout(&mut report, &layout.tree);
         crate::glyph_smoothing::report_in_shared_window(model, &mut report);
         // Images whose bytes the painter cannot draw are known once the context loaded them.
