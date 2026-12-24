@@ -56,11 +56,12 @@ pub struct Live {
 }
 
 impl Live {
-    pub fn new(plan: &Plan) -> Result<Self, Box<dyn Error>> {
+    /// Follows the dui that listens at `viewer`.
+    pub fn new(viewer: &str, plan: &Plan) -> Result<Self, Box<dyn Error>> {
         let screen = plan.shown.replace('/', "%2F");
         let mut live = Self {
             agent: ureq::Agent::new_with_defaults(),
-            viewer: plan.viewer.trim_end_matches('/').to_owned(),
+            viewer: viewer.trim_end_matches('/').to_owned(),
             view: String::new(),
             revision: None,
             screens: BTreeMap::new(),
@@ -141,13 +142,21 @@ impl Live {
 
     /// Whether the picture of `screen` holds `text`; false when it was replaced meanwhile.
     pub fn holds(&self, screen: &str, text: &str) -> Result<bool, Box<dyn Error>> {
+        let model = self.model(screen)?;
+        Ok(model.is_some_and(|model| in_components(&model, text)))
+    }
+
+    /// The picture of `screen`, unless it was replaced meanwhile.
+    pub fn model(&self, screen: &str) -> Result<Option<Value>, Box<dyn Error>> {
         let Some(number) = self.screens.get(screen).and_then(|screen| screen.number) else {
-            return Ok(false);
+            return Ok(None);
         };
         match self.read(&format!("/api/live/model?number={number}&")) {
-            Ok(model) => Ok(in_components(&serde_json::from_str(&model)?, text)),
-            Err(error) if error.to_string().contains("404") => Ok(false),
-            Err(error) => Err(error),
+            Ok(model) => Ok(Some(serde_json::from_str(&model)?)),
+            Err(error) => match error.downcast_ref::<ureq::Error>() {
+                Some(ureq::Error::StatusCode(404)) => Ok(None),
+                Some(_) | None => Err(error),
+            },
         }
     }
 

@@ -1,6 +1,7 @@
 //! The lines of the list of expectations that a running server decides.
 
 use crate::{
+    fresh::like_fresh,
     live::Live,
     plan::{Change, Plan},
     saved::Saved,
@@ -12,10 +13,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-type Found = Result<String, Box<dyn Error>>;
+pub type Found = Result<String, Box<dyn Error>>;
 type Check = fn(&Plan, &mut Live) -> Found;
 
-pub const ALL: [(u32, &str, Check); 6] = [
+pub const ALL: [(u32, &str, Check); 7] = [
     (3, "a save of the shown screen shows within seconds", quick),
     (3, "a save shows in every screen that uses it", everywhere),
     (
@@ -30,6 +31,8 @@ pub const ALL: [(u32, &str, Check); 6] = [
         reloaded,
     ),
     (17, "of many saves only the last one stays", many),
+    // The criterion of issue 1745, not one of the list.
+    (0, "the pictures are those of a fresh start", like_fresh),
 ];
 
 /// Saves in a row that the time of one save is measured with.
@@ -41,7 +44,7 @@ const SLOW: Duration = Duration::from_secs(3);
 const REST: Duration = Duration::from_secs(5);
 
 /// Waits until nothing came for a while: a file that was just put back shows as well.
-fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
+pub fn settled(live: &mut Live) -> Result<(), Box<dyn Error>> {
     live.hear()?;
     loop {
         live.until("the end of loading", |live| Ok(live.quiet()))?;
