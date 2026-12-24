@@ -426,7 +426,7 @@
     {
       "widget": {"type":"SwiftUI.Button","arguments":{"_":"Save"},"modifiers":[{"name":"buttonStyle","arguments":{"_":{"type":"SwiftUI.PrimitiveButtonStyle.glass","arguments":{"_":"clear"}}}}]},
       "proves": {"modifiers/0/arguments/_":["SwiftUI.PrimitiveButtonStyle.glass(_:)"]},
-      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"glass","numbers":{"clear":1}},"slots":{"label":["Save"]}}
+      "gives": {"tag":"SwiftUI.Button","control":{"kind":"button","look":"appkit","variant":"glass","numbers":{"clear":1,"pale-text":1}},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"AppKit.NSToolbar","arguments":{"items":[{"type":"AppKit.NSToolbarItem","arguments":{"label":"Save","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}}}}],"displayMode":"labelOnly"}},

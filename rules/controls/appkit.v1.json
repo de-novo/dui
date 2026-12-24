@@ -75,6 +75,16 @@
       "dark": "#ffffff",
       "source": "colors"
     },
+    "accessoryBarInk": {
+      "light": "#808080",
+      "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "accessoryBarInkDisabled": {
+      "light": "#bdbdbd",
+      "dark": "#565656",
+      "source": "measured"
+    },
     "alertFill": {
       "light": "#fafafa",
       "dark": "#1b1b1b",
@@ -1029,6 +1039,16 @@
     "glassLight": {
       "light": "#ffffff",
       "dark": "#535353",
+      "source": "measured"
+    },
+    "glassPaleInkDisabled": {
+      "light": "#b1b1b1",
+      "dark": "#5a5a5a",
+      "source": "measured"
+    },
+    "glassPaleInkDisabledInactive": {
+      "light": "#b9b9b9",
+      "dark": "#3e3e3e",
       "source": "measured"
     },
     "glassProminentFill": {
@@ -5774,7 +5794,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar"
+              "!variant:accessory-bar|accessory-bar-plain"
             ],
             "style": {
               "background": "$borderedFill",
@@ -5783,7 +5803,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "inactive"
             ],
             "style": {
@@ -5793,7 +5813,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "disabled"
             ],
             "style": {
@@ -5803,7 +5823,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "disabled",
               "inactive"
             ],
@@ -6434,6 +6454,25 @@
           },
           {
             "if": [
+              "variant:accessory-bar-plain"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$accessoryBarInk"
+            }
+          },
+          {
+            "if": [
+              "variant:accessory-bar-plain",
+              "disabled"
+            ],
+            "style": {
+              "background": "#00000000",
+              "color": "$accessoryBarInkDisabled"
+            }
+          },
+          {
+            "if": [
               "variant:undecorated"
             ],
             "style": {
@@ -6623,6 +6662,46 @@
               "background": "$glassButtonFillDisabledInactive",
               "color": "$glassButtonTextDisabledInactive",
               "surfaceLighting": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "has:pale-text",
+              "disabled"
+            ],
+            "style": {
+              "color": "$glassPaleInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "has:pale-text",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$glassPaleInkDisabledInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent-glass",
+              "disabled"
+            ],
+            "style": {
+              "color": "$glassPaleInkDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent-glass",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$glassPaleInkDisabledInactive"
             }
           },
           {
@@ -33862,7 +33941,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar"
+              "!variant:accessory-bar|accessory-bar-plain"
             ],
             "style": {
               "background": "$borderedFill",
@@ -33871,7 +33950,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "inactive"
             ],
             "style": {
@@ -33881,7 +33960,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "disabled"
             ],
             "style": {
@@ -33891,7 +33970,7 @@
           },
           {
             "if": [
-              "!variant:accessory-bar",
+              "!variant:accessory-bar|accessory-bar-plain",
               "disabled",
               "inactive"
             ],

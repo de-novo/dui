@@ -85,8 +85,8 @@ func hostedSpecs(_ one: HostedCase) -> [Spec] {
   }
 }
 
-private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], _ styled: (Button<Text>) -> some View) -> HostedCase {
-  HostedCase(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], said: said, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
+private func button(_ variant: String, _ style: String, sizes: [NSControl.ControlSize] = [], said: [Said] = [.nothing, .tint], counts: Facts = [:], _ styled: (Button<Text>) -> some View) -> HostedCase {
+  HostedCase(kind: "button", variant: variant, source: "SwiftUI.PrimitiveButtonStyle.\(style)", sizes: sizes, given: ["label": ["Save"]], counts: counts, said: said, words: "Save", place: .middle, view: AnyView(styled(Button("Save") {})))
 }
 
 private func toggle(_ kind: String, _ style: String, variant: String? = "swiftui", states: [String], said: [Said] = [.nothing, .tint], _ place: Place, _ view: some View) -> HostedCase {
@@ -106,9 +106,9 @@ private let shown: [HostedCase] = [
   button("borderless", "borderless", sizes: sizesShown) { $0.buttonStyle(.borderless) },
   button("undecorated", "plain") { $0.buttonStyle(.plain) },
   button("link", "link") { $0.buttonStyle(.link) },
-  button("accessory-bar", "accessoryBar") { $0.buttonStyle(.accessoryBar) },
+  button("accessory-bar-plain", "accessoryBar") { $0.buttonStyle(.accessoryBar) },
   button("accessory-bar-action", "accessoryBarAction") { $0.buttonStyle(.accessoryBarAction) },
-  button("glass", "glass", sizes: sizesShown) { $0.buttonStyle(.glass) },
+  button("glass", "glass", sizes: sizesShown, counts: ["pale-text": 1]) { $0.buttonStyle(.glass) },
   button("prominent-glass", "glassProminent", sizes: sizesShown) { $0.buttonStyle(.glassProminent) },
   toggle("checkbox", "checkbox", states: ["checked"], said: [.nothing, .tint, .accentColor], .end, Toggle("On", isOn: on).toggleStyle(.checkbox)),
   toggle("switch", "switch", variant: nil, states: ["checked"], .start, Toggle("On", isOn: on).toggleStyle(.switch)),

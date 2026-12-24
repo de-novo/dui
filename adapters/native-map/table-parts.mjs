@@ -35,7 +35,7 @@ function passed(node, passes, kindOf) {
       .reduce((one, rule) => ({ ...one, arguments: { ...rule.arguments, ...one.arguments } }), inner);
   // A group or a section only holds them (`through`): what the container says goes on inside.
   const change = (inner) => {
-    const further = going.filter(({ through }) => through?.includes(inner.type)).map(({ when, ...rule }) => rule);
+    const further = going.filter(({ through }) => through?.includes(inner.type)).map((rule) => ({ ...rule, when: undefined }));
     return passed(reached(inner, going), further, kindOf);
   };
   const output = { ...node };

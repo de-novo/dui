@@ -277,8 +277,9 @@ export function textLinePictures(): void {
 
   // Each text takes whole units of 1/64px, so a box that fits its texts exactly cuts none.
   picture("inlineTruncation", "fits-several-texts", [
-    div({ display: "flex", direction: "column", alignItems: "start" }, [
-      ...["start", "center", "end"].map((align) =>
+    div(
+      { display: "flex", direction: "column", alignItems: "start" },
+      ["start", "center", "end"].map((align) =>
         div(
           {
             background: "#eeeeee",
@@ -296,7 +297,7 @@ export function textLinePictures(): void {
           ],
         ),
       ),
-    ]),
+    ),
   ]);
 
   // The text of a block container moves as one thing (CSS Box Alignment 3 §5.1.1).

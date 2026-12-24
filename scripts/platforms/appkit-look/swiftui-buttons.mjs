@@ -5,8 +5,8 @@ import { SYSTEM_COLORS } from "./system-colors.mjs";
 
 const CLEAR = "#00000000";
 
-/// Every bezel but the one that a tint leaves alone.
-const TINTED = "!variant:accessory-bar";
+/// Every bezel but those that a tint leaves alone.
+const TINTED = "!variant:accessory-bar|accessory-bar-plain";
 
 /// A color of the look under a name of its own.
 export function likeSystem(facts, token, usual) {
@@ -49,7 +49,27 @@ function bare(facts, name, color) {
   ];
 }
 
-export const swiftUIButtons = (facts) => [...prominent(facts), ...bare(facts, "undecorated", "$controlText"), ...bare(facts, "link", "$link")];
+/// A button of an accessory bar, which has no bezel before the pointer is over it: gray words in
+/// the room of a push button.
+function inAccessoryBar(facts) {
+  const id = "button.accessory-bar-plain-swiftui";
+  const variant = "variant:accessory-bar-plain";
+  return [
+    { if: [variant], style: { background: CLEAR, color: facts.color("accessoryBarInk", id, "ink") } },
+    { if: [variant, "disabled"], style: { background: CLEAR, color: facts.color("accessoryBarInkDisabled", `${id}-disabled`, "ink") } },
+  ];
+}
+
+/// The title of a disabled glass button of SwiftUI is paler than AppKit's in the dark.
+export function paleGlass(facts) {
+  const style = { color: facts.color("glassPaleInkDisabled", "button.glass-swiftui-regular-disabled", "ink") };
+  return [
+    { if: ["variant:glass", "has:pale-text", "disabled"], style },
+    { if: ["variant:prominent-glass", "disabled"], style },
+  ];
+}
+
+export const swiftUIButtons = (facts) => [...prominent(facts), ...inAccessoryBar(facts), ...bare(facts, "undecorated", "$controlText"), ...bare(facts, "link", "$link")];
 
 /// Glass in the accent color. In an inactive window, and disabled, it is the plain one.
 export function prominentGlass(facts) {
