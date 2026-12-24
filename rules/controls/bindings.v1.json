@@ -535,7 +535,8 @@
         "AppBarScope.toggleableItem": {"kind": "toggle-button", "arguments": {"checked": {"state": "selected"}}},
         "AppBarWithSearch": {
           "kind": "navigation-bar",
-          "arguments": {"navigationIcon": {"slot": "leading"}, "inputField": {"slot": "title"}}
+          "variant": "search",
+          "arguments": {"navigationIcon": {"slot": "leading"}, "searchBar": {"slot": "content"}}
         },
         "AssistChip": {
           "kind": "chip",
@@ -1032,7 +1033,7 @@
           "kind": "navigation-bar",
           "arguments": {"navigationIcon": {"slot": "leading"}, "subtitle": {"slot": "subtitle"}}
         },
-        "TopSearchBar": {"kind": "search-field"},
+        "TopSearchBar": {"kind": "navigation-bar", "variant": "top-search", "arguments": {"searchBar": {"slot": "content"}}},
         "TriStateCheckbox": {"kind": "checkbox"},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
         "VerticalFloatingToolbar": {

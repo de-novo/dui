@@ -133,10 +133,15 @@ const anchored = (name) => [["anchorName", name], ["anchorScope", name]];
 function besideBar(rules, node) {
   const change = (views) => {
     if (!Array.isArray(views) || !views.some((view) => isOverBar(rules, view))) return views;
-    const bars = views.filter((view) => rules.bars.includes(lastName(view?.type)));
+    const bars = views.filter((view) => Object.hasOwn(rules.bars, lastName(view?.type) ?? ""));
+    // The name stands on a box round the bar, which takes the size that its place gives it.
+    const named = ({ declares, ...view }) => ({ type: "opener", declares: [["anchorName", rules.bar], ...(declares ?? [])], children: [{ ...view, ...(declares && { declares: [["width", percent(100)], ["minWidth", 0]] }) }] });
     return views.map((view) => {
       if (isOverBar(rules, view)) return { ...view, isPlaced: true, ...(bars.length !== 1 && { unplaced: true }) };
-      return view === bars[0] && bars.length === 1 ? { type: "opener", declares: [["anchorName", rules.bar]], children: [view] } : view;
+      if (view !== bars[0] || bars.length !== 1) return view;
+      // A bar at the top of a page has the search bar inside it.
+      const inside = rules.bars[lastName(view.type)];
+      return inside && own(view.arguments, inside) ? { ...view, arguments: { ...view.arguments, [inside]: named(view.arguments[inside]) } } : named(view);
     });
   };
   const args = Object.fromEntries(Object.entries(node.arguments ?? {}).map(([name, value]) => [name, change(value)]));
@@ -190,7 +195,7 @@ export function withScrim(rules, node, theme) {
   const names = rules.states[rule.states];
   const { value, first } = valueIn(own(node.arguments, rule.state), names);
   if ((value ?? first) !== names.whole) return node;
-  const dimmed = scrimOf(rule.scrim, node.arguments, theme);
+  const dimmed = scrimOf(rule.scrim, node.arguments, theme, node.scrimShare);
   const { [rule.content]: content, [rule.state]: state, ...others } = without(node.arguments, dimmed && rule.scrim.argument);
   const scrim = { ...overlay("screen", []), type: "scrim" };
   if (dimmed) scrim.declares = [...scrim.declares, ["background", { kind: "color", value: dimmed }]];

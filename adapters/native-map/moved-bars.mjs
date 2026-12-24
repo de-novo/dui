@@ -1,14 +1,16 @@
 // The bars of Compose after the page has scrolled under them. The state in their scroll behavior
 // counts in pixels of the screen how far the bar has moved and how far the content has gone.
 // `movedBars` of rules/input/content says what each bar does then: it gets lower, it leaves its
-// second row, it lies lower than its room, or it slides out of the screen.
+// second row, it lies lower than its room, it leaves its room at the top, or it slides out of the
+// screen.
 import { sixDecimals } from "./rounding.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (name) => name?.split(".").at(-1);
 const first = (given, names) => names.map((name) => own(given, name)).find((value) => value !== undefined);
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
-const px = (value) => ({ kind: "length", value: sixDecimals(value) + 0, unit: "px" });
+const dp = (value) => ({ value: sixDecimals(value) + 0, unit: "px" });
+const px = (value) => ({ kind: "length", ...dp(value) });
 
 /** A bar has the color of a scrolled page from this share of its height on. */
 const UNDER = 0.01;
@@ -43,6 +45,12 @@ const scrolled = (node) => withNumber(node, "scrolled");
 
 /** The node with a height in dp instead of the least one of its look. */
 const asHigh = (node, height) => ({ ...node, declares: [...(node.declares ?? []), ["height", px(Math.max(height, 0))], ["minHeight", px(0)]] });
+
+/** The bar with the search bar in it, both as a page that has scrolled under them leaves them. */
+function scrolledWith(node, inside) {
+  const view = own(node.arguments, inside);
+  return scrolled(view ? { ...node, arguments: { ...node.arguments, [inside]: scrolled(view) } } : node);
+}
 
 /** A top bar with the height and the place of the title that the app gives. */
 function asGiven(node, { does }) {
@@ -94,6 +102,18 @@ const does = {
     return { ...node, declares: [...(node.declares ?? []), ["marginBottom", px(clamp(way, -height, 0))]] };
   },
 
+  /** A bar with a search bar goes up out of its room, which gets as much lower and cuts it. */
+  away(node, { moved, limit = -Infinity, gone }, { height, colored, inside }, density) {
+    if (!moved && !gone) return node;
+    if (!density) return noDensity(node);
+    const bar = colored && -gone / (height * density) > UNDER ? scrolledWith(node, inside) : node;
+    if (!moved) return bar;
+    // Compose moves it by whole pixels of the screen.
+    const way = Math.round(Math.max(moved, limit)) / density;
+    const cut = { kind: "clipShape", clips: [{ shape: { inset: { top: dp(-way), right: dp(0), bottom: dp(0), left: dp(0) } } }] };
+    return { ...bar, declares: [...(bar.declares ?? []), ["marginTop", px(way)], ["clipShape", cut]] };
+  },
+
   /** A floating bar slides to one side of the screen, over its room. */
   out(node, { moved }, { sides }, density, { exitDirection }) {
     if (!moved) return node;
@@ -120,9 +140,12 @@ function moveBar(rules, bar, node) {
   if (!behavior || typeof behavior !== "object") return node;
   const { [rules.argument]: _, ...others } = node.arguments;
   const rest = { ...node, arguments: others };
-  const { state, ...given } = behavior.arguments ?? {};
+  const given = behavior.arguments ?? {};
+  const statesOf = (one) => rules.states.find(({ classes }) => classes.includes(lastName(one?.type)));
+  // A behavior can also have the numbers of its state itself.
+  const state = first(given, rules.holders) ?? (statesOf(behavior) && behavior);
   if (state === undefined) return rest;
-  const { classes: classes, ...names } = rules.states.find((one) => one.classes.includes(lastName(state?.type))) ?? {};
+  const { classes, ...names } = statesOf(state) ?? {};
   if (!classes) return { ...rest, unknown: `The state of the scroll behavior of ${node.type} is not known` };
   const position = positionIn(state, names);
   if (position.unknown) return { ...rest, unknown: position.unknown };

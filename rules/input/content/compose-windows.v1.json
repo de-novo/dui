@@ -280,11 +280,11 @@
           ]
         },
         "bar": "--search-bar",
-        "bars": [
-          "SearchBar",
-          "TopSearchBar",
-          "AppBarWithSearch"
-        ]
+        "bars": {
+          "SearchBar": null,
+          "TopSearchBar": "searchBar",
+          "AppBarWithSearch": "searchBar"
+        }
       },
       "callsOf": [
         {
@@ -387,12 +387,6 @@
       ],
       "types": {
         "SearchBar": {
-          "state": null
-        },
-        "TopSearchBar": {
-          "state": null
-        },
-        "AppBarWithSearch": {
           "state": null
         },
         "ExpandedFullScreenSearchBar": {

@@ -61,7 +61,7 @@ export const namedEntries = (platform, kind) => own(table(platform)?.entries, ki
 export const themeRules = (platform) => table(platform)?.themes;
 
 /** The control that a class builds into itself (composed-widgets.mjs). */
-export const composedRule = (platform, type) => own(table(platform)?.composes, type);
+export const composedRule = (platform, type) => own(table(platform)?.composes, nameIn(platform, type, table(platform)?.composes));
 
 /** The names a class can have in a table: its own, and those with and without a known package.
  * What a named constructor makes has the names of its class after them. */

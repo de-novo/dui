@@ -160,3 +160,12 @@ test("a docked search view stands over its bar, from the top of it down", () => 
   const dimmed = convert(box(closedBar, search("ExpandedDockedSearchBarWithGap", { initialValue: "SearchBarValue.Expanded" })));
   assert.equal(styleOf(dimmed.children[1].children[0]).background, "#00000052");
 });
+
+test("a docked search view stands over the search bar inside a bar of the page", () => {
+  const top = view("AppBarWithSearch", { state: view("rememberSearchBarState"), inputField: view("SearchBarDefaults.InputField") });
+  const node = convert(box(top, search("ExpandedDockedSearchBar", { initialValue: "SearchBarValue.Expanded" })));
+  const [opener] = node.children[0].children;
+  assert.deepEqual([styleOf(opener).anchorName, styleOf(opener).width, styleOf(opener.children[0]).width], ["--search-bar", 360, "100%"]);
+  assert.equal(opener.children[0].control.kind, "search-field");
+  assert.deepEqual(reasons(node.children[1].children[0]), []);
+});
