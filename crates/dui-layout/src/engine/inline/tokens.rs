@@ -35,22 +35,7 @@ pub(super) fn fit_replaced_tokens(
         let Some(replaced) = token.replaced else {
             continue;
         };
-        let content = |fraction: f64| {
-            let px = fraction * containing;
-            if replaced.border_box {
-                (px - replaced.horizontal_extras).max(0.0)
-            } else {
-                px
-            }
-        };
-        let mut width = replaced.percent_width.map_or(replaced.width, content);
-        if let Some(fraction) = replaced.percent_max_width {
-            width = width.min(content(fraction));
-        }
-        let height = match replaced.ratio {
-            Some(ratio) if replaced.height_auto => width / ratio,
-            _ => replaced.height,
-        };
+        let (width, height) = replaced.size_in(containing);
         let outer_width = width + replaced.horizontal_extras;
         let outer_height = height + replaced.vertical_extras;
         let (margin_top, margin_bottom) = replaced.margins;

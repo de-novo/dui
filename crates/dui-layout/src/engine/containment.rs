@@ -107,6 +107,7 @@ impl LeafContext {
             },
             intrinsic: None,
             float_rects: Vec::new(),
+            floats_on_line: 0.0,
             replaced_shrink_to_available: false,
             no_wrap: false,
             longest_line: false,

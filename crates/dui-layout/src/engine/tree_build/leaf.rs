@@ -375,6 +375,7 @@ impl Builder<'_> {
             container_strut: strut.strut,
             intrinsic,
             float_rects: Vec::new(),
+            floats_on_line: 0.0,
             replaced_shrink_to_available: intrinsic.is_some() && only_limits_width(style),
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)

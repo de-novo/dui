@@ -147,6 +147,20 @@ pub(in crate::engine) struct InlinePositioned {
     pub(in crate::engine) transforms: TransformStyles,
 }
 
+/// The limits of a content box that need no containing block.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(in crate::engine) struct PixelLimits {
+    /// The smallest and the largest width.
+    pub(in crate::engine) width: (Option<f64>, Option<f64>),
+    pub(in crate::engine) height: (Option<f64>, Option<f64>),
+}
+
+/// The size inside its limits. The smallest one wins (CSS 2.1 §10.4).
+fn within(size: f64, (min, max): (Option<f64>, Option<f64>)) -> f64 {
+    size.min(max.unwrap_or(f64::INFINITY))
+        .max(min.unwrap_or(0.0))
+}
+
 /// Used size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.6.2). Percentages of
 /// the containing block width stay symbolic until line layout knows that width.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -157,6 +171,8 @@ pub(in crate::engine) struct ReplacedInline {
     pub(in crate::engine) height_auto: bool,
     pub(in crate::engine) percent_width: Option<f64>,
     pub(in crate::engine) percent_max_width: Option<f64>,
+    /// The smallest and the largest content size in pixels.
+    pub(in crate::engine) limits: PixelLimits,
     pub(in crate::engine) border_box: bool,
     pub(in crate::engine) horizontal_extras: f64,
     pub(in crate::engine) vertical_extras: f64,
@@ -170,6 +186,36 @@ pub(in crate::engine) struct ReplacedInline {
     /// again when its height follows the width of the line.
     pub(in crate::engine) align: inline_align::Align,
     pub(in crate::engine) parent_rise: f64,
+}
+
+impl ReplacedInline {
+    /// The content size once the width of the containing block is known.
+    pub(in crate::engine) fn size_in(&self, containing: f64) -> (f64, f64) {
+        let content = |fraction: f64| {
+            let px = fraction * containing;
+            if self.border_box {
+                (px - self.horizontal_extras).max(0.0)
+            } else {
+                px
+            }
+        };
+        let mut width = self.percent_width.map_or(self.width, content);
+        if let Some(fraction) = self.percent_max_width {
+            width = width.min(content(fraction));
+        }
+        let width = within(width, self.limits.width);
+        let height = match self.ratio {
+            Some(ratio) if self.height_auto => width / ratio,
+            _ => self.height,
+        };
+        // An automatic width would follow the height back by the ratio.
+        let height = if self.percent_width.is_some() {
+            within(height, self.limits.height)
+        } else {
+            height
+        };
+        (width, height)
+    }
 }
 
 // CSS Text 3 §4.1.2. Keep the interval separate from the advance:

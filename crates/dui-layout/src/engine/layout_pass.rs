@@ -17,7 +17,7 @@ use super::{
     document_scope::document_scope,
     facts::layout_facts,
     fitting_alternative, flex_shares, flexible_rows,
-    float_lines::{float_line_constraints, update_float_line_contexts},
+    float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
     intrinsic_limits, lane_grid, leaf_baselines, line_clamp, margin_trim, math, max_items_per_line,
@@ -360,7 +360,9 @@ fn settle_float_lines(
         });
         wrap_problems = problems;
         let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
-        let updated = update_float_line_contexts(builder, &constraints)?;
+        let mut widths = BTreeMap::new();
+        floats_on_lines(&preliminary, &preliminary_facts, &mut widths);
+        let updated = update_float_line_contexts(builder, &constraints, &widths)?;
         if updated.is_empty() {
             unconverged_float_lines.clear();
             break;

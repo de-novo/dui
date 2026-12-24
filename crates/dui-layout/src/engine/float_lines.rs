@@ -161,9 +161,47 @@ pub(super) fn float_line_constraints(
     out
 }
 
+/// The floats beside each run of inline content between two blocks, as wide as they are
+/// together. They are in the inline formatting context of the run.
+pub(super) fn floats_on_lines(
+    node: &BoxNode,
+    facts: &LayoutFacts,
+    widths: &mut BTreeMap<String, f64>,
+) {
+    let display = facts.get(&node.id).and_then(|fact| fact.display.as_deref());
+    let mut runs: Vec<&str> = Vec::new();
+    let mut floats = 0.0;
+    let mut end = |runs: &mut Vec<&str>, floats: &mut f64| {
+        let width = std::mem::take(floats);
+        if let [run] = runs.as_slice()
+            && width > 0.0
+        {
+            widths.insert((*run).to_owned(), width);
+        }
+        runs.clear();
+    };
+    for child in &node.children {
+        let fact = facts.get(&child.id);
+        if let Some(fact) = fact.filter(|fact| float_applies(fact, display)) {
+            floats += child.width + fact.margin.left + fact.margin.right;
+        } else if child.kind == "anonymous-block" {
+            runs.push(&child.id);
+        } else if fact
+            .is_none_or(|fact| !matches!(fact.position.as_deref(), Some("absolute" | "fixed")))
+        {
+            end(&mut runs, &mut floats);
+        }
+    }
+    end(&mut runs, &mut floats);
+    for child in &node.children {
+        floats_on_lines(child, facts, widths);
+    }
+}
+
 pub(super) fn update_float_line_contexts(
     builder: &mut Builder<'_>,
     constraints: &BTreeMap<String, Vec<FloatRect>>,
+    widths: &BTreeMap<String, f64>,
 ) -> Result<Vec<String>, LayoutError> {
     let mut updates = Vec::new();
     for record in &mut builder.records {
@@ -177,22 +215,23 @@ pub(super) fn update_float_line_contexts(
         if !rects.is_empty() && record.inline_tokens.iter().any(has_anywhere) {
             record_unresolved(record, "overflow-wrap anywhere with variable float widths");
         }
-        let current = builder
-            .tree
-            .get_node_context(record.taffy)
-            .map(|context| context.float_rects.as_slice())
-            .unwrap_or(&[]);
-        if current != rects.as_slice() {
-            updates.push((record.taffy, record.model_id.clone(), rects));
+        let on_line = widths.get(&record.model_id).copied().unwrap_or(0.0);
+        let context = builder.tree.get_node_context(record.taffy);
+        let same = context.map_or(rects.is_empty() && on_line == 0.0, |context| {
+            context.float_rects == rects && (context.floats_on_line - on_line).abs() < 0.01
+        });
+        if !same {
+            updates.push((record.taffy, record.model_id.clone(), rects, on_line));
         }
     }
     let updated_ids = updates
         .iter()
-        .map(|(_, model_id, _)| model_id.clone())
+        .map(|(_, model_id, _, _)| model_id.clone())
         .collect::<Vec<_>>();
-    for (node, _, rects) in updates {
+    for (node, _, rects, on_line) in updates {
         if let Some(context) = builder.tree.get_node_context_mut(node) {
             context.float_rects = rects;
+            context.floats_on_line = on_line;
         }
         builder
             .tree
