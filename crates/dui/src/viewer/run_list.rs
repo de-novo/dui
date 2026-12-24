@@ -158,7 +158,8 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
         .map(|root| archive_entry(state, projects.as_deref(), root))
         .collect();
     // The server given to `dui open` runs the project of its first run. Without one, each run
-    // whose project is here hears when its sources are newer than its pictures.
+    // whose project is here hears when its sources are newer than its pictures. Both need the
+    // model of the run; one of captures alone has none.
     let followed = if state.live.is_some() {
         1
     } else {
@@ -166,7 +167,8 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     };
     for entry in entries.iter_mut().take(followed) {
         let has_project = entry.run["liveAvailable"] == true;
-        if state.live.is_some() || has_project {
+        let has_model = entry.root.join("source-model.json").is_file();
+        if has_model && (state.live.is_some() || has_project) {
             entry.run["followsServer"] = json!(true);
         }
     }
