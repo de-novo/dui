@@ -491,7 +491,7 @@ fn static_document_provenance_binds_external_faces_and_conflicts_fail_closed() {
 }
 
 #[test]
-fn rejects_unproven_ambiguous_or_mismatched_assets() {
+fn rejects_unproven_or_mismatched_assets() {
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("model.json");
     let (original, style) = fixture(dir.path());
@@ -506,9 +506,6 @@ fn rejects_unproven_ambiguous_or_mismatched_assets() {
     for change in [
         json!({"screenEvidence":null}),
         json!({"screenEvidence":{"status":"unknown"}}),
-        json!({"weight":"bold"}),
-        json!({"weight":"100 900"}),
-        json!({"style":"italic"}),
         json!({"unicodeRange":"U+AC00-D7A3"}),
         json!({"unicodeRange":"U+F?0?"}),
     ] {
@@ -519,14 +516,6 @@ fn rejects_unproven_ambiguous_or_mismatched_assets() {
             .extend(change.as_object().expect("change").clone());
         missing(model);
     }
-    let mut model = original.clone();
-    let faces = model["documentStyle"]["fontFaces"]
-        .as_array_mut()
-        .expect("faces");
-    let mut other = faces[0].clone();
-    other["id"] = json!("second");
-    faces.push(other);
-    missing(model);
     let mut model = original.clone();
     model["documentStyle"]["fontFaces"][0]["sources"][0]["bytes"] = json!(1);
     missing(model);
@@ -540,6 +529,37 @@ fn rejects_unproven_ambiguous_or_mismatched_assets() {
     std::fs::remove_file(asset).expect("remove");
     missing(original);
 }
+
+#[test]
+fn a_family_without_the_wanted_style_lends_its_nearest_face() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("model.json");
+    let (original, style) = fixture(dir.path());
+    let width = |change: serde_json::Value, style: &TextStyle| {
+        let mut model = original.clone();
+        model["documentStyle"]["fontFaces"][0]
+            .as_object_mut()
+            .expect("face")
+            .extend(change.as_object().expect("change").clone());
+        let model = serde_json::from_value(model).expect("model");
+        ArchiveText::new(&model, &mut FontSession::new(&path))
+            .local("aa", style, None)
+            .map(|measured| measured.width)
+    };
+    let plain = width(json!({}), &style).expect("the face");
+    for change in [
+        json!({"weight":"bold"}),
+        json!({"weight":"100 900"}),
+        json!({"style":"italic"}),
+        json!({"stretch":"condensed"}),
+    ] {
+        assert_eq!(width(change.clone(), &style), Ok(plain), "{change}");
+    }
+    let mut slanted = style.clone();
+    slanted.font.italic = true;
+    assert_eq!(width(json!({}), &slanted), Ok(plain));
+}
+
 fn mixed(path: &Path) -> (serde_json::Value, TextStyle) {
     let (mut model, mut style) = fixture(path);
     // Format 12 mapping the single syllable 가 to the second glyph.
@@ -645,9 +665,10 @@ fn rechecks_each_screen_and_verified_bytes_before_reusing_advances() {
             .as_array_mut()
             .expect("faces");
         let mut duplicate = faces[i].clone();
-        duplicate["id"] = json!("ambiguous");
+        duplicate["id"] = json!("again");
         faces.push(duplicate);
-        assert_eq!(run(changed, &style).0, Err("ambiguous-face"));
+        // A page that loads its sheet twice has each rule twice.
+        assert_eq!(run(changed, &style).0, cold);
     }
     let mut heavier = style.clone();
     heavier.font.weight = 700.;
