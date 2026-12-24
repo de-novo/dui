@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "description": "Members of Apple's classes that only report something. They set nothing, so no picture changes with them; what they report is a fact of its own.",
+  "platforms": {
+    "ios": {
+      "types": {
+
+      }
+    },
+    "macos": {
+      "types": {
+
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"the SDK only lets it be read: which view has the focus is a state of the control","inputs":["UIKit.UIView.isFocused"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"the SDK only lets it be read: how far the browser is scrolled follows from the column that the application scrolls to","inputs":["AppKit.NSBrowser.firstVisibleColumn"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read: the views of the selected columns are in `rowViews`","inputs":["AppKit.NSTableView.selectedColumn","AppKit.NSTableView.selectedColumnIndexes"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read: each window is a tree of its own","inputs":["AppKit.NSWindow.childWindows","AppKit.NSWindow.sheet"]},
+      {"verdict":"not-visual","note":"measured on macOS 26.5: a cell with a text field keeps its picture; the application's bindings bring the value into the views of the cell","inputs":["AppKit.NSTableCellView.objectValue"]}
+    ]
+  }
+}

@@ -57,6 +57,8 @@ private struct PlacementContext {
     var suppressPositionOffsets = false
     var stretchHorizontal = false
     var stretchVertical = false
+    var inGrid = false
+    var parentDirection: String? = nil
 }
 
 public struct SwiftUINativeModelView: View {
@@ -69,14 +71,16 @@ public struct SwiftUINativeModelView: View {
     let documentParent: SwiftUIResolvedStyle
     let unresolvedLabels: Bool
     let frameStore: DuiFrameStore?
+    let diagnosticsStore: DuiDiagnosticStore?
 
-    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
+    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil, diagnosticsStore: DuiDiagnosticStore? = nil) {
         self.model = model
         self.environment = environment
         self.viewportWidth = environment.viewportWidth
         self.viewportHeight = environment.viewportHeight
         self.unresolvedLabels = unresolvedLabels
         self.frameStore = frameStore
+        self.diagnosticsStore = diagnosticsStore
         let baseResolver = SwiftUIStyleResolver(model: model, environment: environment)
         let expandedRootSize = model.documentStyle?.rootFontSize
         let rootSize = expandedRootSize?.unit == "px" && (expandedRootSize?.value ?? 0) > 0
@@ -93,12 +97,13 @@ public struct SwiftUINativeModelView: View {
         documentParent = parent
     }
 
-    public init(model: SourceModel, viewportWidth: Double, viewportHeight: Double, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
+    public init(model: SourceModel, viewportWidth: Double, viewportHeight: Double, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil, diagnosticsStore: DuiDiagnosticStore? = nil) {
         self.init(
             model: model,
             environment: RenderEnvironment(viewportWidth: viewportWidth, viewportHeight: viewportHeight),
             unresolvedLabels: unresolvedLabels,
-            frameStore: frameStore
+            frameStore: frameStore,
+            diagnosticsStore: diagnosticsStore
         )
     }
 
@@ -174,13 +179,15 @@ public struct SwiftUINativeModelView: View {
     private func nodeView(_ node: ModelNode, parent: SwiftUIResolvedStyle, placement: PlacementContext, parentFontSize: Double) -> RenderedNode? {
         switch node {
         case .element(let element):
-            let style = styleForElement(element, parent: parent)
+            let style = styleForElement(element, parent: parent, parentDirection: placement.parentDirection)
             guard style.keyword("display", default: "") != "none" else { return nil }
+            diagnosticsStore?.record(nodeId: element.id, details: style.issues.map(\.detail))
             let rendered = elementView(element, style: style, parent: parent, placement: placement, parentFontSize: parentFontSize)
             return attachLayoutInfo(rendered, id: element.id, style: style, intrinsic: false)
         case .layer(let layer):
-            let style = styleForLayer(layer, parent: parent)
+            let style = styleForLayer(layer, parent: parent, parentDirection: placement.parentDirection)
             guard style.keyword("display", default: "") != "none" else { return nil }
+            diagnosticsStore?.record(nodeId: layer.id, details: style.issues.map(\.detail))
             let rendered = elementView(
                 id: layer.id,
                 tag: "layer",
@@ -219,6 +226,7 @@ public struct SwiftUINativeModelView: View {
         case .unsupported(let unsupported):
             var style = SwiftUIResolvedStyle()
             style.issues.append(RenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
+            diagnosticsStore?.record(nodeId: unsupported.id, details: style.issues.map(\.detail))
             let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark"))
             return attachLayoutInfo(rendered, id: unsupported.id, style: style, intrinsic: true)
         }
@@ -239,21 +247,21 @@ public struct SwiftUINativeModelView: View {
 
     // MARK: Style computation
 
-    private func styleForLayer(_ layer: LayerNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
-        annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer")
+    private func styleForLayer(_ layer: LayerNode, parent: SwiftUIResolvedStyle, parentDirection: String? = nil) -> SwiftUIResolvedStyle {
+        annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer", parentDirection: parentDirection)
     }
 
-    func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
-        styleForElementLike(tag: element.tag, role: element.role, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
+    func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle, parentDirection: String? = nil) -> SwiftUIResolvedStyle {
+        styleForElementLike(tag: element.tag, role: element.role, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent, parentDirection: parentDirection)
     }
 
-    private func styleForElementLike(tag: String, role: String?, props: [String: Expr], declarations: [StyleDeclaration], unresolvedStyle: [UnresolvedStyle], parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+    private func styleForElementLike(tag: String, role: String?, props: [String: Expr], declarations: [StyleDeclaration], unresolvedStyle: [UnresolvedStyle], parent: SwiftUIResolvedStyle, parentDirection: String? = nil) -> SwiftUIResolvedStyle {
         let resolved = resolver.resolvedStyle(
             declarations: displayClassDeclarations(props: props) + declarations,
             unresolvedStyle: unresolvedStyle,
             parent: parent
         )
-        return annotateUnrenderable(style: applyingUserAgentDefaults(style: resolved, tag: tag, role: role), tag: tag)
+        return annotateUnrenderable(style: applyingUserAgentDefaults(style: resolved, tag: tag, role: role), tag: tag, parentDirection: parentDirection)
     }
 
     /// Encoded user-agent defaults, limited to the HTML link rules shared with the other
@@ -336,23 +344,35 @@ public struct SwiftUINativeModelView: View {
             if case .element(let element) = child { return element.tag.lowercased() != "option" }
             return true
         } : children
+        let direction = layoutDirection(style)
         let childPresentations: [(node: ModelNode, style: SwiftUIResolvedStyle)] = flowChildren.map { child in
-            (child, presentationStyle(child, parent: childParent))
+            (child, presentationStyle(child, parent: childParent, parentDirection: direction))
         }
         let separated = childPresentations.partitioned { presentation in
             let position = presentation.style.keyword("position", default: "static")
             return position == "absolute" || position == "fixed"
         }
         let custom = usesCustomFlexLayout(style: style, childStyles: separated.remainder.map(\.style))
-        let direction = layoutDirection(style)
-        let stretchHorizontal = !horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
-        let stretchVertical = horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
+        let containerJustify = style.keyword("justifyItems", default: "stretch")
+        let containerAlign = style.keyword("alignItems", default: "stretch")
+        let hasExplicitGridRows = fixedGridRowTracks(style) != nil
 
         let normalChildren: [RenderedNode] = separated.remainder.compactMap { child in
             var childPlacement = PlacementContext()
+            let selfJustify = child.style.keyword("justifySelf", default: "auto")
+            let effectiveJustify = selfJustify == "auto" ? containerJustify : selfJustify
+            let selfAlign = child.style.keyword("alignSelf", default: "auto")
+            let effectiveAlign = selfAlign == "auto" ? containerAlign : selfAlign
             childPlacement.suppressMargins = custom
-            childPlacement.stretchHorizontal = stretchHorizontal
-            childPlacement.stretchVertical = stretchVertical
+            childPlacement.parentDirection = direction
+            if direction == "grid" {
+                childPlacement.inGrid = true
+                childPlacement.stretchHorizontal = effectiveJustify == "stretch" && !child.style.has("width")
+                childPlacement.stretchVertical = hasExplicitGridRows && effectiveAlign == "stretch" && !child.style.has("height")
+            } else {
+                childPlacement.stretchHorizontal = !horizontalLayout(direction) && effectiveAlign == "stretch" && (!custom || !child.style.has("width"))
+                childPlacement.stretchVertical = horizontalLayout(direction) && effectiveAlign == "stretch" && (!custom || !child.style.has("height"))
+            }
             return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
         }
         let absoluteChildren: [RenderedNode] = separated.matches.compactMap { child in
@@ -407,6 +427,7 @@ public struct SwiftUINativeModelView: View {
             fontSize: fontSize,
             placement: tag.lowercased() == "svg" ? PlacementContext(suppressMargins: placement.suppressMargins, suppressPositionOffsets: placement.suppressPositionOffsets) : placement,
             intrinsicContentWidth: isSelect && !style.has("width") ? selectIntrinsicContentWidth(children: children, style: style, parentFontSize: fontSize) : nil,
+            stackDirection: custom || isSelect || tag.lowercased() == "svg" ? nil : direction,
             formControlBorderBox: isSelect,
             defaultInlineLevel: isInlineLevelTag(tag)
         )
@@ -449,10 +470,10 @@ public struct SwiftUINativeModelView: View {
         return AnyView(view)
     }
 
-    private func presentationStyle(_ node: ModelNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+    private func presentationStyle(_ node: ModelNode, parent: SwiftUIResolvedStyle, parentDirection: String? = nil) -> SwiftUIResolvedStyle {
         switch node {
-        case .element(let element): return styleForElement(element, parent: parent)
-        case .layer(let layer): return styleForLayer(layer, parent: parent)
+        case .element(let element): return styleForElement(element, parent: parent, parentDirection: parentDirection)
+        case .layer(let layer): return styleForLayer(layer, parent: parent, parentDirection: parentDirection)
         default: return SwiftUIResolvedStyle()
         }
     }
@@ -478,7 +499,13 @@ public struct SwiftUINativeModelView: View {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
-        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
+        // Native stacks share one cross-axis alignment. Only an effective
+        // child override needs independent placement on a single line.
+        let alignment = style.keyword("alignItems", default: "stretch")
+        if childStyles.contains(where: { child in
+            let own = child.keyword("alignSelf", default: "auto")
+            return own != "auto" && own != alignment && secondaryAlignSelfSupported.contains(own)
+        }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -531,16 +558,18 @@ public struct SwiftUINativeModelView: View {
             })
         case "grid":
             if let tracks = fixedGridTracks(style) {
+                let rowTracks = fixedGridRowTracks(style)
                 var rows: [[RenderedNode]] = []
                 for child in ordered {
                     if rows.isEmpty || rows[rows.count - 1].count == tracks.count { rows.append([]) }
                     rows[rows.count - 1].append(child)
                 }
                 return AnyView(VStack(alignment: .leading, spacing: rowGap) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
+                        let rowHeight = rowTracks.flatMap { rowIndex < $0.count ? $0[rowIndex] : nil }
                         HStack(alignment: .top, spacing: columnGap) {
                             ForEach(Array(row.enumerated()), id: \.offset) { column, child in
-                                gridCellView(child, containerStyle: style, width: tracks[column])
+                                gridCellView(child, containerStyle: style, width: tracks[column], height: rowHeight)
                             }
                         }
                     }
@@ -559,41 +588,65 @@ public struct SwiftUINativeModelView: View {
     }
 
     private func fixedGridTracks(_ style: SwiftUIResolvedStyle) -> [CGFloat]? {
-        guard case .tracks(let tracks)? = style.values["gridTemplateColumns"], !tracks.isEmpty else { return nil }
-        var widths: [CGFloat] = []
-        for track in tracks {
-            guard case .length(let length) = track, length.unit == "px" else { return nil }
-            widths.append(CGFloat(length.value))
-        }
-        return widths
+        fixedPixelTracks(style.values["gridTemplateColumns"])
     }
 
-    private func gridCellView(_ child: RenderedNode, containerStyle: SwiftUIResolvedStyle, width: CGFloat) -> AnyView {
-        let container = containerStyle.keyword("justifyItems", default: "stretch")
-        let own = child.style.keyword("justifySelf", default: "auto")
-        let effective = own == "auto" ? container : own
-        let alignment: Alignment = switch effective {
-        case "center": .center
-        case "end": .trailing
-        default: .leading
+    private func fixedGridRowTracks(_ style: SwiftUIResolvedStyle) -> [CGFloat]? {
+        fixedPixelTracks(style.values["gridTemplateRows"])
+    }
+
+    private func fixedPixelTracks(_ value: StyleValue?) -> [CGFloat]? {
+        guard case .tracks(let tracks)? = value, !tracks.isEmpty else { return nil }
+        var sizes: [CGFloat] = []
+        for track in tracks {
+            guard case .length(let length) = track, length.unit == "px" else { return nil }
+            sizes.append(CGFloat(length.value))
         }
-        return AnyView(child.view.frame(width: width, alignment: alignment))
+        return sizes
+    }
+
+    private func horizontalCellAlignment(_ keyword: String) -> HorizontalAlignment {
+        switch keyword {
+        case "center": return .center
+        case "end": return .trailing
+        default: return .leading
+        }
+    }
+
+    private func verticalCellAlignment(_ keyword: String) -> VerticalAlignment {
+        switch keyword {
+        case "center": return .center
+        case "end": return .bottom
+        default: return .top
+        }
+    }
+
+    private func gridCellView(_ child: RenderedNode, containerStyle: SwiftUIResolvedStyle, width: CGFloat, height: CGFloat?) -> AnyView {
+        let containerJustify = containerStyle.keyword("justifyItems", default: "stretch")
+        let ownJustify = child.style.keyword("justifySelf", default: "auto")
+        let effectiveJustify = ownJustify == "auto" ? containerJustify : ownJustify
+        let containerAlign = containerStyle.keyword("alignItems", default: "stretch")
+        let ownAlign = child.style.keyword("alignSelf", default: "auto")
+        let effectiveAlign = ownAlign == "auto" ? containerAlign : ownAlign
+        let alignment = Alignment(
+            horizontal: horizontalCellAlignment(effectiveJustify),
+            vertical: verticalCellAlignment(effectiveAlign)
+        )
+        return AnyView(child.view.frame(width: width, height: height, alignment: alignment))
     }
 
     private func gridAlignedViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
-        let container = style.keyword("justifyItems", default: "stretch")
-        let vertical = style.keyword("alignItems", default: "stretch")
+        let containerJustify = style.keyword("justifyItems", default: "stretch")
+        let containerAlign = style.keyword("alignItems", default: "stretch")
         return children.map { child in
-            let value = child.style.keyword("justifySelf", default: "auto")
-            let effective = value == "auto" ? container : value
-            let horizontal: HorizontalAlignment = switch effective {
-            case "center": .center
-            case "end": .trailing
-            default: .leading
-            }
-            if children.count == 1, vertical == "center" || vertical == "end" {
-                let verticalAlignment: VerticalAlignment = vertical == "center" ? .center : .bottom
-                return AnyView(child.view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: verticalAlignment)))
+            let ownJustify = child.style.keyword("justifySelf", default: "auto")
+            let effectiveJustify = ownJustify == "auto" ? containerJustify : ownJustify
+            let ownAlign = child.style.keyword("alignSelf", default: "auto")
+            let effectiveAlign = ownAlign == "auto" ? containerAlign : ownAlign
+            let horizontal = horizontalCellAlignment(effectiveJustify)
+            if children.count == 1, effectiveAlign == "center" || effectiveAlign == "end" {
+                let vertical = verticalCellAlignment(effectiveAlign)
+                return AnyView(child.view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: vertical)))
             }
             return AnyView(child.view.frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top)))
         }
@@ -683,7 +736,7 @@ public struct SwiftUINativeModelView: View {
         )
     }
 
-    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, intrinsicContentWidth: Double? = nil, formControlBorderBox: Bool = false, defaultInlineLevel: Bool = false) -> AnyView {
+    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, intrinsicContentWidth: Double? = nil, stackDirection: String?, formControlBorderBox: Bool = false, defaultInlineLevel: Bool = false) -> AnyView {
         var view = input
         let borderBox = style.has("boxSizing") ? style.keyword("boxSizing", default: "content-box") == "border-box" : formControlBorderBox
         func outerWidth(_ value: Double) -> Double {
@@ -716,19 +769,30 @@ public struct SwiftUINativeModelView: View {
             width = outerWidth(intrinsicContentWidth)
         }
         let displayFills = ["flex", "grid"].contains(display) || (display == "block" && (style.has("display") || !defaultInlineLevel))
-        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || (intrinsicContentWidth == nil && !style.has("width") && displayFills)
+        let autoFillWidth = intrinsicContentWidth == nil && !style.has("width") && displayFills && (!placement.inGrid || placement.stretchHorizontal)
+        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || autoFillWidth
         let fillHeight = style.keyword("height", default: "") == "fill"
+        // Stack alignment positions siblings within their intrinsic bounds.
+        // Position the stack itself in the remaining cross-axis space too.
+        var frameAlignment = Alignment.topLeading
+        switch (stackDirection, style.keyword("alignItems", default: "stretch")) {
+        case ("row", "center"): frameAlignment = .leading
+        case ("row", "end"): frameAlignment = .bottomLeading
+        case ("column", "center"): frameAlignment = .top
+        case ("column", "end"): frameAlignment = .topTrailing
+        default: break
+        }
         // Establish flexible block/fill sizing first. Exact and minimum/maximum frames then
         // clamp it; putting the infinite fill frame last would erase a finite max-width.
-        if fillWidth || fillHeight || placement.stretchHorizontal {
+        if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
             view = AnyView(view.frame(
                 maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
-                maxHeight: fillHeight ? .infinity : nil,
-                alignment: .topLeading
+                maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
+                alignment: frameAlignment
             ))
         }
         if width != nil || height != nil {
-            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: .topLeading))
+            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: frameAlignment))
         }
         if minWidth != nil || maxWidth != nil || minHeight != nil || maxHeight != nil {
             view = AnyView(view.frame(
@@ -736,7 +800,7 @@ public struct SwiftUINativeModelView: View {
                 maxWidth: maxWidth.map { CGFloat($0) },
                 minHeight: minHeight.map { CGFloat($0) },
                 maxHeight: maxHeight.map { CGFloat($0) },
-                alignment: .topLeading
+                alignment: frameAlignment
             ))
         }
         if style.keyword("width", default: "") == "fit" || style.keyword("height", default: "") == "fit" {
@@ -796,13 +860,19 @@ public struct SwiftUINativeModelView: View {
             || ["hidden", "clip"].contains(style.keyword("overflowY", default: "visible"))
     }
 
-    private func annotateUnrenderable(style input: SwiftUIResolvedStyle, tag: String) -> SwiftUIResolvedStyle {
+    private func annotateUnrenderable(style input: SwiftUIResolvedStyle, tag: String, parentDirection: String? = nil) -> SwiftUIResolvedStyle {
         var style = input
         func add(_ property: String, _ text: String, _ reason: String) {
             guard !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) else { return }
             style.issues.append(RenderIssue(property: property, text: text, reason: reason, unrenderable: true))
         }
         style = swiftUIAnnotateDecorationDetailsUnsupported(style: style)
+        style = swiftUIAnnotateSecondaryAlignmentUnsupported(
+            style: style,
+            direction: layoutDirection(style),
+            parentDirection: parentDirection,
+            sharedLayout: false
+        )
         let display = style.keyword("display", default: "block")
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")
@@ -810,8 +880,8 @@ public struct SwiftUINativeModelView: View {
         if let direction = style.optionalKeyword("direction"), ["row-reverse", "column-reverse"].contains(direction) {
             add("direction", direction, "SwiftUI native stack has no reversed flex axis; use shared layout for exact order")
         }
-        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
-            add("grid", "grid placement", "SwiftUI supports only fixed pixel column tracks in the native grid path")
+        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || (style.has("gridTemplateRows") && fixedGridRowTracks(style) == nil) {
+            add("grid", "grid placement", "SwiftUI supports only fixed pixel grid tracks in the native grid path")
         }
         let position = style.keyword("position", default: "static")
         if position == "sticky" {
@@ -828,8 +898,6 @@ public struct SwiftUINativeModelView: View {
         if style.has("isolation") { add("isolation", style.keyword("isolation", default: ""), "SwiftUI has no explicit CSS stacking-context isolation API") }
         if style.has("borderCollapse") { add("borderCollapse", style.keyword("borderCollapse", default: ""), "SwiftUI has no CSS table border-collapse model") }
         if style.has("verticalAlign") { add("verticalAlign", style.keyword("verticalAlign", default: ""), "SwiftUI has no inline-level vertical-align outside text baselines") }
-        if ["baseline"].contains(style.keyword("justifyItems", default: "")) { add("justifyItems", style.keyword("justifyItems", default: ""), "SwiftUI grid-cell alignment has no first/last baseline sharing") }
-        if ["baseline"].contains(style.keyword("alignContent", default: "")) || style.keyword("alignContent", default: "") == "stretch" { add("alignContent", style.keyword("alignContent", default: ""), "SwiftUI custom flex line distribution cannot exact stretch or shared baselines") }
         if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
         if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style

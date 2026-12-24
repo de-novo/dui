@@ -5,7 +5,7 @@ import { curveOf, flipped } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
 import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
-import { animatorState, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
+import { animatorState, besideTiming, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
 import { sampledTiming } from "./motion-samples.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
@@ -166,6 +166,7 @@ const KINDS = {
     return { timing: animatorState(call.platform, call.values, timing, timingOf) ?? timing };
   },
   driven: (call) => drivenTiming(call, timingOf),
+  beside: (call) => besideTiming(call, timingOf),
   still: stillTiming,
   zoomed: (call) => zoomTiming(call, { easing: curveOf(call.platform, call.rule.easing) }),
   samples: (call) => sampledTiming(call, UNITS[call.rule.unit]),

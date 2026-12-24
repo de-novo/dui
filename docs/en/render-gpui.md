@@ -2,7 +2,9 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (472 of 4842 cells have official-renderer proof; 4370 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+<!-- gpui-column:status:start -->
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (5836 of 8820 cells are proven: dui paints 5815 of their models as Chrome does and 21 as a platform host's toolkit does; 0 differ from Chrome's pictures; 2431 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 553 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+<!-- gpui-column:status:end -->
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -133,13 +135,26 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 
 ## Current cell result
 
-The complete generated inventory in [`rules/render/gpui.json`](../../rules/render/gpui.json) currently has **4842 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **472 supported** and **4370 unsupported** cells.
+<!-- gpui-column:results:start -->
+The inventory is the one of the web column: **8820 cells**, which [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) derives from the model validator into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the result of the committed picture verdicts in [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) (Google Chrome for Testing 161.0.8219.4, `--line-height 24`) and of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
-| Unsupported reason | Count |
+| Result | Cells |
 |---|---:|
-| `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4311 |
-| **Total unsupported** | **4370** |
+| Proven: dui paints the model as Chrome does | 5815 |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 21 |
+| Different from Chrome's picture (`assertion-failed`) | 0 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2380 |
+| Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
+| Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 51 |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | 553 |
+| **Total** | **8820** |
+
+A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
+
+Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `check-column.mjs` checks every row against the verdicts without drawing.
+
+No cell's picture differs from Chrome's.
+<!-- gpui-column:results:end -->
 
 Paint transforms come from `dui-layout`, which composes each box's `transform` list around its origin and the parent's perspective into one matrix and exposes it on the box (`BoxNode.transform`); layout geometry never includes a transform. GPUI 0.3 has no subtree transform, so the painter applies it in one of two ways ([`src/transform.rs`](../../adapters/render-gpui/src/transform.rs)). A translation by whole pixels moves the subtree's coordinates, so every primitive stays a native, sharp GPUI primitive. Any other matrix (a move by part of a pixel, a scale, rotation, skew, 3D and perspective) maps filled shapes (backgrounds, solid borders with radii, markers) point by point as exact GPU paths, clipped exactly by every convex overflow or rounded clip above them. Images, SVG drawings, gradient tiles, glyph runs, text shadows and blurred box shadows are sprites GPUI cannot turn: [`src/warp_raster.rs`](../../adapters/render-gpui/src/warp_raster.rs) resamples each into a bounded device-resolution image (at most 4096 px per edge and 8 M pixels, 4 premultiplied bilinear samples per pixel) and caches the result. Text that a matrix only moves and scales is not resampled: Chrome draws its glyphs at their size on the screen and puts the baseline on the nearest device row, so the painter does the same from the glyph coverage of the text's own font size (macOS draws 14px glyphs otherwise than 20px glyphs under `scale(0.7)`). An effect group under such a matrix with one scale for both axes is drawn on the pixels of the screen. A box whose own transform makes its plane projective (a varying perspective divisor) or turns it around an axis in the plane, and that holds no planes of a shared 3D context, is drawn as one layer, as Chrome composites it ([`src/shared/projected_layer.rs`](../../adapters/render-gpui/src/shared/projected_layer.rs)): its subtree is rasterized flat at a whole number of texels per CSS pixel, the nearest to how much the projection stretches the plane at the centres of its corner pixels (the larger of `|∂X/∂x| + |∂X/∂y|` and `|∂Y/∂x| + |∂Y/∂y|`), and that image is sampled once, bilinearly, at each device pixel's centre, with the exact area coverage along its projected outline ([`src/warp_raster/composite.rs`](../../adapters/render-gpui/src/warp_raster/composite.rs)). Both were measured in Chrome. When the viewport crops the part of such a layer it shows to a smaller rectangle of the layer (for example a card whose near edge passes the viewport's left side), Chrome draws the layer without edge antialiasing, and so does the painter: a device pixel is then inside the outline when its centre is. A box whose back face shows with `backFaceVisibility: hidden` is not painted. Stroked paths (dashed and dotted borders, outlines, broken or wavy decorations) are mapped by GPUI's affine path transform with a uniform stroke width, which is exact for translations, rotations and equal scales; under a perspective projection they use the projection's affine map at their center. The analysis reports `transform` when an element with such strokes has any other operation, and the painter reports the stroke as unsupported when it lies under an ancestor's distorting transform. Every painter (box shadows, border images, non-round corner shapes, border and outline bands, CPU filter, mask and blend images, gradient text and text strokes, skip-ink cuts, emphasis marks, inline box fragments and control chrome) goes through the same transform path or reports its case as unsupported; none paints untransformed inside a transformed subtree. Generated boxes (`::before`, `::after`) are ordinary layout boxes, so their own transforms and their host's apply to them. Painted bounds in the exported layout evidence are the transformed border box, as `getBoundingClientRect` reports it.
 
@@ -228,44 +243,48 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
-| [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | Generated per-cell source-model fixtures and capture assertions. |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | Generates the canonical cell inventory from the merged schema by probing the canonical `dui-core` style validator. |
-| [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | Regenerates the per-cell fixtures and assertions. |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the inventory and proof report. |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json` and checks for missing, duplicate, or extra cells. |
+| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | The render-cell inventory of the GPUI column: the ids of the web column in `rules/render/web.json`. |
+| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
+| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
+| [`adapters/render-gpui/scripts/column-cells.mjs`](../../adapters/render-gpui/scripts/column-cells.mjs) | The row of each cell, with its reason in plain words. |
+| [`adapters/render-gpui/scripts/compare-chrome-pictures.mjs`](../../adapters/render-gpui/scripts/compare-chrome-pictures.mjs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. |
+| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The committed verdict of each cell picture, with the Chrome and the options of the comparison. |
+| [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`compare-platform-pictures.mjs --proofs`). |
+| [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
+| [`adapters/render-gpui/scripts/update-docs.mjs`](../../adapters/render-gpui/scripts/update-docs.mjs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
 | [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with `dui-core` and archive metadata with the GPUI viewer parsers. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
-| [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | Re-runs one cell proof at both required viewport sizes. |
-| [`adapters/render-gpui/scripts/run-cell-proof.mjs`](../../adapters/render-gpui/scripts/run-cell-proof.mjs) | Runs all generated cell proofs and writes `target/cell-proof/report.json`. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | Materializes compact probe recipes against shared-layout evidence before pixel checking. |
 | [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | Pixel assertion runner for captured PNGs: exact dimensions and RGB samples/regions with channel tolerance ≤ 2 by default. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | The GPUI platform column: renderer environment plus all cell results as JSON data. |
 
 ## Commands
 
+<!-- gpui-column:commands:start -->
 ```sh
-# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+# Build the tool that draws models without a window.
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target
+
+# Compare every cell model with Chrome and record the verdicts.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts
+
+# Compare some models again; the verdicts of the others are kept.
+node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+
+# Regenerate and validate the GPUI column and these documents.
+node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+node adapters/render-gpui/scripts/update-docs.mjs --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
 node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-
-# Regenerate and validate the GPUI column.
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-
-# For a filtered run, keep existing results for cells outside the filter.
-node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
-node adapters/render-gpui/scripts/generate-column.mjs --merge
-node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -273,8 +292,9 @@ node adapters/render-gpui/scripts/capture.mjs \
   --width 390 --height 844 \
   --out adapters/render-gpui/target/basic-390x844.png
 ```
+<!-- gpui-column:commands:end -->
 
-Proof output files are build artifacts under `adapters/render-gpui/target/` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
+The pictures of a comparison are build artifacts under `adapters/render-gpui/target/` and are not committed. The committed verdicts, check commands and column entries are the repeatable proof inputs.
 
 ## Shared layout mode
 

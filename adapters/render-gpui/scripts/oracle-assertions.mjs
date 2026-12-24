@@ -1,5 +1,7 @@
 import fs from "node:fs";
-import { SCALE } from "./cell-fixtures.mjs";
+
+/** Capture pixels per CSS pixel: the backing scale of the capture window. */
+const SCALE = 2;
 
 function sample(x, y, rgb, tolerance = 2) {
   return { x: Math.round(x * SCALE), y: Math.round(y * SCALE), rgb, tolerance };

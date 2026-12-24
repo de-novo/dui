@@ -8,7 +8,7 @@
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
-//     [--proofs [FILE]]
+//     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
 // of the render cells whose value Chrome cannot draw (platform-proofs.mjs): each equal picture
 // that declares such a value is drawn again without it, and proves the cell when that changes
@@ -38,11 +38,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { marks, windowEnd } from "./picture-diff.mjs";
+import { marks, reportSkipped, windowEnd } from "./picture-diff.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
-import { cellUses, hostFindings, proofsPath, triedPictures, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
@@ -195,7 +196,18 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
-const host = HOSTS[look];
+// `--seed #2e7d32` compares the cases that the host drew in an app with the colors that Material
+// makes from that color (`--seed` of the host's own script).
+const seed = option("--seed");
+const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
+/// A Cupertino app has the color itself as its primary color.
+const seeds = seed && { colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } };
+/// Gives every control of a tree the colors of the app's theme.
+function dressed(node) {
+  if (node.control && seeds) node.control = withThemeColors(node.control, seeds);
+  (node.children ?? []).forEach(dressed);
+  return node;
+}
 const otherLook = option("--look");
 /// The look a case is drawn in, and the measured color of the window it stands on.
 const lookOf = (one) => otherLook ?? host.look?.(one) ?? look;
@@ -275,6 +287,8 @@ function model(id, one, scene, width, height) {
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  // The font of the system in a size of the app's own.
+  if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.
@@ -316,7 +330,7 @@ function model(id, one, scene, width, height) {
     schemaVersion: 1,
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root }],
+    components: [{ id: `host#${id}`, name: id, location, root: dressed(root) }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }
@@ -421,11 +435,14 @@ function compare(job, limit) {
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
   const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
-  let [pixels, text] = [0, 0];
+  let [pixels, text, skipped] = [0, 0, 0];
   mark.forEach((set, at) => {
     if (!set) return;
     const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
-    if (pastWindow(x, y)) return;
+    if (pastWindow(x, y)) {
+      skipped += 1;
+      return;
+    }
     if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
@@ -433,7 +450,7 @@ function compare(job, limit) {
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
   const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
   const moved = movedTexts(textPlaces(job.case, marginOf(job.case), scale), [dui, platform], scale);
-  return { pixels, text, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  return { pixels, text, skipped, textColor, texts, moved, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -506,13 +523,32 @@ for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCom
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 for (const line of reportMoved(rows, look)) console.log(line);
+for (const line of reportSkipped(rows)) console.log(line);
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");
 if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));
 if (process.argv.includes("--proofs")) await recordProofs(rows);
 
+/// Draws models of host pictures again in `dir`, and gives the drawn pictures in their order.
+/// Each entry is `{ picture, model }`: the picture whose screen it is drawn on, and the model.
+async function drawAgain(dir, entries) {
+  fs.mkdirSync(dir, { recursive: true });
+  const drawn = entries.map(({ picture, model }, at) => {
+    const file = path.join(dir, `${at}.json`);
+    fs.writeFileSync(file, JSON.stringify(model));
+    return { picture, model: file, png: path.join(dir, `${at}.png`) };
+  });
+  const list = path.join(dir, "dui.tsv");
+  fs.writeFileSync(list, drawn.map(({ picture, model, png }) => [model, png, screenOf(picture.job).width, screenOf(picture.job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
+  // Drawn as the host's pictures were, so that an unchanged model gives the same picture.
+  if (drawn.length) await drawInDui(list, { plainGlyphs: host.plainGlyphs });
+  return drawn.map(({ png }) => (JSON.parse(fs.readFileSync(`${png}.json`, "utf8")).error ? undefined : readPng(png)));
+}
+
 /// Draws each equal picture that declares a value Chrome cannot draw again without that value,
-/// and records which cells the host's pictures prove.
+/// and records which cells the host's pictures prove. A cell of a proven property in another
+/// unit, as clamp, as a token or inherited is proven when the proven picture, drawn with the
+/// value written so, is the same picture.
 async function recordProofs(rows) {
   if (filters || otherLook) throw new Error("proofs are recorded from a whole run in the host's own look");
   const given = option("--proofs");
@@ -520,39 +556,45 @@ async function recordProofs(rows) {
   const wanted = new Set(read("rules/render/web.json").cells.filter((row) => row.reason === "no-official-renderer-proof" && row.cell.startsWith("style.")).map((row) => row.cell));
   const pictures = rows.map((row, at) => ({
     name: `${jobs[at].id} (${jobs[at].scene})`,
+    case: jobs[at].id,
     job: jobs[at],
     equal: row.verdict === "equal",
     own: new Set(Object.entries(jobs[at].case.style ?? {}).map(([property, value]) => `style.${property}=${value}`)),
     uses: cellUses(rootOf(jobs[at])),
   }));
   const equal = pictures.filter((picture) => picture.equal);
-  const dir = path.join(out, "without");
-  fs.mkdirSync(dir, { recursive: true });
-  const draws = [];
-  for (const [cell, tried] of triedPictures(equal, wanted)) {
-    for (const picture of tried) {
-      const expanded = JSON.parse(fs.readFileSync(picture.job.expanded, "utf8"));
-      for (const component of expanded.components) component.root = withoutCell(component.root, cell);
-      const model = path.join(dir, `${draws.length}.json`);
-      fs.writeFileSync(model, JSON.stringify(expanded));
-      draws.push({ cell, picture, model, png: path.join(dir, `${draws.length}.png`) });
-    }
-  }
-  const list = path.join(dir, "dui.tsv");
-  fs.writeFileSync(list, draws.map(({ picture, model, png }) => [model, png, screenOf(picture.job).width, screenOf(picture.job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
-  if (draws.length) await drawInDui(list);
+  const expandedOf = (picture) => JSON.parse(fs.readFileSync(picture.job.expanded, "utf8"));
+  const without = [...triedPictures(equal, wanted)].flatMap(([cell, tried]) => tried.map((picture) => {
+    const model = expandedOf(picture);
+    for (const component of model.components) component.root = withoutCell(component.root, cell);
+    return { cell, picture, model };
+  }));
+  const drawnWithout = await drawAgain(path.join(out, "without"), without);
   const shown = new Map();
-  for (const draw of draws) {
+  without.forEach((draw, at) => {
     const entry = shown.get(draw.cell) ?? {};
     shown.set(draw.cell, entry);
-    if (entry.shown || JSON.parse(fs.readFileSync(`${draw.png}.json`, "utf8")).error) continue;
-    const changed = marks(readPng(draw.png), readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
+    if (entry.shown || !drawnWithout[at]) return;
+    const changed = marks(drawnWithout[at], readPng(draw.picture.job.dui), limit).reduce((sum, set) => sum + set, 0) > most;
     if (changed) entry.shown = draw.picture.name;
     else entry.unseen ??= draw.picture.name;
-  }
+  });
   const findings = hostFindings({ wanted, equal, unequal: pictures.filter((picture) => !picture.equal), shown });
+  const proven = new Map([...shown].filter(([, entry]) => entry.shown).map(([cell, entry]) => [cell, pictures.find((picture) => picture.name === entry.shown)]));
+  const tries = sameValueTries(proven, wanted).flatMap((one) => {
+    const rewritten = rewrittenModel(expandedOf(one.picture), one.proven, one.form, screenOf(one.picture.job));
+    return rewritten ? [{ ...one, ...rewritten }] : [];
+  });
+  const drawnSame = await drawAgain(path.join(out, "same"), tries);
+  tries.forEach((one, at) => {
+    if ((findings[one.cell] && isProof(findings[one.cell])) || !drawnSame[at]) return;
+    if (drawnSame[at].pixels.equals(readPng(one.picture.job.dui).pixels))
+      findings[one.cell] = `same picture as the proven ${one.picture.name} with ${valueWords(one.original)}`;
+  });
   const options = ["--color", "--pixels", "--near", "--scale"].flatMap((name) => (option(name) === undefined ? [] : [name, option(name)]));
-  writeHostProofs(look, { source: measured.source, options }, findings, file);
-  const proven = Object.values(findings).filter((finding) => finding.startsWith("shown")).length;
-  console.log(`${proven} of ${wanted.size} cells that Chrome cannot draw are proven by the ${look} host; ${draws.length} pictures drawn again`);
+  // A run at another scale than the host's own is recorded apart: its pictures are others.
+  const key = scale === (host.scale ?? 1) ? look : `${look}@${scale}x`;
+  writeHostProofs(key, { host: look, source: measured.source, options }, findings, file);
+  const count = Object.values(findings).filter(isProof).length;
+  console.log(`${count} of ${wanted.size} cells that Chrome cannot draw are proven by the ${look} host; ${without.length + tries.length} pictures drawn again`);
 }

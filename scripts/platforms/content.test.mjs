@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
 import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { contentRule } from "../../adapters/native-map/content-rules.mjs";
+import { conceptTables, platforms } from "../../adapters/native-map/content-tables.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { isNaming } from "../../adapters/native-map/named-arguments.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
@@ -12,7 +13,6 @@ import { convertElement } from "./convert.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
-const { platforms } = read("rules/input/content.v1.json");
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
 const isNode = ajv.getSchema(schema.$id + "#/$defs/node");
@@ -305,6 +305,23 @@ test("every published icon name has a drawing", () => {
       const icon = iconSymbol(set, prefix + name);
       assert.ok(icon?.symbol.glyph.families.length, `${set} ${name}`);
     }
+});
+
+test("no two tables say something about the same argument", () => {
+  const { platforms: base } = read("rules/input/content.v1.json");
+  const said = new Set();
+  const add = (platforms, table) => {
+    for (const [platform, sections] of Object.entries(platforms))
+      for (const [section, names] of Object.entries(sections))
+        for (const [name, rules] of ["types", "kinds"].includes(section) ? Object.entries(names) : [["", names]])
+          for (const argument of Object.keys(rules)) {
+            const place = [platform, section, name, argument].join(" ");
+            assert.ok(!said.has(place), `${table}: ${place}`);
+            said.add(place);
+          }
+  };
+  add(base, "content.v1.json");
+  for (const [name, table] of conceptTables()) add(table.platforms, name);
 });
 
 test("every rule has one known action", () => {

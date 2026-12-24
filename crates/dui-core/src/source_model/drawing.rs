@@ -82,7 +82,7 @@ impl Drawing {
             command.each_image(&mut |image| {
                 found |= match image {
                     DrawImageSource::Asset { execution, .. } => execution.is_some(),
-                    DrawImageSource::Drawing { drawing } => drawing.has_executed(),
+                    DrawImageSource::Drawing { drawing, .. } => drawing.has_executed(),
                     DrawImageSource::Element { .. } => false,
                 };
             });

@@ -4,14 +4,21 @@
 //   { layer: { topLeft: { x, y }, size: { width, height }, alpha, blendMode,
 //              pivot: { x, y }, scale: { x, y }, rotation (degrees), translation: { x, y },
 //              clip, rotationX, rotationY, cameraDistance, colorFilter, renderEffect,
-//              shadowElevation, facts: [ recorded facts ] } }
+//              shadowElevation, outline: { kind: "rectangle" | "rounded" | "generic", rect,
+//              radii, path }, facts: [ recorded facts ] } }
 // As Compose documents the properties, the layer is placed at `topLeft`, moved by
 // `translation`, and rotated and scaled about `pivot` (the layer's center when it was
-// not set), with its content clipped to its size when `clip` is set and composited with
+// not set), with its content clipped to its outline, or to its size without one, when `clip` is set and composited with
 // its alpha and blend mode. Its render effect and color filter become the layer's filters
 // (layer-filters.mjs), in the layer's own space. Rotation about x or y and elevation
 // shadows are reported.
 
+import {
+  cornerRadii,
+  pathOf,
+  rectSegments,
+  roundRectSegments,
+} from "../../adapters/native-map/drawn-shapes.mjs";
 import { layerFilters } from "./layer-filters.mjs";
 
 const DEGREES = Math.PI / 180;
@@ -49,6 +56,23 @@ function refusal(layer) {
   return undefined;
 }
 
+const EDGES = {
+  rectangle: ({ rect }) => rectSegments(rect),
+  rounded: ({ rect, ...corners }) =>
+    roundRectSegments(rect, cornerRadii(rect, corners)),
+  generic: ({ path }) => pathOf(path, {}).path?.segments,
+};
+
+/** What a clipping layer keeps: its own outline, or its size when it has none. */
+function clipOf({ clip, outline, size }) {
+  if (!clip || !(outline || size)) return [];
+  const own = { left: 0, top: 0, right: size?.width, bottom: size?.height };
+  const { kind, ...shape } = outline ?? { kind: "rectangle", rect: own };
+  const segments = EDGES[kind]?.(shape);
+  if (!segments) return "the outline of a graphics layer is not modeled";
+  return [{ op: "clip", path: { segments }, fillRule: "nonzero" }];
+}
+
 /**
  * The commands that replay a graphics layer. `convert(facts)` converts the recorded facts
  * as the drawing converter converts its own.
@@ -71,25 +95,8 @@ export function graphicsLayerCommands(v, { convert, unsupported }) {
   });
   if (typeof filters === "string")
     return [unsupported("drawLayer", `a graphics layer's ${filters}`)];
-  const size = layer.size;
-  const clip =
-    layer.clip && size
-      ? [
-          {
-            op: "clip",
-            path: {
-              segments: [
-                { kind: "move", x: 0, y: 0 },
-                { kind: "line", x: size.width, y: 0 },
-                { kind: "line", x: size.width, y: size.height },
-                { kind: "line", x: 0, y: size.height },
-                { kind: "close" },
-              ],
-            },
-            fillRule: "nonzero",
-          },
-        ]
-      : [];
+  const clip = clipOf(layer);
+  if (typeof clip === "string") return [unsupported("drawLayer", clip)];
   return [
     { op: "save" },
     { op: "transform", matrix: layerMatrix(layer) },

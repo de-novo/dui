@@ -11,11 +11,12 @@ const table = (look) => path(`rules/controls/${look}.v1.json`);
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 /// A text view rounds the advance of each glyph to a pixel of the screen, and the spacing of
-/// letters stands only between them.
+/// letters stands only between them. What centers a text drops the half pixel that is left over.
 const TEXT = {
   glyphAdvanceRounding: "device-pixel",
   textWidthRounding: "device-pixel",
   letterSpacingEdges: "trim",
+  pixelSnapping: "text-pixel",
 };
 
 /// The glyphs of `tables` that `controls` draw and the names in `known` do not give; the first

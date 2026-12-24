@@ -26,6 +26,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { particleCommands } from "./drawn-particles.mjs";
 import {
   clipCommands as shapeClip,
   shapeCommands as paintShape,
@@ -40,6 +41,7 @@ import {
   placeFilters,
 } from "./layer-filters.mjs";
 import { inverseClipCommands, placeInverseClips } from "./inverse-clip.mjs";
+import { glyphRunCommands } from "./glyph-runs.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { modelPaint } from "./paint-source.mjs";
 import {
@@ -58,6 +60,7 @@ import { shadowCommands } from "./shadow-painters.mjs";
 import { filterCommands } from "./swiftui-filters.mjs";
 import { placeContext } from "./context-filters.mjs";
 import { contentCommands, placeContent } from "./content-commands.mjs";
+import { keptByFormat } from "./contents-format.mjs";
 import { placeWholeFills } from "./command-space.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -225,6 +228,8 @@ function scopeCommands(op, v, scopes) {
     case "colorMode":
       // Reads as a property of the whole drawing (convertDrawing).
       return v.holdsContent ? [{ op: "content" }] : [];
+    case "contentsFormat":
+      return [];
     default:
       return undefined;
   }
@@ -355,6 +360,12 @@ function pictureCommands(op, v, rule, size) {
       if (typeof v.text === "string")
         return textBoxCommands(v, { paintOf, strokeOf, unsupported });
       return imageCommands(v, { nested, blends: BLENDS, unsupported });
+    case "particles":
+      return particleCommands(v, {
+        image: (value) => imageCommands(value, { nested, blends: BLENDS, unsupported }),
+        painted,
+        unsupported,
+      });
     case "pattern":
       return patternCommands(v, { nested, blends: BLENDS, unsupported });
     default:
@@ -368,6 +379,14 @@ function textCommands(op, v) {
       return text(v);
     case "textBox":
       return textBoxCommands(v, { paintOf, strokeOf, unsupported });
+    case "glyphs":
+      return glyphRunCommands(v, {
+        text,
+        image: (one) =>
+          imageCommands(one, { nested, blends: BLENDS, unsupported }),
+        rect: (one) => painted({ segments: rectSegments(one.rect) }, one.paint),
+        unsupported,
+      });
     default:
       return undefined;
   }
@@ -555,7 +574,7 @@ export function convertDrawing(facts, { width, height, source }) {
     source: sourceOf(first.platform ?? source, symbol(first.path)),
     width,
     height,
-    commands: placeAll(convertFacts(facts, size), size),
+    commands: keptByFormat(placeAll(convertFacts(facts, size), size), facts),
     ...colorSpaceOf(facts),
   };
   if (!checkDrawing(drawing))

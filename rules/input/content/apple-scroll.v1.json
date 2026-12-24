@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "description": "Where a scroll view starts. Measured in a view of 200 by 120 with rows of 50 on macOS 26.5 and with Mac Catalyst: an offset holds as given and ends at the end of the content, an edge shows that end, and an id acts once it is set after the view has appeared. Without an anchor a row comes into view with the shortest way; a view larger than the scroll view shows its start on macOS and its end on Mac Catalyst. The anchor of the modifier decides over the one in the position, which changed nothing. The content before its start (a negative offset) is empty space that is not converted.",
+  "platforms": {
+    "ios": {
+      "modifiers": {
+        "scrollPosition": {"within":["SwiftUI.ScrollView"],"gives":{"_":"scrollPosition","id":"scrolledID","anchor":"scrollAnchor"}},
+        "id": {"gives":{"_":"viewID"}}
+      },
+      "calls": {
+        "setContentOffset(_:animated:)": {"gives":{"_":"contentOffset"}}
+      },
+      "types": {
+        "*": {"viewID":null},
+        "SwiftUICore.ScrollPosition": {"idType":null,"anchor":null},
+        "SwiftUI.ScrollView": {"$scroll":{"says":"scrollPosition","position":"scrollPosition","id":"scrolledID","anchor":"scrollAnchor","named":"viewID","inside":["SwiftUI.ScrollView"],"edges":{"top":"start start","leading":"start start","bottom":"start end","trailing":"end start"},"anchors":{"center":"center center","top":"start center","bottom":"end center","leading":"center start","trailing":"center end","topLeading":"start start","topTrailing":"start end","bottomLeading":"end start","bottomTrailing":"end end","zero":"start start"},"reveal":{"initialScrollTarget":"nearest","scrollSnapAlign":"end end"}}},
+        "UIKit.UIScrollView": {"$scroll":{"says":"contentOffset","offset":"contentOffset","inset":"contentInset"}},
+        "UIKit.UITableView": {"$scroll":{"says":"contentOffset","offset":"contentOffset","inset":"contentInset"}},
+        "UIKit.UICollectionView": {"$scroll":{"says":"contentOffset","offset":"contentOffset","inset":"contentInset"}}
+      }
+    },
+    "macos": {
+      "calls": {
+        "setContentOffset(_:animated:completion:)": {"gives":{"_":"contentOffset"},"silent":["completion"]}
+      },
+      "types": {
+        "SwiftUI.ScrollView": {"$scroll":{"says":"scrollPosition","position":"scrollPosition","id":"scrolledID","anchor":"scrollAnchor","named":"viewID","inside":["SwiftUI.ScrollView"],"edges":{"top":"start start","leading":"start start","bottom":"start end","trailing":"end start"},"anchors":{"center":"center center","top":"start center","bottom":"end center","leading":"center start","trailing":"center end","topLeading":"start start","topTrailing":"start end","bottomLeading":"end start","bottomTrailing":"end end","zero":"start start"},"reveal":{"initialScrollTarget":"into-view"}}},
+        "SwiftUI._ScrollView": {"$scroll":{"says":"contentOffset","offset":"contentOffset","holder":"config"},"contentProvider":{"children":true}}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"it reports how far the view is scrolled; what the application shows for it is in the tree","inputs":["SwiftUICore.ScrollGeometry.contentOffset"]},
+      {"verdict":"not-visual","note":"a position that names no place leaves the scroll view at its start","inputs":["SwiftUICore.ScrollPosition.init(idType:)"]},
+      {"verdict":"converted","where":"where the scroll view starts","inputs":["SwiftUICore.ScrollPosition.*","SwiftUI.View.scrollPosition*","UIKit.UIScrollView.setContentOffset(_:animated:)","UIKit.UIScrollView.contentOffset"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"it reports how far the view is scrolled; what the application shows for it is in the tree","inputs":["SwiftUICore.ScrollGeometry.contentOffset","SwiftUICore._ScrollLayout.contentOffset"]},
+      {"verdict":"converted","where":"where the scroll view starts","inputs":["SwiftUI.SwiftUICore.View.scrollPosition*","SwiftUI._ScrollViewProxy.setContentOffset*","SwiftUI._ScrollViewProxy.contentOffset","SwiftUI._ScrollViewConfig.contentOffset"]}
+    ]
+  }
+}

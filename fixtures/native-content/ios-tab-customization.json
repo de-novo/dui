@@ -1,0 +1,10 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.TabView","arguments":{"content":[{"type":"SwiftUI.Tab","arguments":{"_":"Mail","content":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}},"modifiers":[{"name":"customizationID","arguments":{"_":"mail"}}]},{"type":"SwiftUI.Tab","arguments":{"_":"Notes","content":{"type":"SwiftUICore.Text","arguments":{"_":"Notes"}}},"modifiers":[{"name":"customizationID","arguments":{"_":"notes"}}]}]},"modifiers":[{"name":"tabViewStyle","arguments":{"_":"sidebarAdaptable"}},{"name":"environment","arguments":{"_":"\\.horizontalSizeClass","value":".regular"}},{"name":"tabViewCustomization","arguments":{"_":{"type":"SwiftUI.TabViewCustomization","arguments":{"tab":{"notes":{"type":"SwiftUI.TabViewCustomization.TabCustomization","arguments":{"sidebarVisibility":".hidden"}}}}}}}]},
+      "proves": {"modifiers/2/arguments/_/arguments/tab":["SwiftUI.TabViewCustomization.TabCustomization.sidebarVisibility"]},
+      "gives": {"tag":"SwiftUI.TabView","control":{"kind":"page","look":"uikit"},"slots":{"sidebar":[{"tag":"tab-sidebar","control":{"look":"uikit","kind":"tab-sidebar","variant":"centered"},"content":[{"tag":"SwiftUI.Tab","control":{"look":"uikit","kind":"tab-sidebar-item","state":["selected"]},"slots":{"label":["Mail"]}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Mail"]}]}
+    }
+  ]
+}

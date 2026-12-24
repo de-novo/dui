@@ -235,6 +235,46 @@ test("the content is drawn once, over its backgrounds and under its foregrounds"
   assert.deepEqual(ops(own), ["fill", "content", "fill"]);
 });
 
+test("the calls of a Flutter painter draw as Skia draws them", () => {
+  const call = (name, value = {}) => flutter(`dart:ui.Canvas.${name}`, value);
+  const rect = { left: 0, top: 0, right: 40, bottom: 20 };
+  const paint = { color: "#336699" };
+  const line = { segments: ["moveTo", "lineTo"].map((op, i) => ({ op, x: 9 * i, y: 9 * i })) };
+  const shapes = draw(
+    call("save"),
+    call("translate", { x: 4, y: 2 }),
+    call("rotate", { angle: Math.PI / 2 }),
+    call("scale", { x: 2 }),
+    call("skew", { x: 0.5, y: 0 }),
+    call("clipRect", { rect }),
+    call("drawRect", { rect, paint }),
+    call("drawRRect", { rect, rx: 4, ry: 4, paint }),
+    call("drawOval", { rect, paint }),
+    call("drawCircle", { center: { x: 9, y: 9 }, radius: 4, paint }),
+    call("drawArc", { rect, start: 0, sweep: Math.PI, useCenter: true, paint }),
+    call("drawLine", { from: { x: 0, y: 0 }, to: { x: 9, y: 9 }, paint }),
+    call("drawPath", { path: line, paint: { ...paint, style: "stroke", strokeWidth: 2 } }),
+    call("drawColor", { color: "#ffffff" }),
+    call("restore"),
+  );
+  assert.equal(shapes.commands.some(({ op }) => op === "unsupported"), false);
+  assert.equal(shapes.commands.filter(({ op }) => op === "fill").length, 6);
+  assert.equal(shapes.commands.filter(({ op }) => op === "stroke").length, 2);
+  // The angles of `dart:ui` are radians: a quarter turn.
+  assert.deepEqual(shapes.commands[3].matrix.map((n) => Number(n.toFixed(6)) + 0), [0, 1, -1, 0, 0, 0]);
+});
+
+test("particles are turned and tinted sprites, as many as were spawned", () => {
+  const atlas = { width: 8, height: 8, sprites: [{ rect: { left: 0, top: 0, right: 8, bottom: 8 }, asset: "dot.png" }] };
+  const one = { centerX: 10, centerY: 10, width: 4, height: 4 };
+  const drawn = (more) =>
+    ops(draw({ platform: "Compose", path: "androidx.compose.foundation.particles.ParticlesKt.particles", value: { atlas, particles: [one, { ...one, color: "#ff0000" }], ...more } }));
+  assert.deepEqual(drawn({}).filter((op) => ["image", "fill"].includes(op)), ["image", "image", "fill"]);
+  assert.equal(drawn({ maxParticles: 1 }).filter((op) => op === "image").length, 1);
+  assert.equal(drawn({ emitter: { particlesPerSecond: 2 }, seconds: 0.4 }).length, 0);
+  assert.deepEqual(drawn({ particles: undefined }), ["unsupported"]);
+});
+
 test("a shader mask is a paint over the content in one layer", () => {
   const mask = draw(
     flutter("rendering.ShaderMaskLayer.shader", {

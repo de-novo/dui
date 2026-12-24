@@ -44,7 +44,8 @@ export function pictureMotion({ platform, pictures, hasPicture, asBackground, sp
   const rule = ruleOf(platform, "widgets", spec.type);
   if (rule?.shortest) return [{ ...where, ...played(pictures, given, rule) }];
   // Both a duration and a count of 0 stand for the default: 30 pictures a second, without end.
-  const { animationDuration: seconds, animationRepeatCount: count } = given;
+  // An animated `UIImage` has a `duration` of its own and no count.
+  const { duration: own, animationDuration: seconds = own, animationRepeatCount: count } = given;
   const duration = seconds || pictures.length / 30;
   const { timing } = timingOf(platform, { type: spec.type, arguments: { animationDuration: duration, ...(count ? { animationRepeatCount: count } : {}) } });
   return [{ ...where, timing, tracks: [pictureTrack(pictures, pictures.map(() => 1))] }];

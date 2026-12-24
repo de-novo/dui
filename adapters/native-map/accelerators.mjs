@@ -25,13 +25,15 @@ export function acceleratorKeys(value) {
 // The signs of the modifiers in the order in which macOS writes them.
 const SIGNS = { control: "⌃", option: "⌥", shift: "⇧", command: "⌘" };
 
-/** The key equivalent of a menu item as macOS writes it, such as `⇧⌘C`: a capital letter stands for
- * the shift key too, and without other modifiers it goes with the command key. `undefined` for a
- * key that has no sign of its own here, and an empty text for none. */
+/** The key equivalent of a menu item as macOS writes it: the key, and the signs of the others that
+ * stand before it, such as `C` and `⇧⌘`. A capital letter stands for the shift key too, and
+ * without other modifiers it goes with the command key. The list is empty when there is none, and
+ * `undefined` stands for a key that has no sign of its own here. */
 export function keySigns(key, modifiers = ["command"]) {
-  if (key === "") return "";
+  if (key === "") return [];
   const names = [modifiers].flat().map((name) => String(name).split(".").at(-1));
   if (typeof key !== "string" || !/^[!-~]$/.test(key) || names.some((name) => !Object.hasOwn(SIGNS, name))) return;
   const held = new Set(/^[A-Z]$/.test(key) ? [...names, "shift"] : names);
-  return Object.keys(SIGNS).filter((name) => held.has(name)).map((name) => SIGNS[name]).join("") + key.toUpperCase();
+  const signs = Object.keys(SIGNS).filter((name) => held.has(name)).map((name) => SIGNS[name]);
+  return [key.toUpperCase(), signs.join("")];
 }

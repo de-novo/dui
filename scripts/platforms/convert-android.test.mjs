@@ -42,14 +42,15 @@ const filled = (template, node) =>
           )
       : template;
 // A fact of `use.path`. A `{value, unit}` at the top is the plain value of the input.
-function factOf(platform, { path, value }, node) {
+function factOf(platform, { path, value, size }, node) {
   const whole = filled(value, node);
   const plain =
     whole !== null &&
     typeof whole === "object" &&
     Object.hasOwn(whole, "value") &&
     Object.keys(whole).every((k) => k === "value" || k === "unit");
-  return plain ? fact(platform, path, whole.value, whole.unit) : fact(platform, path, whole);
+  const made = plain ? fact(platform, path, whole.value, whole.unit) : fact(platform, path, whole);
+  return size ? { ...made, size } : made;
 }
 
 // A clip has no corner of its own as a share of the smaller side yet.

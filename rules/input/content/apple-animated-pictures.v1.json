@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "description": "Pictures and spinners that move by themselves. A view shows the first picture of its sequence at rest, and the `pictures` motion of the same view plays it. Under Mac Catalyst 26.5 an animated `UIImage` plays as soon as a view has it, a highlighted view plays its own list and without one the usual list, and a spinner that is not started is hidden.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UIImage": {"images":{"firstPicture":true},"with":{"firstPicture":true},"_":{"through":"images"},"duration":null},
+        "UIKit.UIActivityIndicatorView": {"isAnimating":{"keyword":"display","values":{"true":null,"false":"none"},"hidden":{"hidesWhenStopped":false}},"hidesWhenStopped":null}
+      },
+      "calls": {
+        "startAnimating": {"sets":{"isAnimating":true}},
+        "stopAnimating": {"sets":{"isAnimating":false}}
+      }
+    }
+  }
+}

@@ -73,6 +73,13 @@ func animations(of layer: CALayer) -> [Facts] {
   return label
 }
 
+/// What the app measures, in this order.
+@MainActor private let steps: [(String, @MainActor (UIViewController) async -> Void)] = [
+  ("snaps", { _ in await snaps() }), ("pages", { await pages($0, "pages") }), ("pagesRightToLeft", { await pages($0, "pagesRightToLeft") }),
+  ("flash", flash), ("zooms", zooms), ("sections", sections), ("keyboard", keyboard), ("alongside", alongside), ("tilts", { _ in tilts() }),
+  ("focus", focus), ("touches", { touched($0) }),
+]
+
 final class Delegate: UIResponder, UIApplicationDelegate, UIWindowSceneDelegate {
   var window: UIWindow?
 
@@ -91,21 +98,11 @@ final class Delegate: UIResponder, UIApplicationDelegate, UIWindowSceneDelegate 
     self.window = window
     Task { @MainActor in
       await pause(1.5)
-      if CommandLine.arguments.contains("again") {
-        Record.shared.open()
-        await pages(root, "pagesRightToLeft")
-      } else {
-        Record.shared.write("window", [window.bounds.width, window.bounds.height, window.screen.scale])
-        await snaps()
-        await pages(root, "pages")
-        await flash(root)
-        await zooms(root)
-        await keyboard(root)
-        await alongside(root)
-        tilts()
-        await focus(root)
-        touched(root)
-      }
+      // The steps that Touch.swift asks for add to what earlier launches saw.
+      let asked = ProcessInfo.processInfo.environment["STEPS"]?.split(separator: ",").map(String.init) ?? []
+      Record.shared.open()
+      Record.shared.write("window", [window.bounds.width, window.bounds.height, window.screen.scale])
+      for (name, step) in steps where asked.contains(name) { await step(root) }
       _ = marked("ready", root.view)
     }
   }

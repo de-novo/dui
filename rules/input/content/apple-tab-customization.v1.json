@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "description": "What a person changed about the tabs. Measured on macOS 26.5 and with Mac Catalyst: a tab with `sidebarVisibility` hidden has no row in the sidebar, and the bar of tabs keeps it.",
+  "platforms": {
+    "ios": {
+      "modifiers": {
+        "tabViewCustomization": {"within":["SwiftUI.TabView"],"gives":{"_":"tabViewCustomization"}},
+        "customizationID": {"gives":{"_":"customizationID"}}
+      },
+      "types": {
+        "SwiftUI.TabView": {"tabViewCustomization":null},
+        "SwiftUI.Tab": {"customizationID":null},
+        "SwiftUI.TabSection": {"customizationID":null}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"converted","where":"the rows of the sidebar","inputs":["SwiftUI.TabViewCustomization.TabCustomization.sidebarVisibility"]},
+      {"verdict":"not-visual","note":"the SDK only lets it be read; measured: the bar of tabs keeps a tab that is hidden in the sidebar","inputs":["SwiftUI.TabViewCustomization.TabCustomization.tabBarVisibility"]}
+    ],
+    "macOS": [
+      {"verdict":"converted","where":"the rows of the sidebar","inputs":["SwiftUI.TabViewCustomization.sidebarVisibility"]},
+      {"verdict":"not-visual","note":"the SDK marks it as unavailable on macOS; measured: the bar of tabs keeps a tab that is hidden in the sidebar","inputs":["SwiftUI.TabViewCustomization.tabBarVisibility"]}
+    ]
+  }
+}

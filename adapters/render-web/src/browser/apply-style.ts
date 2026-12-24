@@ -36,9 +36,10 @@ import {
 import { seenFromLongerSide, transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
 import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
-import { ownLengthPx } from "./element-lengths.js";
+import { elementLengthPx, ownLengthPx } from "./element-lengths.js";
 import { markDecorationArea } from "./decoration-area-spec.js";
 import { multicolLengthCss, numericStyleNumber } from "./multicol.js";
+import { IMAGE_TURNS } from "./image-turn.js";
 import { applyListMarker } from "./list-markers.js";
 
 // A childless package boundary is only a presence-unproven placeholder: the package may render no
@@ -90,14 +91,69 @@ export function isSurfaceElevation(value: Json): boolean {
   return value.kind === "keyword" || (value.kind === "length" && Number(value.value) === 0);
 }
 
+/**
+ * A model elevation as a length in CSS pixels, resolved by the browser on the element, so
+ * font units come from its own font and root units from the root.
+ */
+function elevationPx(
+  element: HTMLElement,
+  elevation: Json | undefined,
+  input: Required<RenderInput>,
+): Json | undefined {
+  if (elevation?.kind !== "clamp" && elevation?.kind !== "length") return elevation;
+  const css = scalarCss(elevation, input);
+  const px = css === undefined ? undefined : elementLengthPx(element, css);
+  return px === undefined ? elevation : { kind: "length", value: px, unit: "px" };
+}
+
+/**
+ * The lengths a percentage has no base for: a border width, a backdrop blur, an elevation, a
+ * shadow.
+ */
+const WITHOUT_PERCENT_BASE = [
+  "elevation",
+  "borderWidth",
+  "borderTopWidth",
+  "borderRightWidth",
+  "borderBottomWidth",
+  "borderLeftWidth",
+  "backdropBlur",
+];
+const SHADOW_LENGTHS = ["shadowX", "shadowY", "shadowBlur", "shadowSpread"];
+
+/**
+ * The values without the lengths in percent that have no base, each reported. A shadow with
+ * one such length is not drawn at all, since its other parts alone are not the shadow.
+ */
+function withoutPercentBase(values: StyleValues, unresolved: UnresolvedIssue[]): StyleValues {
+  const isPercent = (property: string) =>
+    values[property]?.kind === "length" && values[property]?.unit === "percent";
+  const shadowless = SHADOW_LENGTHS.some(isPercent);
+  const dropped = [
+    ...WITHOUT_PERCENT_BASE.filter(isPercent),
+    ...(shadowless ? [...SHADOW_LENGTHS, "shadowColor"] : []),
+  ];
+  if (dropped.length === 0) return values;
+  for (const property of dropped.filter(isPercent))
+    unresolved.push({
+      property,
+      text: `${property}: ${Number(values[property]?.value)}%`,
+      reason: "a percentage has no base for this property",
+    });
+  return Object.fromEntries(
+    Object.entries(values).filter(([property]) => !dropped.includes(property)),
+  ) as StyleValues;
+}
+
 export function applyResolvedStyle(
   element: HTMLElement,
-  values: StyleValues,
+  given: StyleValues,
   input: Required<RenderInput>,
   roleDefault?: string,
   unresolved: UnresolvedIssue[] = [],
   marker?: Json,
 ): void {
+  const values = withoutPercentBase(given, unresolved);
   const style = element.style;
   style.cssText = "";
   if (roleDefault === "scroll") style.overflow = "auto";
@@ -536,23 +592,12 @@ export function applyResolvedStyle(
   ) {
     const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
     const shadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
-    // CSS box-shadow lengths take no percentage: the shadow is reported, named by its lengths
-    // in percent.
-    const percent = ["shadowX", "shadowY", "shadowBlur", "shadowSpread"].filter(
-      (property) => values[property]?.kind === "length" && values[property]?.unit === "percent",
-    );
-    write("box-shadow", shadow, percent[0] ?? "shadowBlur");
-    for (const property of percent.slice(1))
-      unresolved.push({
-        property,
-        text: `box-shadow: ${shadow}`,
-        reason: "this browser has no such box-shadow value",
-      });
+    write("box-shadow", shadow, "shadowBlur");
   }
   // The elevation's shadows lie under the box's own.
   const light = keywordCss(values.elevationLight) ?? "levels";
   const raised = elevationCss(
-    light === "levels" ? values.elevation : undefined,
+    light === "levels" ? elevationPx(element, values.elevation, input) : undefined,
     scalarCss(values.elevationSpotColor, input) ?? "#000000",
     scalarCss(values.elevationAmbientColor, input) ?? "#000000",
   );
@@ -564,7 +609,7 @@ export function applyResolvedStyle(
       text: `elevation: ${scalarCss(values.elevation, input) ?? values.elevation.kind}`,
       reason:
         light === "levels"
-          ? "only the published Material levels in px or dp are drawn"
+          ? "only the published Material levels (0, 1, 3, 6, 8 and 12 dp) are drawn"
           : `CSS has no shadow of a light source (elevationLight: ${light})`,
     });
 
@@ -708,6 +753,11 @@ export function applyResolvedStyle(
         reason: `this browser has no such ${css} value`,
       });
   }
+  // Read by the turn after the images load (src/browser/image-turn.ts).
+  const turn = keywordCss(values.imageOrientation);
+  if (element instanceof HTMLImageElement && turn && IMAGE_TURNS[turn])
+    element.dataset.duiTurn = turn;
+  else delete element.dataset.duiTurn;
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);

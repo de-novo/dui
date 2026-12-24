@@ -1209,7 +1209,8 @@
     {
      "make": "imagePaint",
      "inputs": [
-      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
+      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+      "SwiftUICore.ShapeStyle.image(_:sourceRect:scale:)"
      ]
     },
     {

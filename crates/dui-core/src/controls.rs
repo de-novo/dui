@@ -178,6 +178,14 @@ impl<'a> Chain<'a> {
         self.entry("color", token, |table| table.colors.get(token))
             .map(|(_, c)| c)
     }
+    /// Refuses a color of the app's theme that the look has no use for.
+    fn know_colors<'n>(&self, mut names: impl Iterator<Item = &'n String>) -> Result<(), String> {
+        let look = self.tables.first().map_or("", |table| table.look.as_str());
+        match names.find(|name| self.find(|table| table.colors.get(*name)).is_none()) {
+            Some(name) => Err(format!("The look {look} has no color {name}")),
+            None => Ok(()),
+        }
+    }
     fn text(&self, name: &str) -> Option<&'a TextStyle> {
         self.entry("text style", name, |table| table.text.get(name))
             .map(|(_, t)| t)

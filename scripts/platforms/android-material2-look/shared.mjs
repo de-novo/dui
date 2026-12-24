@@ -1,7 +1,7 @@
 // What the builders of the `android-material2` look share.
 import { rule } from "../android-material-look/shared.mjs";
 
-export { agrees, clone, extend, halo, part, restyle, rule } from "../android-material-look/shared.mjs";
+export { OWN_VIEW, SELF_DRAWN, agrees, clone, extend, halo, part, restyle, rule } from "../android-material-look/shared.mjs";
 
 export const ROUND = 9999;
 

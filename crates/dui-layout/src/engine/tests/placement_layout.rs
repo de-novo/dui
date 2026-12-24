@@ -866,6 +866,70 @@ fn a_top_layer_box_does_not_move_with_its_sticky_ancestor() {
 }
 
 #[test]
+fn an_offset_of_the_application_is_stronger_than_targets_and_snapping() {
+    let percent = |value: f64| sm::StyleValue::Length {
+        value,
+        unit: sm::LengthUnit::Percent,
+    };
+    // Five blocks of 60 in a scrollport of 100: at most 200 can be scrolled.
+    let at = |style: Vec<(P, sm::StyleValue)>| {
+        let snapping = vec![(P::ScrollSnapAlign, keyword("start none"))];
+        let tree = layout_test_tree(scroller("s", style, five(snapping)));
+        offset_y(&tree, "s")
+    };
+    let y = P::InitialScrollOffsetY;
+    assert!(close(at(vec![(y, keyword("auto"))]), 120.0));
+    assert!(close(at(vec![(y, px(75.0))]), 75.0));
+    assert!(close(at(vec![(y, percent(150.0))]), 150.0));
+    assert!(close(at(vec![(y, px(900.0))]), 200.0));
+    let snaps = (P::ScrollSnapType, keyword("y mandatory"));
+    assert!(close(at(vec![(y, px(75.0)), snaps]), 75.0));
+    let end = (P::InitialScrollPosition, keyword("start end"));
+    assert!(close(at(vec![(y, px(0.0)), end]), 0.0));
+}
+
+#[test]
+fn a_target_that_only_has_to_be_seen_moves_no_further() {
+    // The numbers SwiftUI gives for `scrollPosition(id:)` without an anchor: ten rows of 50 in
+    // a view of 120, and one of 200 in place of the fifth.
+    let at = |wanted: usize, height: f64| {
+        let rows = (0..10).map(|index| {
+            let height = if index == wanted { height } else { 50.0 };
+            let into = (P::InitialScrollTarget, keyword("into-view"));
+            let style = if index == wanted { vec![into] } else { vec![] };
+            block(&format!("r{index}"), height, style)
+        });
+        let style = vec![(P::Height, px(120.0))];
+        offset_y(&layout_test_tree(scroller("s", style, rows.collect())), "s")
+    };
+    assert!(close(at(1, 50.0), 0.0));
+    assert!(close(at(4, 50.0), 130.0));
+    assert!(close(at(9, 50.0), 380.0));
+    assert!(close(at(4, 200.0), 200.0));
+}
+
+#[test]
+fn an_offset_across_moves_wide_content_and_is_reported_for_right_to_left_text() {
+    let x = (P::InitialScrollOffsetX, px(40.0));
+    let row = |more: Vec<(P, sm::StyleValue)>| {
+        let wide = block("wide", 20.0, vec![(P::Width, px(500.0))]);
+        let mut style = vec![x.clone()];
+        style.extend(more);
+        layout_test_tree(scroller("s", style, vec![wide]))
+    };
+    let offset = box_by_id(&row(Vec::new()), "s").scroll_offset;
+    assert!(close(offset.map_or(0.0, |offset| offset.x), 40.0));
+    let tree = row(vec![(P::WritingDirection, keyword("rtl"))]);
+    let list = box_by_id(&tree, "s");
+    assert!(list.scroll_offset.is_none());
+    assert!(
+        list.unresolved
+            .iter()
+            .any(|entry| entry == scroll::RTL_SCROLL_UNSUPPORTED)
+    );
+}
+
+#[test]
 fn scrolling_that_is_not_computed_is_reported() {
     // Chrome 159 scrolls a `column-reverse` list to -120 to show its third item; dui does
     // not compute negative offsets and says so.

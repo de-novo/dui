@@ -37,6 +37,8 @@ export const BROWSER_PARTS = [
   "list-markers",
   // The rectangle a box paints itself on.
   "decoration-area-spec",
+  // The quarter turns and mirrors of images.
+  "image-turn",
   // Applying a resolved style to an element, with the passes it needs.
   "apply-style",
   // Placeholders, namespaces, unresolved props and inline styles.

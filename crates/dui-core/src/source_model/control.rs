@@ -29,6 +29,10 @@ pub struct Control {
         serialize_with = "canonical_numbers"
     )]
     pub numbers: BTreeMap<String, f64>,
+    /// Colors that the theme of the app sets, by the color of the look that each replaces,
+    /// such as `primary`. What the look derives from such a color follows it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub colors: BTreeMap<String, ThemeColor>,
     /// Slot name to the identifiers of the direct children that fill it. A child that no
     /// slot names belongs to `content`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -37,6 +41,25 @@ pub struct Control {
     /// presence says that the children are drawn parts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open: Option<Vec<String>>,
+}
+
+/// A color of the app's theme. A scheme that it leaves out keeps the color of the look.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeColor {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dark: Option<String>,
+}
+
+impl ThemeColor {
+    pub fn of(&self, scheme: ColorScheme) -> Option<&str> {
+        match scheme {
+            ColorScheme::Light => self.light.as_deref(),
+            ColorScheme::Dark => self.dark.as_deref(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -86,6 +109,20 @@ fn canonical_numbers<S: serde::Serializer>(
     #[derive(Serialize)]
     struct Number(#[serde(serialize_with = "super::number::number")] f64);
     serializer.collect_map(numbers.iter().map(|(name, value)| (name, Number(*value))))
+}
+
+/// `onSurfaceVariant`: the name of a color in a look.
+pub(super) fn is_color_name(name: &str) -> bool {
+    name.len() <= 64
+        && name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+/// `#rrggbb` or `#rrggbbaa`.
+pub(super) fn is_color(value: &str) -> bool {
+    value.strip_prefix('#').is_some_and(|digits| {
+        matches!(digits.len(), 6 | 8) && digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+    })
 }
 
 /// `switch`, `list-row`: lower-case words joined by hyphens.

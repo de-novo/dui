@@ -1,6 +1,6 @@
 // Bars at the edges of a page, tabs and the drawer.
 import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
-import { ON_SURFACE, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
+import { ON_SURFACE, OWN_VIEW, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
 const COLUMNS = {
@@ -105,7 +105,7 @@ function tinted(states) {
 /// A place of a bar: its picture over its name, both in the accent color once it is chosen.
 function place(facts, id, { view, top, gap, line, width }) {
   const [plain, chosen] = [facts.textColor(id, "$onSurface/0.6", 1), facts.textColor(id, "$primary")];
-  const label = text("label", "bodySmall", line);
+  const label = text("label", "bodySmall", { ...line, ...OWN_VIEW });
   label.when = [rule(["selected"], { fontWeight: facts.label(id).font.weight })];
   const colored = `${id}.primary`;
   const [quiet, current] = [
@@ -298,8 +298,8 @@ export function tab({ facts }) {
       parts: [
         ...states,
         icon(24),
-        text("label", "labelLarge"),
-        text("content", "labelLarge"),
+        text("label", "labelLarge", OWN_VIEW),
+        text("content", "labelLarge", OWN_VIEW),
         {
           name: "indicator",
           only: ["selected"],

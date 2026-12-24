@@ -9,7 +9,10 @@ import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.m
 import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
+import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
+import { colorReaders, withThemeColors } from "./theme-colors.mjs";
+import { constructed } from "./named-constructors.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -49,6 +52,8 @@ const endsOf = (value) => (isNode(value) ? [value.arguments?.start, value.argume
 export function bindingFor(platform, type) {
   const table = own(platforms, platform);
   if (!table || !isText(type)) return;
+  const made = constructed(platform, type);
+  if (made && !Object.hasOwn(table.classes, type)) return { ...bindingFor(platform, made.type), ...made.said };
   const names = [type, ...(table.prefixes ?? []).map((prefix) => prefix + type)];
   // A full name of a package whose classes the table lists by their short name.
   for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
@@ -203,19 +208,32 @@ function withCalendar(control, { platform, type }, filled, ...found) {
 /** The kind of control that a widget is. */
 const kindIn = (platform, { control, type }) => control?.kind ?? contentRules(platform, type).exact?.$control?.kind ?? bindingFor(platform, type)?.kind;
 
-/** The control of a widget with all its facts, and what goes into each of its slots. */
-function filledControl(node, read, own, rest) {
-  let filled = {};
-  for (const { slots, replaced = new Set() } of [read, own, rest]) {
+/** The same with the style that the widget is given, which can make another control of it. */
+function styledKind(platform, node) {
+  const rules = Object.entries(bindingFor(platform, node.type)?.arguments ?? {}).filter(([name, rule]) => rule?.kindWhen && !isText(rule.kindWhen) && node.arguments?.[name] !== undefined);
+  return rules.map(([name, { kindWhen }]) => wordOf(kindWhen, node.arguments[name])).find(Boolean) ?? kindIn(platform, node);
+}
+
+/** What goes into each slot, from everything that was read of a widget. */
+function slotsOf(...found) {
+  const filled = {};
+  for (const { slots, replaced = new Set() } of found) {
     for (const slot of replaced) delete filled[slot];
     for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
   }
+  return filled;
+}
+
+/** The control of a widget with all its facts, and what goes into each of its slots. */
+function filledControl(node, read, own, rest) {
+  let filled = slotsOf(read, own, rest);
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
   for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
-  if (bar) {
+  // Pages in columns have no bar over all of them.
+  if (bar && (!["page", "screen"].includes(bar) || read.control.kind === "navigation-bar")) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
@@ -223,11 +241,12 @@ function filledControl(node, read, own, rest) {
   }
   // What the widget around it says comes after what it says itself.
   const { numbers, variant, states = [] } = node.gives ?? {};
-  const facts = withFacts(read.control, { states, numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
+  const here = statesAt(node.environment, changeRules(node.platform).environment, { kind: read.control.kind, variant: read.control.variant ?? own.variant ?? rest.variant });
+  const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
-  return { control: control ?? facts, slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
+  return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
@@ -236,7 +255,8 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const node = withParts({ platform: parent.platform, apple: parent.apple, ...item, location }, (one) => kindIn(parent.platform, one));
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
@@ -253,8 +273,9 @@ export function controlTree(root, convert) {
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
-    // The platform's own default comes first, so that a declaration of the widget wins.
-    const style = [...declarations([...(node.declares ?? []), ...own.style, ...rest.style], from), ...declared];
+    // The platform's own default comes first, then what stands around the widget makes of it, so
+    // that a declaration of the widget wins.
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;
@@ -278,11 +299,14 @@ export function controlTree(root, convert) {
       }
       element.control = Object.keys(slotted).length ? { ...control, slots: slotted } : control;
     }
+    // A widget that is no control shows its content as children, and has no other place.
+    const { content: held = [], ...places } = read ? {} : slotsOf(own, rest);
+    for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
-    const inside = [...withBetween(node, own.children), ...rest.children, ...(node.content ?? []), ...(node.children ?? [])];
+    const inside = [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])];
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);
@@ -294,6 +318,10 @@ export function controlTree(root, convert) {
   if (!root?.location) throw new Error("A widget tree needs a source location");
   const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
   const compose = (node) => composedArguments({ ...node, platform: root.platform });
-  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), { compose, nameOf: (type, rules) => nameIn(root.platform, type, rules) });
+  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
+    compose,
+    nameOf: (type, rules) => nameIn(root.platform, type, rules),
+    colors: colorReaders(root.platform),
+  });
   return build(ready, root.id ?? "root", root);
 }

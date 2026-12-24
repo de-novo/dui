@@ -499,6 +499,8 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
       {
         fontFamily: { value: "Roboto" },
         fontSize: dp(20),
+        fontStyle: { value: "italic" },
+        fontWeight: { value: 700 },
         height: { value: 1.5 },
         leading: { value: 0 },
         leadingDistribution: { value: "even" },
@@ -507,6 +509,9 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
     ),
   ]);
   assert.deepEqual(given.lineStrutFontFamily, word('"Roboto"'));
+  assert.deepEqual(given.lineStrutFontSize, length(20, "dp"));
+  assert.deepEqual(given.lineStrutFontStyle, word("italic"));
+  assert.deepEqual(given.lineStrutFontWeight, number(700));
   assert.deepEqual(given.lineStrutLineHeight, number(1.5));
   assert.deepEqual(given.lineStrutLeading, number(0));
   assert.deepEqual(given.lineStrutLeadingDistribution, number(0.5));

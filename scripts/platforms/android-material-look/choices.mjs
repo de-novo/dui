@@ -1,5 +1,5 @@
 // Checkboxes, radio buttons, switches, chips and groups of buttons.
-import { agrees, extend, halo, paddingOf, part, restyle, rule } from "./shared.mjs";
+import { SELF_DRAWN, agrees, extend, halo, paddingOf, part, restyle, rule } from "./shared.mjs";
 
 /// What the finger or the focus is about to change to colors the highlight: a mark that is not
 /// checked gets the accent color under the finger and the text color with the focus, and one
@@ -90,7 +90,10 @@ export function chip({ base, facts }) {
       facts.label("chip.input").frame,
     ];
     const end = facts.size("chip.input").width - closed.x - closed.width;
-    restyle(root, ["label", "content"], { fontExtentPadding: paddingOf(facts.label("chip.assist")) });
+    restyle(root, ["label", "content"], {
+      fontExtentPadding: paddingOf(facts.label("chip.assist")),
+      ...SELF_DRAWN,
+    });
     const icon = part(root, "check").style.square;
     part(root, "check").glyph = "materialChipCheck";
     const isFilled = (one) => one.if.includes("disabled") && one.if.includes("selected");

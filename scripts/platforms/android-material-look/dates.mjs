@@ -31,7 +31,7 @@ const MATERIAL_3 = {
 const HEADER = { colors: ["$rowHovered", "$rowPressed", "$rowFocused"], size: 40 };
 const COLUMNS = 7;
 /// The share of a column, cut so that seven of them never need more than there is.
-const COLUMN = Math.floor(100000 / COLUMNS) / 1000;
+const COLUMN = Math.floor(1000000 / COLUMNS) / 10000;
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 const numbersOf = (prefix) => ({
