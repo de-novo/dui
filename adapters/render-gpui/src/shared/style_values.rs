@@ -44,6 +44,7 @@ pub(super) fn frame(node: &BoxNode) -> Bounds<Pixels> {
         PixelSnapping::Auto
         | PixelSnapping::Round
         | PixelSnapping::TextPoint
+        | PixelSnapping::TextNearestPoint
         | PixelSnapping::TextPixel => true,
         PixelSnapping::HalfDown | PixelSnapping::None => false,
     };

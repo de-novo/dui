@@ -22,6 +22,9 @@ pub enum PixelSnapping {
     HalfDown,
     /// As `Auto`, but a text starts at the whole point before its place, on both axes.
     TextPoint,
+    /// As `TextPoint`, but across a text starts at the nearest whole point, and from halfway
+    /// between two at the farther one.
+    TextNearestPoint,
     /// As `Auto`, but a text starts at the next device pixel across and at the one before down.
     TextPixel,
     /// Edges stay between the device pixels and cover them in part.
@@ -34,10 +37,16 @@ impl PixelSnapping {
             Some("round") => Self::Round,
             Some("half-down") => Self::HalfDown,
             Some("text-point") => Self::TextPoint,
+            Some("text-nearest-point") => Self::TextNearestPoint,
             Some("text-pixel") => Self::TextPixel,
             Some("none") => Self::None,
             Some(_) | None => Self::Auto,
         }
+    }
+
+    /// Whether the platform places and sizes in whole points, as GTK does.
+    pub(crate) fn whole_points(self) -> bool {
+        matches!(self, Self::TextPoint | Self::TextNearestPoint)
     }
 
     /// Whether this is the painter's own rounding.

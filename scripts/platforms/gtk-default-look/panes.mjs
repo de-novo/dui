@@ -1,5 +1,5 @@
 // Bars, frames and pages of GTK's own theme.
-import { icon, look, mark, text } from "../gtk-look/shared.mjs";
+import { ALIKE_WIDE, HALF_ON, icon, look, mark, text } from "../gtk-look/shared.mjs";
 import { expander as plainExpander, image as plainImage, label as plainLabel } from "../gtk-look/panes.mjs";
 import { EDGE, disabled, flat, graded } from "./boxes.mjs";
 
@@ -42,7 +42,7 @@ export function titleBar(facts) {
         style: { direction: "column", alignItems: "center" },
         when: [{ if: ["inactive"], style: { opacity: 0.5 } }],
         parts: [
-          { name: "title", type: "bold", style: { whiteSpace: "nowrap" }, slot: "title" },
+          { name: "title", type: "bold", style: { whiteSpace: "nowrap", pixelSnapping: HALF_ON }, slot: "title" },
           { name: "subtitle", type: "small", style: { opacity: 0.55 }, slot: "subtitle" },
           { name: "content", slot: "content" },
         ],
@@ -70,7 +70,7 @@ export function tabStrip(facts) {
   return look({
     name: "strip",
     style: { width: "fill", height: strip.height, paddingX: tab.x - strip.x, background: facts.paint("page", "header", "$trough"), borderBottom: EDGE, borderBottomColor: "$line" },
-    parts: [{ name: "items", style: { gap: next.x - tab.x - tab.width }, slot: "content" }],
+    parts: [{ name: "items", style: { ...ALIKE_WIDE, gap: next.x - tab.x - tab.width }, slot: "content" }],
   });
 }
 

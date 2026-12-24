@@ -921,6 +921,15 @@ pub(super) fn apply_widths(
     Ok(())
 }
 
+/// Whether the platform of this table gives its columns whole points.
+fn whole_points(builder: &Builder<'_>, table: NodeId) -> bool {
+    let mut records = builder.records.iter();
+    records
+        .find(|record| record.taffy == table)
+        .and_then(|record| builder.pixel_snapping.get(&record.model_id))
+        .is_some_and(|snapping| snapping.whole_points())
+}
+
 fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutError> {
     let layout = *builder.tree.layout(table.node)?;
     let gap = table.spacing.0;
@@ -933,7 +942,9 @@ fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutEr
     let available = (content - gaps).max(0.0);
     let widths = match &table.fixed {
         Some((boxes, first)) => columns::fixed(table.columns.len(), boxes, first, available, gap),
-        None if table.growing => columns::growing(&table.columns, available),
+        None if table.growing => {
+            columns::growing(&table.columns, available, whole_points(builder, table.node))
+        }
         None => columns::widths(&table.columns, available),
     };
     let used = widths.iter().sum::<f64>() + gaps;

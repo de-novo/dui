@@ -125,10 +125,11 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
 const ON_PLACE: f64 = 1e-3;
 
 /// Where a text of a box starts, from its place there: at the whole point before it with
-/// `text-point`, at the device pixel before it with `text-pixel`.
+/// `text-point`, at the device pixel before it with `text-pixel`. With `text-nearest-point`
+/// it starts across at the nearest whole point, and from halfway at the farther one.
 fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Option<(f64, f64)> {
     let unit = match snapping {
-        PixelSnapping::TextPoint => 1.0,
+        PixelSnapping::TextPoint | PixelSnapping::TextNearestPoint => 1.0,
         PixelSnapping::TextPixel if device > 0.0 => device,
         PixelSnapping::TextPixel
         | PixelSnapping::Auto
@@ -137,7 +138,16 @@ fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Op
         | PixelSnapping::None => return None,
     };
     let before = |at: f64| (at * unit + ON_PLACE).floor() / unit;
-    Some((before(x), before(y)))
+    let across = match snapping {
+        PixelSnapping::TextNearestPoint => before(x + 0.5),
+        PixelSnapping::TextPoint
+        | PixelSnapping::TextPixel
+        | PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::HalfDown
+        | PixelSnapping::None => before(x),
+    };
+    Some((across, before(y)))
 }
 
 /// What puts a line in the middle across.
@@ -344,6 +354,11 @@ mod tests {
         near(centered.y + lines[0].y, 21.0);
         near(centered.y + lines[0].baseline, 24.1);
         near(centered.y + lines[1].y, 25.0);
+        let start = |x: f64| start_of_text(PixelSnapping::TextNearestPoint, 2.0, (x, 7.5));
+        assert_eq!(
+            [132.4, 132.5, 133.0].map(start),
+            [132.0, 133.0, 133.0].map(|x| Some((x, 7.0)))
+        );
         let mut pixels = node(PixelSnapping::TextPixel);
         pixels.text_lines = centered.text_lines.clone();
         (pixels.x, pixels.y) = (10.9, 21.4);

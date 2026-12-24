@@ -71,7 +71,10 @@ pub(super) fn apply(
 
 fn rows(builder: &Builder<'_>) -> Result<Vec<Row>, LayoutError> {
     let mut rows = Vec::new();
-    let whole = |id: &str| builder.pixel_snapping.get(id) == Some(&PixelSnapping::TextPoint);
+    let whole = |id: &str| {
+        let snapping = builder.pixel_snapping.get(id);
+        snapping.is_some_and(|snapping| snapping.whole_points())
+    };
     if builder.box_rules.is_empty() && !builder.pixel_snapping.keys().any(|id| whole(id)) {
         return Ok(rows);
     }
