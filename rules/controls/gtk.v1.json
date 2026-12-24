@@ -7457,10 +7457,17 @@
           {
             "name": "items",
             "style": {"direction": "column"},
+            "when": [
+              {
+                "if": ["variant:completion"],
+                "style": {"grow": 1, "background": "$view"}
+              }
+            ],
             "slot": "content"
           }
         ]
-      }
+      },
+      "plain": ["combo"]
     },
     "menu-bar": {
       "source": "measured",
@@ -8071,6 +8078,7 @@
         "when": [
           {"if": ["hovered"], "style": {"background": "$sidebarSelected"}},
           {"if": ["has:cell"], "style": {"paddingStart": 11}},
+          {"if": ["has:cell", "hovered"], "style": {"color": "$viewText"}},
           {"if": ["disabled"], "style": {"color": "$dimText"}}
         ],
         "parts": [
@@ -14125,23 +14133,43 @@
           },
           {
             "name": "inside",
-            "only": ["has:solid", "!has:maximized", "!has:fullscreen"],
+            "only": ["has:solid"],
             "style": {
               "position": "absolute",
               "inset": 1,
               "border": 3,
               "borderColor": "$view"
-            }
+            },
+            "when": [
+              {
+                "if": ["has:maximized", "!inactive"],
+                "style": {"borderColor": "$window"}
+              },
+              {
+                "if": ["has:fullscreen", "!inactive"],
+                "style": {"borderColor": "$window"}
+              }
+            ]
           },
           {
             "name": "line",
-            "only": ["has:solid", "!has:maximized", "!has:fullscreen"],
+            "only": ["has:solid"],
             "style": {
               "position": "absolute",
               "inset": 4,
               "border": 1,
               "borderColor": "$line over $window"
-            }
+            },
+            "when": [
+              {
+                "if": ["has:maximized", "!inactive"],
+                "style": {"borderColor": "$window"}
+              },
+              {
+                "if": ["has:fullscreen", "!inactive"],
+                "style": {"borderColor": "$window"}
+              }
+            ]
           },
           {
             "name": "title-bar",
@@ -14157,7 +14185,8 @@
             "slot": "content"
           }
         ]
-      }
+      },
+      "hands": ["number:solid"]
     },
     "window-controls": {
       "source": "measured",

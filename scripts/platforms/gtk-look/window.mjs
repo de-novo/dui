@@ -6,13 +6,14 @@ const PLAIN = "window-plain";
 const SOLID = "has:solid";
 
 /// The window fills its place, and only one that no compositor draws has a frame. `bare` says that
-/// the inner lines go when the window has no edge to pull.
+/// the inner lines have the color of the window while it has the focus and no edge to pull.
 export function appWindow(facts, { line, inside, bare = false }) {
   const above = facts.node(PLAIN, "headerbar");
   const { when, parts } = framed(facts, PLAIN, { above, line, inside });
-  const edges = bare ? parts.map((part) => (part.name === "edge" ? part : { ...part, only: [...part.only, "!has:maximized", "!has:fullscreen"] })) : parts;
+  const hidden = ["has:maximized", "has:fullscreen"].map((state) => ({ if: [state, "!inactive"], style: { borderColor: "$window" } }));
+  const edges = bare ? parts.map((part) => (part.name === "edge" ? part : { ...part, when: hidden })) : parts;
   const { paddingX, paddingTop, paddingBottom } = when[0].style;
-  return look(
+  const entry = look(
     {
       name: "window",
       style: { direction: "column", width: "fill", height: "fill", background: "$window", color: "$text" },
@@ -28,6 +29,7 @@ export function appWindow(facts, { line, inside, bare = false }) {
     },
     [{ if: ["!has:solid", "!has:maximized", "!has:fullscreen"], what: "The round corners and the shadow of a window on a desktop that composes" }],
   );
+  return { ...entry, hands: ["number:solid"] };
 }
 
 const EDGE = 1;

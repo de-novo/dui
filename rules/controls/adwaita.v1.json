@@ -5469,10 +5469,17 @@
           {
             "name": "items",
             "style": {"direction": "column"},
+            "when": [
+              {
+                "if": ["variant:completion"],
+                "style": {"grow": 1, "background": "$view"}
+              }
+            ],
             "slot": "content"
           }
         ]
-      }
+      },
+      "plain": ["combo"]
     },
     "menu-bar": {
       "source": "measured",
@@ -9991,7 +9998,23 @@
           "borderBottomColor": "$headerLine",
           "color": "$text"
         },
-        "when": [{"if": ["inactive"], "style": {"background": "$headerInactive"}}],
+        "when": [
+          {"if": ["inactive"], "style": {"background": "$headerInactive"}},
+          {
+            "if": ["has:solid"],
+            "style": {
+              "borderLeftColor": "$header",
+              "borderRightColor": "$header"
+            }
+          },
+          {
+            "if": ["has:solid", "inactive"],
+            "style": {
+              "borderLeftColor": "$headerInactive",
+              "borderRightColor": "$headerInactive"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "start",
@@ -10879,7 +10902,8 @@
             "slot": "content"
           }
         ]
-      }
+      },
+      "hands": ["number:solid"]
     },
     "window-controls": {
       "source": "measured",

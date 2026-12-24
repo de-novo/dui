@@ -39,7 +39,12 @@ export function titleBar(facts) {
   return look({
     name: "bar",
     style: { alignItems: "center", height: frame.height, width: "fill", paddingX: box.x - side, gap: 6, background: "$header", borderLeftWidth: side, borderLeftStyle: "solid", borderLeftColor: "$border", borderRightWidth: side, borderRightStyle: "solid", borderRightColor: "$border", borderBottom: 1, borderBottomColor: "$headerLine", color: facts.ink("title-bar", "label", "$text") },
-    when: [{ if: ["inactive"], style: { background: "$headerInactive" } }],
+    when: [
+      { if: ["inactive"], style: { background: "$headerInactive" } },
+      // In the frame of a window the bar covers the lines at its sides.
+      { if: ["has:solid"], style: { borderLeftColor: "$header", borderRightColor: "$header" } },
+      { if: ["has:solid", "inactive"], style: { borderLeftColor: "$headerInactive", borderRightColor: "$headerInactive" } },
+    ],
     parts: [
       { name: "start", style: end, when: away, parts: slots("leading") },
       {

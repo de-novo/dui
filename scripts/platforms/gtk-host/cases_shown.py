@@ -139,7 +139,7 @@ KEYS = piece("keyboard-shortcuts-row", *(text(key, "keys") for key in ("Ctrl", "
 PAGE = piece("keyboard-shortcuts-section", piece("keyboard-shortcuts-column", piece("keyboard-shortcuts-group", text("Group", "title"), KEYS)))
 
 SHOWN = [
-    *[Spec("tooltip", "Gtk.Widget:tooltip-text", tip(words), name=name, texts={"text": words}, opens=under_pointer, alone=True) for name, words in ((None, "Tip"), ("long", LONG))],
+    *[Spec("tooltip", "Gtk.Widget:tooltip-text", tip(words), name=name, content=[text(words)], opens=under_pointer, alone=True) for name, words in ((None, "Tip"), ("long", LONG))],
     Spec("progress-ring", "Gtk.Spinner:spinning", lambda states: dress(Gtk.Spinner(spinning=False), states), name="off", states=[(), ("disabled",)], numbers={"off": 1}),
     Spec("menu", "Gtk.EntryCompletion", field, variant="completion", content=FOUND, width=WIDTH, opens=typed, subject=find("contents"), alone=True),
     Spec("menu", "Gtk.ComboBox.popup", box, variant="combo", content=[piece("menu-item", text(name, "label"), states=["hovered"] if name == "One" else [], numbers={"cell": 1}) for name in ("One", "Two")],

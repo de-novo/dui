@@ -49,9 +49,12 @@ const ARROW = "The arrow that points at the widget";
 export const popover = (facts) =>
   look({ name: "popover", style: { ...popup(facts, "popover"), padding: facts.label("popover").frame.x }, parts: [{ name: "content", type: "body", style: { direction: "column" }, slot: "content" }] }, [ARROW]);
 
+/// The rows of a menu. Those of a completion stand on a view, which in the dark is not as light as a menu.
+export const listed = { name: "items", style: { direction: "column" }, when: [{ if: ["variant:completion"], style: { grow: 1, background: "$view" } }], slot: "content" };
+
 export function menu(facts) {
   const [frame, item] = [facts.size("menu"), facts.node("menu", "modelbutton")];
-  return look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x, minWidth: frame.width }, when: [completion(facts, "$text")], parts: [{ name: "items", style: { direction: "column" }, slot: "content" }] });
+  return { ...look({ name: "menu", style: { ...popup(facts, "menu"), padding: item.x, minWidth: frame.width }, when: [completion(facts, "$text")], parts: [listed] }), plain: ["combo"] };
 }
 
 /// The rows of an open combo box have their text in a cell, and those of a completion are the
