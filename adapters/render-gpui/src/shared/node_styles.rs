@@ -488,7 +488,8 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        always_empty, attached_first_letter, shared_component_paint_context, shared_paint_context,
+        always_empty, attached_first_letter, paint_node, shared_component_paint_context,
+        shared_paint_context,
     };
     use crate::{
         RenderEnv,
