@@ -116,6 +116,9 @@ pub(super) struct Part {
     pub style: Values,
     #[serde(default)]
     pub when: Vec<When>,
+    /// What CSS `::selection` would hold for the text in this part.
+    #[serde(default)]
+    pub selection: Values,
     pub repeat: Option<Repeat>,
     pub slot: Option<String>,
     /// The controls of the slot are as wide as this part.
@@ -179,6 +182,8 @@ pub(super) struct When {
     pub text_style: Option<String>,
     #[serde(default)]
     pub style: Values,
+    #[serde(default)]
+    pub selection: Values,
 }
 
 /// `7`, a number of the control such as `"count"`, or one part per node of `"slot:items"`.

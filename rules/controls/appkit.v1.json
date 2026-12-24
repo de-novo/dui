@@ -1629,6 +1629,11 @@
       "dark": "#0059d1",
       "source": "colors"
     },
+    "selectedText": {
+      "light": "#b3d7ff",
+      "dark": "#3f638b",
+      "source": "colors"
+    },
     "separator": {
       "light": "#00000019",
       "dark": "#ffffff19",
@@ -2385,6 +2390,11 @@
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
+      "light": "#dcdcdc",
+      "dark": "#464646",
+      "source": "colors"
+    },
+    "unemphasizedSelectedText": {
       "light": "#dcdcdc",
       "dark": "#464646",
       "source": "colors"
@@ -4685,7 +4695,28 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "selection": {
+              "background": "$selectedText"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "selection": {
+                  "background": "$unemphasizedSelectedText"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "selection": {
+                  "color": "#ffffff"
+                }
+              }
+            ]
           },
           {
             "name": "placeholder",
@@ -13927,8 +13958,26 @@
               "top": -2.25
             },
             "slot": "text",
-            "source": "measured",
+            "selection": {
+              "background": "$selectedText"
+            },
             "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "selection": {
+                  "background": "$unemphasizedSelectedText"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "selection": {
+                  "color": "#ffffff"
+                }
+              },
               {
                 "if": [
                   "size:mini"
@@ -13953,7 +14002,8 @@
                   "top": -2.1
                 }
               }
-            ]
+            ],
+            "source": "measured"
           },
           {
             "name": "placeholder",
@@ -20872,7 +20922,28 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "selection": {
+              "background": "$selectedText"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "selection": {
+                  "background": "$unemphasizedSelectedText"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "selection": {
+                  "color": "#ffffff"
+                }
+              }
+            ]
           },
           {
             "name": "placeholder",
@@ -28729,7 +28800,28 @@
               "shrink": 1,
               "minWidth": 0
             },
-            "slot": "text"
+            "slot": "text",
+            "selection": {
+              "background": "$selectedText"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "selection": {
+                  "background": "$unemphasizedSelectedText"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "selection": {
+                  "color": "#ffffff"
+                }
+              }
+            ]
           },
           {
             "name": "content",
@@ -28847,6 +28939,27 @@
               "whiteSpace": "nowrap"
             },
             "slot": "text",
+            "selection": {
+              "background": "$selectedText"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "selection": {
+                  "background": "$unemphasizedSelectedText"
+                }
+              },
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "selection": {
+                  "color": "#ffffff"
+                }
+              }
+            ],
             "only": [
               "!variant:form"
             ]
@@ -29117,7 +29230,28 @@
                 "style": {
                   "whiteSpace": "nowrap"
                 },
-                "slot": "text"
+                "slot": "text",
+                "selection": {
+                  "background": "$selectedText"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "selection": {
+                      "background": "$unemphasizedSelectedText"
+                    }
+                  },
+                  {
+                    "if": [
+                      "scheme:dark"
+                    ],
+                    "selection": {
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
               },
               {
                 "name": "box-placeholder",

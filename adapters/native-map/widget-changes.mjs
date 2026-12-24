@@ -3,6 +3,7 @@
 // belong to, so that the converter has one form to read. rules/input/content.v1.json has the
 // meaning of each in `calls` and `modifiers`.
 import { handedDown } from "./environment-values.mjs";
+import { marked, moved, replaced } from "./list-entries.mjs";
 import { beside, overlay } from "./overlays.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -18,16 +19,6 @@ function taken(gives, given) {
 // A setter whose other argument names the place: `setViewController(_:for:)`.
 const placed = ({ named }, given) => (named ? { [nameOf(given[named])]: given._ } : {});
 
-// An entry of a list that a setter says something about is drawn as a part of its own, such as a
-// segment that cannot be chosen.
-const isMarked = (entry) => Boolean(entry?.control);
-function marked(list, { mark, at, unless }, given) {
-  const place = given[at];
-  if (!(place in list) || typeof given[unless] !== "boolean") return;
-  const entry = isMarked(list[place]) ? list[place].content[0] : list[place];
-  return list.with(place, given[unless] ? entry : { control: mark, content: [entry] });
-}
-
 // One change of a list that the widget holds, such as its segments.
 function changedList(list, rule, given) {
   const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
@@ -35,11 +26,12 @@ function changedList(list, rule, given) {
   if (rule.adds) return [...list, ...[given[rule.adds]].flat()];
   if (rule.drops) return list.filter((entry) => ![given[rule.drops]].flat().includes(entry));
   if (rule.mark) return marked(list, rule, given);
+  if (rule.moves) return moved(list, rule, given);
   if (rule.remove) return list.toSpliced(given[rule.remove], 1);
   if (value === undefined) return;
   if (rule.replace) {
     const entry = list[given[rule.replace]];
-    return entry === undefined ? undefined : list.with(given[rule.replace], isMarked(entry) ? { ...entry, content: [value] } : value);
+    return entry === undefined ? undefined : list.with(given[rule.replace], replaced(entry, value));
   }
   return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
 }

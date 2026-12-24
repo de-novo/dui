@@ -1,6 +1,6 @@
 // Controls of GTK's own theme that show a number as a length.
 import { look } from "../gtk-look/shared.mjs";
-import { CELL, CORNERS, cellBar, cellHeight, ring as plainRing, slider as plainSlider } from "../gtk-look/ranges.mjs";
+import { CELL, CORNERS, INVERTED, cellBar, cellHeight, fromEnd, ring as plainRing, slider as plainSlider } from "../gtk-look/ranges.mjs";
 import { round } from "../look-facts.mjs";
 import { EDGE, box, ring } from "./boxes.mjs";
 
@@ -86,7 +86,7 @@ export function progress(facts) {
             name: "track",
             only: [`!${CELL}`],
             style: { height: trough.height, borderRadius: radius, background: facts.paint("progress-bar", "track", "$trough") },
-            when: off({ background: "$dim", boxShadow: `inset 0px 0px 0px ${EDGE}px $dimLine` }),
+            when: [...off({ background: "$dim", boxShadow: `inset 0px 0px 0px ${EDGE}px $dimLine` }), fromEnd],
             parts: [{ name: "fill", only: ["has:value", "!indeterminate"], style: { height: trough.height, width: share, borderRadius: radius, background: facts.paint("progress-bar", "fill", "$accent") }, when: off({ background: "$dimText" }) }],
           },
           ...cellBar(facts),
@@ -110,6 +110,7 @@ function blocks(facts, full) {
     name: "blocks",
     only: ["variant:discrete"],
     style: { height: trough.height },
+    when: [{ if: [INVERTED], style: { direction: "row-reverse" } }],
     parts: [{
       name: "step",
       style: { width: { times: "unit", percent: 100, plus: { times: "later" }, floor: true }, padding: inside, direction: "column" },
@@ -134,6 +135,7 @@ export function gauge(facts) {
           name: "track",
           only: ["!variant:discrete"],
           style: { height, borderRadius: radius, background: facts.paint(id, "track", "$gaugeTrough"), overflow: "hidden" },
+          when: [fromEnd],
           parts: [{ name: "fill", only: ["has:value"], style: { height, width: share, borderRadius: radius, background: facts.paint(id, "fill", "$accent") }, when: [full] }],
         },
         blocks(facts, full),

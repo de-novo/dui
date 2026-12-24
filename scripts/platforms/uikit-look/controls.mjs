@@ -28,6 +28,7 @@ import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
 import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
 import { list, sectionHeader } from "./tables.mjs";
+import { textArea } from "./text-area.mjs";
 import { progress, toggle } from "./values.mjs";
 import { pickerWheel } from "./wheels.mjs";
 
@@ -73,6 +74,7 @@ export const CONTROLS = {
   "tab-sidebar-item": tabSidebarItem,
   table,
   "table-row": tableRow,
+  "text-area": textArea,
   "text-field": field,
   toolbar,
   "toggle-button": buttonToggle,

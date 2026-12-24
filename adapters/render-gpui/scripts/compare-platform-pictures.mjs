@@ -43,6 +43,7 @@ import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
+import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
 import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
@@ -58,6 +59,7 @@ const HOSTS = {
     compared: () => true,
   },
   uikit: {
+    platform: "ios",
     measured: "rules/controls/measured/uikit.v1.json",
     pictures: "target/uikit-host/pictures",
     margin: 8,
@@ -196,16 +198,18 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
-// `--seed #2e7d32` compares the cases that the host drew in an app with the colors that Material
-// makes from that color (`--seed` of the host's own script).
+// `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
+// host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
-const seeds = seed && { colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } };
+const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
+/// What the app of a case says about its color: SwiftUI tints its views, UIKit its window.
+const seedsOf = ({ source }) => (host.platform ? tintAt(host.platform, { arguments: { [source.startsWith("SwiftUI.") ? "tint" : "tintColor"]: seed } }) : material());
 /// Gives every control of a tree the colors of the app's theme.
-function dressed(node) {
-  if (node.control && seeds) node.control = withThemeColors(node.control, seeds);
-  (node.children ?? []).forEach(dressed);
+function dressed(node, theme) {
+  if (node.control) node.control = withThemeColors(node.control, theme);
+  (node.children ?? []).forEach((child) => dressed(child, theme));
   return node;
 }
 const otherLook = option("--look");
@@ -289,6 +293,7 @@ function model(id, one, scene, width, height) {
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // The font of the system in a size of the app's own.
   if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
+  if (one.given?.lineHeight) element.style.push(declare("lineHeight", px(one.given.lineHeight)));
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.
@@ -330,7 +335,7 @@ function model(id, one, scene, width, height) {
     schemaVersion: 1,
     extractor: { name: "compare-platform-pictures", version: "1" },
     files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
-    components: [{ id: `host#${id}`, name: id, location, root: dressed(root) }],
+    components: [{ id: `host#${id}`, name: id, location, root: seed ? dressed(root, seedsOf(one)) : root }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
 }

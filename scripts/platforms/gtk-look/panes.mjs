@@ -19,7 +19,7 @@ export function circles(facts) {
 
 export function windowControls(facts) {
   const { one, gap, height } = circles(facts);
-  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map(one) });
+  return look({ name: "row", style: { alignItems: "center", height, gap }, parts: ["minimize", "maximize", "close"].map((name) => ({ ...one(name), only: [`!has:without-${name}`] })) });
 }
 
 export function titleBar(facts) {

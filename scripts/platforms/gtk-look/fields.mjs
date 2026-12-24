@@ -49,7 +49,11 @@ export const textField = (facts) => box(facts, [slotted("leading-icon"), ...word
 
 const SHAPE = "The outline of the symbolic icon; an equivalent simple shape is drawn";
 
-export const passwordField = (facts) => box(facts, [...words(facts), { ...mark("peek", "eye", { opacity: DIMMED }), only: ["!has:plain"] }], [SHAPE]);
+/// The sign that GTK writes for each one of a password, as the host's text shows (`●●●`),
+/// unless the app names one.
+export const hidden = (parts) => parts.map((part) => (part.slot === "text" ? { ...part, when: [...(part.when ?? []), { if: ["!styled:textMask"], style: { textMask: '"●"' } }] } : part));
+
+export const passwordField = (facts) => box(facts, [...hidden(words(facts)), { ...mark("peek", "eye", { opacity: DIMMED }), only: ["!has:plain"] }], [SHAPE]);
 
 export const searchField = (facts) =>
   box(facts, [mark("search", "search", { opacity: DIMMED }), ...words(facts), { ...mark("clear", "clear", { opacity: DIMMED }), only: ["slot:text|content"] }], [SHAPE]);

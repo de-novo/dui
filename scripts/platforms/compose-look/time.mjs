@@ -8,6 +8,8 @@ const HALF = "!variant:twenty-four";
 const FULL = "variant:twenty-four";
 /// The minutes are being chosen, not the hours.
 const MINUTES = "is:minute-dial=1";
+/// The dial stands beside the time.
+const WIDE = "is:horizontal=1";
 
 /// Corners the pictures show and `TimePickerDefaults` names only as shapes
 /// (time-picker-compose-light@2x, time-scroll-compose-light@2x): of a field, of the chosen
@@ -49,6 +51,22 @@ function period({ paint, text }, facts, id, after) {
     only: [HALF],
     style: { direction: "column", gap: pm.y - am.y - am.height, marginStart: am.x - after },
     parts: [half("am", "AM", "!variant:pm"), half("pm", "PM", "variant:pm")],
+  };
+}
+
+/// The two halves of the day beside each other, under the time.
+function wideTime(read, facts, id, hour, minute) {
+  const [am, pm] = [0, 1].map((at) => boxAt(facts, id, "Checkbox", at));
+  const above = boxAt(facts, id, "RadioButton", 0);
+  const [{ parts }] = [period(read, facts, id, 0)];
+  const halves = parts.map((half) => ({ ...half, style: { ...half.style, width: am.width, height: am.height } }));
+  return {
+    name: "display",
+    style: { direction: "column" },
+    parts: [
+      { name: "time", parts: [field(read, "hour", hour, "09"), colon(read, minute.x - hour.width), field(read, "minute", minute, "30")] },
+      { name: "period", only: [HALF], style: { gap: pm.x - am.x - am.width, marginTop: am.y - above.y - above.height }, parts: halves },
+    ],
   };
 }
 
@@ -151,6 +169,7 @@ export function timePicker(_, facts, tokens, base) {
   const [hour, minute] = [0, 1].map((at) => boxAt(facts, id, "RadioButton", at));
   const { size, top, parts } = faces(facts, read);
   const { width, height } = facts.cases[id].geometry.frame;
+  const wide = facts.cases[`${id}-horizontal`].geometry.frame;
   return {
     source: "measured",
     open: [
@@ -159,10 +178,15 @@ export function timePicker(_, facts, tokens, base) {
     root: {
       name: "picker",
       style: { direction: "column", alignItems: "center", width, height },
-      when: [{ if: [FULL], style: { width: size } }],
+      when: [
+        { if: [FULL], style: { width: size } },
+        { if: [WIDE], style: { direction: "row", width: wide.width, height: wide.height, gap: wide.width - minute.x - minute.width - size } },
+      ],
       parts: [
+        { ...wideTime(read, facts, `${id}-horizontal`, hour, minute), only: [WIDE] },
         {
           name: "time",
+          only: [`!${WIDE}`],
           parts: [
             field(read, "hour", hour, "09"),
             colon(read, minute.x - hour.width),
@@ -170,7 +194,7 @@ export function timePicker(_, facts, tokens, base) {
             period(read, facts, id, minute.x + minute.width),
           ],
         },
-        { name: "dial", style: { square: size, marginTop: top - hour.height, borderRadius: ROUND, background: read.paint("dial") }, parts },
+        { name: "dial", style: { square: size, marginTop: top - hour.height, borderRadius: ROUND, background: read.paint("dial") }, when: [{ if: [WIDE], style: { marginTop: 0 } }], parts },
       ],
     },
   };

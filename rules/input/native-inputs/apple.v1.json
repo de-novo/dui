@@ -3188,7 +3188,8 @@
       "UIKit.NSTextList.init(markerFormat:options:)",
       "UIKit.NSTextList.init(markerFormat:options:startingItemNumber:)",
       "UIKit.NSTextList.listOptions",
-      "UIKit.NSTextList.marker(forItemNumber:)"
+      "UIKit.NSTextList.marker(forItemNumber:)",
+      "UIKit.NSTextList.startingItemNumber"
      ]
     },
     {

@@ -72,10 +72,12 @@ func parts(_ view: UIView) -> Facts {
     return ["color": schemes(ring.color)]
   case let control as UISegmentedControl:
     return ["labels": labels(in: control)]
+  case let area as UITextView:
+    return textAreaFacts(area)
   case let list as HostedList:
     return ["places": list.places.mapValues { $0.map(rect) }]
   default:
-    return [:]
+    return firstView(UITextView.self, in: view).map(textAreaFacts) ?? [:]
   }
 }
 

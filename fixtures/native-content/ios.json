@@ -949,7 +949,7 @@
     {
       "widget": {"type":"UIKit.UITextView","arguments":{"text":"Tea"}},
       "proves": {"":["UIKit.UITextView"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"borderless"},"slots":{"text":["Tea"]}}
+      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit"},"slots":{"text":["Tea"]}}
     },
     {
       "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[{"type":"UIKit.UIBarButtonItem","arguments":{"title":"Edit"}}]}},
@@ -1044,7 +1044,7 @@
     {
       "widget": {"type":"SwiftUI.EditButton","arguments":{}},
       "proves": {"":["SwiftUI.EditButton"]},
-      "gives": {"tag":"SwiftUI.EditButton","control":{"kind":"button","look":"uikit","variant":"borderless"}}
+      "gives": {"tag":"SwiftUI.EditButton","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["Edit"]}}
     },
     {
       "widget": {"type":"SwiftUI.Form","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Name"}}]}},
@@ -1915,6 +1915,11 @@
       "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["Day","Week","Month"],"selectedSegmentIndex":0},"calls":[{"name":"setEnabled(_:forSegmentAt:)","arguments":{"_":false,"forSegmentAt":1}}]},
       "proves": {"calls/0":["UIKit.UISegmentedControl.setEnabled(_:forSegmentAt:)"]},
       "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit"},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["Day"]},{"tag":"segment","control":{"look":"uikit","kind":"segment","numbers":{"off":1}},"content":["Week"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":["Month"]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["Day","Week"],"selectedSegmentIndex":0},"calls":[{"name":"setContentOffset(_:forSegmentAt:)","arguments":{"_":{"width":10,"height":4},"forSegmentAt":1}}]},
+      "proves": {"calls/0":["UIKit.UISegmentedControl.setContentOffset(_:forSegmentAt:)"]},
+      "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit"},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["Day"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":[{"tag":"moved","style":{"display":"inline-block","transform":{"kind":"transforms","operations":[{"translate":{"x":{"value":10,"unit":"dp"},"y":{"value":4,"unit":"dp"}}}]}},"content":["Week"]}]}]}
     },
     {
       "widget": {"type":"SwiftUI.ProgressView","arguments":{"value":0.4,"total":1,"label":"Copying","currentValueLabel":"40%"}},
