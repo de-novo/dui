@@ -1,5 +1,6 @@
 // The slider: its track and thumb, the ticks under it, and what stands at its ends.
 import { round } from "../look-facts.mjs";
+import { PLAIN_SLIDER, SLIDER_PICTURES_OPEN, ownRail } from "./slider-pictures.mjs";
 import { chosen, opacity, seen, text, tinted } from "./shared.mjs";
 
 const end = ({ x, width }) => x + width;
@@ -74,6 +75,7 @@ function rail(facts, height) {
   const bar = { position: "absolute", top: track.y, height: track.height, borderRadius: track.height / 2 };
   return {
     name: "rail",
+    only: PLAIN_SLIDER,
     style: { position: "relative", height, grow: 1, shrink: 1, minWidth: 0 },
     parts: [
       ...ticks(facts, thumb),
@@ -106,6 +108,7 @@ export function slider(facts) {
     source: "slider",
     defaults: { value: 0 },
     open: [
+      ...SLIDER_PICTURES_OPEN,
       { if: ["slot:minimum-label|maximum-label", "inactive"], what: "SwiftUI keeps the fill of its slider colored in an inactive window; the gray of UIKit's is drawn" },
     ],
     root: {
@@ -121,6 +124,7 @@ export function slider(facts) {
         { name: "minimum-image", style: { marginEnd: space.picture, color: icon }, slot: "minimum-image" },
         text("minimum-label", "minimum-label", { marginEnd: space.word, color: "$label" }),
         rail(facts, height),
+        ownRail(facts, height),
         text("maximum-label", "maximum-label", { marginStart: space.word, color: "$label" }),
         { name: "maximum-image", style: { marginStart: space.picture, color: icon }, slot: "maximum-image" },
       ],

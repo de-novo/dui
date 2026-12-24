@@ -4,6 +4,7 @@
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
 import { IN_BAR, sharedGlass } from "./bars.mjs";
+import { roomInRow } from "./in-row.mjs";
 import { placed, text, tinted, unmeasured } from "./shared.mjs";
 
 const segments = (facts, id) => facts.probe(id, "segments");
@@ -38,7 +39,7 @@ export function iconLabel(facts) {
       source: "measured",
       style: { alignItems: "center", gap: gapOf(facts, "icon-label"), color: "$label" },
       when: [{ if: ["has:inRow", "slot:icon"], style: { gap: LABEL_COLUMN.gap } }],
-      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
+      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }, { if: ["has:inRow", "has:monochrome"], style: { color: "$secondaryLabel" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
     },
   };
 }
@@ -52,8 +53,9 @@ export function menuPicker(facts) {
   const { width, height } = facts.frame(id);
   const marks = ["up", "down"].map((way) => [way, facts.probe(id, way)]);
   const words = facts.probe(id, "words.text");
-  const space = Math.round(words.x - words.bearing);
-  const from = { x: width - space - box.width, y: (height - box.height) / 2 };
+  const [, up] = marks[0];
+  // The arrows stand in the middle of their picture.
+  const from = { x: up.x + (up.width - box.width) / 2, y: (height - box.height) / 2 };
   const arrows = marks.map(([way, mark]) => placed(facts, `picker-${way}`, mark, chevron(mark, way, "drawn"), from));
   return {
     source: "picker",
@@ -61,9 +63,9 @@ export function menuPicker(facts) {
     root: {
       name: "button",
       source: "measured",
-      style: { alignItems: "center", height, paddingX: space, gap: round(box.x - title.frame.x - title.frame.width), color: tinted(facts, "pickerText", id, "words.text", "color") },
+      style: { alignItems: "center", height, paddingStart: round(words.x - words.bearing), paddingEnd: round(width - from.x - box.width), gap: round(box.x - title.frame.x - title.frame.width), color: tinted(facts, "pickerText", id, "words.text", "color") },
       when: [
-        { if: ["has:inRow"], style: { width: "fill", paddingX: 0, color: "$secondaryLabel" } },
+        { if: ["has:inRow"], style: { width: "fill", height: roomInRow(facts, id), paddingStart: 0, paddingEnd: 0, color: "$secondaryLabel" } },
         { if: ["disabled"], style: { color: "$tertiaryLabel" } },
       ],
       parts: [

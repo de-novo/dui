@@ -147,6 +147,7 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::FirstBaselineOffset,
         P::LastBaselineOffset,
         P::BidiMode,
+        P::FontTracking,
     ] {
         assert!(!layout_pending(property), "{property:?}");
     }
@@ -159,4 +160,25 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
     assert!(hyphens("auto"));
     assert!(!hyphens("manual"));
     assert!(!hyphens("none"));
+}
+
+#[test]
+fn font_metric_overrides_are_parts_of_the_size_or_normal() {
+    use StyleProperty as P;
+    let number = |value| StyleValue::Number { value };
+    let keyword = |value: &str| StyleValue::Keyword {
+        value: value.into(),
+    };
+    for property in [P::FontAscentOverride, P::FontDescentOverride] {
+        let accepts = |value: &StyleValue| super::super::accepts_style_value(property, value);
+        for value in [number(0.0), number(0.952), number(1.4), keyword("normal")] {
+            assert!(accepts(&value), "{property:?} {value:?}");
+        }
+        for value in [number(-0.1), number(f64::NAN), keyword("auto")] {
+            assert!(!accepts(&value), "{property:?} {value:?}");
+        }
+        let row = property.simple().unwrap();
+        assert!(row.inherited && row.affects_geometry);
+        assert!(!layout_pending(property), "{property:?}");
+    }
 }

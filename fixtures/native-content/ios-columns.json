@@ -1,0 +1,55 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"secondaryOnly"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.preferredDisplayMode"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"hiddenSidebar":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"oneOverSecondary"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.preferredDisplayMode"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"over":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"supplementary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mails"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"oneBesideSecondary"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.preferredDisplayMode"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"hiddenSidebar":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}],"supplementary":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mails"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"primaryHidden"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.DisplayMode.primaryHidden"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"hiddenSidebar":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"primaryOverlay"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.DisplayMode.primaryOverlay"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"over":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"allVisible"}},
+      "proves": {"arguments/preferredDisplayMode":["UIKit.UISplitViewController.DisplayMode.allVisible"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"primaryEdge":"trailing"}},
+      "proves": {"arguments/primaryEdge":["UIKit.UISplitViewController.primaryEdge"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"end-sidebar":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"primaryBackgroundStyle":"none"}},
+      "proves": {"arguments/primaryBackgroundStyle":["UIKit.UISplitViewController.primaryBackgroundStyle"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"plain-sidebar":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"displayModeButtonVisibility":"never"}},
+      "proves": {"arguments/displayModeButtonVisibility":["UIKit.UISplitViewController.displayModeButtonVisibility"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"no-button":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    },
+    {
+      "widget": {"type":"UIKit.UISplitViewController","arguments":{"primary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Folders"}}}},"supplementary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mails"}}}},"secondary":{"type":"UIKit.UIViewController","arguments":{"view":{"type":"UIKit.UILabel","arguments":{"text":"Mail"}}}},"preferredDisplayMode":"oneBesideSecondary","showsSecondaryOnlyButton":true}},
+      "proves": {"arguments/showsSecondaryOnlyButton":["UIKit.UISplitViewController.showsSecondaryOnlyButton"]},
+      "gives": {"tag":"UIKit.UISplitViewController","control":{"kind":"split-view","look":"uikit","numbers":{"hiddenSidebar":1,"expand-button":1}},"slots":{"pane":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Folders"]}]}],"supplementary":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mails"]}]}]},"content":[{"tag":"UIKit.UIViewController","content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Mail"]}]}]}
+    }
+  ]
+}

@@ -15,15 +15,21 @@ import { Facts } from "./look-facts.mjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
+import { onGround } from "./uikit-look/bar-ground.mjs";
+import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
+import { withTopTabs } from "./uikit-look/top-tabs.mjs";
 import { shadesOfTint } from "./look-tints.mjs";
+import { sharedGlass } from "./uikit-look/bars.mjs";
+import { wideColumns } from "./uikit-look/columns.mjs";
+import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
 import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 /// The measured files: the UIKit host under Mac Catalyst and in the runtime of an iPhone, the panels
 /// that iOS itself lays out, from pictures of a simulated iPhone, and how the colors change in an app
 /// with a tint of its own (uikit-tints.mjs).
-const MEASURED = { mac: "uikit", phone: "uikit-phone", panels: "ios-panels", tints: "uikit-tints" };
+const MEASURED = { mac: "uikit", phone: "uikit-phone", panels: "ios-panels", pad: "ipad-panels", tints: "uikit-tints" };
 const OUTPUT = path("rules/controls/uikit.v1.json");
 const DOCS = "https://developer.apple.com/documentation/";
 
@@ -35,6 +41,7 @@ export const SOURCES = {
   colors: "https://developer.apple.com/design/human-interface-guidelines/color",
   elementColors: `${DOCS}uikit/ui-element-colors`,
   button: `${DOCS}uikit/uibutton/configuration`,
+  plainButton: `${DOCS}uikit/uibutton/buttontype`,
   toggleButton: `${DOCS}swiftui/togglestyle/button`,
   switch: `${DOCS}uikit/uiswitch`,
   slider: `${DOCS}uikit/uislider`,
@@ -54,6 +61,9 @@ export const SOURCES = {
   group: `${DOCS}swiftui/controlgroup`,
   split: `${DOCS}uikit/uisplitviewcontroller`,
   alert: `${DOCS}uikit/uialertcontroller`,
+  label: `${DOCS}uikit/uilabel`,
+  popover: `${DOCS}uikit/uipopoverpresentationcontroller`,
+  sheet: `${DOCS}uikit/uisheetpresentationcontroller`,
   colorWell: `${DOCS}uikit/uicolorwell`,
   gauge: `${DOCS}swiftui/gauge`,
   groupBox: `${DOCS}swiftui/groupbox`,
@@ -122,6 +132,10 @@ function systemColors(measured) {
 /// pixels: a table view, a bar, a search field and SwiftUI place their parts there.
 const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-field", "slider", "toolbar-button"];
 
+/// An iPhone keeps the fractions of a font's ascent and puts each baseline on the next device pixel; Mac
+/// Catalyst has whole points.
+const IPHONE_TEXT = { fontMetricsRounding: "none", glyphPlacement: "row-under" };
+
 /// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
 /// inactive window.
 function panelFacts(facts, measured) {
@@ -138,9 +152,9 @@ function panelFacts(facts, measured) {
 export const measuredFiles = () => Object.fromEntries(Object.entries(MEASURED).map(([name, file]) => [name, JSON.parse(readFileSync(path(`rules/controls/measured/${file}.v1.json`), "utf8"))]));
 
 /// The table; without `tints`, every color as the pictures show it. Without `phone` it is the look
-/// of UIKit under Mac Catalyst, for the kinds that have one shape on both.
-export function table({ mac, phone, panels: measuredPanels, tints }) {
-  const measured = phone ? onPhone(mac, phone) : mac;
+/// of UIKit under Mac Catalyst, without the kinds that only an iPhone shapes.
+export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
+  const measured = phone ? onPhone(mac, phone, measuredPanels) : mac;
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   // Mac Catalyst drew its pictures with its own ink, also where the look has the colors of an iPhone.
@@ -149,6 +163,11 @@ export function table({ mac, phone, panels: measuredPanels, tints }) {
   for (const [kind, build] of Object.entries(CONTROLS)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
   for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
+  if (phone) Object.assign(controls, phoneBars(panels, controls), { "split-view": wideColumns(panelFacts(facts, pad), sharedGlass(facts), controls["split-view"]) });
+  if (phone) phoneGlass(panels);
+  controls["navigation-bar"] = onGround(panels, controls["navigation-bar"]);
+  Object.assign(controls, withItemStyles(panels, controls["tab-bar"], controls["tab-bar-item"]));
+  if (phone) Object.assign(controls, withTopTabs(panelFacts(facts, pad), controls["tab-bar"], controls["tab-bar-item"]));
   const { spacing } = measured.system;
   const heights = labelHeights(measured.cases);
   // UIKit sets the letters wider than the default of the system font below 20 points.
@@ -165,7 +184,7 @@ export function table({ mac, phone, panels: measuredPanels, tints }) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontOpticalSize: "auto", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel" },
+    base: { fontFamily: "system-ui", fontOpticalSize: "auto", fontTracking: "auto", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel", ...(phone ? IPHONE_TEXT : {}) },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,
@@ -173,13 +192,10 @@ export function table({ mac, phone, panels: measuredPanels, tints }) {
   };
 }
 
-/// The colors of the look that Mac Catalyst draws in another value than an iPhone, by token: a
-/// picture of Catalyst is compared in its own. A color made from the tint of the app stays so.
-export function colorsOfMac({ mac, phone, panels, tints } = measuredFiles()) {
-  const [own, ofMac] = [table({ mac, phone, panels }), table({ mac, panels })].map(({ colors }) => colors);
-  const { colors: shades } = table({ mac, phone, panels, tints });
-  const differs = Object.entries(ofMac).filter(([token, { light, dark }]) => own[token] && !shades[token].light.startsWith("$") && (own[token].light !== light || own[token].dark !== dark));
-  return Object.fromEntries(differs.map(([token, { light, dark }]) => [token, { light, dark }]));
+/// The same look with the values of Mac Catalyst, with which a picture of Catalyst is compared: it
+/// proves how the look is built, and the iPhone's pictures prove the values of the table.
+export function tableOfMac({ mac, panels, tints } = measuredFiles()) {
+  return table({ mac, panels, tints });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -34,7 +34,7 @@ func describe(_ font: UIFont) -> Facts {
 func parts(_ view: UIView) -> Facts {
   switch view {
   case let button as UIButton:
-    guard let configuration = button.configuration else { return [:] }
+    guard let configuration = button.configuration else { return plainButtonFacts(button) }
     let insets = configuration.contentInsets
     var facts: Facts = [
       "contentInsets": ["top": number(insets.top), "leading": number(insets.leading),

@@ -4,7 +4,7 @@
   "platforms": {
     "ios": {
       "kinds": {
-        "slider": {"ticks":{"evenTicks":"tickMarks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}}}
+        "slider": {"ticks":{"evenTicks":"tickMarks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}},"tick":{"stepTicks":"tickMarks","within":"in","by":"step"}}
       },
       "types": {
         "SwiftUICore.ForEach": {"_":{"through":"content"},"id":null,"editActions":null,"sections":{"through":"content"},"subviews":{"through":"content"},"content":{"children":true}},

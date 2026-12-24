@@ -30786,6 +30786,16 @@
       "assigns": true
     },
     {
+      "input": "iOS/UIKit.UIListContentConfiguration.TextProperties.transform",
+      "property": "textTransform",
+      "kind": "keyword",
+      "values": {
+        "uppercase": "uppercase",
+        "lowercase": "lowercase",
+        "none": "none"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIListContentConfiguration.textToSecondaryTextHorizontalPadding",
       "property": "columnGap",
       "kind": "dp",
@@ -31672,8 +31682,18 @@
     },
     {
       "input": "iOS/UIKit.UIView.backgroundColor",
-      "property": "background",
-      "kind": "rgba"
+      "writes": [
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "partial": true
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "partial": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIView.bounds",

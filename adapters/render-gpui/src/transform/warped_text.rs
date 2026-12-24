@@ -172,6 +172,12 @@ pub(crate) fn line(
     }
 }
 
+/// Runs `paint`, which draws glyphs in an ink that went through the color filter already, at
+/// coordinates of the screen.
+fn settled_on_screen<R>(paint: impl FnOnce() -> R) -> R {
+    super::on_screen(|| crate::color_filter::settled(paint))
+}
+
 /// Paint a line that a transform only moves and scales. Chrome puts its baseline on a whole
 /// device row (measured with `translate()` in steps of an eighth of a pixel). A scaled line
 /// has the glyphs of its own font size, enlarged: macOS draws them otherwise than those of
@@ -205,7 +211,7 @@ fn upright_line(
                 let ink = u32::from_be_bytes(
                     [rgba.r, rgba.g, rgba.b, rgba.a].map(|part| (part * 255.0).round() as u8),
                 );
-                super::on_screen(|| paint_coverage(&line, form, origin, ink, window, cx));
+                settled_on_screen(|| paint_coverage(&line, form, origin, ink, window, cx));
                 return;
             }
             let height = line.ascent + line.descent;
@@ -253,7 +259,7 @@ fn coverage_line(
     let rgba = color.to_rgb();
     let ink = raster::premultiply([rgba.r, rgba.g, rgba.b, rgba.a]);
     let tone = Tone::of([rgba.r, rgba.g, rgba.b]);
-    let painted = super::on_screen(|| {
+    let painted = settled_on_screen(|| {
         raster::paint_cached(key, offset, window, || {
             let (mask, left, top) = crate::text_shadow::coverage_from(line, device * k, phase, cx)?;
             let top = top - (f32::from(line.ascent) * device * k).round() as i32;

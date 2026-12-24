@@ -3476,7 +3476,10 @@
         "letterSpacingEdges",
         "activityOffset",
         "selectionHandles",
-        "selectionHandleColor"
+        "selectionHandleColor",
+        "fontAscentOverride",
+        "fontDescentOverride",
+        "fontTracking"
       ]
     },
     "length": {

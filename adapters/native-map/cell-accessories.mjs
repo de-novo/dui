@@ -43,8 +43,8 @@ function placed(item) {
   return { view, side: wordOf(placement), at };
 }
 
-/** Fills both sides of the cell. */
-export function accessories(found, value, { rule: { accessories: sides } }) {
+/** Fills both sides of the cell, each in the slot of its name or the one that the rule has `in` its place. */
+export function accessories(found, value, { rule: { accessories: sides, in: slots = {} } }) {
   if (!Array.isArray(value) || !value.every(isNode)) return false;
   const views = value.filter(isCustom).map(placed);
   const made = Object.keys(sides).map((side) => {
@@ -54,5 +54,5 @@ export function accessories(found, value, { rule: { accessories: sides } }) {
     return { side, isKnown: turns.every(({ turn }) => turn !== undefined), items: [...system.flatMap((item, index) => [...before(index), item]), ...before(system.length)] };
   });
   if (!views.every(({ side }) => Object.hasOwn(sides, side)) || !made.every(({ isKnown }) => isKnown)) return false;
-  for (const { side, items } of made) if (items.length) (found.slots[side] ??= []).push(...items);
+  for (const { side, items } of made) if (items.length) (found.slots[slots[side] ?? side] ??= []).push(...items);
 }

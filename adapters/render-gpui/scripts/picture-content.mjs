@@ -10,9 +10,13 @@ const keyword = (value) => ({ kind: "keyword", value });
 /// A size as the model writes it: `extraLarge` is `extra-large`.
 export const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/// The size the app gives a control, as a container gives one, and how far from the edges of
-/// its place it starts: the app's layout, not the look.
-export const givenStyle = (given) => [["width", "width"], ["height", "height"], ["top", "marginTop"], ["start", "marginStart"], ["elevation", "elevation"]].filter(([side]) => given[side] !== undefined && given[side] !== null).map(([side, property]) => declare(property, px(given[side])));
+/// The size the app gives a control, as a container gives one, and how far below and beside the edges of the
+/// picture it starts: the app's layout, not the look.
+const GIVEN_SIDES = { width: "width", height: "height", top: "marginTop", start: "marginStart", elevation: "elevation", rowDividerInsetCapStart: "rowDividerInsetCapStart", rowDividerInsetCapEnd: "rowDividerInsetCapEnd" };
+export const givenStyle = (given) => [
+  ...Object.entries(GIVEN_SIDES).filter(([name]) => given[name] != null).map(([name, property]) => declare(property, px(given[name]))),
+  ...(given.rowDividerColor ? [declare("rowDividerColor", { kind: "color", value: given.rowDividerColor })] : []),
+];
 
 /// The text of a control, as the application wrote it.
 export const textNode = (text, id) => ({ kind: "text", id, location, parts: [literal(text)] });
@@ -40,9 +44,11 @@ function coverOf(color, id) {
   return { kind: "element", id, tag: "div", location, style: [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: color })], children: [] };
 }
 
-/// A text the host fades, such as the placeholder in a cell of a table.
-function fadedOf({ text, opacity }, id) {
-  return { kind: "element", id, tag: "span", location, style: [declare("opacity", { kind: "number", value: opacity })], children: [textNode(text, `${id}.text`)] };
+/// A text that the host fades, such as the placeholder in a cell of a table, or draws in a color of
+/// its own.
+function styledOf({ text, opacity, color }, id) {
+  const style = [...(opacity ? [declare("opacity", { kind: "number", value: opacity })] : []), ...(color ? [declare("color", { kind: "color", value: color })] : [])];
+  return { kind: "element", id, tag: "span", location, style, children: [textNode(text, `${id}.text`)] };
 }
 
 /// A text in a font of its own, such as a name in a list of fonts.
@@ -60,8 +66,8 @@ function placeOf(pieces, width, id, parent, onSurface) {
   return { kind: "element", id, tag: "div", location, style: [declare("width", px(width))], children };
 }
 
-/** The color that the application gives a control. */
-const ownColor = ({ accentColor: value }) => (value ? [declare("accentColor", { kind: "color", value })] : []);
+/** The colors that the application gives a control. */
+const ownColor = (given) => ["accentColor", "background"].filter((name) => given[name]).map((name) => declare(name, { kind: "color", value: given[name] }));
 
 /// Another control with content of its own, in the look, scheme and window of its parent.
 function controlOf({ kind, variant, size, states = [], state = states, numbers, width, given = width && { width }, label, ...owner }, id, parent, onSurface) {
@@ -84,8 +90,8 @@ function putAt({ at: [left, top], ...piece }, id, parent, onSurface) {
 /// the space that takes what is left, a box over the whole room, or a control. `onSurface` is the content color of the window by its scheme.
 function pieceOf(piece, id, parent, onSurface) {
   if (piece.at) return putAt(piece, id, parent, onSurface);
-  if (piece.opacity) return fadedOf(piece, id);
   if (piece.face) return facedOf(piece, id);
+  if (piece.opacity || (piece.text !== undefined && piece.color)) return styledOf(piece, id);
   if (piece.holds) return placeOf(piece.holds, piece.width, id, parent, onSurface);
   if (piece.text !== undefined && piece.width) return placeOf([piece.text], piece.width, id, parent, onSurface);
   if (piece.text !== undefined) return textNode(piece.text, id);

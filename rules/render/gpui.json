@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "9d0f3a67f78cbb88432bd4d591b257ac8fee01b9",
+  "sourceModelCommit": "84f491e0ecc3bd46b1a146032598b107b22a9413",
   "cells": [
     {
       "cell": "style.display=none",
@@ -38249,6 +38249,12 @@
       "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of vibrant-separator (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
+      "cell": "style.contentVibrancy=glass-label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.contentVibrancy=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -56004,6 +56010,12 @@
       "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-advances_exact (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
+      "cell": "style.glyphPlacement=row-under",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.glyphPlacement=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
@@ -61609,6 +61621,96 @@
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cells/motion.easing.cubicBezier.json",
       "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter motion.easing.cubicBezier.json"
+    },
+    {
+      "cell": "style.fontAscentOverride=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontAscentOverride=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontAscentOverride=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontAscentOverride=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontAscentOverride=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontDescentOverride=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontDescentOverride=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontDescentOverride=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontDescentOverride=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontDescentOverride=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontTracking=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontTracking=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontTracking=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontTracking=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.fontTracking=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     }
   ]
 }

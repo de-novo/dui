@@ -28,6 +28,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::PlacementMarginRight
                 | P::GlyphAdvanceRounding
                 | P::FontMetricsRounding
+                | P::FontAscentOverride
+                | P::FontDescentOverride
+                | P::FontTracking
                 | P::TextWidthRounding
                 | P::LetterSpacingEdges
                 | P::FontExtentPadding

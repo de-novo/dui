@@ -8,6 +8,8 @@ import { font, ink, label, placed, text, type, unmeasured } from "./shared.mjs";
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 /// A seventh of the width, rounded down so that seven of them never exceed the line.
 const COLUMN = Math.floor(10000 / 7) / 100;
+/// The designs of the system font that an application can choose for all of its words.
+const DESIGNS = [["rounded", "ui-rounded"], ["serif", "ui-serif"], ["monospaced", "ui-monospace"]];
 const middle = ({ frame }) => round(frame.y + frame.height / 2);
 const centered = { alignItems: "center", justifyContent: "center" };
 
@@ -132,7 +134,10 @@ export function calendar(facts) {
       name: "calendar",
       source: "measured",
       style: { direction: "column", width: "fill", height: facts.frame(id).height },
-      when: [{ if: ["has:decorated"], style: { height: facts.frame("calendar.dots").height } }],
+      when: [
+        { if: ["has:decorated"], style: { height: facts.frame("calendar.dots").height } },
+        ...DESIGNS.map(([design, fontFamily]) => ({ if: [`has:${design}-font`], style: { fontFamily } })),
+      ],
       parts: [header(facts, month, weekday), weekdays(facts, id, round(grid - weekday)), days(facts, month)],
     },
   };

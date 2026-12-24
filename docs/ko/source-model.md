@@ -3,6 +3,7 @@
 > 2026-12-24: 영어판 §5에 `selectionHandles`와 `selectionHandleColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 앱이 그려 넣은 Compose 비트맵(`ImageBitmap`, `GraphicsLayer.toImageBitmap`, `decodeToImageBitmap`)을 그림으로 바꾸는 규칙과 그 호스트 증명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `fontOpticalSize`에 시스템 글꼴의 `opsz` 축에도 적용된다는 설명과 그 범위, 글꼴 파일이 없는 렌더러의 보고 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 글꼴의 위·아래 높이를 글자 크기의 비율로 바꾸는 `fontAscentOverride`와 `fontDescentOverride`, 글꼴 자체의 자간을 빼는 `fontTracking`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SVG의 SMIL 애니메이션(`animate`, `set`, `animateTransform`, `animateMotion`)을 `@keyframes` 규칙과 애니메이션으로 바꾸는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `pixelSnapping`에 값 `text-nearest-point`와 `round-half-down`이, `tableLayout: grow`에 남는 너비를 정수 포인트로 나누는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 상자보다 긴 줄의 시작 위치 `overlongLineAlign`과, 말줄임표 없이 마지막 줄이 상자 밖까지 이어지는 `truncationPosition: end-filled`의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -11,7 +12,7 @@
 > 2026-12-24: 영어판에 프레임 안의 문서를 담는 `embeddedDocument`의 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Core Graphics가 그림을 줄이는 방식(`stepped`)의 실측 설명과 GTK의 자동 글자 그리기가 `glyphHinting: slight`와 같다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `baselineChild`의 새 값 `none`과 `baselineGroupPosition`·`caretAspectRatio`의 정수 픽셀 규칙, `glyphHinting`·`textBackgroundHeight`의 GTK 4.24 실측 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 iPhone의 시스템 재질(`surfaceMaterialSystem: ios`)과 그 밝기 곡선·흐림 값의 표, 재질 위 내용의 색(`contentVibrancy`) 규칙과 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 iPhone의 시스템 재질(`surfaceMaterialSystem: ios`)과 그 밝기 곡선·흐림 값의 표, 재질 위 내용의 색(`contentVibrancy`, iOS 26 유리 위의 `glass-label` 포함) 규칙과 표가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 룩 표의 `selection`(선택된 텍스트의 스타일)과 스크롤 시작 위치 `initialScrollOffsetX`·`initialScrollOffsetY`와 `initialScrollTarget`의 `into-view`, `listMarkerFormat`의 시작 번호, 네이티브 합성 연산자를 도형 안으로 제한하는 규칙과 Apple 그리기 호출, `imageSlice`의 `repeatStart`·`repeatEnd`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 macOS 앱의 강조색(`NSAccentColorName`, `tint`, `accentColor`)이 어느 컨트롤에 닿는지의 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 플랫폼 컨트롤 절에 iOS 앱의 색조(`tintColor`, `tint`)가 안쪽 컨트롤에 닿는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -281,7 +282,7 @@
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-24: 영어판에 `listMarkerSize`의 위치 설명과 `textBackgroundJoin`의 줄 끝 공백 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 `fontMetricsRounding`과 `glyphAdvanceRounding: whole`이 추가되고 `tabStops`, `caretAspectRatio`, `textBackgroundHeight` 설명이 갱신되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 `glyphPlacement: free`와 `flexShareRounding`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `glyphPlacement: free`, `glyphPlacement: row-under`와 `flexShareRounding`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.

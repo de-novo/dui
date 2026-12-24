@@ -53,6 +53,7 @@ let textAreaSpecs: [Spec] = [
   areaSpec(nil, nil, "UITextView") { textView() },
   areaSpec(nil, "body", "UITextView.font", fontSize: 17, lineHeight: 22) { textView { $0.font = .preferredFont(forTextStyle: .body) } },
   areaSpec(nil, "system", "UITextView.font", fontSize: 15) { textView { $0.font = .systemFont(ofSize: 15) } },
+  areaSpec(nil, "standard-scale", "UITextView.usesStandardTextScaling", fontSize: 17, lineHeight: 22) { textView { ($0.font, $0.usesStandardTextScaling) = (.preferredFont(forTextStyle: .body), true) } },
   areaSpec("borderless", nil, "SwiftUI.TextEditor.init(text:)") { hosted(TextEditor(text: .constant(words)), size: area) },
   areaSpec("borderless", "plain", "SwiftUI.TextEditorStyle.plain") { hosted(TextEditor(text: .constant(words)).textEditorStyle(.plain), size: area) },
 ]

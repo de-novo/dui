@@ -2,6 +2,7 @@
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
 import { round } from "../look-facts.mjs";
+import { reachingOver } from "./in-row.mjs";
 import { chosen, opacity, seen, steadyTint, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// How far the switch at the end of a row of a list reaches over the content of the row.
@@ -31,7 +32,7 @@ export function toggle(facts) {
           style: { width, height },
           when: [
             { if: ["disabled"], style: { opacity: opacity(track, dimmed, facts.system.window.light) } },
-            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW } },
+            { if: ["has:inRow"], style: { marginEnd: -SWITCH_OVER_ROW, ...reachingOver(facts, "switch", height) } },
           ],
           parts: [
             {
@@ -67,6 +68,23 @@ export function toggle(facts) {
   };
 }
 
+/// A progress view with pictures of the application, which UIKit stretches over the bar and over what
+/// is done, and the style of a bar, which has no track and square ends.
+function progressForms(facts) {
+  const { height } = facts.frame("progress-bar.bar");
+  const picture = (slot, style, ...only) => ({ name: `${slot}-picture`, only: [`slot:${slot}`, ...only], slot, style: { position: "absolute", left: 0, top: 0, bottom: 0, alignItems: "stretch", ...style } });
+  const bare = { overflow: "visible", borderRadius: 0 };
+  return {
+    track: [
+      { if: ["slot:track|progress"], style: bare },
+      { if: ["slot:track"], style: { background: "#00000000" } },
+      { if: ["variant:bar"], style: { ...bare, height: round(height), background: "#00000000" } },
+    ],
+    fill: [{ if: ["variant:bar"], style: { height: round(height), borderRadius: 0 } }],
+    pictures: [picture("track", { right: 0 }), picture("progress", { width: { times: "value", percent: 100 } }, "has:value")],
+  };
+}
+
 /// A progress view: a capsule track filled up to the value. SwiftUI puts a label over it and
 /// the value in words under it.
 export function progress(facts) {
@@ -77,6 +95,7 @@ export function progress(facts) {
   const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
   const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
   const top = (one) => one.y - one.top;
+  const forms = progressForms(facts);
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
@@ -88,12 +107,15 @@ export function progress(facts) {
         word("label", label, { marginTop: round(top(label)), marginBottom: round(track.y - top(label) - label.lineHeight), color: "$label" }),
         {
           name: "track",
-          style: { width: "fill", ...bar, shrink: 0, overflow: "hidden", background: chosen("controlTrackColor", facts.color("progressTrack", "progress-bar", "track")) },
+          style: { position: "relative", width: "fill", ...bar, shrink: 0, overflow: "hidden", background: chosen("controlTrackColor", facts.color("progressTrack", "progress-bar", "track")) },
+          when: forms.track,
           parts: [
+            ...forms.pictures,
             {
               name: "fill",
-              only: ["has:value"],
-              style: { ...bar, width: { times: "value", percent: 100 }, background: steadyTint(facts) },
+              only: ["has:value", "!slot:progress"],
+              style: { position: "relative", ...bar, width: { times: "value", percent: 100 }, background: steadyTint(facts) },
+              when: forms.fill,
             },
           ],
         },

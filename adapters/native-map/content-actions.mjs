@@ -21,9 +21,13 @@ import { pagedRowsActions } from "./paged-rows.mjs";
 import { panelListActions } from "./panel-lists.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
+import { pagePictureActions } from "./page-pictures.mjs";
+import { partImageActions } from "./part-images.mjs";
 import { particles } from "./particle-facts.mjs";
+import { plainButtonActions } from "./plain-buttons.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
+import { sheetActions } from "./sheet-detents.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
@@ -42,6 +46,7 @@ import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { fieldLinesActions } from "./field-lines.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
+import { groundActions } from "./grounds.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
@@ -362,6 +367,11 @@ export const ACTIONS = {
   ...edgeActions,
   ...sizingActions,
   ...movedContentActions,
+  ...groundActions,
+  ...pagePictureActions,
+  ...plainButtonActions,
+  ...partImageActions,
+  ...sheetActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
   ...gtkShortcutsActions,
@@ -382,10 +392,12 @@ export const ACTIONS = {
   ...annotatedTextActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
-  // goes by the name of the class.
-  marks(found, value, { rule }) {
+  // goes by the name of the class. `beside` has other marks for a widget that has that argument too.
+  marks(found, value, { rule, given: all }) {
+    const other = Object.keys(rule.beside ?? {}).find((name) => own(all, name) !== undefined);
+    const marks = other ? rule.beside[other] : rule.marks;
     for (const given of [value].flat()) {
-      const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
+      const mark = own(marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
       for (const one of [mark].flat()) addMark(found, one);
     }
@@ -457,6 +469,8 @@ export const ACTIONS = {
     const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
     if (rule.fitted && !fit) return false;
     if (fit) items.splice(0, items.length, ...items.map((item) => fitted(item, fit)));
+    // The height of a picture that keeps it is not known.
+    if (items.includes(undefined)) return false;
     // An entry that is an object, not a widget, shows one of its arguments.
     const said = rule.words ? items.map((item) => (isNode(item) ? speaker.complete(item, rule.words) : item)) : items;
     const shown = rule.entry ? said.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;

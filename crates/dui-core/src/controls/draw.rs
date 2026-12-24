@@ -4,7 +4,7 @@ use super::{
     Chain, Looks, app_size,
     copy::copies,
     drawing::{drawing, whole},
-    hands::Item,
+    hands::{Item, given_style},
     repetition::Repetition,
     shapes,
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
@@ -252,11 +252,12 @@ impl Context for Scene<'_> {
     }
 
     fn author(&self, property: P) -> Option<V> {
-        self.author
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property && declaration.when.is_none())
-            .map(|declaration| declaration.value.clone())
+        given_style(self.author, property)
+    }
+
+    fn author_of_item(&self, property: P) -> Option<V> {
+        let index = self.item?.index;
+        self.items.get(index)?.author(property)
     }
 
     fn text_unit(&self) -> LengthUnit {
@@ -344,7 +345,13 @@ impl Scene<'_> {
                 slots.take(&slot)
             };
             if part.stretch {
-                children.iter_mut().for_each(widen);
+                children.iter_mut().for_each(app_size::widen);
+            }
+            if part.fits {
+                let most = self.declarations(app_size::within(), part);
+                children
+                    .iter_mut()
+                    .for_each(|node| app_size::fit(node, &most));
             }
         }
         let text = match self.item {
@@ -774,18 +781,6 @@ impl Scene<'_> {
             shadow_root: None,
             location: self.location.clone(),
         }
-    }
-}
-
-/// Replaces the width a look gives its control. The app's own width follows and still wins.
-fn widen(node: &mut Node) {
-    if let Node::Element(element) = node
-        && element.control.is_some()
-        && let Some(width) = element.style.iter_mut().find(|declaration| {
-            declaration.property == P::Width && declaration.from.syntax == StyleSyntax::Theme
-        })
-    {
-        width.value = keyword("fill");
     }
 }
 

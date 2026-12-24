@@ -383,34 +383,34 @@
     {
       "widget": {"type":"UIKit.UICollectionView","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"insetGrouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
       "proves": {"arguments/collectionViewLayout/arguments/using":["UIKit.UICollectionLayoutListConfiguration.init(appearance:)"],"arguments/collectionViewLayout/arguments/using/arguments/appearance":["UIKit.UICollectionLayoutListConfiguration.appearance"],"arguments/collectionViewLayout":["UIKit.UICollectionViewCompositionalLayout.list(using:)"]},
-      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"inset-grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"inset-grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+      "gives": {"tag":"UIKit.UITableView","control":{"kind":"list","look":"uikit","variant":"inset-grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"inset-grouped","numbers":{"first":1,"last":1,"untitled":1,"cell":1}},"slots":{"title":["Tea"]}}]}
     },
     {
       "widget": {"type":"UIKit.UICollectionViewController","arguments":{"collectionViewLayout":{"type":"UIKit.UICollectionViewCompositionalLayout.list","arguments":{"using":{"type":"UIKit.UICollectionLayoutListConfiguration","arguments":{"appearance":"grouped"}}}},"subviews":[{"type":"UIKit.UICollectionViewListCell","arguments":{"text":"Tea"}}]}},
       "proves": {"arguments/collectionViewLayout":["UIKit.UICollectionViewController.collectionViewLayout"]},
-      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1}},"slots":{"title":["Tea"]}}]}
+      "gives": {"tag":"UIKit.UITableViewController","control":{"kind":"list","look":"uikit","variant":"grouped"},"content":[{"tag":"UIKit.UICollectionViewListCell","control":{"kind":"list-row","look":"uikit","variant":"grouped","numbers":{"first":1,"last":1,"untitled":1,"cell":1}},"slots":{"title":["Tea"]}}]}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"system"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.buttonType"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","buttonType":"roundedRect"}},
       "proves": {"arguments/buttonType":["UIKit.UIButton.ButtonType.roundedRect"]},
       "instead": {"arguments/buttonType":"custom"},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd"}},
       "proves": {"":["UIKit.UIButton.init(type:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"type":"contactAdd","primaryAction":null}},
       "proves": {"":["UIKit.UIButton.init(type:primaryAction:)"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"system"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"plus.circle","style":{"fontSize":17}}]}}
     },
     {
       "widget": {"type":"UIKit.UIProgressView","arguments":{"progress":0.4,"progressViewStyle":"bar"}},
@@ -443,24 +443,9 @@
       "gives": {"tag":"UIKit.UITextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","numbers":{"clear-button":1}},"slots":{"text":["Ada"]}}
     },
     {
-      "widget": {"type":"UIKit.UITextView","arguments":{"text":"Ada","borderStyle":"roundedRect"}},
-      "proves": {"arguments/borderStyle":["UIKit.UITextView.borderStyle"]},
-      "gives": {"tag":"UIKit.UITextView","control":{"kind":"text-area","look":"uikit","variant":"rounded"},"slots":{"text":["Ada"]}}
-    },
-    {
       "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":{"year":2026,"month":12},"fontDesign":"rounded"}},
       "proves": {"arguments/fontDesign":["UIKit.UICalendarView.fontDesign"]},
       "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"rounded-font":1,"days":31,"firstWeekday":2,"rows":5}},"slots":{"month":["December 2026"]}}
-    },
-    {
-      "widget": {"type":"UIKit.UIToolbar","arguments":{"items":[],"barStyle":"black"}},
-      "proves": {"arguments/barStyle":["UIKit.UIToolbar.barStyle"]},
-      "gives": {"tag":"UIKit.UIToolbar","control":{"kind":"toolbar","look":"uikit","numbers":{"dark":1}}}
-    },
-    {
-      "widget": {"type":"UIKit.UINavigationBar","arguments":{"items":[{"type":"UIKit.UINavigationItem","arguments":{"title":"A"}}],"barStyle":"black"}},
-      "proves": {"arguments/barStyle":["UIKit.UINavigationBar.barStyle"]},
-      "gives": {"tag":"UIKit.UINavigationBar","control":{"kind":"navigation-bar","look":"uikit","numbers":{"dark":1}},"content":[{"tag":"UIKit.UINavigationItem","control":{"look":"uikit","kind":"navigation-bar"},"slots":{"title":["A"]}}]}
     },
     {
       "widget": {"type":"UIKit.UIContextualAction","arguments":{"title":"Drop","style":"destructive"}},

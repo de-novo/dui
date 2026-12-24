@@ -2,7 +2,7 @@
 // compact capsules. The texts and rows are UIKit's answers, the fills come from the pictures.
 import { round } from "../look-facts.mjs";
 import { day, header, rowHeight, weekdays } from "./calendar.mjs";
-import { ink, label, text, type, unmeasured } from "./shared.mjs";
+import { evenDigits, ink, label, text, type, unmeasured } from "./shared.mjs";
 import { SIDE, place, wheelsOf } from "./wheels.mjs";
 
 const INLINE = "variant:inline";
@@ -63,7 +63,7 @@ function capsule(facts, slot) {
     name: slot,
     style: {
       height: box.height, borderRadius: box.height / 2, paddingX: round(time.frame.x - box.x), alignItems: "center", whiteSpace: "nowrap", shrink: 0,
-      fontSize: time.font.pointSize, fontWeight: 400, color: ink(facts, "dateText", time), background: facts.color("dateCapsule", TIMED, "time", "color"),
+      fontSize: time.font.pointSize, fontWeight: 400, ...(slot === "time" ? evenDigits : {}), color: ink(facts, "dateText", time), background: facts.color("dateCapsule", TIMED, "time", "color"),
     },
     slot,
   };

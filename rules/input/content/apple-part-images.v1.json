@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "description": "The pictures that an application puts in place of a part of a UIKit control, by the setters of each class. Only the picture of the state on screen counts.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UIImage": {"size":null},
+        "UIKit.UISearchBar": {
+          "barTintColor": {"ground":"bar-tint"},
+          "backgroundImage": {"slot":"bar-background","fitted":"backgroundContentMode"},
+          "searchFieldBackgroundImage": {"across":"field-background"},
+          "scopeBarBackgroundImage": {"slot":"scopes-background","fitted":"backgroundContentMode"},
+          "scopeBarButtonBackgroundImage": {"amount":"bare-scopes","callback":true},
+          "scopeBarButtonDividerImage": {"pictureWidth":"scope-divider"}
+        },
+        "UIKit.UISlider": {
+          "minimumTrackImage": {"across":"start-track"},
+          "maximumTrackImage": {"across":"end-track"},
+          "thumbImage": {"slot":"thumb"}
+        },
+        "UIKit.UIProgressView": {
+          "trackImage": {"slot":"track","fitted":"backgroundContentMode"},
+          "progressImage": {"slot":"progress","fitted":"backgroundContentMode"}
+        },
+        "UIKit.UISegmentedControl": {
+          "backgroundImages": {"byState":{"normal":"segment-background","selected":"segment-background-selected"}},
+          "dividerImage": {"pictureWidth":"divider"}
+        },
+        "UIKit.UITextField": {
+          "background": {"slot":"background","fitted":"backgroundContentMode"},
+          "disabledBackground": {"slot":"background-disabled","fitted":"backgroundContentMode"}
+        }
+      },
+      "callsOf": [
+        {
+          "classes": ["UIButton"],
+          "calls": {
+            "setBackgroundImage(_:for:)": {"gives":{"_":"backgroundImage"},"inState":"for"},
+            "setTitleShadowColor(_:for:)": {"gives":{"_":"titleShadowColor"},"inState":"for"}
+          }
+        },
+        {
+          "classes": ["UISearchBar"],
+          "calls": {
+            "setBackgroundImage(_:for:barMetrics:)": {"gives":{"_":"backgroundImage"},"when":{"for":["any","top"],"barMetrics":"default"}},
+            "setSearchFieldBackgroundImage(_:for:)": {"gives":{"_":"searchFieldBackgroundImage"},"when":{"for":"normal"}},
+            "setScopeBarButtonBackgroundImage(_:for:)": {"gives":{"_":"scopeBarButtonBackgroundImage"},"when":{"for":["normal","selected"]}},
+            "setScopeBarButtonDividerImage(_:forLeftSegmentState:rightSegmentState:)": {"gives":{"_":"scopeBarButtonDividerImage"},"when":{"forLeftSegmentState":["normal","selected"],"rightSegmentState":["normal","selected"]}}
+          }
+        },
+        {
+          "classes": ["UISlider"],
+          "calls": {
+            "setMinimumTrackImage(_:for:)": {"gives":{"_":"minimumTrackImage"},"inState":"for"},
+            "setMaximumTrackImage(_:for:)": {"gives":{"_":"maximumTrackImage"},"inState":"for"},
+            "setThumbImage(_:for:)": {"gives":{"_":"thumbImage"},"inState":"for"}
+          }
+        },
+        {
+          "classes": ["UISegmentedControl"],
+          "calls": {
+            "setBackgroundImage(_:for:barMetrics:)": {"list":"backgroundImages","value":"_","keyed":"for","when":{"for":["normal","selected"],"barMetrics":"default"}},
+            "setDividerImage(_:forLeftSegmentState:rightSegmentState:barMetrics:)": {"gives":{"_":"dividerImage"},"when":{"forLeftSegmentState":["normal","selected"],"rightSegmentState":["normal","selected"],"barMetrics":"default"}}
+          }
+        },
+        {
+          "classes": ["UIStepper"],
+          "calls": {
+            "setBackgroundImage(_:for:)": {},
+            "setIncrementImage(_:for:)": {},
+            "setDecrementImage(_:for:)": {},
+            "setDividerImage(_:forLeftSegmentState:rightSegmentState:)": {}
+          }
+        }
+      ]
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"measured in the iPhone's runtime (iOS 26.5) and in a window of Mac Catalyst: the stepper draws the same picture with and without it, while its minus does follow the value","inputs":["UIKit.UIStepper.setBackgroundImage(_:for:)","UIKit.UIStepper.setIncrementImage(_:for:)","UIKit.UIStepper.setDecrementImage(_:for:)","UIKit.UIStepper.setDividerImage(_:forLeftSegmentState:rightSegmentState:)"]},
+      {"verdict":"not-visual","note":"measured in the iPhone's runtime (iOS 26.5): the switch draws the same picture with and without it, on and off","inputs":["UIKit.UISwitch.onImage","UIKit.UISwitch.offImage"]}
+    ]
+  }
+}

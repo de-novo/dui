@@ -6,9 +6,12 @@ import UIKit
 
 /// A list as tall as its content. The controller stays with its view.
 final class HostedList: UIView {
+  /// What stands in the list, as its case says it.
+  let words: ListWords
   private let controller: UIHostingController<AnyView>
 
-  init(_ list: some View) {
+  init(_ list: some View, shows content: [Facts]) {
+    words = ListWords(content)
     controller = UIHostingController(rootView: appTint.map { AnyView(list.tint(Color(cgColor: $0))) } ?? AnyView(list))
     super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 1000))
     controller.safeAreaRegions = []
@@ -49,6 +52,59 @@ final class HostedList: UIView {
     }
     return Dictionary(grouping: found) { $0.0 }.mapValues { $0.map(\.1).sorted { $0.minY < $1.minY } }
   }
+}
+
+/// The texts at the start of the rows of a list, of its titles and of its footers, from top to
+/// bottom. A row that shows anything else has none.
+struct ListWords {
+  /// A text, and how far from the start of its place the pictures before it have ended.
+  private struct Word {
+    var text: String
+    var start: CGFloat = 12
+  }
+  private var rows: [Word?] = []
+  /// The rows with the footers among them, as a plain list has them.
+  private var plain: [Word?] = []
+  private var headers: [Word?] = []
+  private var footers: [Word?] = []
+
+  init(_ sections: [Facts]) {
+    for section in sections {
+      headers += contents(section, "title").compactMap { $0 as? String }.map { Word(text: $0) }
+      let (ending, own) = (contents(section, "footer").compactMap { $0 as? String }.map { Word(text: $0) }, contents(section, "content").map { row in ListWords.word(contents(row, "content").first) })
+      footers += ending
+      rows += own
+      plain += own + ending
+    }
+  }
+
+  /// The text of a row, also when it stands beside a picture 20 points wide.
+  private static func word(_ content: Any?) -> Word? {
+    if let text = content as? String { return Word(text: text) }
+    guard let text = contents(content, "label").first as? String else { return nil }
+    return Word(text: text, start: 38)
+  }
+
+  /// Where to look for each text: the rects of a list hold more than the text, such as a line.
+  func probes(_ places: [String: [CGRect]]) -> [String: Probe] {
+    var found: [String: Probe] = [:]
+    let shown = places["footers"] == nil ? plain : rows
+    for (name, words, top) in [("row", shown, 4.0), ("header", headers, 1), ("footer", footers, 1)] {
+      let rects = places["\(name)s"] ?? []
+      guard words.count == rects.count else { continue }
+      for (at, (word, rect)) in zip(words, rects).enumerated() {
+        guard let word else { continue }
+        let place = CGRect(x: rect.minX + word.start, y: rect.minY + top, width: 180 - word.start, height: rect.height - top - 4)
+        found["words.\(name).\(at)"] = .text(place, word.text)
+      }
+    }
+    return found
+  }
+}
+
+/// What stands in a slot of a control that a case describes.
+private func contents(_ control: Any?, _ slot: String) -> [Any] {
+  ((control as? Facts)?["slots"] as? [String: [Any]])?[slot] ?? []
 }
 
 /// What a list shows in one place of a page.
@@ -106,7 +162,7 @@ private func given(_ part: Part, _ variant: String) -> Facts {
 
 private func list(_ variant: String, _ example: String, _ content: [Facts], _ make: @escaping () -> some View) -> Spec {
   Spec(kind: "list", variant: variant, example: example, source: "SwiftUI.List(content:)", slots: ["content": content],
-       numbers: ["sections": 1], make: { HostedList(styled(make(), variant)) })
+       numbers: ["sections": 1], make: { HostedList(styled(make(), variant), shows: content) })
 }
 
 private func cases(_ variant: String) -> [Spec] {
@@ -197,14 +253,43 @@ private let formed: [Spec] = {
   ]
 }()
 
+/// Labels whose picture takes the color that the application says for the row.
+private let tinted: [Spec] = {
+  let icon = blockImage(20, 20).withRenderingMode(.alwaysTemplate)
+  let label = { (text: String) in Label { Text(text) } icon: { Image(uiImage: icon) } }
+  let red = Color(red: 1, green: 0, blue: 0)
+  let row = { (text: String, numbers: Facts) in
+    inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(20, 20)]])]]).merging(["numbers": numbers.merging(["labelled": 1]) { $1 }]) { $1 }
+  }
+  return [
+    list("inset-grouped", "tinted", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", ["monochrome": 1])]])]) {
+      NavigationStack {
+        List {
+          label("Alpha")
+          label("Beta").listItemTint(.monochrome)
+        }.toolbar(.hidden)
+      }
+    },
+    list("inset-grouped", "tinted-colors", [section("inset-grouped", ["content": [row("Alpha", [:]), row("Beta", [:])]])]) {
+      NavigationStack {
+        List {
+          label("Alpha").listItemTint(.fixed(red))
+          label("Beta").listItemTint(.preferred(red))
+        }.toolbar(.hidden)
+      }
+    },
+  ]
+}()
+
 /// A title of a section that is said to stand out.
 private func prominent(_ variant: String) -> Spec {
-  list(variant, "prominent", [section(variant, ["title": ["Head"], "content": [inner("list-row", ["content": ["Alpha"]]), inner("list-row", ["content": ["Beta"]])]])]) {
+  let rows = [inner("list-row", ["content": ["Alpha"]]), inner("list-row", ["content": ["Beta"]])]
+  return list(variant, "prominent", [section(variant, ["title": ["Head"], "content": rows]).merging(["numbers": ["prominent": 1]]) { $1 }]) {
     List { Section("Head") { Text("Alpha"); Text("Beta") }.headerProminence(.increased) }
   }
 }
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed + tinted
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {
@@ -217,7 +302,8 @@ func listSectionProbes(_ list: HostedList) -> [String: Probe] {
     "line": .extent(CGPoint(x: 200, y: first.maxY - 0.75)), "bottom": .extent(CGPoint(x: 200, y: last.maxY - 0.75)),
   ]
   if let one = headers.first { probes["header"] = .mark(one.insetBy(dx: 12, dy: 2), background: CGPoint(x: one.midX, y: one.midY)) }
-  if let one = footers.first { probes["words.footer"] = .text(one.insetBy(dx: 12, dy: 1), "Foot") }
+  if let one = footers.first { probes["footer"] = .text(one.insetBy(dx: 12, dy: 1), "Foot") }
+  probes.merge(list.words.probes(places)) { $1 }
   if rows.count == 5 {
     for (row, name) in zip(rows, ["badge.0", "badge.1", "badge.2", "badge.3", "badge.4"]) { probes[name] = .fill(CGRect(x: 200, y: row.minY + 4, width: row.maxX - 201, height: row.height - 8), background: CGPoint(x: 200, y: row.midY)) }
     for (at, text) in [(0, "5"), (3, "New")] { probes["words.badge.\(at)"] = .text(CGRect(x: 200, y: rows[at].minY + 4, width: rows[at].maxX - 201, height: rows[at].height - 8), text) }

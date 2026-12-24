@@ -54,12 +54,14 @@ private var square: some View { Color.black.frame(width: 120, height: 80) }
 
 /// A page of SwiftUI with a button in its middle that has opened a question.
 private struct Asking: View {
+  var cancels = false
   @State private var isOpen = false
   var body: some View {
     Color.white.ignoresSafeArea().overlay {
       Color(uiColor: blue).frame(width: 60, height: 30).confirmationDialog("Title", isPresented: $isOpen, titleVisibility: .visible) {
         Button("One") {}
         Button("Delete", role: .destructive) {}
+        if cancels { Button("Cancel", role: .cancel) {} }
       } message: { Text("Message") }
     }.onAppear {
       var plain = Transaction()
@@ -74,6 +76,9 @@ private struct Asking: View {
   PanelCase(id: "sheet-medium", source: "UISheetPresentationController.Detent.medium()") { sheet([.medium()]) },
   PanelCase(id: "sheet-both", source: "UISheetPresentationController.detents") { sheet([.medium(), .large()]) },
   PanelCase(id: "sheet-height", source: "UISheetPresentationController.Detent.custom(identifier:resolver:)") { sheet([.custom { _ in 300 }]) },
+  PanelCase(id: "sheet-height-low", source: "UISheetPresentationController.Detent.custom(identifier:resolver:)") { sheet([.custom { _ in 120 }]) },
+  PanelCase(id: "sheet-height-half", source: "UISheetPresentationController.Detent.custom(identifier:resolver:)") { sheet([.custom { _ in 500 }]) },
+  PanelCase(id: "sheet-height-tall", source: "UISheetPresentationController.Detent.custom(identifier:resolver:)") { sheet([.custom { _ in 620 }]) },
   PanelCase(id: "sheet-fraction", source: "UISheetPresentationController.Detent.custom(identifier:resolver:)") { sheet([.custom { 0.25 * $0.maximumDetentValue }]) },
   PanelCase(id: "sheet-grabber", source: "UISheetPresentationController.prefersGrabberVisible") { sheet([.medium()]) { $0.prefersGrabberVisible = true } },
   PanelCase(id: "sheet-large-grabber", source: "UISheetPresentationController.prefersGrabberVisible") { sheet { $0.prefersGrabberVisible = true } },
@@ -87,6 +92,7 @@ private struct Asking: View {
   PanelCase(id: "sheet-hosted", source: "UIHostingController") { UIHostingController(rootView: square) },
   PanelCase(id: "sheet-swiftui", source: "SwiftUI.View.sheet(isPresented:onDismiss:content:)", isFull: true) { opened { square } },
   PanelCase(id: "sheet-swiftui-medium", source: "SwiftUI.PresentationDetent.medium", isFull: true) { opened { square.presentationDetents([.medium]) } },
+  PanelCase(id: "sheet-swiftui-both", source: "SwiftUI.View.presentationDetents(_:)", isFull: true) { opened { square.presentationDetents([.medium, .large]) } },
   PanelCase(id: "sheet-swiftui-fraction", source: "SwiftUI.PresentationDetent.fraction(_:)", isFull: true) { opened { square.presentationDetents([.fraction(0.25)]) } },
   PanelCase(id: "sheet-swiftui-height", source: "SwiftUI.PresentationDetent.height(_:)", isFull: true) { opened { square.presentationDetents([.height(300)]) } },
   PanelCase(id: "sheet-swiftui-fitted", source: "SwiftUI.PresentationSizing.fitted", isFull: true) { opened { square.presentationSizing(.fitted) } },
@@ -100,6 +106,9 @@ private struct Asking: View {
   PanelCase(id: "alert-destructive", source: "UIAlertAction.Style.destructive") { alert(.alert, [("Cancel", .cancel), ("Delete", .destructive)]) },
   PanelCase(id: "alert-preferred", source: "UIAlertController.preferredAction") { alert(.alert, [("Cancel", .cancel), ("OK", .default)], preferred: 1) },
   PanelCase(id: "alert-many", source: "UIAlertController") { alert(.alert, [("One", .default), ("Two", .default), ("Delete", .destructive)]) },
+  PanelCase(id: "alert-order", source: "UIAlertController.addAction(_:)") { alert(.alert, [("OK", .default), ("Cancel", .cancel)]) },
+  PanelCase(id: "alert-many-order", source: "UIAlertController.addAction(_:)") { alert(.alert, [("Cancel", .cancel), ("One", .default), ("Two", .default)]) },
+  PanelCase(id: "action-sheet-order", source: "UIAlertController.addAction(_:)") { alert(.actionSheet, [("Cancel", .cancel), ("One", .default), ("Two", .default)]) },
   PanelCase(id: "action-sheet", source: "UIAlertController.Style.actionSheet") { alert(.actionSheet, [("One", .default), ("Delete", .destructive), ("Cancel", .cancel)]) },
   PanelCase(id: "alert-disabled", source: "UIAlertAction.isEnabled") { alert(.alert, [("Cancel", .cancel), ("Delete", .destructive)], enabled: false) },
   PanelCase(id: "alert-preferred-disabled", source: "UIAlertAction.isEnabled") { alert(.alert, [("Cancel", .cancel), ("OK", .default)], preferred: 1, enabled: false) },
@@ -107,4 +116,5 @@ private struct Asking: View {
   PanelCase(id: "alert-long", source: "UIAlertController") { alert(.alert, [("Cancel", .cancel), ("Delete All of Them", .default)]) },
   PanelCase(id: "alert-field", source: "UIAlertController.addTextField(configurationHandler:)") { alert(.alert, [("Cancel", .cancel), ("OK", .default)], field: true) },
   PanelCase(id: "confirmation-dialog", source: "SwiftUI.View.confirmationDialog(_:isPresented:titleVisibility:actions:message:)", isFull: true) { UIHostingController(rootView: Asking()) },
+  PanelCase(id: "confirmation-dialog-cancel", source: "SwiftUICore.ButtonRole.cancel", isFull: true) { UIHostingController(rootView: Asking(cancels: true)) },
 ]

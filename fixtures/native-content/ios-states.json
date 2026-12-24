@@ -59,32 +59,32 @@
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isEnabled":false}},
       "proves": {"arguments/isEnabled":["UIKit.UIControl.isEnabled"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["disabled"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["disabled"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isHighlighted":true}},
       "proves": {"arguments/isHighlighted":["UIKit.UIControl.isHighlighted"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["pressed"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"highlighted"}},
       "proves": {"arguments/state":["UIKit.UIControl.State.highlighted","UIKit.UIControl.state"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["pressed"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isSelected":true}},
       "proves": {"arguments/isSelected":["UIKit.UIControl.isSelected"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["selected"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["selected"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"selected"}},
       "proves": {"arguments/state":["UIKit.UIControl.State.selected"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["selected"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["selected"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"focused"}},
       "proves": {"arguments/state":["UIKit.UIControl.State.focused"]},
-      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["focused"]},"slots":{"label":["Save"]}}
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"plain-button","look":"uikit","variant":"custom","state":["focused"]},"slots":{"label":["Save"]}}
     },
     {
       "widget": {"type":"UIKit.UITableViewCell","arguments":{"text":"Mail","configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"cellDropState":".targeted"}}}},

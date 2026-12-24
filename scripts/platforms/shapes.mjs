@@ -151,6 +151,18 @@ export function cross(mark, source) {
   return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
 }
 
+/// Two arrows away from the middle, to the upper left and the lower right corner of the box: each has
+/// a shaft that ends at 41.5 of 100 of the diagonal and arms along the sides of the box.
+export function apartArrows(mark, stroke, source) {
+  const edge = stroke / 2;
+  const [arm, inner] = [mark.width * 0.337, mark.width * 0.415];
+  const arrow = (corner, way) => {
+    const at = (step) => round(corner + way * step);
+    return `M${at(arm)} ${at(0)}H${at(0)}V${at(arm)}M${at(0)} ${at(0)}L${at(inner - edge)} ${at(inner - edge)}`;
+  };
+  return glyph(mark, `${arrow(edge, 1)}${arrow(mark.width - edge, -1)}`, stroke, source);
+}
+
 /// A question mark: a half ellipse over the top from the left end to the right, a curve that
 /// leaves it downward and enters the stem downward, the stem, and a round dot. The ellipse meets
 /// the measured top middle (`topX`) and left middle (`leftY`); the stem and the dot stand at the
@@ -225,6 +237,14 @@ export function disc(mark, source) {
   return { viewBox: `0 0 ${side} ${side}`, d: `M0 ${radius}${arc} ${side} ${radius}${arc} 0 ${radius}Z`, source };
 }
 
+/// A circle over the whole width of its box, whose line covers the measured area: π · line · (width − line).
+export function ring(mark, source) {
+  const line = (mark.width - Math.sqrt(mark.width * mark.width - (4 * mark.area) / Math.PI)) / 2;
+  const radius = round((mark.width - line) / 2);
+  const [left, middle, arc] = [round(line / 2), round(mark.height / 2), `a${radius} ${radius} 0 1 1`];
+  return glyph(mark, `M${left} ${middle}${arc} ${round(2 * radius)} 0${arc} ${round(-2 * radius)} 0`, line, source);
+}
+
 /// A regular five-pointed star of the measured area, with its feet on the lower edge of a square
 /// place of `side` that it stands in the middle of. An outer radius r covers 1.1226 r².
 export function star(mark, side, source) {
@@ -236,22 +256,4 @@ export function star(mark, side, source) {
     return `${round(side / 2 + radius * Math.sin(turn))} ${round(middle - radius * Math.cos(turn))}`;
   });
   return { viewBox: `0 0 ${side} ${side}`, d: `M${points.join("L")}Z`, source };
-}
-
-/// A circle of one stroke that touches the box from inside: the painted area is that of the ring.
-export function ring(mark, source) {
-  const outer = mark.width / 2;
-  const stroke = outer - Math.sqrt(outer ** 2 - mark.area / Math.PI);
-  const [middle, radius] = [round(outer), round(outer - stroke / 2)];
-  const arc = `A${radius} ${radius} 0 1 1`;
-  return glyph(mark, `M${round(middle - radius)} ${middle}${arc} ${round(middle + radius)} ${middle}${arc} ${round(middle - radius)} ${middle}Z`, stroke, source);
-}
-
-/// Strokes of the width of the box, one under the other over its whole height.
-export function strokes(mark, count, source) {
-  const shape = (stroke) => ({ length: count * (mark.width - stroke) + ((count - 1) * Math.PI * stroke) / 4 });
-  const stroke = strokeFor(mark.area, shape);
-  const at = (line) => round(stroke / 2 + (line * (mark.height - stroke)) / (count - 1));
-  const lines = Array.from({ length: count }, (_, line) => `M${round(stroke / 2)} ${at(line)}L${round(mark.width - stroke / 2)} ${at(line)}`);
-  return glyph(mark, lines.join(""), stroke, source);
 }
