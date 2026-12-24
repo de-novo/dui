@@ -394,7 +394,7 @@ impl Viewer {
         }
         // A card without a picture shows no data and no other page.
         Some(if card.frame.is_ok() {
-            caption(label, card.ends_at(), card.data_mark(), max)
+            caption_text(label, card.ends_at(), card.data_mark(), max)
         } else {
             cut(label, max)
         })
@@ -403,7 +403,7 @@ impl Viewer {
 
 /// The caption of a card with a picture: its name, where the application went, and where the data
 /// is from. A card that ends elsewhere keeps its own name first, so that the two stay apart.
-fn caption(name: &str, ends_at: Option<&str>, data: Option<DataMark>, max: usize) -> String {
+fn caption_text(name: &str, ends_at: Option<&str>, data: Option<DataMark>, max: usize) -> String {
     let whole = captioned(name, &marks(ends_at, data), max);
     match ends_at.filter(|_| data.is_none()) {
         Some(route) if !whole.starts_with(name) || whole.contains('…') => {
@@ -453,7 +453,7 @@ fn cut(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{caption, shortened};
+    use super::{caption_text, shortened};
     use crate::viewer::archive::DataMark;
 
     #[test]
@@ -469,7 +469,7 @@ mod tests {
     }
     #[test]
     fn a_caption_says_that_data_is_mocked_at_every_width() {
-        let captioned = |name, data, max| caption(name, None, data, max);
+        let captioned = |name, data, max| caption_text(name, None, data, max);
         let mocked = Some(DataMark::Mocked);
         assert_eq!(captioned("/orders", None, 40), "/orders");
         assert_eq!(captioned("/orders", mocked, 40), "/orders · mock data");
@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn a_caption_says_where_the_application_went() {
-        let caption = |data, max| caption("/start", Some("/home"), data, max);
+        let caption = |data, max| caption_text("/start", Some("/home"), data, max);
         assert_eq!(caption(None, 40), "/start · ends at /home");
         assert_eq!(caption(None, 16), "/start → /home");
         assert_eq!(caption(None, 11), "/start → /…");
