@@ -70,6 +70,12 @@ import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
 import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
+/// The kinds of SwiftUI that take no content.
+const HOLDS_NOTHING = ["divider"];
+/// A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where the parts
+/// go; a model holds no such content.
+const hasKnownContent = (one) => Boolean(one.slots) || HOLDS_NOTHING.includes(one.kind) || !one.source.startsWith("SwiftUI.");
+
 const HOSTS = {
   appkit: {
     platform: "macos",
@@ -94,9 +100,8 @@ const HOSTS = {
     pictures: "target/uikit-host/pictures",
     margin: 8,
     windowColor: "systemBackground",
-    // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
-    // the parts go; a model holds no such content. Some kinds have another shape on an iPhone.
-    compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")),
+    // Some kinds have another shape on an iPhone.
+    compared: (one) => !SHAPED_BY_PHONE.includes(one.kind) && hasKnownContent(one),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
     limit: limitOfMac,
@@ -301,7 +306,7 @@ HOSTS["uikit-phone"] = {
   pictures: "target/uikit-phone/pictures",
   look: () => "uikit",
   scale: 3,
-  compared: (one) => (Boolean(one.slots) || !one.source.startsWith("SwiftUI.")) && !reasonOfMac(one),
+  compared: (one) => hasKnownContent(one) && !reasonOfMac(one),
   ownLook: undefined,
   limit: limitOfPhone,
   // macOS thickens glyphs for its own screens; an iPhone does not.
@@ -430,7 +435,7 @@ function controlNode(one, scene) {
   // A size the app gave the control, as a container gives one, stays the app's layout.
   else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
-  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  for (const property of ["accentColor", "background", "color"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // The font of the system in a size of the app's own.
   if (one.given?.fontSize) element.style = [...(element.style ?? []), declare("fontFamily", { kind: "keyword", value: "system-ui" }), declare("fontSize", px(one.given.fontSize))];
   if (one.given?.lineHeight) element.style.push(declare("lineHeight", px(one.given.lineHeight)));
