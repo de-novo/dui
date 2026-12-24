@@ -47,8 +47,8 @@
     "flutter": {
       "replacedBy": {"widgets.Image": ["errorBuilder", "loadingBuilder", "frameBuilder"]},
       "types": {
-        "material.ExpansionPanelList": {"children": {"panels": {"card": "panel-card", "open": "isExpanded"}}},
-        "material.ExpansionPanelList.radio": {"children": {"panels": {"card": "panel-card", "open": "isExpanded", "opened": "initialOpenPanelValue", "value": "value"}}, "initialOpenPanelValue": null},
+        "material.ExpansionPanelList": {"children": {"panels": {"card": "panel-card", "hands": ["material.ExpansionPanelList.elevation"], "open": "isExpanded"}}},
+        "material.ExpansionPanelList.radio": {"children": {"panels": {"card": "panel-card", "hands": ["material.ExpansionPanelList.elevation"], "open": "isExpanded", "opened": "initialOpenPanelValue", "value": "value"}}, "initialOpenPanelValue": null},
         "material.ExpansionPanel": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null},
         "material.ExpansionPanelRadio": {"$control": {"kind": "panel"}, "headerBuilder": {"slot": "header", "code": true}, "body": {"slot": "body"}, "isExpanded": {"state": "expanded"}, "canTapOnHeader": null, "value": null},
         "material.ReorderableListView": {"itemBuilder": {"children": true, "count": "itemCount", "code": true}, "itemCount": null},

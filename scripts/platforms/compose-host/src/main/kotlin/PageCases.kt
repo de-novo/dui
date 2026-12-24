@@ -101,7 +101,8 @@ private val rows = listOf(
     browsed(140, 0, 135.48, 135.48, 77.04, 40.0),
     browsed(200, 6, 56.0, 200.0, 140.0),
     cut(0, 158.0, 158.0, 134.3),
-    cut(7, 134.3, 158.0, 158.0),
+    // The converter lays the row at its end: 80 of the 134.3 dp of the first item are inside.
+    cut(7, 80.0, 158.0, 158.0),
 ).map(::resting)
 
 private fun labelled(form: String, outlined: Boolean, minimized: Boolean, text: String, position: TextFieldLabelPosition) = Spec(

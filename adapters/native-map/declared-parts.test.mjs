@@ -31,5 +31,10 @@ test("a container gives its children the size that it declares for them", () => 
     controlTree({ platform: "flutter", type: "widgets.FractionallySizedBox", facts: facts(["widgets.FractionallySizedBox.widthFactor", 0.5]), children, location }, convertElement);
   const { children, unresolvedStyle } = box({ type: "widgets.SizedBox" });
   assert.deepEqual([children[0].style.map(({ property, value }) => [property, value.value]), unresolvedStyle], [[["width", 50]], undefined]);
+  const rows = controlTree(
+    { platform: "flutter", type: "widgets.Table", facts: facts(["painting.BoxDecoration.color", RED, { on: "row-2" }]), children: [{ type: "widgets.TableRow" }, { type: "widgets.TableRow" }], location },
+    convertElement,
+  );
+  assert.deepEqual(rows.children.map(({ style = [] }) => style.map(({ property }) => property)), [[], ["background"]]);
   assert.match(box("A").unresolvedStyle[0].reason, /^The width of child of widgets.FractionallySizedBox has no place/);
 });

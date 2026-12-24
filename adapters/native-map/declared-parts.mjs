@@ -1,7 +1,7 @@
 // What a widget declares for one of its states or for a part of its own, such as the thumb of a
 // slider: the lists in `parts` that a style conversion returns beside the style of the element.
 // They are on show or not by the states of the control (`ControlState` of the source model).
-const CHILD = /^(?:page|child|item|cell)(?:-(\d+))?$/;
+const CHILD = /^(?:page|child|item|cell|sliver|row)(?:-(\d+))?$/;
 const STATES = new Set(["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"]);
 
 /** Whether the control is in a state such as `disabled/selected`; `undefined` for a state that no
