@@ -362,6 +362,16 @@ pub(super) fn paint_context(
 ) -> Option<SharedPaintContext> {
     let settled = crate::settled::settled(model);
     let model = settled.as_ref().unwrap_or(model);
+    settled_paint_context(model, env, component, (units, drawing_text))
+}
+
+/// The same for a model that is settled already.
+pub(super) fn settled_paint_context(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+    (units, drawing_text): (Rc<LengthUnitsById>, Rc<DrawingTextLayouts>),
+) -> Option<SharedPaintContext> {
     let tokens = crate::collect_tokens(model);
     let inherited = crate::document_inherited_values(model, &tokens, env);
     let root = model

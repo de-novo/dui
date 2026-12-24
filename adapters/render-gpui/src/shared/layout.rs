@@ -2,7 +2,7 @@
 
 use super::{
     context::SharedPaintContext, controls::select_is_closed, first_line, measure::GpuiTextMeasurer,
-    native_paint, node_styles::paint_context, text_font, text_runs::GlyphCoverage,
+    native_paint, node_styles::settled_paint_context, text_font, text_runs::GlyphCoverage,
 };
 use crate::{LayoutBox, RenderEnv};
 use dui_core::source_model::SourceModel;
@@ -30,6 +30,9 @@ pub struct SharedLayout {
     pub(super) selection: Rc<dui_layout::TextSelectionBoxes>,
     /// Whether text is drawn as a browser draws it.
     web: bool,
+    /// Whether the model has roles, state conditions or references that must be settled before
+    /// anything reads it. To find that out takes a parse of the whole model.
+    pub(crate) settles: bool,
 }
 
 impl SharedLayout {
@@ -45,7 +48,9 @@ impl SharedLayout {
         model: &Value,
         env: &RenderEnv,
     ) -> Option<SharedPaintContext> {
-        let mut context = paint_context(
+        let settled = self.settles.then(|| crate::settled::settled(model));
+        let model = settled.as_ref().and_then(Option::as_ref).unwrap_or(model);
+        let mut context = settled_paint_context(
             model,
             env,
             Some(&self.tree.component),
@@ -154,6 +159,7 @@ pub(crate) fn layout_page(
         missing_by_probe,
         fonts,
         web,
+        settles: dui_core::source_model::settles(&source),
     })
 }
 
