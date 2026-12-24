@@ -6,24 +6,25 @@ export type ImportMap = { imports: SpecifierMap; scopes: Map<string, SpecifierMa
 export const emptyImportMap = (): ImportMap => ({ imports: new Map(), scopes: new Map() });
 
 // Schemes with which a URL can be taken apart at its slashes (URL Standard, "special scheme").
-const SPECIAL = new Set(['ftp:', 'file:', 'http:', 'https:', 'ws:', 'wss:']);
+const SPECIAL = new Set(["ftp:", "file:", "http:", "https:", "ws:", "wss:"]);
 
 /** The URL that a specifier names by itself, or null for a bare one. */
 export function urlLikeSpecifier(specifier: string, base: string): URL | null {
-  if (/^\.{0,2}\//.test(specifier)) return URL.canParse(specifier, base) ? new URL(specifier, base) : null;
+  if (/^\.{0,2}\//.test(specifier))
+    return URL.canParse(specifier, base) ? new URL(specifier, base) : null;
   return URL.canParse(specifier) ? new URL(specifier) : null;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function specifierMap(value: unknown, base: string, name: string): SpecifierMap {
   if (!isObject(value)) throw new TypeError(`Import map: "${name}" must be an object`);
   const map: SpecifierMap = new Map();
   for (const [key, address] of Object.entries(value)) {
-    if (key === '') continue;
-    const url = typeof address === 'string' ? urlLikeSpecifier(address, base) : null;
-    const usable = url && (!key.endsWith('/') || url.href.endsWith('/'));
+    if (key === "") continue;
+    const url = typeof address === "string" ? urlLikeSpecifier(address, base) : null;
+    const usable = url && (!key.endsWith("/") || url.href.endsWith("/"));
     map.set(urlLikeSpecifier(key, base)?.href ?? key, usable ? url.href : null);
   }
   return map;
@@ -32,10 +33,10 @@ function specifierMap(value: unknown, base: string, name: string): SpecifierMap 
 /** Throws a SyntaxError or a TypeError for a text that is no import map. */
 export function parseImportMap(text: string, base: string): ImportMap {
   const parsed: unknown = JSON.parse(text);
-  if (!isObject(parsed)) throw new TypeError('Import map: the top level must be an object');
+  if (!isObject(parsed)) throw new TypeError("Import map: the top level must be an object");
   const { imports = {}, scopes = {} } = parsed;
   if (!isObject(scopes)) throw new TypeError('Import map: "scopes" must be an object');
-  const map: ImportMap = { imports: specifierMap(imports, base, 'imports'), scopes: new Map() };
+  const map: ImportMap = { imports: specifierMap(imports, base, "imports"), scopes: new Map() };
   for (const [prefix, entries] of Object.entries(scopes)) {
     const inner = specifierMap(entries, base, `scopes/${prefix}`);
     if (URL.canParse(prefix, base)) map.scopes.set(new URL(prefix, base).href, inner);
@@ -64,13 +65,15 @@ function mostSpecificFirst<Value>(map: Map<string, Value>): [string, Value][] {
 function match(specifier: string, asUrl: URL | null, map: SpecifierMap): string | null {
   for (const [key, address] of mostSpecificFirst(map)) {
     const whole = key === specifier;
-    const prefix = key.endsWith('/') && specifier.startsWith(key) && (!asUrl || SPECIAL.has(asUrl.protocol));
+    const prefix =
+      key.endsWith("/") && specifier.startsWith(key) && (!asUrl || SPECIAL.has(asUrl.protocol));
     if (!whole && !prefix) continue;
     if (address === null) throw new TypeError(`The import map blocks the specifier "${specifier}"`);
     if (whole) return address;
     const rest = specifier.slice(key.length);
     const url = URL.canParse(rest, address) ? new URL(rest, address).href : null;
-    if (!url?.startsWith(address)) throw new TypeError(`"${specifier}" leaves the address of "${key}"`);
+    if (!url?.startsWith(address))
+      throw new TypeError(`"${specifier}" leaves the address of "${key}"`);
     return url;
   }
   return null;
@@ -81,7 +84,7 @@ export function resolveImport(map: ImportMap, specifier: string, base: string): 
   const asUrl = urlLikeSpecifier(specifier, base);
   const normalized = asUrl?.href ?? specifier;
   for (const [prefix, entries] of mostSpecificFirst(map.scopes)) {
-    if (prefix !== base && !(prefix.endsWith('/') && base.startsWith(prefix))) continue;
+    if (prefix !== base && !(prefix.endsWith("/") && base.startsWith(prefix))) continue;
     const found = match(normalized, asUrl, entries);
     if (found) return found;
   }

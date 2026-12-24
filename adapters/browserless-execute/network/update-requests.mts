@@ -3,9 +3,9 @@
 // or what they wait for (a digest, an earlier answer); the server that sent the message answers it.
 // The address must also be one that this document came from: the page itself, or the folder of a
 // script it loaded. Any other request of the page is the application's own and never gets here.
-import { window } from '../host/sandbox.mjs';
-import { hostTaskBoundary, hostWork } from '../host/task-boundary.mjs';
-import { scriptAddresses, servedOrigin, servedStatistics } from './served-origin.mts';
+import { window } from "../host/sandbox.mjs";
+import { hostTaskBoundary, hostWork } from "../host/task-boundary.mjs";
+import { scriptAddresses, servedOrigin, servedStatistics } from "./served-origin.mts";
 
 let takingMessage = false;
 
@@ -15,11 +15,13 @@ export function takingServerMessage(take: () => void) {
   try {
     take();
   } finally {
-    void hostTaskBoundary().then(() => { takingMessage = false; });
+    void hostTaskBoundary().then(() => {
+      takingMessage = false;
+    });
   }
 }
 
-const folderOf = (url: URL) => url.pathname.slice(0, url.pathname.lastIndexOf('/') + 1);
+const folderOf = (url: URL) => url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
 
 function belongsToDocument(target: URL): boolean {
   if (target.pathname === new URL(window.document.URL).pathname) return true;
@@ -32,9 +34,11 @@ type Facts = { method: string; hasBody: boolean };
 
 /** The server's answer, or null when the request does not follow from a message of the server. */
 export function updateAnswer(
-  url: string, facts: Facts, headers: HeadersInit | undefined,
+  url: string,
+  facts: Facts,
+  headers: HeadersInit | undefined,
 ): Promise<Response> | null {
-  if (!takingMessage || !servedOrigin || facts.method !== 'GET' || facts.hasBody) return null;
+  if (!takingMessage || !servedOrigin || facts.method !== "GET" || facts.hasBody) return null;
   const target = new URL(url);
   if (target.origin !== servedOrigin || !belongsToDocument(target)) return null;
   servedStatistics.requests += 1;
@@ -44,8 +48,8 @@ export function updateAnswer(
 const MAX_REDIRECTS = 5;
 // A redirect to another origin is a failure: nothing outside this server is asked.
 async function askServer(url: string, headers: Headers, redirects = 0): Promise<Response> {
-  const answer = await fetch(url, { headers, cache: 'no-store', redirect: 'manual' });
-  const location = answer.headers.get('location');
+  const answer = await fetch(url, { headers, cache: "no-store", redirect: "manual" });
+  const location = answer.headers.get("location");
   if (![301, 302, 303, 307, 308].includes(answer.status) || !location) return answer;
   const next = new URL(location, url);
   if (next.origin !== servedOrigin) throw new TypeError(`${url} redirects to another origin`);
@@ -55,7 +59,7 @@ async function askServer(url: string, headers: Headers, redirects = 0): Promise<
 // The page's own headers and nothing else: no session of a real user goes along.
 function pageHeaders(headers: HeadersInit | undefined): Headers {
   const own = new Headers(headers);
-  own.delete('cookie');
+  own.delete("cookie");
   return own;
 }
 
@@ -67,10 +71,10 @@ async function readAnswer(url: string, headers: HeadersInit | undefined): Promis
   const empty = status === 204 || status === 205 || status === 304;
   const given = new Headers(answer.headers);
   // The body is decoded already.
-  given.delete('content-encoding');
-  given.delete('content-length');
+  given.delete("content-encoding");
+  given.delete("content-length");
   const response = new Response(empty ? null : body, { status, statusText, headers: given });
-  Object.defineProperty(response, 'redirected', { value: answer.url !== url });
-  Object.defineProperty(response, 'url', { value: answer.url, configurable: true });
+  Object.defineProperty(response, "redirected", { value: answer.url !== url });
+  Object.defineProperty(response, "url", { value: answer.url, configurable: true });
   return response;
 }
