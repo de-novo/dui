@@ -1,8 +1,9 @@
 //! Owns showing a screen behind a login when nothing states what the application stores there.
 //!
-//! The stored values are samples and are named as such wherever they appear. A sample is used only
-//! when the runs prove that the application needs something under the key and not what: two
-//! different samples have to end in the same page. A state that supplies a key comes first.
+//! A state that supplies a key comes first, then the application's own sign-in form, then a sample.
+//! The values of both are named as what they are wherever they appear. A sample is used only when the
+//! runs prove that the application needs something under the key and not what: two different samples
+//! have to end in the same page.
 
 use super::{
     super::{
@@ -15,14 +16,17 @@ use super::{
         session_material::{needed_session_keys, observed_absent_storage_reads, states_supplying},
     },
     first_run::{FirstRun, execute_first},
+    own_sign_in::{Outcome, SignIn, filled_form, sign_in},
     plan::ExecutionPlan,
+    session_values::{Origin, SessionValue, material_of, read_values, session_evidence, values_of},
 };
 use crate::{
     session_state::{SampleKey, sample_keys},
     source_inputs::sample_session_name,
 };
 use dui_core::source_model::SourceModel;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
 
 /// The evidence that names the state with a sample session that a screen has.
 const SESSION_STATES: &str = "sessionStates";
@@ -32,12 +36,33 @@ const MAX_TRIALS: usize = 6;
 /// first letter or its case looks the same with both.
 const SAMPLES: [&str; 2] = ["sample-1", "sample-2"];
 
-/// What a screen is drawn from, and the state with a sample session that it has.
+/// The session that a run was given beside what the source states.
+pub(super) enum Session {
+    None,
+    /// What the application stored when its form at this address was submitted.
+    Own {
+        form: String,
+    },
+    /// A sample under these keys.
+    Sample(Vec<SampleKey>),
+}
+
+impl Session {
+    pub(super) fn sample_keys(&self) -> &[SampleKey] {
+        match self {
+            Self::Sample(keys) => keys,
+            Self::None | Self::Own { .. } => &[],
+        }
+    }
+}
+
+/// What a screen is drawn from, and the state with a session that it has.
 pub(super) struct Chosen {
     pub(super) run: FirstRun,
     pub(super) offered: Option<String>,
-    /// The keys that hold a sample in this run.
-    pub(super) keys: Vec<SampleKey>,
+    pub(super) session: Session,
+    /// The built files that the session comes from.
+    pub(super) files: BTreeSet<String>,
 }
 
 impl Chosen {
@@ -45,15 +70,16 @@ impl Chosen {
         Self {
             run,
             offered: None,
-            keys: Vec::new(),
+            session: Session::None,
+            files: BTreeSet::new(),
         }
     }
 
     /// The name of the state that the screen shows, for the states that belong to it.
     pub(super) fn state_name<'a>(&'a self, requested: Option<&'a str>) -> Option<&'a str> {
-        match self.run.active.session_evidence.as_ref() {
-            Some(evidence) if evidence["source"] == "sample" => self.offered.as_deref(),
-            Some(_) | None => requested,
+        match self.session {
+            Session::None => requested,
+            Session::Own { .. } | Session::Sample(_) => self.offered.as_deref(),
         }
     }
 }
@@ -82,14 +108,28 @@ pub(super) fn choose_run(
         .and_then(|output| hash_retry_context(&plan.context, output))
         .unwrap_or_else(|| plan.context.clone());
     let search = Search::new(model, request, plan, context);
-    let Some((keys, sample)) = output.and_then(|output| search.sample_run(output)) else {
-        return first.map(Chosen::plain);
+    let mut asked = None;
+    let opened = output.and_then(|output| match search.own_session(output) {
+        Ok(signed_in) => Some(signed_in),
+        Err(reason) => {
+            asked = reason;
+            let (keys, sample) = search.sample_run(output)?;
+            Some(search.offering(sample, Session::Sample(keys)))
+        }
+    });
+    let Some(opened) = opened else {
+        return first.map(Chosen::plain).map_err(|mut failure| {
+            if let Some(asked) = asked {
+                failure.reason = format!("{}; {asked}", failure.reason);
+            }
+            failure
+        });
     };
     if plan.shows_sample_session {
-        return Ok(search.offering(sample, keys));
+        return Ok(opened);
     }
     match first.or_else(|failure| search.signed_out_run().ok_or(failure)) {
-        Ok(run) => Ok(search.offering(run, Vec::new())),
+        Ok(run) => Ok(search.offering(run, Session::None)),
         Err(mut failure) => {
             failure.evidence.get_or_insert_with(|| json!({}))[SESSION_STATES] =
                 json!([search.name]);
@@ -126,35 +166,104 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn offering(&self, run: FirstRun, keys: Vec<SampleKey>) -> Chosen {
+    fn offering(&self, run: FirstRun, session: Session) -> Chosen {
         Chosen {
-            run,
             offered: Some(self.name.clone()),
-            keys,
+            session,
+            ..Chosen::plain(run)
         }
     }
 
     /// The screen with a sample under `keys`, which an earlier search found. Without the sample
     /// the application went to `settled_url`.
     pub(super) fn reopened(&self, keys: Vec<SampleKey>, settled_url: &Value) -> Option<Chosen> {
-        let run = self.run_with(&keys, SAMPLES[0]).ok()?;
-        let settled = json!({ "settledUrl": settled_url });
-        Some(self.offering(self.with_evidence(run, &keys, &settled), keys))
+        let samples = samples_of(&keys, SAMPLES[0]);
+        let run = self.run_with(&samples).ok()?;
+        let run = self.with_evidence(run, &samples, settled_url);
+        Some(self.offering(run, Session::Sample(keys)))
     }
 
-    /// Where the application goes without a session, beside the state with a sample.
+    /// Where the application goes without a session, beside the state with one.
     pub(super) fn signed_out(&self) -> Option<Chosen> {
         let run = self.signed_out_run()?;
         (!run.output["metrics"]["archiveDestination"].is_null())
-            .then(|| self.offering(run, Vec::new()))
+            .then(|| self.offering(run, Session::None))
     }
 
-    /// `run` with what it says about its sample. `signed_out` is the run without one.
-    fn with_evidence(&self, mut run: FirstRun, keys: &[SampleKey], signed_out: &Value) -> FirstRun {
-        let evidence = self.evidence(keys, signed_out, run.active.session_evidence.as_ref());
+    /// The screen after signing in with the form that the run with `output` ended at, or what the
+    /// sign-in asked for.
+    fn own_session(&self, output: &Value) -> Result<Chosen, Option<String>> {
+        let form = filled_form(output).ok_or(None)?;
+        let needed = needed_session_keys(self.model, output);
+        if !self.takes_a_session() || !states_supplying(self.request.inputs, &needed).is_empty() {
+            return Err(None);
+        }
+        self.signed_in(form)
+    }
+
+    /// The screen after signing in with the application's form at `form`.
+    pub(super) fn signed_in(&self, form: &str) -> Result<Chosen, Option<String>> {
+        let SignIn {
+            page,
+            outcome,
+            files,
+            ..
+        } = sign_in(&self.context, form).ok_or(None)?;
+        let stored = match outcome {
+            Outcome::Stored(stored) => stored,
+            Outcome::AsksBackend(asked) => {
+                let asked = asked.join(", ");
+                return Err(Some(format!(
+                    "the sign-in at {page} asks a backend ({asked})"
+                )));
+            }
+            Outcome::Nothing => return Err(None),
+        };
+        let values = values_of(&stored, &page);
+        let run = self.run_with(&values).map_err(|_| None)?;
+        // A screen that reads nothing of it is not open because of it.
+        if read_values(&values, &run.output).next().is_none() {
+            return Err(None);
+        }
+        let run = self.with_evidence(run, &values, &json!(form));
+        let mut chosen = self.offering(
+            run,
+            Session::Own {
+                form: form.to_owned(),
+            },
+        );
+        chosen.files.extend(files.into_keys());
+        Ok(chosen)
+    }
+
+    /// `run` with what it says about its session. Without one the application went to `settled_url`.
+    fn with_evidence(
+        &self,
+        mut run: FirstRun,
+        values: &[SessionValue],
+        settled_url: &Value,
+    ) -> FirstRun {
+        let settled = settled_route_from_execution(&json!({ "settledUrl": settled_url }));
+        let origin = Origin {
+            state: &self.name,
+            settled_url,
+            redirected: settled.is_some() && settled != self.plan.requested_route(),
+            settled,
+        };
+        let evidence = session_evidence(
+            &origin,
+            values,
+            &run.output,
+            run.active.session_evidence.as_ref(),
+        );
         attach_session_evidence(&mut run.output, &evidence);
         run.active.session_evidence = Some(evidence);
         run
+    }
+
+    /// Whether a run of this document can differ with what a browser stores.
+    fn takes_a_session(&self) -> bool {
+        !self.context.static_document && self.context.redirect.is_none()
     }
 
     /// The keys without which the run with `output` did not reach its screen, and that a sample
@@ -169,8 +278,7 @@ impl<'a> Search<'a> {
 
     /// The screen with samples, when two different ones end in the same page.
     fn sample_run(&self, output: &Value) -> Option<(Vec<SampleKey>, FirstRun)> {
-        let context = &self.context;
-        if context.static_document || context.redirect.is_some() {
+        if !self.takes_a_session() {
             return None;
         }
         let keys = self.missing_keys(output);
@@ -181,13 +289,14 @@ impl<'a> Search<'a> {
         let (keys, run) = attempts
             .into_iter()
             .find_map(|keys| self.opened_by(keys, &mut trials))?;
-        let other = self.run_with(&keys, SAMPLES[1]).ok()?;
+        let other = self.run_with(&samples_of(&keys, SAMPLES[1])).ok()?;
         if page_without_sample(&run.output, SAMPLES[0])
             != page_without_sample(&other.output, SAMPLES[1])
         {
             return None;
         }
-        let run = self.with_evidence(run, &keys, output);
+        let samples = samples_of(&keys, SAMPLES[0]);
+        let run = self.with_evidence(run, &samples, &output["settledUrl"]);
         Some((keys, run))
     }
 
@@ -199,7 +308,7 @@ impl<'a> Search<'a> {
     ) -> Option<(Vec<SampleKey>, FirstRun)> {
         while !keys.is_empty() && *trials > 0 {
             *trials -= 1;
-            let output = match self.run_with(&keys, SAMPLES[0]) {
+            let output = match self.run_with(&samples_of(&keys, SAMPLES[0])) {
                 Ok(run) => return Some((keys, run)),
                 Err(failure) => failure.output?,
             };
@@ -217,12 +326,8 @@ impl<'a> Search<'a> {
         None
     }
 
-    fn run_with(&self, keys: &[SampleKey], sample: &str) -> Result<FirstRun, ProbeFailure> {
-        let mut material = Map::new();
-        for key in keys {
-            insert(&mut material, key, json!(sample));
-        }
-        let mut context = context_with_execution(&self.context, &material);
+    fn run_with(&self, values: &[SessionValue]) -> Result<FirstRun, ProbeFailure> {
+        let mut context = context_with_execution(&self.context, &material_of(values));
         context.archive_navigation = false;
         execute_first(self.model, self.request, self.plan, &context)
     }
@@ -235,63 +340,12 @@ impl<'a> Search<'a> {
         };
         execute_first(self.model, self.request, self.plan, &context).ok()
     }
-
-    /// What the runs say about the sample, beside the session that the source itself states.
-    fn evidence(&self, keys: &[SampleKey], output: &Value, stated: Option<&Value>) -> Value {
-        let settled = settled_route_from_execution(output);
-        let mut evidence = json!({
-            "state": self.name,
-            "source": "sample",
-            "gate": "behavioral: the screen opens once the application finds something under the keys",
-            "redirectRecovery": settled.is_some() && settled != self.plan.requested_route(),
-            "keys": {"storage": [], "sessionStorage": [], "cookies": [], "resources": []},
-            "keySources": {},
-            "provenance": {},
-            "mockValues": [],
-            "unresolvedRequests": [],
-            "runtimeObservedKeys": [],
-            "runtimeSeedingRounds": 0,
-            "defaultSettledUrl": output["settledUrl"],
-            "defaultSettledRoute": settled,
-        });
-        for (name, value) in stated.and_then(Value::as_object).into_iter().flatten() {
-            if matches!(
-                name.as_str(),
-                "keys" | "keySources" | "provenance" | "mockValues"
-            ) {
-                evidence[name] = value.clone();
-            }
-        }
-        for key in keys {
-            let provenance = format!(
-                "mock: sample session, made by dui, for the key read at {}",
-                key.read_at
-            );
-            if let Some(names) = evidence["keys"][key.store].as_array_mut() {
-                names.push(json!(key.key));
-            }
-            evidence["keySources"][key.name()] = json!("sample");
-            if let Some(all) = evidence["provenance"].as_object_mut() {
-                insert(all, key, json!(provenance));
-            }
-            if let Some(values) = evidence["mockValues"].as_array_mut() {
-                values.push(json!({
-                    "expression": format!("execution.{}", key.name()),
-                    "value": SAMPLES[0],
-                    "provenance": provenance,
-                }));
-            }
-        }
-        evidence
-    }
 }
 
-/// Puts a value under the store of a key.
-fn insert(stores: &mut Map<String, Value>, key: &SampleKey, value: Value) {
-    let store = stores.entry(key.store).or_insert_with(|| json!({}));
-    if let Some(store) = store.as_object_mut() {
-        store.insert(key.key.clone(), value);
-    }
+fn samples_of(keys: &[SampleKey], sample: &str) -> Vec<SessionValue> {
+    keys.iter()
+        .map(|key| SessionValue::sample(key, sample))
+        .collect()
 }
 
 /// The page a run ended in, without the text of the sample itself.

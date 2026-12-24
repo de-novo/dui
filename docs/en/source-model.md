@@ -2026,8 +2026,17 @@ The worker also records runtime `localStorage`, `sessionStorage`, and cookie rea
 
 When the run is sent to another address, such as a login page, and it read keys that nothing states, the failure says `needs a session` and names them, and the execution evidence lists them in `needsSession`, for example `["storage.token"]`. When it fails at its own address, the keys can be preferences, such as a theme. The failure then gives its own reason first and says that nothing was found under the keys. Supply them in a state, in `dui.json` or in a storage state file. A state that supplies a key always comes before a sample of dui.
 
+<a id="own-sign-in"></a>
+**Signing in with the application's own form (decided 2026-12-25).** What an application stores after a login has a shape that only its own code knows. When a run without a session ends at a sign-in form that is filled in already, as in a demonstration, dui submits that form and lets the application write the value itself. This comes after a session that the project states and before a sample.
+
+- **Which form.** The only form of the page that asks for a password that exists. A field for a new one (`autocomplete="new-password"`) makes it another form. dui types nothing: every text field must have a value already.
+- **How it is submitted.** Once, with `requestSubmit` and the form's own submit button, so that the validation of the browser and of the application runs. A disabled button or a refused value ends the attempt.
+- **What it may ask.** Nothing leaves dui, and nothing is sent to a running server. As soon as a request has no answer in the selected state, or the page leaves the form itself to the server, there is no state, and the failure says `the sign-in at <page> asks a backend` with the requests.
+- **What is kept.** The values that the form added to `localStorage`, `sessionStorage` and the cookies. The state `<state>@session` holds them for every screen, so a project signs in once. dui keeps them under `~/.dui/cache/sign-ins` and signs in again when a file that the sign-in read has changed. A screen counts as opened only when its own run proves it and reads one of the values.
+- **How it is marked.** Each value is in `mockValues` with the provenance `mock: signed in by the app's own form at <page>`, and the session evidence has the source `own-form`.
+
 <a id="sample-session"></a>
-**Sample session (decided 2026-12-25).** A login is a state of the screen, not its end. When the application needs a stored key and nothing states its content, dui offers the state `<state>@session`, which stores a sample text under the key. The state it belongs to gets nothing.
+**Sample session (decided 2026-12-25).** A login is a state of the screen, not its end. When the application needs a stored key, nothing states its content and its own form does not supply it, dui offers the state `<state>@session`, which stores a sample text under the key. The state it belongs to gets nothing.
 
 - **Which keys.** Only keys that the application's own source reads: a proven `sessionReads` entry outside `node_modules`, read as absent by the run. Other keys, such as those of a library, are listed in `needsSession` and get no sample. Each key is tried alone first, so that the state holds only what opens the screen. At most six runs are spent on this.
 - **Whether a sample is enough.** The screen runs with two different texts. When both runs end at the same address with the same page, apart from the text itself, the application needs the presence of the key and not its content. In every other case, for example when it parses the value and fails, there is no such state and the failure stays `needs a session`.

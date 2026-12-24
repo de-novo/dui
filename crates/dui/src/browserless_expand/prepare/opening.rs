@@ -8,22 +8,23 @@
 
 use super::{
     super::{
-        hashing::sha256_hex, probe_context::ProbeContext, request::PrepareModelRequest,
+        probe_context::ProbeContext, request::PrepareModelRequest,
         routes::observed_routing_mode_from_output, runtime_rounds::context_with_hash_route,
         session_material::observed_storage_reads,
     },
     first_run::execute_first,
+    kept,
     plan::ExecutionPlan,
-    sample_session::{Chosen, Search},
+    session_search::{Chosen, Search, Session},
 };
 use crate::session_state::SampleKey;
 use dui_core::source_model::SourceModel;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{fs, path::PathBuf};
+use std::path::PathBuf;
 
 /// Changes when the meaning of an entry does.
-const FORMAT: u32 = 1;
+const FOLDER: &str = "screen-openings/v1";
 
 #[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
 enum Shown {
@@ -34,6 +35,8 @@ enum Shown {
         keys: Vec<(String, String)>,
         settled_url: Value,
     },
+    /// The screen after signing in with the application's form at `form`.
+    SignedIn { form: String },
     /// The screen that the application goes to without a session.
     SignedOut,
 }
@@ -46,20 +49,19 @@ pub(super) struct Opening {
 
 impl Opening {
     fn of(plan: &ExecutionPlan, chosen: &Chosen) -> Self {
-        let shown = if !chosen.keys.is_empty() {
-            let evidence = chosen.run.active.session_evidence.as_ref();
-            Shown::Sample {
-                keys: chosen
-                    .keys
+        let evidence = chosen.run.active.session_evidence.as_ref();
+        let settled_url = evidence.map_or(Value::Null, |all| all["defaultSettledUrl"].clone());
+        let shown = match &chosen.session {
+            Session::Sample(keys) => Shown::Sample {
+                keys: keys
                     .iter()
                     .map(|key| (key.store.to_owned(), key.key.clone()))
                     .collect(),
-                settled_url: evidence.map_or(Value::Null, |all| all["defaultSettledUrl"].clone()),
-            }
-        } else if chosen.offered.is_some() {
-            Shown::SignedOut
-        } else {
-            Shown::Screen
+                settled_url,
+            },
+            Session::Own { form } => Shown::SignedIn { form: form.clone() },
+            Session::None if chosen.offered.is_some() => Shown::SignedOut,
+            Session::None => Shown::Screen,
         };
         Self {
             behind_hash: is_behind_hash(&chosen.run.active) && !is_behind_hash(&plan.context),
@@ -98,10 +100,11 @@ impl Opening {
                     .collect::<Option<Vec<_>>>()?;
                 search.reopened(keys, settled_url)?
             }
+            Shown::SignedIn { form } => search.signed_in(form).ok()?,
             Shown::SignedOut => search.signed_out()?,
         };
         let output = &chosen.run.output;
-        (asks_for_keys(output, &chosen.keys)
+        (asks_for_keys(output, chosen.session.sample_keys())
             && (!self.behind_hash || keeps_routes_behind_hash(output)))
         .then_some(chosen)
     }
@@ -130,55 +133,40 @@ pub(super) fn reopen(
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Option<Chosen> {
-    let bytes = fs::read(entry_path(request, plan)?).ok()?;
-    serde_json::from_slice::<Opening>(&bytes)
-        .ok()?
-        .reopen(model, request, plan)
+    kept::read::<Opening>(&place(request, plan)?)?.reopen(model, request, plan)
 }
 
-/// Keeps how `chosen` was opened for the next execution. A memory that cannot be written costs
-/// that execution its search and nothing else.
+/// Keeps how `chosen` was opened for the next execution.
 pub(super) fn remember(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan, chosen: &Chosen) {
-    let Some(path) = entry_path(request, plan) else {
+    let Some(place) = place(request, plan) else {
         return;
     };
     let opening = Opening::of(plan, chosen);
     if opening.is_plain() {
         // Nothing to remember; an entry of an earlier version of the application goes.
-        fs::remove_file(path).unwrap_or_default();
-        return;
+        kept::remove(&place);
+    } else {
+        kept::write(&place, &opening);
     }
-    let (Some(folder), Ok(bytes)) = (path.parent(), serde_json::to_vec(&opening)) else {
-        return;
-    };
-    let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
-    fs::create_dir_all(folder)
-        .and_then(|()| fs::write(&temporary, bytes))
-        .and_then(|()| fs::rename(&temporary, &path))
-        .unwrap_or_default();
 }
 
 /// The place of an entry. It names the request and not the build, because it is for the next one.
-fn entry_path(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
+fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
     let context = &plan.context;
     if context.redirect.is_some() {
         return None;
     }
-    let key = json!({
-        "format": FORMAT,
-        "project": context.project_root,
-        // A document that the server entry rendered has a new place each time.
-        "document": context.server_html_tempdir.is_none().then_some(&context.html),
-        "url": context.base_url,
-        "component": request.component,
-        "state": request.state,
-        "inputs": request.inputs,
-    });
-    let name = sha256_hex(&serde_json::to_vec(&key).ok()?);
-    Some(
-        PathBuf::from(std::env::var_os("HOME")?)
-            .join(".dui/cache/screen-openings/v1")
-            .join(format!("{name}.json")),
+    kept::place(
+        FOLDER,
+        &json!({
+            "project": context.project_root,
+            // A document that the server entry rendered has a new place each time.
+            "document": context.server_html_tempdir.is_none().then_some(&context.html),
+            "url": context.base_url,
+            "component": request.component,
+            "state": request.state,
+            "inputs": request.inputs,
+        }),
     )
 }
 

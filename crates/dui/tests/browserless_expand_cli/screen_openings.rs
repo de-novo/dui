@@ -28,16 +28,19 @@ fn application(key: &str, text: &str, reads_the_path: bool) -> String {
     )
 }
 
-struct App {
+pub(crate) struct App {
     directory: tempfile::TempDir,
 }
 
 impl App {
     fn new(script: &str) -> Self {
-        let directory = tempfile::tempdir().expect("fixture");
         let routes = [("/admin", "Admin"), ("/login", "Login")];
-        let states = json!({"default":{}});
-        write_observed_redirect_fixture(directory.path(), script, &routes, states);
+        Self::with(script, &routes, json!({"default":{}}))
+    }
+
+    pub(crate) fn with(script: &str, routes: &[(&str, &str)], states: Value) -> Self {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_observed_redirect_fixture(directory.path(), script, routes, states);
         let app = Self { directory };
         let read = |key: &str, id: &str| {
             let mut read = compiler_session_read(json!(key), json!({"kind":"string"}));
@@ -53,12 +56,16 @@ impl App {
         self.directory.path()
     }
 
-    fn save(&self, script: &str) {
+    pub(crate) fn save(&self, script: &str) {
         fs::write(self.root().join("project/dist/main.js"), script).expect("built script");
     }
 
     /// The execution of `/admin` in `state` and the text of its expanded model.
-    fn show(&self, state: Option<&str>) -> (Value, String) {
+    pub(crate) fn show(&self, state: Option<&str>) -> (Value, String) {
+        self.show_route("/admin", state)
+    }
+
+    pub(crate) fn show_route(&self, route: &str, state: Option<&str>) -> (Value, String) {
         let out = self.root().join("out.json");
         let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
         command
@@ -67,7 +74,7 @@ impl App {
             .arg(self.root().join("model/source-model.json"))
             .args([
                 "--screen",
-                "route:/admin",
+                &format!("route:{route}"),
                 "--width",
                 "1440",
                 "--height",
@@ -85,8 +92,9 @@ impl App {
         (report["execution"].clone(), expanded)
     }
 
-    fn entries(&self) -> Vec<PathBuf> {
-        let folder = self.root().join("home/.dui/cache/screen-openings/v1");
+    /// What dui keeps for the next execution under this name.
+    pub(crate) fn kept(&self, name: &str) -> Vec<PathBuf> {
+        let folder = self.root().join("home/.dui/cache").join(name).join("v1");
         let entries = fs::read_dir(folder).into_iter().flatten().flatten();
         entries.map(|entry| entry.path()).collect()
     }
@@ -98,7 +106,7 @@ fn after_a_save_a_screen_opens_with_what_the_last_run_learned() {
     let (execution, expanded) = app.show(None);
     assert_eq!(execution["status"], "executed", "{execution}");
     assert!(expanded.contains("First at /admin"), "{expanded}");
-    let [entry] = &app.entries()[..] else {
+    let [entry] = &app.kept("screen-openings")[..] else {
         panic!("one entry for one screen");
     };
     // A mark that only an execution that starts from the entry can show.
@@ -145,7 +153,7 @@ fn the_page_without_a_session_opens_at_once_too() {
     let app = App::new(&application("account", "First", false));
     let (_, expanded) = app.show(Some("default"));
     assert!(expanded.contains("First at /login"), "{expanded}");
-    assert_eq!(app.entries().len(), 1);
+    assert_eq!(app.kept("screen-openings").len(), 1);
     app.save(&application("account", "Second", false));
     let (execution, expanded) = app.show(Some("default"));
     assert!(expanded.contains("Second at /login"), "{expanded}");

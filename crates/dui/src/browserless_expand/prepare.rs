@@ -23,8 +23,8 @@ use report::write_execution_report_augmented;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
-use sample_session::{choose_run, record_session_states};
 use serde_json::{Map, Value, json};
+use session_search::{choose_run, record_session_states};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use stop::Stop;
@@ -33,15 +33,18 @@ mod built_document;
 mod client_entry;
 mod first_run;
 mod follow;
+mod kept;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
 mod opening;
+mod own_sign_in;
 mod plan;
 mod report;
 mod reuse;
 mod route_document;
-mod sample_session;
+mod session_search;
+mod session_values;
 mod stop;
 mod worker_settings;
 
@@ -145,6 +148,8 @@ fn prepare_executed<'a>(
             observed_redirect,
         )?);
     }
+    let mut files = files;
+    files.extend(chosen.files);
     let mut run = ExecutedRun::new(output, executed, files);
     let resource_rounds = run
         .output

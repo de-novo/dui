@@ -33,10 +33,6 @@ impl SampleKey {
     pub(crate) fn is_read_by(&self, read: &ObservedStorageRead) -> bool {
         store_name(read.mechanism) == Some(self.store) && read.key == self.key
     }
-
-    pub(crate) fn name(&self) -> String {
-        format!("{}.{}", self.store, self.key)
-    }
 }
 
 /// Whether the source at `location` belongs to an installed package, where Node resolves them.
@@ -108,7 +104,10 @@ mod tests {
         let reads = ["lib.cache", "account", "account", "unknown"].map(observed);
         let keys = sample_keys(&model, &reads);
         assert_eq!(keys.len(), 1);
-        assert_eq!(keys[0].name(), "storage.account");
+        assert_eq!(
+            (keys[0].store, keys[0].key.as_str()),
+            ("storage", "account")
+        );
         assert_eq!(keys[0].read_at, "src/auth.ts:7");
     }
 }
