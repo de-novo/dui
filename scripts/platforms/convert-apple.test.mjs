@@ -701,7 +701,8 @@ test("what does not convert says why, and names an input that exists", () => {
       const [path] = inputs;
       const result = convertElement([fact(platform + "/" + path, 1)]);
       assert.deepEqual(result.style, [], path);
-      assert.match(result.unresolvedStyle[0].reason, /^Not converted: /);
+      const says = reason === "surroundings" ? /^It depends on / : /^Not converted: /;
+      assert.match(result.unresolvedStyle[0].reason, says);
     }
   assert.equal(measured.schemaVersion, 1);
 });

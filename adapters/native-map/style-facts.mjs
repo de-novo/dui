@@ -11,6 +11,7 @@ import { OPEN_FLUTTER_GROUPS } from "./open-flutter-kinds.mjs";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
+import { outlineGap } from "./apple-outlines.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 import { namedCalls, namedValues } from "./named-values.mjs";
 import { definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./native-inputs.mjs";
@@ -640,6 +641,8 @@ function failed(rule, input, from, reason) {
   return results;
 }
 
+const gapOf = (value, size) => modelGap(value, size) ?? outlineGap(value, size) ?? "Unresolved native style value or unit";
+
 // `siblings` reads another resolved input of the same element by its defining name.
 export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }) {
   const input = platform + "/" + path;
@@ -651,7 +654,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     const results = convertCompound(rule, given);
     if (!results) {
       const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
-      return failed(rule, input, from, sided ? DIRECTION_REASON : (modelGap(value, size) ?? "Unresolved native style value or unit"));
+      return failed(rule, input, from, sided ? DIRECTION_REASON : gapOf(value, size));
     }
     const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
@@ -684,7 +687,7 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
         : namedValues.has(input) || namedCalls.has(input)
           ? "A named value sets nothing by itself; another input reads it"
           : "Unmapped native style input"
-      : (modelGap(value, size) ?? "Unresolved native style value or unit");
+      : gapOf(value, size);
     return failed(rule, input, from, reason);
   }
   return [

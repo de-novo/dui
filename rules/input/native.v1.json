@@ -23973,6 +23973,126 @@
       }
     },
     {
+      "input": "iOS/QuartzCore.CATextLayer.font",
+      "writes": [
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "familyName"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "field": "families"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "keyword",
+          "values": {
+            "default": "system-ui",
+            "serif": "ui-serif",
+            "monospaced": "ui-monospace",
+            "rounded": "ui-rounded"
+          },
+          "field": "design"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "values": {
+            "ultraLight": 100,
+            "thin": 200,
+            "light": 300,
+            "regular": 400,
+            "medium": 500,
+            "semibold": 600,
+            "bold": 700,
+            "heavy": 800,
+            "black": 900
+          },
+          "field": "weight",
+          "unset": true
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "keyword",
+          "values": {
+            "compressed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 47,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "condensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "semiCondensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 80,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "standard": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 100,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "expanded": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 132,
+                  "origin": "explicit"
+                }
+              ]
+            }
+          },
+          "field": "width",
+          "unset": true
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          },
+          "field": "italic",
+          "unset": true
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "features",
+          "unset": true
+        }
+      ],
+      "ignore": [
+        "pointSize"
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CATextLayer.fontSize",
       "property": "fontSize",
       "kind": "dp"
@@ -25361,6 +25481,19 @@
       ]
     },
     {
+      "input": "iOS/SwiftUICore.Shape.path(in:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "shapePath",
+          "fields": {
+            "shape": "self",
+            "rect": "rect"
+          }
+        }
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.Shape.stroke(_:style:antialiased:)",
       "writes": [
         {
@@ -25797,6 +25930,11 @@
           "field": "shape.box"
         },
         {
+          "property": "boxShape",
+          "kind": "outlineBox",
+          "field": "shape.outline"
+        },
+        {
           "property": "concentricCornerMinimum",
           "kind": "concentricMinimum",
           "field": "shape.concentricShape"
@@ -26015,6 +26153,11 @@
           "property": "clipShape",
           "kind": "shapeClip",
           "field": "shape.inscribed"
+        },
+        {
+          "property": "clipShape",
+          "kind": "outlineClip",
+          "field": "shape.outline"
         },
         {
           "property": "concentricCornerMinimum",
@@ -29444,6 +29587,11 @@
         },
         {
           "property": "fontFamily",
+          "kind": "families",
+          "field": "families"
+        },
+        {
+          "property": "fontFamily",
           "kind": "keyword",
           "values": {
             "default": "system-ui",
@@ -29490,6 +29638,16 @@
                 {
                   "tag": "wdth",
                   "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "semiCondensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 80,
                   "origin": "explicit"
                 }
               ]
@@ -32753,6 +32911,111 @@
       "kind": "opacity"
     },
     {
+      "input": "macOS/QuartzCore.CATextLayer.font",
+      "writes": [
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "familyName"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "keyword",
+          "values": {
+            "default": "system-ui",
+            "serif": "ui-serif",
+            "monospaced": "ui-monospace",
+            "rounded": "ui-rounded"
+          },
+          "field": "design"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "values": {
+            "ultraLight": 100,
+            "thin": 200,
+            "light": 300,
+            "regular": 400,
+            "medium": 500,
+            "semibold": 600,
+            "bold": 700,
+            "heavy": 800,
+            "black": 900
+          },
+          "field": "weight",
+          "unset": true
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "keyword",
+          "values": {
+            "compressed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 47,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "condensed": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 60,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "standard": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 100,
+                  "origin": "explicit"
+                }
+              ]
+            },
+            "expanded": {
+              "kind": "fontVariationAxes",
+              "axes": [
+                {
+                  "tag": "wdth",
+                  "value": 132,
+                  "origin": "explicit"
+                }
+              ]
+            }
+          },
+          "field": "width",
+          "unset": true
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          },
+          "field": "italic",
+          "unset": true
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "features",
+          "unset": true
+        }
+      ],
+      "ignore": [
+        "pointSize"
+      ]
+    },
+    {
       "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
       "writes": [
         {
@@ -34046,7 +34309,7 @@
     },
     {
       "input": "iOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
-      "reason": "context"
+      "reason": "surroundings"
     },
     {
       "input": "iOS/SwiftUICore.View.background(_:alignment:)",
@@ -34074,7 +34337,7 @@
     },
     {
       "input": "iOS/SwiftUICore.View.frame()",
-      "reason": "context"
+      "reason": "not-visual"
     },
     {
       "input": "iOS/SwiftUICore.View.mask(_:)",
@@ -34110,7 +34373,7 @@
     },
     {
       "input": "macOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
-      "reason": "context"
+      "reason": "surroundings"
     },
     {
       "input": "macOS/SwiftUICore.View.background(_:alignment:)",
@@ -34134,7 +34397,7 @@
     },
     {
       "input": "macOS/SwiftUICore.View.frame()",
-      "reason": "context"
+      "reason": "not-visual"
     },
     {
       "input": "macOS/SwiftUICore.View.mask(_:)",

@@ -2332,6 +2332,33 @@
      "inputs": [
       "UIKit.UIView.contentCompressionResistancePriority(for:)"
      ]
+    },
+    {
+     "as": "SwiftUICore.Shape.path(in:)",
+     "inputs": [
+      "SwiftUI.ButtonBorderShape.path(in:)",
+      "SwiftUICore.AnyShape.path(in:)",
+      "SwiftUICore.Capsule.path(in:)",
+      "SwiftUICore.Circle.path(in:)",
+      "SwiftUICore.ConcentricRectangle.path(in:)",
+      "SwiftUICore.ContainerRelativeShape.path(in:)",
+      "SwiftUICore.DefaultGlassEffectShape.path(in:)",
+      "SwiftUICore.Ellipse.path(in:)",
+      "SwiftUICore.OffsetShape.path(in:)",
+      "SwiftUICore.Path.path(in:)",
+      "SwiftUICore.Rectangle.path(in:)",
+      "SwiftUICore.RotatedShape.path(in:)",
+      "SwiftUICore.RoundedRectangle.path(in:)",
+      "SwiftUICore.ScaledShape.path(in:)",
+      "SwiftUICore.TransformedShape.path(in:)",
+      "SwiftUICore.UnevenRoundedRectangle.path(in:)"
+     ]
+    },
+    {
+     "as": "QuartzCore.CALayer.shadowPath",
+     "inputs": [
+      "UIKit.UIShadowProperties.path"
+     ]
     }
    ],
    "bundles": [
@@ -3240,11 +3267,25 @@
       "UIKit.UIFont.fontDescriptor",
       "UIKit.UIFont.fontName",
       "UIKit.UIFont.pointSize",
+      "UIKit.UIFontDescriptor.AttributeName.cascadeList",
+      "UIKit.UIFontDescriptor.AttributeName.face",
       "UIKit.UIFontDescriptor.AttributeName.family",
+      "UIKit.UIFontDescriptor.AttributeName.featureSettings",
+      "UIKit.UIFontDescriptor.AttributeName.matrix",
       "UIKit.UIFontDescriptor.AttributeName.size",
+      "UIKit.UIFontDescriptor.AttributeName.textStyle",
+      "UIKit.UIFontDescriptor.AttributeName.traits",
+      "UIKit.UIFontDescriptor.FeatureKey.featureIdentifier",
+      "UIKit.UIFontDescriptor.FeatureKey.selector",
+      "UIKit.UIFontDescriptor.TraitKey.slant",
+      "UIKit.UIFontDescriptor.TraitKey.symbolic",
+      "UIKit.UIFontDescriptor.TraitKey.weight",
+      "UIKit.UIFontDescriptor.TraitKey.width",
       "UIKit.UIFontDescriptor.fontAttributes",
+      "UIKit.UIFontDescriptor.matrix",
       "UIKit.UIFontDescriptor.pointSize",
-      "UIKit.UIFontDescriptor.postscriptName"
+      "UIKit.UIFontDescriptor.postscriptName",
+      "UIKit.UIFontDescriptor.symbolicTraits"
      ]
     },
     {
@@ -3497,69 +3538,8 @@
      "reason": "context",
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
-      "SwiftUI.ButtonBorderShape.inset(by:)",
-      "SwiftUI.ButtonBorderShape.path(in:)",
       "SwiftUI.ButtonBorderShape.roundedRectangle",
-      "SwiftUI.Shape.buttonBorder",
-      "SwiftUICore.AnyShape.path(in:)",
-      "SwiftUICore.Capsule.corners(in:)",
-      "SwiftUICore.Capsule.inset(by:)",
-      "SwiftUICore.Capsule.layoutDirectionBehavior",
-      "SwiftUICore.Capsule.path(in:)",
-      "SwiftUICore.Circle.corners(in:)",
-      "SwiftUICore.Circle.inset(by:)",
-      "SwiftUICore.Circle.layoutDirectionBehavior",
-      "SwiftUICore.Circle.path(in:)",
-      "SwiftUICore.ConcentricRectangle.path(in:)",
-      "SwiftUICore.ContainerRelativeShape.inset(by:)",
-      "SwiftUICore.ContainerRelativeShape.path(in:)",
-      "SwiftUICore.DefaultGlassEffectShape.layoutDirectionBehavior",
-      "SwiftUICore.DefaultGlassEffectShape.path(in:)",
       "SwiftUICore.EdgeInsets.inset(by:edges:)",
-      "SwiftUICore.Ellipse.inset(by:)",
-      "SwiftUICore.Ellipse.layoutDirectionBehavior",
-      "SwiftUICore.Ellipse.path(in:)",
-      "SwiftUICore.InsettableShape.inset(by:)",
-      "SwiftUICore.OffsetShape.inset(by:)",
-      "SwiftUICore.OffsetShape.layoutDirectionBehavior",
-      "SwiftUICore.OffsetShape.path(in:)",
-      "SwiftUICore.Path.intersection(_:eoFill:)",
-      "SwiftUICore.Path.path(in:)",
-      "SwiftUICore.Path.symmetricDifference(_:eoFill:)",
-      "SwiftUICore.Path.union(_:eoFill:)",
-      "SwiftUICore.Rectangle.corners(in:)",
-      "SwiftUICore.Rectangle.inset(by:)",
-      "SwiftUICore.Rectangle.layoutDirectionBehavior",
-      "SwiftUICore.Rectangle.path(in:)",
-      "SwiftUICore.RectangleCornerInsets.init(topLeading:topTrailing:bottomLeading:bottomTrailing:)",
-      "SwiftUICore.RotatedShape.inset(by:)",
-      "SwiftUICore.RotatedShape.layoutDirectionBehavior",
-      "SwiftUICore.RotatedShape.path(in:)",
-      "SwiftUICore.RoundedRectangle.corners(in:)",
-      "SwiftUICore.RoundedRectangle.inset(by:)",
-      "SwiftUICore.RoundedRectangle.layoutDirectionBehavior",
-      "SwiftUICore.RoundedRectangle.path(in:)",
-      "SwiftUICore.RoundedRectangularShape.corners(in:)",
-      "SwiftUICore.ScaledShape.layoutDirectionBehavior",
-      "SwiftUICore.ScaledShape.path(in:)",
-      "SwiftUICore.Shape.containerRelative",
-      "SwiftUICore.Shape.intersection(_:eoFill:)",
-      "SwiftUICore.Shape.layoutDirectionBehavior",
-      "SwiftUICore.Shape.path(in:)",
-      "SwiftUICore.Shape.scale(_:anchor:)",
-      "SwiftUICore.Shape.scale(x:y:anchor:)",
-      "SwiftUICore.Shape.size(_:)",
-      "SwiftUICore.Shape.size(_:anchor:)",
-      "SwiftUICore.Shape.size(width:height:)",
-      "SwiftUICore.Shape.size(width:height:anchor:)",
-      "SwiftUICore.Shape.symmetricDifference(_:eoFill:)",
-      "SwiftUICore.Shape.transform(_:)",
-      "SwiftUICore.Shape.union(_:eoFill:)",
-      "SwiftUICore.TransformedShape.layoutDirectionBehavior",
-      "SwiftUICore.TransformedShape.path(in:)",
-      "SwiftUICore.UnevenRoundedRectangle.corners(in:)",
-      "SwiftUICore.UnevenRoundedRectangle.inset(by:)",
-      "SwiftUICore.UnevenRoundedRectangle.path(in:)",
       "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
       "UIKit.UIFocusHaloEffect.init(path:)",
       "UIKit.UIFocusHaloEffect.init(rect:)",
@@ -3581,7 +3561,6 @@
       "UIKit.UIPreviewParameters.init(textLineRects:)",
       "UIKit.UIPreviewParameters.shadowPath",
       "UIKit.UIPreviewParameters.visiblePath",
-      "UIKit.UIShadowProperties.path",
       "UIKit.UIShape.Resolved.inset(by:)",
       "UIKit.UIShape.capsule",
       "UIKit.UIShape.circle",
@@ -3683,23 +3662,13 @@
       "SwiftUI.Scene.windowToolbarLabelStyle(fixed:)",
       "SwiftUI.SpacerSizing.fixed",
       "SwiftUI.SpacerSizing.flexible",
-      "SwiftUI.View.containerRelativeFrame(_:alignment:)",
-      "SwiftUI.View.containerRelativeFrame(_:alignment:_:)",
-      "SwiftUI.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
-      "SwiftUI.View.gridCellUnsizedAxes(_:)",
       "SwiftUI.View.presentationCompactAdaptation(_:)",
       "SwiftUI.View.presentationCompactAdaptation(horizontal:vertical:)",
       "SwiftUI.View.presentationDetents(_:)",
       "SwiftUI.View.presentationDetents(_:selection:)",
       "SwiftUI.View.presentationSizing(_:)",
       "SwiftUI.ViewThatFits.init(in:content:)",
-      "SwiftUICore.EnvironmentValues.buttonSizing",
-      "SwiftUICore.View.alignmentGuide(_:computeValue:)",
-      "SwiftUICore.View.buttonSizing(_:)",
       "SwiftUICore.View.containerShape(_:)",
-      "SwiftUICore.View.position(_:)",
-      "SwiftUICore.View.position(x:y:)",
-      "SwiftUICore.View.visualEffect(_:)",
       "UIKit.NSCollectionLayoutAnchor.edges",
       "UIKit.NSCollectionLayoutAnchor.init(edges:)",
       "UIKit.NSCollectionLayoutAnchor.init(edges:absoluteOffset:)",
@@ -3839,8 +3808,6 @@
       "SwiftUICore.EnvironmentValues.dynamicTypeSize",
       "SwiftUICore.EnvironmentValues.legibilityWeight",
       "SwiftUICore.EnvironmentValues.sizeCategory",
-      "SwiftUICore.ScaledMetric.init(wrappedValue:)",
-      "SwiftUICore.ScaledMetric.init(wrappedValue:relativeTo:)",
       "SwiftUICore.View.dynamicTypeSize(_:)",
       "UIKit.UIApplication.preferredContentSizeCategory",
       "UIKit.UICellAccessory.LabelOptions.adjustsFontForContentSizeCategory",
@@ -3852,15 +3819,6 @@
       "UIKit.UIContentSizeCategory.medium",
       "UIKit.UIContentSizeCategory.small",
       "UIKit.UIContentSizeCategoryAdjusting.adjustsFontForContentSizeCategory",
-      "UIKit.UIFont.TextStyle.extraLargeTitle",
-      "UIKit.UIFont.TextStyle.extraLargeTitle2",
-      "UIKit.UIFontMetrics.init(forTextStyle:)",
-      "UIKit.UIFontMetrics.scaledFont(for:)",
-      "UIKit.UIFontMetrics.scaledFont(for:compatibleWith:)",
-      "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:)",
-      "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:compatibleWith:)",
-      "UIKit.UIFontMetrics.scaledValue(for:)",
-      "UIKit.UIFontMetrics.scaledValue(for:compatibleWith:)",
       "UIKit.UIListContentConfiguration.TextProperties.adjustsFontForContentSizeCategory",
       "UIKit.UIMutableTraits.legibilityWeight",
       "UIKit.UIMutableTraits.preferredContentSizeCategory",
@@ -4783,11 +4741,28 @@
       "SwiftUICore.Anchor.Source.topTrailing",
       "SwiftUICore.Anchor.Source.trailing",
       "SwiftUICore.Binding.constant(_:)",
+      "SwiftUICore.Capsule.corners(in:)",
+      "SwiftUICore.Capsule.layoutDirectionBehavior",
+      "SwiftUICore.Circle.corners(in:)",
+      "SwiftUICore.Circle.layoutDirectionBehavior",
+      "SwiftUICore.DefaultGlassEffectShape.layoutDirectionBehavior",
+      "SwiftUICore.Ellipse.layoutDirectionBehavior",
       "SwiftUICore.FormatStyle.offset(to:allowedFields:maxFieldCount:sign:)",
+      "SwiftUICore.OffsetShape.layoutDirectionBehavior",
+      "SwiftUICore.Rectangle.corners(in:)",
+      "SwiftUICore.Rectangle.layoutDirectionBehavior",
+      "SwiftUICore.RectangleCornerInsets.init(topLeading:topTrailing:bottomLeading:bottomTrailing:)",
+      "SwiftUICore.RotatedShape.layoutDirectionBehavior",
+      "SwiftUICore.RoundedRectangle.corners(in:)",
+      "SwiftUICore.RoundedRectangle.layoutDirectionBehavior",
+      "SwiftUICore.RoundedRectangularShape.corners(in:)",
+      "SwiftUICore.ScaledShape.layoutDirectionBehavior",
       "SwiftUICore.ScrollTarget.anchor",
       "SwiftUICore.SectionConfiguration.footer",
       "SwiftUICore.SectionConfiguration.header",
-      "SwiftUICore.Text.DateStyle.offset"
+      "SwiftUICore.Text.DateStyle.offset",
+      "SwiftUICore.TransformedShape.layoutDirectionBehavior",
+      "SwiftUICore.UnevenRoundedRectangle.corners(in:)"
      ]
     },
     {
@@ -5069,52 +5044,6 @@
       "UIKit.UIColorEffect.init(color:)",
       "UIKit.UIVibrancyEffect.init(blurEffect:)",
       "UIKit.UIVibrancyEffect.init(forBlurEffect:)"
-     ]
-    },
-    {
-     "reason": "resource",
-     "needs": "the font by its name",
-     "inputs": [
-      "QuartzCore.CATextLayer.font",
-      "UIKit.UIFont.init(name:size:)",
-      "UIKit.UIFontDescriptor.AttributeName.cascadeList",
-      "UIKit.UIFontDescriptor.AttributeName.face",
-      "UIKit.UIFontDescriptor.AttributeName.featureSettings",
-      "UIKit.UIFontDescriptor.AttributeName.matrix",
-      "UIKit.UIFontDescriptor.AttributeName.textStyle",
-      "UIKit.UIFontDescriptor.AttributeName.traits",
-      "UIKit.UIFontDescriptor.FeatureKey.featureIdentifier",
-      "UIKit.UIFontDescriptor.FeatureKey.selector",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classClarendonSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classFreeformSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classModernSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classOldStyleSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classOrnamentals",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classSansSerif",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classScripts",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classSlabSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classSymbolic",
-      "UIKit.UIFontDescriptor.SymbolicTraits.classTransitionalSerifs",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitBold",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitCondensed",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitExpanded",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitItalic",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitMonoSpace",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitUIOptimized",
-      "UIKit.UIFontDescriptor.TraitKey.slant",
-      "UIKit.UIFontDescriptor.TraitKey.symbolic",
-      "UIKit.UIFontDescriptor.TraitKey.weight",
-      "UIKit.UIFontDescriptor.TraitKey.width",
-      "UIKit.UIFontDescriptor.addingAttributes(_:)",
-      "UIKit.UIFontDescriptor.init(fontAttributes:)",
-      "UIKit.UIFontDescriptor.init(name:matrix:)",
-      "UIKit.UIFontDescriptor.init(name:size:)",
-      "UIKit.UIFontDescriptor.matrix",
-      "UIKit.UIFontDescriptor.symbolicTraits",
-      "UIKit.UIFontDescriptor.withFace(_:)",
-      "UIKit.UIFontDescriptor.withFamily(_:)",
-      "UIKit.UIFontDescriptor.withMatrix(_:)",
-      "UIKit.UIFontDescriptor.withSymbolicTraits(_:)"
      ]
     },
     {
@@ -5461,6 +5390,29 @@
      "needs": "the properties the dictionary names",
      "inputs": [
       "QuartzCore.CAEmitterCell.style"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/SwiftUICore.Shape.path(in:)",
+     "inputs": [
+      "SwiftUICore.Shape.layoutDirectionBehavior"
+     ]
+    },
+    {
+     "reason": "surroundings",
+     "needs": "the size of the room or the container around the view, its own laid-out size, or what the app's code returned",
+     "inputs": [
+      "SwiftUI.View.containerRelativeFrame(_:alignment:)",
+      "SwiftUI.View.containerRelativeFrame(_:alignment:_:)",
+      "SwiftUI.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
+      "SwiftUI.View.gridCellUnsizedAxes(_:)",
+      "SwiftUICore.EnvironmentValues.buttonSizing",
+      "SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.position(_:)",
+      "SwiftUICore.View.position(x:y:)",
+      "SwiftUICore.View.visualEffect(_:)"
      ]
     }
    ]
@@ -6690,6 +6642,20 @@
      "inputs": [
       "AppKit.NSMutableParagraphStyle.tighteningFactorForTruncation"
      ]
+    },
+    {
+     "as": "SwiftUICore.Shape.path(in:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore._ShapeIntersection.path(in:)",
+      "SwiftUICore._ShapeLineIntersection.path(in:)",
+      "SwiftUICore._ShapeLineSubtraction.path(in:)",
+      "SwiftUICore._ShapeSubtraction.path(in:)",
+      "SwiftUICore._ShapeSymmetricDifference.path(in:)",
+      "SwiftUICore._ShapeUnion.path(in:)",
+      "SwiftUICore._SizedShape.path(in:)",
+      "SwiftUICore._TrimmedShape.path(in:)"
+     ]
     }
    ],
    "bundles": [
@@ -7373,80 +7339,10 @@
      "reason": "context",
      "needs": "the outline of the shape for its box: the points of its path",
      "inputs": [
-      "SwiftUI.ButtonBorderShape.inset(by:)",
-      "SwiftUI.ButtonBorderShape.path(in:)",
-      "SwiftUI.ButtonBorderShape.roundedRectangle",
       "SwiftUI.PointerStyle.link",
       "SwiftUI.PointerStyle.shape(_:eoFill:size:)",
-      "SwiftUI.SwiftUICore.Shape.buttonBorder",
-      "SwiftUICore.AnyShape.path(in:)",
-      "SwiftUICore.Capsule.corners(in:)",
-      "SwiftUICore.Capsule.inset(by:)",
-      "SwiftUICore.Capsule.layoutDirectionBehavior",
-      "SwiftUICore.Capsule.path(in:)",
-      "SwiftUICore.Circle.corners(in:)",
-      "SwiftUICore.Circle.inset(by:)",
-      "SwiftUICore.Circle.layoutDirectionBehavior",
-      "SwiftUICore.Circle.path(in:)",
-      "SwiftUICore.ConcentricRectangle.path(in:)",
-      "SwiftUICore.ContainerRelativeShape.inset(by:)",
-      "SwiftUICore.ContainerRelativeShape.path(in:)",
-      "SwiftUICore.DefaultGlassEffectShape.layoutDirectionBehavior",
-      "SwiftUICore.DefaultGlassEffectShape.path(in:)",
       "SwiftUICore.EdgeInsets.inset(by:edges:)",
-      "SwiftUICore.Ellipse.inset(by:)",
-      "SwiftUICore.Ellipse.layoutDirectionBehavior",
-      "SwiftUICore.Ellipse.path(in:)",
-      "SwiftUICore.OffsetShape.inset(by:)",
-      "SwiftUICore.OffsetShape.layoutDirectionBehavior",
-      "SwiftUICore.OffsetShape.path(in:)",
-      "SwiftUICore.Path.intersection(_:eoFill:)",
-      "SwiftUICore.Path.path(in:)",
-      "SwiftUICore.Path.symmetricDifference(_:eoFill:)",
-      "SwiftUICore.Path.union(_:eoFill:)",
-      "SwiftUICore.Rectangle.corners(in:)",
-      "SwiftUICore.Rectangle.inset(by:)",
-      "SwiftUICore.Rectangle.layoutDirectionBehavior",
-      "SwiftUICore.Rectangle.path(in:)",
-      "SwiftUICore.RotatedShape.inset(by:)",
-      "SwiftUICore.RotatedShape.layoutDirectionBehavior",
-      "SwiftUICore.RotatedShape.path(in:)",
-      "SwiftUICore.RoundedRectangle.corners(in:)",
-      "SwiftUICore.RoundedRectangle.inset(by:)",
-      "SwiftUICore.RoundedRectangle.layoutDirectionBehavior",
-      "SwiftUICore.RoundedRectangle.path(in:)",
-      "SwiftUICore.ScaledShape.layoutDirectionBehavior",
-      "SwiftUICore.ScaledShape.path(in:)",
-      "SwiftUICore.Shape.containerRelative",
-      "SwiftUICore.Shape.intersection(_:eoFill:)",
-      "SwiftUICore.Shape.layoutDirectionBehavior",
-      "SwiftUICore.Shape.scale(_:anchor:)",
-      "SwiftUICore.Shape.scale(x:y:anchor:)",
-      "SwiftUICore.Shape.size(_:)",
-      "SwiftUICore.Shape.size(_:anchor:)",
-      "SwiftUICore.Shape.size(width:height:)",
-      "SwiftUICore.Shape.size(width:height:anchor:)",
-      "SwiftUICore.Shape.symmetricDifference(_:eoFill:)",
-      "SwiftUICore.Shape.transform(_:)",
-      "SwiftUICore.Shape.union(_:eoFill:)",
-      "SwiftUICore.TransformedShape.layoutDirectionBehavior",
-      "SwiftUICore.TransformedShape.path(in:)",
-      "SwiftUICore.UnevenRoundedRectangle.corners(in:)",
-      "SwiftUICore.UnevenRoundedRectangle.inset(by:)",
-      "SwiftUICore.UnevenRoundedRectangle.path(in:)",
-      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
-      "SwiftUICore._ShapeIntersection.path(in:)",
-      "SwiftUICore._ShapeLineIntersection.path(in:)",
-      "SwiftUICore._ShapeLineSubtraction.path(in:)",
-      "SwiftUICore._ShapeSubtraction.path(in:)",
-      "SwiftUICore._ShapeSymmetricDifference.path(in:)",
-      "SwiftUICore._ShapeUnion.path(in:)",
-      "SwiftUICore._SizedShape.layoutDirectionBehavior",
-      "SwiftUICore._SizedShape.path(in:)",
-      "SwiftUICore._StrokedShape.layoutDirectionBehavior",
-      "SwiftUICore._StrokedShape.path(in:)",
-      "SwiftUICore._TrimmedShape.layoutDirectionBehavior",
-      "SwiftUICore._TrimmedShape.path(in:)"
+      "SwiftUICore.View.containerCornerOffset(_:sizeToFit:)"
      ]
     },
     {
@@ -7558,23 +7454,13 @@
       "SwiftUI.Scene.windowToolbarStyle(_:)",
       "SwiftUI.SpacerSizing.fixed",
       "SwiftUI.SpacerSizing.flexible",
-      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:)",
-      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:_:)",
-      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
-      "SwiftUI.SwiftUICore.View.gridCellUnsizedAxes(_:)",
       "SwiftUI.SwiftUICore.View.presentationCompactAdaptation(_:)",
       "SwiftUI.SwiftUICore.View.presentationCompactAdaptation(horizontal:vertical:)",
       "SwiftUI.SwiftUICore.View.presentationDetents(_:)",
       "SwiftUI.SwiftUICore.View.presentationDetents(_:selection:)",
       "SwiftUI.SwiftUICore.View.presentationSizing(_:)",
       "SwiftUI.WindowIdealSize.fitToContent",
-      "SwiftUICore.EnvironmentValues.buttonSizing",
-      "SwiftUICore.View.alignmentGuide(_:computeValue:)",
-      "SwiftUICore.View.buttonSizing(_:)",
-      "SwiftUICore.View.containerShape(_:)",
-      "SwiftUICore.View.position(_:)",
-      "SwiftUICore.View.position(x:y:)",
-      "SwiftUICore.View.visualEffect(_:)"
+      "SwiftUICore.View.containerShape(_:)"
      ]
     },
     {
@@ -8188,12 +8074,27 @@
       "SwiftUICore.Anchor.Source.topTrailing",
       "SwiftUICore.Anchor.Source.trailing",
       "SwiftUICore.Binding.constant(_:)",
+      "SwiftUICore.Capsule.corners(in:)",
+      "SwiftUICore.Capsule.layoutDirectionBehavior",
+      "SwiftUICore.Circle.corners(in:)",
+      "SwiftUICore.Circle.layoutDirectionBehavior",
       "SwiftUICore.ContentShapeKinds.focusEffect",
+      "SwiftUICore.DefaultGlassEffectShape.layoutDirectionBehavior",
+      "SwiftUICore.Ellipse.layoutDirectionBehavior",
       "SwiftUICore.Foundation.FormatStyle.offset(to:allowedFields:maxFieldCount:sign:)",
+      "SwiftUICore.OffsetShape.layoutDirectionBehavior",
+      "SwiftUICore.Rectangle.corners(in:)",
+      "SwiftUICore.Rectangle.layoutDirectionBehavior",
+      "SwiftUICore.RotatedShape.layoutDirectionBehavior",
+      "SwiftUICore.RoundedRectangle.corners(in:)",
+      "SwiftUICore.RoundedRectangle.layoutDirectionBehavior",
+      "SwiftUICore.ScaledShape.layoutDirectionBehavior",
       "SwiftUICore.ScrollTarget.anchor",
       "SwiftUICore.SectionConfiguration.footer",
       "SwiftUICore.SectionConfiguration.header",
       "SwiftUICore.Text.offset",
+      "SwiftUICore.TransformedShape.layoutDirectionBehavior",
+      "SwiftUICore.UnevenRoundedRectangle.corners(in:)",
       "SwiftUICore._AnchorTransformModifier.anchor",
       "SwiftUICore._AnchorTransformModifier.transform",
       "SwiftUICore._AnchorWritingModifier.anchor",
@@ -8204,7 +8105,10 @@
       "SwiftUICore._EnvironmentKeyTransformModifier.transform",
       "SwiftUICore._Placement.anchor",
       "SwiftUICore._PreferenceReadingView.transform",
-      "SwiftUICore._PreferenceTransformModifier.transform"
+      "SwiftUICore._PreferenceTransformModifier.transform",
+      "SwiftUICore._SizedShape.layoutDirectionBehavior",
+      "SwiftUICore._StrokedShape.layoutDirectionBehavior",
+      "SwiftUICore._TrimmedShape.layoutDirectionBehavior"
      ]
     },
     {
@@ -8423,14 +8327,13 @@
      ]
     },
     {
-     "reason": "resource",
-     "needs": "the font by its name",
+     "reason": "component",
+     "needs": "macOS/AppKit.NSControl.font",
      "inputs": [
       "AppKit.NSFont.matrix",
       "AppKit.NSFont.renderingMode",
       "AppKit.NSFontDescriptor.matrix",
-      "AppKit.NSFontDescriptor.symbolicTraits",
-      "QuartzCore.CATextLayer.font"
+      "AppKit.NSFontDescriptor.symbolicTraits"
      ]
     },
     {
@@ -8631,6 +8534,36 @@
      "needs": "iOS/UIKit.NSParagraphStyle.textLists",
      "inputs": [
       "AppKit.NSTextList.ordered"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "macOS/SwiftUICore.Shape.path(in:)",
+     "inputs": [
+      "SwiftUICore.Shape.layoutDirectionBehavior"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "macOS/SwiftUICore.Shape.stroke(style:)",
+     "inputs": [
+      "SwiftUICore._StrokedShape.path(in:)"
+     ]
+    },
+    {
+     "reason": "surroundings",
+     "needs": "the size of the room or the container around the view, its own laid-out size, or what the app's code returned",
+     "inputs": [
+      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:)",
+      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:alignment:_:)",
+      "SwiftUI.SwiftUICore.View.containerRelativeFrame(_:count:span:spacing:alignment:)",
+      "SwiftUI.SwiftUICore.View.gridCellUnsizedAxes(_:)",
+      "SwiftUICore.EnvironmentValues.buttonSizing",
+      "SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "SwiftUICore.View.buttonSizing(_:)",
+      "SwiftUICore.View.position(_:)",
+      "SwiftUICore.View.position(x:y:)",
+      "SwiftUICore.View.visualEffect(_:)"
      ]
     }
    ]

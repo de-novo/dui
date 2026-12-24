@@ -141,6 +141,21 @@ node scripts/platforms/apple-values.mjs --write   # record
 
 Such a value may depend on the settings of the screen. The fact supplies them in `environment`: `colorScheme` (`light` or `dark`), `contentSize`, `accentColor`, `contrast` (`normal` when absent) and `level` (`base` when absent). A value that depends on a color scheme, content size or accent color that is not given stays unresolved and names it. Colors of a calibrated or wide-gamut space that sRGB cannot hold stay unresolved.
 
+Fonts and lengths need three more facts of the app and the screen:
+
+| `environment` | Meaning |
+| --- | --- |
+| `fonts` | The fonts of the app by the name the code uses: `{"Inter-BoldItalic": {"family": "Inter", "weight": 700, "italic": true}}`, read from the font files. A font named in code without such an entry stays unresolved. |
+| `displayScale` | The pixels of a point. `UIFontMetrics.scaledValue` and `@ScaledMetric` round a length to whole pixels. |
+| `contentSize` | The text size setting of the reader. macOS has none, so there every text keeps its size. |
+
+The dictionary of a font descriptor names each attribute by the last part of its key (`family`, `size`, `traits`, `featureSettings`), and each trait likewise. A feature is `{type, selector}` with the numbers of the Apple Advanced Typography registry; one that has no OpenType tag is reported. What each symbolic trait does to the system font and to a named family, and how a text style grows a font or a length, is measured on iOS and recorded in [`apple-font-traits.v1.json`](../../rules/input/native-values/apple-font-traits.v1.json) and `fixtures/native-fonts/ios.json`:
+
+```sh
+node scripts/platforms/apple-fonts.mjs           # compare with the files
+node scripts/platforms/apple-fonts.mjs --write   # record
+```
+
 These fields of an entry describe Swift calls:
 
 | Field | Meaning |
@@ -191,6 +206,14 @@ These fields describe Android and Compose inputs:
 A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. `size`, a `width` and a `height` in dp, is the laid-out box, which Compose polygons in the smaller side need. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
 
 A Compose shape that is no rectangle becomes a `boxPath` in shares of the box: a `clipShape` for a clip, a `boxShape` for a background, a border or a shadow. [`material-shapes.v1.json`](../../rules/input/material-shapes.v1.json) holds the outlines of `MaterialShapes` as the library answers them, and `toShape(startAngle)` turns them. `regularPolygon`, `star`, `pillStar` and the steps of `PolygonShape.transform` are calculated from the fact's `size`; without it the fact stays unresolved and says so. The tests compare the calculation with outlines of the library ([`compose-polygons.json`](../../fixtures/compose-polygons.json)). Record both files again with `node scripts/platforms/compose-shapes.mjs --write`. A corner with `smoothing` and the outline between two polygons (`MorphPolygonShape`) stay unresolved.
+
+A composed SwiftUI shape becomes the outline that its own `path(in:)` gives ([`apple-outlines.mjs`](../../adapters/native-map/apple-outlines.mjs)): `inset(by:)`, `offset`, `rotation`, `scale`, `size`, `transform` and `trim` of a shape, and `union`, `intersection`, `subtracting` and `symmetricDifference` of two. [`swiftui-shapes.json`](../../fixtures/native-corners/swiftui-shapes.json) holds what SwiftUI answers.
+
+- `clipShape` and `background(_:in:)` need the laid-out `size` of the fact, and give a `boxPath` in shares of the box. `path(in:)` of a shape that is drawn itself has its `rect`, and gives `pathData`.
+- An intersection is two clips. A union is both outlines in one path, a symmetric difference the same by the even-odd rule. Both hold only for outlines that go around one area once; any other pair stays unresolved.
+- A shape that the app writes itself arrives as `{ api: "SwiftUICore.Shape.path(in:)", args: { path } }` with the path its code returned.
+- A shape with a leading side is mirrored as a whole from right to left, so it needs the `direction`.
+- `ContainerRelativeShape` reads `environment.containerShape`: `{ cornerRadius, style, distance }` with the smallest of the four distances to the edges of the container, or `null` where no container has a shape. `Shape.buttonBorder` reads `environment.buttonBorderShape`: a shape, or `null` where none is set. Without the fact both stay unresolved.
 
 A chain of Compose modifiers converts when one element can express it:
 
@@ -1021,6 +1044,14 @@ An input that the list has as `needs-control` is `converted` only with a case in
 
 An input whose meaning comes from what stands around the element has a rule in [`native-surroundings.v1.json`](../../rules/input/native-surroundings.v1.json): the safe area, the keyboard, a text direction of its own, the scroll position, the size of a parent or child, or another fact of the same element. The caller gives these as facts of the platform in `around`, such as `widgets.MediaQueryData.padding`, and `Class.member@part` in a rule names the fact of a part. Without one of them the result is unresolved and names it. The rules of UIKit, AppKit and SwiftUI are in [`apple-places.mjs`](../../adapters/native-map/apple-places.mjs): the padding of the scene, clipping, borders, the shadow of an `NSView`, the text of a label that is disabled or highlighted, and the font of a bar button. The rules `callback` and `callbackPlace` read what the app's own code returns, which the caller runs and gives as `{ result }`. Each input has a case in [`fixtures/native-surroundings`](../../fixtures/native-surroundings), and `node scripts/platforms/surroundings-proofs.mjs` checks that the value and every fact around it matter.
 
+SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+
+- `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
+- `position` needs the laid-out `size` of the view, because it names the middle of it.
+- `alignmentGuide` takes the `result` of the app's code, and `SwiftUICore.ViewDimensions`: the largest value of that guide in the stack. Every other view of the stack gets the same fact with its own value, 0 for one without the modifier. Only the leading and top guides convert.
+- `visualEffect` takes the effects that the app's code returned: `{ result: [{ name, value }] }` with the names of the `View` modifiers.
+- `ViewThatFits` takes the `index` of the view that fits.
+
 | Verdict | Meaning |
 | --- | --- |
 | `converted` | The value reaches the model |
@@ -1028,3 +1059,12 @@ An input whose meaning comes from what stands around the element has a rule in [
 | `needs-control` | It belongs to a control that no look draws yet, or that the binding does not read |
 | `needs-context` | The producer has to supply more, such as the result of a closure or the traits of the screen |
 | `not-visual` | It does not change a settled picture |
+
+
+SwiftUI sizes a view from the room around it ([`apple-sizes.mjs`](../../adapters/native-map/apple-sizes.mjs)). Each rule gives the plain frame with which SwiftUI draws the same picture:
+
+- `aspectRatio` and `gridCellUnsizedAxes` read the offered room, `SwiftUICore.GeometryProxy.size`. `containerRelativeFrame` reads the container that scrolls, `SwiftUI.ScrollGeometry.containerSize`.
+- `position` needs the laid-out `size` of the view, because it names the middle of it.
+- `alignmentGuide` takes the `result` of the app's code, and `SwiftUICore.ViewDimensions`: the largest value of that guide in the stack. Every other view of the stack gets the same fact with its own value, 0 for one without the modifier. Only the leading and top guides convert.
+- `visualEffect` takes the effects that the app's code returned: `{ result: [{ name, value }] }` with the names of the `View` modifiers.
+- `ViewThatFits` takes the `index` of the view that fits.

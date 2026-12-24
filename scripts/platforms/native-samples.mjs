@@ -8,7 +8,7 @@ import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertElement } from "./convert.mjs";
 import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
 import { moreFacts } from "./more-samples.mjs";
-import { appleCompanions, appleSample, structureFor } from "./apple-samples.mjs";
+import { appleCompanions, appleRole, appleSample, appleSize, structureFor } from "./apple-samples.mjs";
 
 export const SAMPLES = new URL("../../fixtures/native-styles/samples.json", import.meta.url);
 const from = {
@@ -182,7 +182,7 @@ function argumentsFor(entry, write) {
   const structure = structureFor(write);
   if (structure) args[structure[0]] = structure[1];
   else if (write.fields)
-    for (const [name, field] of Object.entries(write.fields)) args[field] = role(write.kind, name);
+    for (const [name, field] of Object.entries(write.fields)) args[field] = appleRole(write.kind, name) ?? role(write.kind, name);
   else {
     // A constant written from an argument takes that argument's sample from its other use.
     const other = entry.writes.find((w) => w.field === write.field && w.kind !== "constant");
@@ -284,7 +284,7 @@ export function factsFor(entry) {
     : named;
   const facts = (writes.length ? writes : entry.writes).map((write) => {
     if (whole) return { platform, path, ...scalar(write), from };
-    return { platform, path, value: argumentsFor(entry, write), from };
+    return { platform, path, value: argumentsFor(entry, write), ...appleSize(write), from };
   });
   const seen = new Set();
   return facts.filter((fact) => {
@@ -317,7 +317,7 @@ export function samples() {
       // A side the text direction mirrors needs that direction.
       const direction = entry.writes?.some((w) => (w.mirrored && !w.equal) || w.mirroredValues) ? { direction: "ltr" } : {};
       if (own.direction) direction.direction = own.direction;
-      const place = { ...(own.parent ?? parent ? { parent: own.parent ?? parent } : {}), ...(owner ? { owner } : {}), ...(container ? { container } : {}) };
+      const place = { ...(own.parent ?? parent ? { parent: own.parent ?? parent } : {}), ...(owner ? { owner } : {}), ...(container ? { container } : {}), ...(own.size ? { size: own.size } : {}) };
       const fact = { platform, path, value, unit, from, ...direction, ...place };
       others = [...others, ...more.map((other) => ({ from, ...direction, ...(owner ? { owner } : {}), ...other }))];
       const result = convertElement([...others, ...companions(entry).map((other) => ({ ...direction, ...other })), fact]);
