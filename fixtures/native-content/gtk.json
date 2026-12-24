@@ -569,7 +569,7 @@
     {
       "widget": {"type":"GtkIconView","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["t","Tea","<b>Tea</b>","tea.png"]},{"values":["m","Milk","<b>Milk</b>","milk.png"]}]}},"text-column":1,"pixbuf-column":3}},
       "proves": {"arguments/model":["IconView.model"],"arguments/text-column":["IconView.text-column"],"arguments/pixbuf-column":["IconView.pixbuf-column"]},
-      "gives": {"tag":"GtkIconView","control":{"kind":"grid-list","look":"adwaita"},"content":[{"tag":"GtkIconViewItem","control":{"look":"adwaita","kind":"grid-cell"},"slots":{"icon":[{"tag":"GtkPicture","open":["The argument pixbuf of GtkPicture is not converted"]}],"title":["Tea"]}},{"tag":"GtkIconViewItem","control":{"look":"adwaita","kind":"grid-cell"},"slots":{"icon":[{"tag":"GtkPicture","open":["The argument pixbuf of GtkPicture is not converted"]}],"title":["Milk"]}}]}
+      "gives": {"tag":"GtkIconView","control":{"kind":"grid-list","look":"adwaita"},"content":[{"tag":"GtkIconViewItem","control":{"look":"adwaita","kind":"grid-cell"},"slots":{"icon":[{"tag":"GtkCellRendererPixbuf","image":"tea.png"}],"title":["Tea"]}},{"tag":"GtkIconViewItem","control":{"look":"adwaita","kind":"grid-cell"},"slots":{"icon":[{"tag":"GtkCellRendererPixbuf","image":"milk.png"}],"title":["Milk"]}}]}
     },
     {
       "widget": {"type":"GtkIconView","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["t","Tea","<b>Tea</b>","tea.png"]},{"values":["m","Milk","<b>Milk</b>","milk.png"]}]}},"markup-column":2}},
@@ -590,6 +590,21 @@
       "widget": {"type":"GtkCellView","arguments":{"model":{"type":"GtkListStore","arguments":{"rows":[{"values":["t","Tea","<b>Tea</b>","tea.png"]},{"values":["m","Milk","<b>Milk</b>","milk.png"]}]}},"displayed-row":1,"cells":[{"type":"GtkCellRendererText","arguments":{},"attributes":{"text":1}}]}},
       "proves": {"arguments/model":["CellView.model"]},
       "gives": {"tag":"GtkCellView","content":[{"tag":"GtkCellRendererText","content":["Milk"]}]}
+    },
+    {
+      "widget": {"type":"GtkGridView","arguments":{"model":{"type":"GtkSingleSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}},"selected":1}},"factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]}}},
+      "proves": {"arguments/model":["GridView.model"]},
+      "gives": {"tag":"GtkGridView","control":{"kind":"grid-list","look":"adwaita"},"content":[{"tag":"GtkListItem","control":{"look":"adwaita","kind":"grid-cell"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkListItem","control":{"look":"adwaita","kind":"grid-cell","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+    },
+    {
+      "widget": {"type":"GtkColumnView","arguments":{"model":{"type":"GtkSingleSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}},"selected":1}},"columns":[{"type":"GtkColumnViewColumn","arguments":{"title":"Name","factory":{"type":"GtkSignalListItemFactory","result":[{"type":"GtkLabel","arguments":{"label":"Tea"}},{"type":"GtkLabel","arguments":{"label":"Milk"}}]}}}]}},
+      "proves": {"arguments/model":["ColumnView.model"]},
+      "gives": {"tag":"GtkColumnView","control":{"kind":"table","look":"adwaita"},"content":[{"tag":"GtkColumnViewTitle","control":{"look":"adwaita","kind":"table-row","variant":"header"},"content":["Name"]},{"tag":"GtkColumnViewRow","control":{"look":"adwaita","kind":"table-row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Tea"]}]},{"tag":"GtkColumnViewRow","control":{"look":"adwaita","kind":"table-row","state":["selected"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Milk"]}]}]}
+    },
+    {
+      "widget": {"type":"GtkDropDown","arguments":{"model":{"type":"GtkNoSelection","arguments":{"model":{"type":"GtkStringList","arguments":{"strings":["Tea","Milk"]}}}},"selected":1}},
+      "proves": {"arguments/model/arguments/model":["NoSelection.model"]},
+      "gives": {"tag":"GtkDropDown","control":{"kind":"drop-down-list","look":"adwaita"},"slots":{"text":[{"tag":"GtkStringObject","content":["Milk"]}]}}
     }
   ]
 }

@@ -113,7 +113,7 @@ const does = {
       type: "GtkIconViewItem",
       control: { kind: row },
       ...inStates(selected ? ["selected"] : []),
-      slots: known({ icon: picture >= 0 ? [{ type: "GtkPicture", arguments: { pixbuf: values[picture] } }] : undefined, title: words(values).length ? words(values) : undefined }),
+      slots: known({ icon: picture >= 0 ? [{ type: "GtkCellRendererPixbuf", arguments: { pixbuf: values[picture] } }] : undefined, title: words(values).length ? words(values) : undefined }),
     }));
     return filled(node, taken, { rows: items });
   },
