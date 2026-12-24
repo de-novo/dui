@@ -1,7 +1,8 @@
 /**
  * `glyphAdvanceRounding: device-pixel`, which CSS has no word for: the advance of each glyph
  * is rounded to a pixel of the screen, before kerning and letter spacing, and lines break by
- * the rounded advances (Android text with font hinting, Compose `TextMotion.Static`).
+ * the rounded advances (Android text with font hinting, Compose `TextMotion.Static`). `whole`
+ * rounds it to a whole px (Pango with hinted metrics).
  *
  * The renderer writes the inherited keyword as `--dui-glyph-advance-rounding`. This pass
  * measures the advance of each character of an element's own text in its font, and puts the
@@ -37,7 +38,8 @@ export function roundGlyphAdvances(root: HTMLElement): void {
   const elements = [root, ...root.querySelectorAll<HTMLElement>(`${declared}, ${declared} *`)];
   for (const element of elements) {
     const style = getComputedStyle(element);
-    if (style.getPropertyValue("--dui-glyph-advance-rounding").trim() !== "device-pixel") continue;
+    const rounding = style.getPropertyValue("--dui-glyph-advance-rounding").trim();
+    if (rounding !== "device-pixel" && rounding !== "whole") continue;
     const holder =
       element.querySelector<HTMLElement>(":scope > [data-dui-trimmed-edges]") ?? element;
     const texts = [...holder.childNodes].filter(
@@ -53,7 +55,7 @@ export function roundGlyphAdvances(root: HTMLElement): void {
       continue;
     }
     context.font = style.font;
-    const unit = 1 / window.devicePixelRatio;
+    const unit = rounding === "whole" ? 1 : 1 / window.devicePixelRatio;
     const advance = (text: string) => context.measureText(text).width;
     const glyphs = texts.map((text) =>
       [...segmenter.segment(text.textContent ?? "")].map((part) => part.segment),

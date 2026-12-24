@@ -107,9 +107,11 @@ impl Picture {
     pub(super) fn level(self, interpolation: DrawInterpolation, shrink: f64) -> Self {
         let halvings = match interpolation {
             DrawInterpolation::None | DrawInterpolation::Low => 0,
-            DrawInterpolation::Medium | DrawInterpolation::High | DrawInterpolation::Stepped => {
+            DrawInterpolation::Medium | DrawInterpolation::High => {
                 shrink.max(1.0).log2().round() as u32
             }
+            // [`super::shrink`] makes its copy in one step.
+            DrawInterpolation::Stepped => 0,
         };
         (0..halvings).fold(self, |picture, _| picture.halved())
     }
@@ -180,11 +182,10 @@ impl Reader {
         match self.interpolation {
             DrawInterpolation::None => self.texel(picture, u.floor() as i32, v.floor() as i32),
             DrawInterpolation::High if grows => self.bicubic(picture, u, v),
-            DrawInterpolation::Stepped if grows => self.between(picture, (u, v), stepped),
-            DrawInterpolation::Low
-            | DrawInterpolation::Medium
-            | DrawInterpolation::High
-            | DrawInterpolation::Stepped => self.between(picture, (u, v), |t| t),
+            DrawInterpolation::Stepped => self.between(picture, (u, v), stepped),
+            DrawInterpolation::Low | DrawInterpolation::Medium | DrawInterpolation::High => {
+                self.between(picture, (u, v), |t| t)
+            }
         }
     }
 

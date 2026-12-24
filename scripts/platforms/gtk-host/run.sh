@@ -3,6 +3,7 @@
 #   run.sh ROOT OUT [host.py options]      DUI_GTK_THEME=gtk draws without libadwaita
 #   DUI_GTK_RUN=answers run.sh ROOT OUT    only answers the questions of answers.py
 #   DUI_GTK_RUN=styles run.sh ROOT OUT     only draws the style values of styles.py
+#   DUI_GTK_RUN=boxes run.sh ROOT OUT      only measures the box of a missing glyph (boxes.py)
 #   DUI_GTK_RUN=options run.sh ROOT OUT    only draws the options of cases_options.py
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,16 +27,18 @@ if [ "$run" = answers ]; then
   kill "$server"
   exit "$status"
 fi
-if [ "$run" = styles ]; then
+if [ "$run" = styles ] || [ "$run" = boxes ]; then
   status=0
   for scale in 1 2; do
     Xvfb ":14$scale" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
     server=$!
     sleep 1
-    DISPLAY=":14$scale" GDK_SCALE=$scale python3 /host/styles.py /out --theme "$theme" --scale "$scale" || status=$?
+    DISPLAY=":14$scale" GDK_SCALE=$scale python3 "/host/$run.py" /out --theme "$theme" --scale "$scale" || status=$?
     kill "$server"
   done
   mkdir -p /out/fonts
+  # The digits of a missing glyph can come from any font.
+  [ "$run" != boxes ] || find /usr/share/fonts -type f -name '*.[ot]tf' -exec cp {} /out/fonts/ \;
   find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
   dpkg-query -W libgtk-4-1 libpango-1.0-0 libcairo2 fonts-adwaita-sans > /out/packages.txt
   exit "$status"

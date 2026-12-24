@@ -30,11 +30,17 @@ export function listRow(facts) {
   const [plain, double] = [facts.size("list-row"), facts.size("list-row-two-lines")];
   const side = facts.label("list-row").frame.x;
   const color = facts.textColor("list-row", "$textPrimary");
+  // A row with one choice of a dialog, whose mark stands where a radio button has it.
+  const [choice, words] = [facts.size("list-row.choice"), facts.label("list-row.choice").frame];
+  const mark = facts.size("radio-button").height;
+  const inset = (words.x - mark) / 2;
+  const isChoice = (style) => rule(["variant:choice"], style);
   return look({
     name: "row",
     style: { alignItems: "center", minHeight: plain.height, width: "fill", paddingX: side, gap: 16, color },
-    when: [rule(["slot:supporting-text"], { minHeight: double.height }), rule(["selected"], { background: "$highlight" }), rule(["disabled"], { color: "$disabled" })],
+    when: [rule(["slot:supporting-text"], { minHeight: double.height }), rule(["selected"], { background: "$highlight" }), rule(["disabled"], { color: "$disabled" }), isChoice({ minHeight: choice.height, paddingStart: inset, gap: inset, color: facts.textColor("list-row.choice", "$choice") })],
     parts: [
+      { name: "choice", only: ["variant:choice"], style: { square: mark }, parts: [{ name: "radio", use: { kind: "radio-button", inherit: ["checked", "disabled"] } }] },
       { name: "icon", style: { square: 24, color: "$control" }, slot: "icon" },
       { name: "leading", slot: "leading" },
       {
@@ -42,10 +48,10 @@ export function listRow(facts) {
         style: { direction: "column", grow: 1, shrink: 1 },
         // Two lines begin below the top of the row, whatever is left under them.
         when: [rule(["slot:supporting-text"], { alignSelf: "start", marginTop: facts.label("list-row-two-lines").frame.y })],
-        parts: [text("title", "subhead"), text("content", "subhead"), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
+        parts: [...["title", "content"].map((name) => ({ ...text(name, "subhead"), when: [isChoice({ fontSize: 18 })] })), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
       },
       { name: "trailing", slot: "trailing" },
-      { name: "mark", only: ["checked", "!slot:trailing"], style: { square: 18, color: "$accent" }, glyph: "check" },
+      { name: "mark", only: ["checked", "!slot:trailing", "!variant:choice"], style: { square: 18, color: "$accent" }, glyph: "check" },
     ],
   });
 }

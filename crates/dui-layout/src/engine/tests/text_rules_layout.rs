@@ -1426,7 +1426,8 @@ fn out_of_flow_after_text(
 #[test]
 fn an_inline_out_of_flow_box_takes_its_place_in_the_laid_out_line() {
     let (root, abs) = out_of_flow_after_text(&[], &[]);
-    // "dddd " ends the second line at 23.6px; the box starts there, at the line's top.
+    // "dddd " ends the second line at 23.6px, 1510.4 units of 1/64 px; the box starts at the
+    // next whole one, at the line's top.
     let before = root
         .text_lines
         .iter()
@@ -1437,7 +1438,7 @@ fn an_inline_out_of_flow_box_takes_its_place_in_the_laid_out_line() {
     assert!(root.text_lines.iter().all(|part| !part.text.is_empty()));
     let (_, abs) =
         out_of_flow_after_text(&[(P::MarginStart, px(7.0)), (P::MarginTop, px(3.0))], &[]);
-    assert_eq!((abs.x, abs.y), (23.6 + 7.0, 13.0));
+    assert_eq!((abs.x, abs.y), (1511.0 / 64.0 + 7.0, 13.0));
 }
 
 #[test]

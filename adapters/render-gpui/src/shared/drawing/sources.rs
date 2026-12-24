@@ -8,6 +8,7 @@ use super::{
     picture::{Picture, Reader},
     shade::{self, Shade},
     sheet::{Sheet, Tools, draw},
+    shrink,
 };
 use crate::raster::{Raster, premultiply};
 use dui_core::source_model as sm;
@@ -97,7 +98,16 @@ impl Sheet<'_> {
         };
         let grows = f64::from(picture.width) / part.0 < scale;
         let shrink = f64::from(picture.width) / part.0 / scale;
-        let picture = picture.level(paint.interpolation, shrink);
+        let picture = if paint.interpolation == sm::DrawInterpolation::Stepped {
+            let [a, b, c, d, _, _] = matrix;
+            let device = |length: f64, unit: f64| length * unit * self.density();
+            shrink::to_size(
+                picture,
+                (device(width, a.hypot(b)), device(height, c.hypot(d))),
+            )
+        } else {
+            picture.level(paint.interpolation, shrink)
+        };
         let texels = [
             width / f64::from(picture.width),
             0.0,

@@ -723,7 +723,7 @@ What desktop Compose cannot stand for:
 - **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
 - **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 710 equal, 10 near and 0 different of 720:
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 718 equal, 2 near and 0 different of 720:
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -732,7 +732,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `carousel` | 4 | 0 | 0 | |
 | `checkbox` | 14 | 0 | 0 | |
 | `chip` | 12 | 0 | 0 | |
-| `date-picker` | 8 | 8 | 0 | an edge of a digit between two pixels; the glyphs of the date pattern in an empty field, which the host does not name as a text |
+| `date-picker` | 16 | 0 | 0 | |
 | `dialog` | 10 | 0 | 0 | |
 | `floating-action-button` | 76 | 0 | 0 | |
 | `floating-action-button-menu` | 4 | 0 | 0 | |
@@ -890,7 +890,7 @@ What the host cannot show as a device does:
 
 Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 326 equal, 2 near and none different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 332 equal, 2 near and none different of 334. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -903,7 +903,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `carousel` | 2 | 0 | 0 |  |
 | `checkbox` | 20 | 0 | 0 |  |
 | `clock` | 2 | 0 | 0 |  |
-| `date-picker` | 2 | 0 | 0 |  |
+| `date-picker` | 4 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
 | `drop-down-list` | 8 | 0 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items); text pixels do not count |
 | `icon-button` | 20 | 0 | 0 |  |
@@ -930,7 +930,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tab-strip` | 2 | 0 | 0 |  |
 | `text-field` | 12 | 0 | 0 |  |
 | `text-label` | 6 | 0 | 0 |  |
-| `time-picker` | 4 | 0 | 0 |  |
+| `time-picker` | 8 | 0 | 0 |  |
 | `toast` | 4 | 0 | 0 |  |
 | `toggle-button` | 18 | 0 | 0 |  |
 | `toolbar` | 2 | 0 | 0 |  |
@@ -938,6 +938,8 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tooltip` | 2 | 0 | 0 |  |
 | `zoom-button` | 6 | 0 | 0 |  |
 | `zoom-controls` | 0 | 2 | 0 | the framework has bitmaps with embossed edges; the look describes them with gradients and inset shadows |
+
+**Pickers made of wheels.** `datePickerMode` and `timePickerMode` with `spinner` show three wheels in place of the calendar or the clock (`date-picker` and `time-picker` with the variant `spinner`). The conversion fills them around the chosen value: the days of the month and nothing past a limit that is chosen. The words of the wheels and their order are those of English (United States); a language that writes the day first has the wheels in another order, which is open.
 
 <a id="android-text-widths"></a>
 **Widths of texts.** A text view gives each glyph an advance of whole pixels of the screen; kerning keeps its fraction. Its own width is rounded up to a pixel. Letter spacing stands only between glyphs, so a line of `n` glyphs has it `n - 1` times. With these rules the recorded widths of the texts of all three looks follow from the font, where a text in the middle of its box is recorded on an even number of pixels. The looks therefore set `glyphAdvanceRounding` and `textWidthRounding` to `device-pixel` in their `base`, and the converter of XML writes all three for a view with a text that no look covers. For the letter spacing they set [`letterSpacingEdges`](source-model.md) to `trim`; the initial value `keep` has it after the last glyph too. Compose uses the same text engine on Android, but the `compose` look is recorded from pictures of the desktop, where advances keep their fractions, so it says nothing about this; on a device Compose rounds them too.
@@ -947,7 +949,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 #### Material Components for Android
 
-Most Android applications draw their controls with Material Components (`com.google.android.material`, Apache-2.0), not with the framework's own. Its views have a second look, `android-material`. `node scripts/platforms/android-host/material.mjs target/android-host` downloads version 1.14.0 and the AndroidX libraries it needs into the folder of the host, about 11 MB with a sum for each file. `node scripts/platforms/android-controls.mjs --material --write` draws the library's views in `Theme.Material3.Light` and `Theme.Material3.Dark` and records [`rules/controls/measured/android-material.v1.json`](../../rules/controls/measured/android-material.v1.json), and `node scripts/platforms/android-material-look.mjs --write` writes [`rules/controls/android-material.v1.json`](../../rules/controls/android-material.v1.json). The library is a tool of the measurement; dui neither ships nor links it.
+Most Android applications draw their controls with Material Components (`com.google.android.material`, Apache-2.0), not with the framework's own. Its views have a second look, `android-material`. `node scripts/platforms/android-host/libraries.mjs target/android-host material` downloads version 1.14.0 and the AndroidX libraries it needs into the folder of the host, about 11 MB with a sum for each file. `node scripts/platforms/android-controls.mjs --material --write` draws the library's views in `Theme.Material3.Light` and `Theme.Material3.Dark` and records [`rules/controls/measured/android-material.v1.json`](../../rules/controls/measured/android-material.v1.json), and `node scripts/platforms/android-material-look.mjs --write` writes [`rules/controls/android-material.v1.json`](../../rules/controls/android-material.v1.json). The library is a tool of the measurement; dui neither ships nor links it.
 
 The look extends `material3`, the look that Compose extends too, and gives only what differs. The first 146 cases drawn in plain `material3` had 101 equal, 39 near and 152 different of 292; in `compose` they had 93, 36 and 163. Cards, dividers and menus need nothing of their own. The library's sliders, progress indicators and text fields are the current ones of Material, as in `compose`, so the generator starts from that look's entries. What differs for almost every kind is the line of a text: a text view is as high as its font asks for, while Compose uses Material's line heights.
 
@@ -996,6 +998,8 @@ A smaller difference does not change the verdict and is reported per kind: texts
 
 <a id="moved-texts"></a>A text can also be there and stand elsewhere, which none of these counts says. So the comparison looks for each text where ours stands ([`picture-shifts.mjs`](../../adapters/render-gpui/scripts/picture-shifts.mjs)). It reads both pictures as ink, from the ground's color to the text's, and moves our ink up to 6 points sideways and 8 up or down until it lies on the host's. A text that lies there already has not moved, and one that fits nowhere, because it is wider for example, is not counted. Each moved text is listed with its host, name and shift in pixels, and the last lines give the number of texts that moved by more than one pixel and by one. The verdicts do not change: equal still says nothing about the place of a text. A shift by one pixel is often only a place between two pixels that each side rounds its own way. Two hosts have a rule for that place, and the looks name it in their `base` ([`pixelSnapping`](source-model.md)). GTK gives a text a width of whole points and puts it on a whole point, dropping the rest on both axes: `text-point`, with `textWidthRounding: whole`. Android starts a view at a whole pixel, and a line in the middle of one by its width without what goes past an even number of pixels: `text-pixel`. A button is one view with its text; the name of a tab or of a place in a bar is a view of its own, which the look says with `textAlign`. A chip and a keyboard draw their text themselves, so it stands where it falls. With them the `adwaita` look has no text that moved by more than a pixel and 16 by one, where 496 had moved by one before; the `gtk` look has none and 23, where 325 had. Of the Android looks `android-views` has only the narrowed item of a spinner, `android-material` 19 texts by one pixel, all of fields, where 746 had moved, and `android-material2` 114. There 80 are the `Cancel` of a dialog: the host draws it a pixel further in, as if the room of its line were 120 pixels wide in a button that has 119. The cause is open.
 
+In `appkit` 10 texts moved by more than a pixel and 52 by one, of 4096 pictures. The 10 are the shortcuts of one menu whose keys differ in width: AppKit gives the keys a column as wide as the widest key of the menu, and a row of a look knows only its own. In `flutter` 114 moved, all in the Cupertino wheels, whose columns stand elsewhere because the test host draws San Francisco at another optical size; 102 more stand one pixel off.
+
 A window whose size is no whole number of pixels ends inside a pixel, and the host's picture leaves that last column or row blank. The comparison skips it and prints for each picture how many pixels it skipped, so the rule hides nothing quietly. It touches one of the recorded pictures, a Flutter `button` with 12 pixels.
 
 A window whose size is no whole number of pixels covers the last column or row of its picture only in part. The host leaves the rest transparent, so the comparison skips those pixels, and only those: a window of whole size has none ([`windowEnd`](../../adapters/render-gpui/scripts/picture-diff.mjs)).
@@ -1008,14 +1012,21 @@ Some style values change no standard control, so no measured look shows them. A 
 
 - **Android.** Each case is a layout file of the application in [`scripts/platforms/android-host/app`](../../scripts/platforms/android-host/app). `node scripts/platforms/android-controls.mjs --layouts --write` draws them and records them in [`android-layouts.v1.json`](../../rules/controls/measured/android-layouts.v1.json). The converter reads the same layout file.
 - **Flutter.** [`styles.dart`](../../scripts/platforms/flutter-host/test/styles.dart) builds each widget and writes down the arguments it was given. `node scripts/platforms/flutter-controls.mjs --styles --write` records both in [`flutter-styles.v1.json`](../../rules/controls/measured/flutter-styles.v1.json).
+- **Jetpack Compose.** The cases of [`compose-android-host`](../../scripts/platforms/compose-android-host) are composables that the Android host draws in a view of its own. `node scripts/platforms/android-host/libraries.mjs target/android-host compose` downloads the libraries they need, each with its sum. `node scripts/platforms/android-controls.mjs --compose --write` builds the cases with Gradle, draws them and records them in [`compose-styles.v1.json`](../../rules/controls/measured/compose-styles.v1.json).
+- **GTK.** [`styles.py`](../../scripts/platforms/gtk-host/styles.py) builds each widget and writes down what it was given. The host needs Linux: `DUI_GTK_RUN=styles scripts/platforms/gtk-host/run.sh ROOT OUT` draws the cases, and `node scripts/platforms/gtk-controls.mjs --styles --write` records them in [`gtk-styles.v1.json`](../../rules/controls/measured/gtk-styles.v1.json). `DUI_GTK_RUN=options` draws the options of the controls in [`cases_options.py`](../../scripts/platforms/gtk-host/cases_options.py) the same way.
 
-The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts` and `flutter-styles`.
+The models come from the converters of the native inputs, not from a look ([`style-cases.mjs`](../../adapters/render-gpui/scripts/style-cases.mjs)). So an equal picture that changes without the value proves both the drawing and the conversion. The comparison knows the cases as the hosts `android-layouts`, `flutter-styles`, `compose-styles` and `gtk-styles`.
 
 What the cases found and the model cannot say yet:
 
 - **Whole line heights in Flutter.** Flutter rounds the height of a line to whole logical pixels after it applies the height factor, and measures the baseline from the bottom of the line. 14 px with a factor of 1.6 makes a line of 22 px, where dui keeps 22.4. The cases use heights without a fraction.
 - **`RawScrollbar.padding`** also shortens the thumb: its share is (viewport − padding) / (content − padding). The model's scrollbar insets only move the track, so the cases set the margins and leave the padding out.
 - **A thumb that always shows over the content** (`thumbVisibility`, `fadeScrollbars="false"`) has no value of its own. The cases state a classic scrollbar environment instead.
+- **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
+- **`BlurredEdgeTreatment.Rectangle` in Compose** clips the blur at the edge of the element. The model has no value for it, so the cases use `Unbounded`.
+- **Grain and the blur of what is behind an element** are not in a released Compose library, so no picture shows them.
+- **Marks for characters that draw nothing in GTK** (`show-spaces`). The pictures show them: `␣` for a space, a small arrow for a tab, a dot for a no-break space and a box with letters for a control character. They take other widths than the characters. dui draws no marks.
+- **A character without a glyph in GTK** (`fallback: false`) is a box with its code. dui draws the character from another font and reports `fontFallback`.
 - **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
 
 ### Android's clock, zoom buttons and keyboard

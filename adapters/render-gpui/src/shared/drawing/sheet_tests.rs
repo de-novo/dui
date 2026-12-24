@@ -156,33 +156,69 @@ impl Pictures for Recipes {
     }
 }
 
+fn recipe_tools() -> Tools<'static> {
+    Tools {
+        fonts: &|font: &sm::DrawFont| (font.families.join(", "), None),
+        letters: None,
+        boxes: &NO_BOXES,
+        pictures: &Recipes,
+    }
+}
+
+/// The largest difference between two pictures of one size in a channel, with the alpha in it.
+fn furthest(own: &image::RgbaImage, ours: &Raster) -> f32 {
+    assert_eq!((ours.width as u32, ours.height as u32), own.dimensions());
+    own.pixels()
+        .zip(&ours.pixels)
+        .flat_map(|(own, ours)| {
+            let alpha = f32::from(own[3]) / 255.0;
+            (0..4).map(move |part| {
+                let own = f32::from(own[part]) * if part == 3 { 1.0 } else { alpha };
+                (own - ours[part] * 255.0).abs()
+            })
+        })
+        .fold(0.0, f32::max)
+}
+
 #[test]
 fn a_core_image_recipe_is_enlarged_like_appkit_does() {
     let text = include_str!("../../../../../fixtures/native-core-image/drawings.json");
     let recorded: Value = serde_json::from_str(text).expect("fixture");
     for (name, case) in recorded["cases"].as_object().expect("cases") {
         let drawing: sm::Drawing = serde_json::from_value(case.clone()).expect("drawing");
-        let tools = Tools {
-            fonts: &|font: &sm::DrawFont| (font.families.join(", "), None),
-            letters: None,
-            boxes: &NO_BOXES,
-            pictures: &Recipes,
-        };
-        let ours = draw(&drawing, 2.0, tools).expect("raster");
+        let ours = draw(&drawing, 2.0, recipe_tools()).expect("raster");
         let own = Recipes::file(&format!("app-{name}.png"));
-        assert_eq!((ours.width as u32, ours.height as u32), own.dimensions());
-        let largest = own
-            .pixels()
-            .zip(&ours.pixels)
-            .flat_map(|(own, ours)| {
-                let alpha = f32::from(own[3]) / 255.0;
-                (0..4).map(move |part| {
-                    let own = f32::from(own[part]) * if part == 3 { 1.0 } else { alpha };
-                    (own - ours[part] * 255.0).abs()
-                })
-            })
-            .fold(0.0, f32::max);
+        let largest = furthest(&own, &ours);
         assert!(largest <= 3.0, "{name}: {largest} of 255");
+    }
+}
+
+#[test]
+fn a_picture_shrinks_like_core_graphics_draws_it() {
+    for (width, height) in [
+        (33.0, 24.0),
+        (22.0, 16.0),
+        (13.0, 9.0),
+        (5.0, 4.0),
+        (20.0, 64.0),
+        (30.5, 20.25),
+    ] {
+        let drawing: sm::Drawing = serde_json::from_value(json!({
+            "source": "core-graphics",
+            "width": f64::ceil(width),
+            "height": f64::ceil(height),
+            "commands": [{
+                "op": "image",
+                "image": {"kind": "asset", "asset": "dots.png"},
+                "x": 0.0, "y": 0.0, "width": width, "height": height,
+                "interpolation": "stepped", "opacity": 1.0, "blend": "source-over"
+            }]
+        }))
+        .expect("drawing");
+        let ours = draw(&drawing, 1.0, recipe_tools()).expect("raster");
+        let own = Recipes::file(&format!("shrunk-{width:?}x{height:?}.png"));
+        let largest = furthest(&own, &ours);
+        assert!(largest <= 3.0, "{width}x{height}: {largest} of 255");
     }
 }
 

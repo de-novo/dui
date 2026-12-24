@@ -547,3 +547,32 @@ fn html_breaks_preserve_empty_lines_without_an_extra_trailing_line() {
         assert_eq!(b.height, 80.0);
     }
 }
+
+/// Letters of 7.1 px.
+struct WideLetters;
+
+impl TextMeasurer for WideLetters {
+    fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let height = style.line_height.unwrap_or(16.0);
+        TextMeasure {
+            width: text.chars().count() as f64 * 7.1,
+            height,
+            ascent: height * 0.75,
+        }
+    }
+}
+
+#[test]
+fn the_text_of_the_next_node_starts_on_a_whole_layout_unit() {
+    // Chrome 161: the boxes of `He said <q>one <q>two</q> three</q>.` start on whole 1/64 px.
+    let root = element(
+        "root",
+        "div",
+        vec![text("a", "abc"), text("b", "de"), text("c", "f")],
+    );
+    let tree = layout_test_tree_with_measurer(root, &mut WideLetters);
+    let lines = &box_by_id(&tree, "root").text_lines;
+    let starts: Vec<f64> = lines.iter().map(|line| line.x * 64.0).collect();
+    // 3 letters of 7.1 px take 1363.2 units and 2 letters 908.8.
+    assert_eq!(starts, [0.0, 1364.0, 2273.0]);
+}

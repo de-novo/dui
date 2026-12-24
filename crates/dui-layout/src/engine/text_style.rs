@@ -85,6 +85,8 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         .or_else(|| super::line_height_multiple::used(style, zoom))
         .or_else(|| super::font_leading::used(style, zoom));
     let line_height = bounded_line_height(style, env, line_height);
+    let line_height =
+        line_height.map(|height| super::line_height_mode::at_least_normal(style, height, zoom));
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
         _ => "sans-serif".to_owned(),
@@ -133,6 +135,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         palette: keyword(&style.values, sm::StyleProperty::FontPalette)
             .filter(|palette| *palette != "normal")
             .map(str::to_owned),
+        fit_scale: None,
         glyphs: text_rules::glyph_shape(style, env, size),
     };
     super::text_scale::apply(style, &mut font);
@@ -267,6 +270,7 @@ pub(super) fn font_environment(
     let natural = super::font_leading::natural_line_height(style, normal);
     super::font_leading::record(style, natural);
     super::line_height_multiple::record(style, natural.or(normal));
+    super::line_height_mode::record(style, normal);
     let line_probe = text_style(style, line_env);
     let line_height = bounded_line_height(
         style,
