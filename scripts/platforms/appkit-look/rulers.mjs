@@ -17,19 +17,36 @@ const LENGTH = 2600;
 const id = (unit) => (unit === DEFAULT ? "ruler" : `ruler.${unit}`);
 const others = Object.keys(UNITS).filter((unit) => unit !== DEFAULT);
 
+/// What a ruler measures unless the app says otherwise: its thickness and the room for markers.
+const DEFAULTS = { "rule-thickness": 17, "marker-room": 15, "accessory-room": 0, "origin-offset": 0 };
+/// How far the longest tick ends above the lower edge of the ruler.
+const UNDER = 6;
+
+/// How long a tick is: a number of twelfths of the longest, which AppKit cuts to half a point.
+function twelfths(height) {
+  const longest = DEFAULTS["rule-thickness"] - UNDER;
+  const part = Array.from({ length: 12 }, (_, at) => at + 1).find((one) => Math.floor((one * longest) / 6) / 2 === height);
+  if (!part) throw new Error(`no share of ${longest} points is ${height}`);
+  return part;
+}
+
 /// The part between two numbers in one unit, repeated: its ticks at the whole points AppKit
 /// rounds them to, and the number beside the exact place of the first.
 function scale(facts, unit) {
   const { step, by } = UNITS[unit];
-  const [line, ticks, digit] = ["line", "ticks", "digit"].map((name) => facts.probe(id(unit), name));
+  const [ticks, digit] = ["ticks", "digit"].map((name) => facts.probe(id(unit), name));
   const one = ticks.filter(({ x }) => x < Math.round(step));
   const times = Array.from({ length: Math.ceil(LENGTH / step) }, (_, at) => String(at * by));
   const at = (index) => ({ times: "item", dp: step, plus: round((index * step) / one.length + 0.5), floor: true });
-  const tick = ({ height }, index) => ({
-    name: "tick",
-    source: "measured",
-    style: { position: "absolute", left: at(index), top: line.y, width: 1, height: height + 1, background: "$rulerLine", pixelSnapping: "none" },
-  });
+  const tick = ({ height }, index) => {
+    const part = twelfths(height + 1);
+    return {
+      name: "tick",
+      source: "measured",
+      style: { position: "absolute", left: at(index), top: 0, width: 1, height: height + 1, background: "$rulerLine", pixelSnapping: "none" },
+      when: [{ if: ["has:rule-thickness"], style: { height: { times: "rule-thickness", dp: part / 12, plus: (-UNDER * part) / 12 } } }],
+    };
+  };
   return {
     name: unit,
     only: [unit === DEFAULT ? `!variant:${others.join("|")}` : `variant:${unit}`],
@@ -40,7 +57,10 @@ function scale(facts, unit) {
         name: "number",
         source: "measured",
         texts: times,
-        style: { position: "absolute", left: { times: "item", dp: step, plus: Math.floor(digit.x) }, top: line.y + 4, whiteSpace: "nowrap", fontSize: 9, lineHeight: 12, color: "$label" },
+        style: {
+          position: "absolute", left: { times: "item", dp: step, plus: Math.floor(digit.x) }, top: { times: "rule-thickness", dp: 1, plus: 4 - DEFAULTS["rule-thickness"] },
+          whiteSpace: "nowrap", fontSize: 9, lineHeight: 12, color: "$label",
+        },
       },
     ],
   };
@@ -48,27 +68,31 @@ function scale(facts, unit) {
 
 export function ruler(facts) {
   const color = (token, probe) => facts.color(token, "ruler", probe, "color");
-  const [line, edge] = [facts.probe("ruler", "line"), facts.probe("ruler", "edge")];
-  const { height } = facts.frame("ruler");
+  const edge = facts.probe("ruler", "edge");
   const across = { position: "absolute", left: 0, right: 0 };
+  const room = (name) => ({ times: name, dp: 1 });
   return {
     source: "ruler",
-    open: [{ if: ["has:vertical"], what: "A vertical ruler: its numbers are turned, and it counts from the end where its view begins" }],
+    defaults: DEFAULTS,
+    open: [
+      { if: ["has:vertical"], what: "A vertical ruler: its numbers are turned, and it counts from the end where its view begins" },
+      { if: ["slot:markers"], what: "The room for markers grows with a picture that is higher than it" },
+    ],
     root: {
       name: "ruler",
       source: "measured",
       style: { direction: "column", width: "fill", overflow: "hidden" },
       parts: [
-        { name: "accessory", style: { width: "fill" }, slot: "accessory", stretch: true },
+        { name: "accessory", style: { width: "fill", minHeight: room("accessory-room"), direction: "column", alignItems: "stretch" }, parts: [{ name: "view", style: { direction: "column", alignItems: "stretch" }, slot: "accessory", stretch: true }] },
+        { name: "markers", style: { position: "relative", width: "fill", height: room("marker-room") }, parts: [{ name: "marks", style: { position: "absolute", inset: 0 }, slot: "markers" }] },
         {
           name: "rule",
           source: "measured",
-          style: { position: "relative", width: "fill", height },
+          style: { position: "relative", width: "fill", height: room("rule-thickness") },
           parts: [
-            { name: "line", source: "measured", style: { ...across, top: line.y, height: 1, background: color("rulerLine", "line") } },
-            { name: "edge", source: "measured", style: { ...across, top: edge.y, height: edge.height, background: color("rulerEdge", "edge") } },
-            ...Object.keys(UNITS).map((unit) => scale(facts, unit)),
-            { name: "markers", style: { ...across, top: 0, height: line.y }, slot: "markers" },
+            { name: "line", source: "measured", style: { ...across, top: 0, height: 1, background: color("rulerLine", "line") } },
+            { name: "edge", source: "measured", style: { ...across, bottom: 0, height: edge.height, background: color("rulerEdge", "edge") } },
+            { name: "scale", style: { position: "absolute", top: 0, left: room("origin-offset") }, parts: Object.keys(UNITS).map((unit) => scale(facts, unit)) },
           ],
         },
       ],

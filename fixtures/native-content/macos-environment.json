@@ -19,7 +19,7 @@
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01","datePickerStyle":"graphical","displayedComponents":["date"]},"modifiers":[{"name":"environment","arguments":{"_":"\\.calendar","value":{"type":"Foundation.Calendar","arguments":{"firstWeekday":2}}}}]},
       "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.calendar"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"calendar","look":"appkit","numbers":{"equal-digits":1,"days":31,"firstWeekday":6,"index":0,"week-start":1}},"slots":{"after":["1","2","3","4","5"],"before":["23","24","25","26","27","28"],"label":["Start"],"month":["Mar 2026"],"weekdays":["Mo","Tu","We","Th","Fr","Sa","Su"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"calendar","look":"appkit","numbers":{"equal-digits":1,"days":31,"firstWeekday":6,"index":0}},"slots":{"after":["1","2","3","4","5"],"before":["23","24","25","26","27","28"],"label":["Start"],"month":["Mar 2026"],"weekdays":["Mo","Tu","We","Th","Fr","Sa","Su"]}}
     },
     {
       "widget": {"type":"SwiftUI.Button","arguments":{"_":"Go","buttonStyle":"borderedProminent"},"modifiers":[{"name":"environment","arguments":{"_":"\\.appearsActive","value":false}}]},

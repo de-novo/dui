@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 545
+- Model properties: 546
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 65
+- Model properties with zero supported renderer cells anywhere: 66
 - Native input converter registry entries: 15
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,11 +34,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5791/8852 |
+| `web` | 5791/8858 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 303
+- Consumed by dui-layout: 304
 - Paint only: 208
 - Unsupported gpui style cells and no geometry consumption: 34
 - Recorded by neither source: 0
@@ -399,6 +399,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineStrutMode` | — | — | yes | no | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
 | `truncationPosition` | — | — | yes | no | 0/0 | 5/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 5/7 |
+| `overlongLineAlign` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `glyphScaleX` | — | — | yes | yes | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |

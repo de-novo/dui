@@ -62,8 +62,18 @@ struct Place {
 impl Handed {
     /// Adds one entry of `hands`: `size`, `variant` with the one a control without any has
     /// (`variant:inset`), a number (`number:lines`) or one it always gives (`number:barred=1`),
-    /// the places `first`, `last` and `before-chosen`, or a state.
+    /// the places `first`, `last` and `before-chosen`, or a state. ` if variant:inset|plain`
+    /// after it hands it down only in a control of one of these variants.
     fn add(&mut self, name: &str, control: &Control) -> Result<(), String> {
+        if let Some((name, variants)) = name.split_once(" if variant:") {
+            let own = control.variant.as_deref();
+            let is_one = variants.split('|').any(|one| Some(one) == own);
+            return if is_one {
+                self.add(name, control)
+            } else {
+                Ok(())
+            };
+        }
         match name.split_once(':') {
             None if name == "size" => self.size = control.size.clone(),
             None if name == "variant" => self.variant = control.variant.clone(),

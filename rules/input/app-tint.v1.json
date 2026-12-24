@@ -15,9 +15,9 @@
         {"arguments": ["accentColor"], "facts": ["SwiftUICore.View.accentColor(_:)"], "yields": ["tint"]},
         {"arguments": ["tint"], "facts": ["SwiftUICore.View.tint(_:)"], "tokens": ["switchTrackOn", "switchTrackOnInactive", "ringTick", "destructiveFill", "gaugeMark"], "shades": [{"tokens": ["borderedAccentFill"], "light": {"base": 209.1, "own": 0.18}, "dark": {"base": 22.5, "own": 0.25}}]}
       ],
-      "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen", "selectionTint"],
+      "tokens": ["tint", "tintInactive", "sliderFillInactive", "tintedTitleInactive", "calendarChosen", "calendarWeek", "tabChosen", "selectionTint", "pickerText"],
       "shades": [
-        {"tokens": ["prominentGlassTitle", "prominentGlassPressedTitle", "barProminentText"], "light": {"base": 243, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}, "dark": {"base": 242.3, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}},
+        {"tokens": ["prominentGlassTitle", "prominentGlassPressedTitle", "barProminentText", "barProminentWord"], "light": {"base": 243, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}, "dark": {"base": 242.3, "own": 1, "luma": -0.95, "above": 193.5, "bright": {"base": 10}}},
         {"tokens": ["prominentGlassLight", "prominentGlassPressedLight", "barProminentLight"], "light": {"base": 206.2, "own": 1.461, "luma": -1.269, "most": [223.5, 0.13]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}},
         {"tokens": ["prominentGlassFillInactive", "prominentGlassPressedFillInactive"], "light": "#dfdfdf", "dark": "#363535"},
         {"tokens": ["prominentGlassTitleInactive", "prominentGlassPressedTitleInactive"], "light": {"base": 253, "above": 193.5, "bright": {"base": 22}}, "dark": {"base": 245, "above": 193.5, "bright": {"base": 5}}},
@@ -94,7 +94,7 @@
           "arguments": ["tint"],
           "facts": ["SwiftUICore.View.tint(_:)"],
           "with": ["prominent", "choices"],
-          "tokens": ["borderedInk", "borderlessText", "toggleOnInk", "glassButtonFill", "gaugeFine", "gaugeMark"],
+          "tokens": ["borderedInk", "borderlessText", "toggleOnInk", "glassButtonFill", "glassClearFill", "gaugeFine", "gaugeMark"],
           "shades": [
             {"tokens": ["borderedFill"], "light": {"base": 242.2, "own": 0.05}, "dark": {"base": 28.5, "own": 0.05}},
             {"tokens": ["borderedFillDisabled"], "light": {"base": 248.6, "own": 0.025}, "dark": {"base": 29.2, "own": 0.025}},
@@ -102,8 +102,9 @@
             {"tokens": ["borderlessTextDisabled"], "both": {"own": 1, "opacity": 0.5}},
             {"tokens": ["toggleOn"], "light": {"base": 218.0, "own": 0.145}, "dark": {"base": 25.6, "own": 0.145}},
             {"tokens": ["toggleOnDisabled"], "light": {"base": 224.4, "own": 0.12}, "dark": {"base": 26.4, "own": 0.12}},
-            {"tokens": ["glassButtonText"], "both": {"base": 243, "own": 1, "luma": -0.95}},
-            {"tokens": ["glassButtonLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}}
+            {"tokens": ["glassButtonText", "glassClearInk"], "both": {"base": 243, "own": 1, "luma": -0.95}},
+            {"tokens": ["glassButtonLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 36.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}},
+            {"tokens": ["glassClearLight"], "light": {"base": 200.2, "own": 1.403, "luma": -1.187, "most": [220.3, 0.136]}, "dark": {"base": 38.6, "own": 2.734, "luma": -1.47, "most": [226.6, 0.109]}}
           ]
         }
       ]

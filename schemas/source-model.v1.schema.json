@@ -3278,6 +3278,7 @@
         "lineStrutMode",
         "fontExtentPadding",
         "truncationPosition",
+        "overlongLineAlign",
         "textWidthBasis",
         "paragraphSpacing",
         "glyphScaleX",

@@ -98,7 +98,10 @@ func answers(_ spec: Spec, _ stage: Staged) -> Facts {
   }
   if let words = spec.words {
     let around = spec.stage == nil ? [:] : facts["parts"] as? Facts ?? [:]
-    facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
+    facts["parts"] = around.merging(["labels": words(view).enumerated().map { at, area in
+      let said = at < spec.reads.count ? spec.reads[at] : ""
+      return (said.isEmpty ? ["frame": rect(area)] : ["frame": rect(area), "text": said]) as Facts
+    }]) { $1 }
   }
   if spec.moment != nil { facts["motion"] = motionFacts(view) }
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }

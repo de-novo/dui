@@ -6,8 +6,12 @@
 //! that the draft leaves open are Chrome's.
 //!
 //! `grow-shrink` is the automatic text size of the native platforms: the largest size between
-//! two limits at which the text fits its box. There lines break at the size that is tried.
+//! two limits at which the text fits its box. There lines break at the size that is tried, and
+//! the text is as wide as its font sets it at that size.
 
+mod advances;
+
+use self::advances::Advances;
 use super::{
     glyph_space,
     inline::{
@@ -21,7 +25,10 @@ use super::{
     style_values::keyword,
     text_style::specified_font_size_of,
 };
-use crate::style::{ComputedStyle, LayoutEnvironment, value_length_px};
+use crate::{
+    measure::{TextFont, TextMeasurer},
+    style::{ComputedStyle, LayoutEnvironment, value_length_px},
+};
 use dui_core::source_model as sm;
 use std::{borrow::Cow, sync::Arc};
 
@@ -39,7 +46,7 @@ enum Lines {
 struct Bounds {
     least: f64,
     most: f64,
-    /// One step of the scale: a quarter of a pixel of the font size without `textFitStep`.
+    /// One step of the scale: [`QUARTER`] of the font size without `textFitStep`.
     step: f64,
     /// The last step may be shorter, so that the largest size is tried too. With a step of
     /// its own Android tries only sizes that are whole steps over the smallest one.
@@ -59,6 +66,11 @@ pub(super) struct Rule {
     /// The only scales that `textFitSizes` allows, from the smallest.
     choices: Arc<[f64]>,
 }
+
+/// The step between the font sizes that Apple's toolkits try, in pixels.
+const QUARTER: f64 = 0.25;
+/// The most sizes that a text is measured at.
+const MOST_SAMPLES: usize = 256;
 
 /// The sizes of a `textFitSizes` list as parts of `size`, from the smallest.
 fn choices(style: &ComputedStyle, size: f64) -> Arc<[f64]> {
@@ -143,16 +155,25 @@ impl Rule {
             "grow-shrink" if size > 0.0 => {
                 let of = |property| limit(style, property, env, size);
                 let least = of(sm::StyleProperty::TextFitMinimumSize).unwrap_or(0.0);
-                let most = of(sm::StyleProperty::TextFitMaximumSize).unwrap_or(f64::INFINITY);
+                let most = of(sm::StyleProperty::TextFitMaximumSize)
+                    .unwrap_or(f64::INFINITY)
+                    .max(least);
                 let step = of(sm::StyleProperty::TextFitStep).filter(|step| *step > 0.0);
+                // Without a step the sizes are whole quarters of a pixel, the smallest one too
+                // (measured with `UILabel` and SwiftUI).
+                let least = if step.is_some() {
+                    least
+                } else {
+                    ((least * size / QUARTER).round() * QUARTER / size).min(most)
+                };
                 return Some(Self {
                     grow: true,
                     lines: Lines::Consistent,
                     limit: most,
                     bounds: Some(Bounds {
                         least,
-                        most: most.max(least),
-                        step: step.unwrap_or(0.25 / size),
+                        most,
+                        step: step.unwrap_or(QUARTER / size),
                         reaches_most: step.is_none(),
                         height: fixed_height(style, env, size).unwrap_or(None),
                         lines: line_clamp_lines(
@@ -183,6 +204,33 @@ impl Rule {
             },
         })
     }
+
+    /// The scales to measure the text at: the sizes that are tried, or every second, third …
+    /// one when they are too many. A box without a largest size finds it only when its lines
+    /// are broken, so its text is measured at the first sizes.
+    fn samples(&self) -> Vec<f64> {
+        let Some(bounds) = self.bounds else {
+            return Vec::new();
+        };
+        if !self.choices.is_empty() {
+            return self.choices.to_vec();
+        }
+        let steps = (bounds.most - bounds.least) / bounds.step;
+        let apart = if steps.is_finite() {
+            (steps / MOST_SAMPLES as f64).ceil().max(1.0) * bounds.step
+        } else {
+            bounds.step
+        };
+        let mut samples: Vec<f64> = (0..MOST_SAMPLES)
+            .map(|index| bounds.least + index as f64 * apart)
+            .skip_while(|scale| *scale <= 0.0)
+            .take_while(|scale| *scale < bounds.most)
+            .collect();
+        if bounds.most.is_finite() {
+            samples.push(bounds.most);
+        }
+        samples
+    }
 }
 
 /// An inline box as far as its place across the line depends on the scale.
@@ -200,41 +248,68 @@ struct Part {
 pub(super) struct Plan {
     rule: Rule,
     parts: Vec<Part>,
+    advances: Arc<Advances>,
+    /// The scale that the tokens have already, so that no other one is tried.
+    settled: Option<f64>,
 }
 
 /// A line with scaled text.
 #[derive(Clone, Debug)]
 pub(super) struct Fitted {
     pub scale: f64,
+    advances: Arc<Advances>,
     /// Where each inline box is on this line.
     pub places: Arc<[Place]>,
 }
 
 /// Give the content of a block its rule.
-pub(super) fn plan(rule: Option<Rule>, items: &[InlineItem], tokens: &mut [InlineToken]) {
-    let Some(first) = tokens.first_mut() else {
-        return;
-    };
-    first.fit = rule.map(|rule| {
-        let parts = items
-            .iter()
-            .map(|item| Part {
-                parent: item.parent.filter(|parent| !items[*parent].atomic),
-                align: item.align,
-                annotation: item.annotation.is_some(),
-                atomic: item.atomic.then(|| inline_align::margin_box(item)),
-                leading: item.leading,
-            })
-            .collect();
-        Arc::new(Plan { rule, parts })
+pub(super) fn plan(
+    rule: Option<Rule>,
+    items: &[InlineItem],
+    tokens: &mut [InlineToken],
+    measurer: &mut dyn TextMeasurer,
+) {
+    let plan = rule.map(|rule| Plan {
+        advances: Arc::new(Advances::measure(&rule.samples(), tokens, measurer)),
+        rule,
+        parts: Vec::new(),
+        settled: None,
     });
+    set(plan, items, tokens);
+}
+
+/// Place the inline boxes of a block with a rule again.
+pub(super) fn place_again(items: &[InlineItem], tokens: &mut [InlineToken]) {
+    if let Some(plan) = tokens.first().and_then(|first| first.fit.as_ref()) {
+        set(Some(Plan::clone(plan)), items, tokens);
+    }
+}
+
+fn set(plan: Option<Plan>, items: &[InlineItem], tokens: &mut [InlineToken]) {
+    if let Some(first) = tokens.first_mut() {
+        first.fit = plan.map(|plan| {
+            Arc::new(Plan {
+                parts: parts(items),
+                ..plan
+            })
+        });
+    }
+}
+
+fn parts(items: &[InlineItem]) -> Vec<Part> {
+    items
+        .iter()
+        .map(|item| Part {
+            parent: item.parent.filter(|parent| !items[*parent].atomic),
+            align: item.align,
+            annotation: item.annotation.is_some(),
+            atomic: item.atomic.then(|| inline_align::margin_box(item)),
+            leading: item.leading,
+        })
+        .collect()
 }
 
 impl Plan {
-    pub fn rule(&self) -> Rule {
-        self.rule.clone()
-    }
-
     fn at(&self, scale: f64) -> Fitted {
         let boxes: Vec<_> = self
             .parts
@@ -249,6 +324,7 @@ impl Plan {
             .collect();
         Fitted {
             scale,
+            advances: Arc::clone(&self.advances),
             places: inline_align::place(&boxes).into(),
         }
     }
@@ -325,13 +401,14 @@ pub(super) fn in_box(
 ) -> Option<Vec<InlineLine>> {
     let plan = tokens.first()?.fit.as_ref()?;
     let bounds = plan.rule.bounds?;
-    let width = width.filter(|width| width.is_finite() && *width > 0.0)?;
     let at = |scale: f64| {
         let fitted = plan.at(scale);
         let mut tokens = tokens.to_vec();
         tokens[0].fit = None;
-        for token in &mut tokens {
-            scale_token(token, &fitted);
+        if plan.settled.is_none() {
+            for token in &mut tokens {
+                scale_token(token, &fitted);
+            }
         }
         let mut lines = layout(&tokens, scale);
         for line in &mut lines {
@@ -339,6 +416,10 @@ pub(super) fn in_box(
         }
         lines
     };
+    if let Some(scale) = plan.settled {
+        return Some(at(scale));
+    }
+    let width = width.filter(|width| width.is_finite() && *width > 0.0)?;
     let fits = |lines: &[InlineLine]| {
         let shown = lines.iter().filter(|line| !line.phantom).count();
         let height = lines.last().map_or(0.0, |line| line.y + line.line_height);
@@ -456,12 +537,34 @@ pub(super) fn fit(
     Some(fitted)
 }
 
+/// Keep the text of a `grow-shrink` box at the scale of its `lines`, so that a cut finds the
+/// text in the size it is shown in and does not make it larger again. Returns that scale.
+pub(super) fn settle(tokens: &mut [InlineToken], lines: &[InlineLine]) -> Option<f64> {
+    let plan = Arc::clone(tokens.first()?.fit.as_ref()?);
+    plan.rule.bounds?;
+    let fitted = lines.iter().find_map(|line| line.fitted.as_ref())?;
+    if plan.settled.is_none() {
+        for token in &mut *tokens {
+            scale_token(token, fitted);
+        }
+        tokens.first_mut()?.fit = Some(Arc::new(Plan {
+            settled: Some(fitted.scale),
+            ..Plan::clone(&plan)
+        }));
+    }
+    Some(fitted.scale)
+}
+
 /// The tokens with the sizes they have on their lines.
 pub(super) fn scaled<'a>(
     tokens: &'a [InlineToken],
     lines: &[InlineLine],
 ) -> Cow<'a, [InlineToken]> {
-    if lines.iter().all(|line| line.fitted.is_none()) {
+    let settled = tokens
+        .first()
+        .and_then(|first| first.fit.as_ref())
+        .is_some_and(|plan| plan.settled.is_some());
+    if settled || lines.iter().all(|line| line.fitted.is_none()) {
         return Cow::Borrowed(tokens);
     }
     let mut out = tokens.to_vec();
@@ -476,6 +579,12 @@ pub(super) fn scaled<'a>(
         }
     }
     Cow::Owned(out)
+}
+
+/// Give a font `by` times its size.
+pub(super) fn scale_font(font: &mut TextFont, by: f64) {
+    font.size *= by;
+    font.fit_scale = Some(font.fit_scale.unwrap_or(1.0) * by);
 }
 
 fn scale_token(token: &mut InlineToken, fitted: &Fitted) {
@@ -497,16 +606,14 @@ fn scale_token(token: &mut InlineToken, fitted: &Fitted) {
         }
         if grows {
             let fixed = spacing(segment);
-            segment.width = (segment.width - fixed) * by + fixed;
+            segment.width = (segment.width - fixed) * fitted.advances.growth(segment, by) + fixed;
             segment.glyph.after *= by;
         }
         segment.height *= by;
         segment.ascent *= by;
         let leading = segment.place.leading;
         (segment.layout_ascent, segment.layout_descent) = leading.text(by);
-        let font = &mut segment.style.font;
-        font.size *= by;
-        font.fit_scale = Some(font.fit_scale.unwrap_or(1.0) * by);
+        scale_font(&mut segment.style.font, by);
         segment.style.line_height = leading.line_height(by);
         segment.place.marks = segment.place.marks.map(|marks| marks.at(by));
         segment.break_widths.clear();

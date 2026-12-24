@@ -68,7 +68,7 @@ function* ofPart(part, outer = false) {
 
 // What a control hands to the controls inside it, which draw it (crates/dui-core controls/hands.rs).
 function handedPlace(name) {
-  const [field, value] = name.split(":");
+  const [field, value] = name.split(" if ")[0].split(":");
   if (field === "first" || field === "last") return [];
   if (field === "number") return [`number ${value}`];
   return field === "size" || field === "variant" ? [] : [`state ${field}`];

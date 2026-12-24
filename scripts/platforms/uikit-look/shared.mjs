@@ -1,4 +1,5 @@
 // Helpers the UIKit control builders share.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 
 /// A part that shows the text of one slot on one line.
@@ -114,3 +115,16 @@ export const chosen = (author, color) => ({ author, else: color });
 
 /// The light and dark colors of a color probe, to give as `under` of another color.
 export const pair = (facts, id, name) => ({ light: seen(facts, id, name), dark: seen(facts, id, name, "dark") });
+
+/// The shadow of glass, the same under a button, a field, a bar and its capsules: 8 points down
+/// and as soft as glass on macOS has it. Its opacity met the pictures of eight surfaces between
+/// 29 and 62 points high to about one step of 255. An inactive window has none.
+function glassShadow(facts) {
+  facts.add("glassShadow", { light: "#00000014", dark: "#0000000a", source: "measured" });
+  facts.add("glassShadowInactive", { light: "#00000000", dark: "#00000000", source: "measured" });
+  facts.inactive.glassShadow = "glassShadowInactive";
+  return { boxShadow: "0px 8px 32px 0px $glassShadow" };
+}
+
+/// What glass shows around its fill: the light along its edge and its shadow.
+export const glassEdge = (...light) => ({ ...edgeLight(...light), ...glassShadow(light[0]) });

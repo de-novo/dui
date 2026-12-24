@@ -47,12 +47,12 @@ private struct Page: View {
   }
 }
 
-private func tableView(in view: NSView) -> NSTableView? {
+func tableView(in view: NSView) -> NSTableView? {
   (view as? NSTableView) ?? view.subviews.lazy.compactMap(tableView).first
 }
 
 /// The rects of the rows, headers and footers from the top left of the list.
-private func rowRects(_ view: NSView) -> [NSRect] {
+func rowRects(_ view: NSView) -> [NSRect] {
   guard let table = tableView(in: view) else { return [] }
   return (0..<table.numberOfRows).map { place(table.convert(table.rect(ofRow: $0), to: view), in: view) }
 }
@@ -65,13 +65,15 @@ private func stage(_ one: ListCase, _ scene: Scene) -> Staged {
   let size = NSSize(width: 220, height: one.sections ? 230 : 160)
   let view = NSHostingView(rootView: Page(one: one, selected: one.selected).frame(width: size.width, height: size.height))
   view.frame = NSRect(origin: .zero, size: size)
-  var staged = stagedLayers(view, in: scene)
-  if one.focused, let table = tableView(in: view) {
-    staged.window.makeFirstResponder(table)
-    settle(staged.window)
-    staged = Staged(window: staged.window, frame: view, layers: [view])
-  }
-  return staged
+  return focusedTable(stagedLayers(view, in: scene), view, one.focused)
+}
+
+/// The list after its table got the keyboard, when it shall have it.
+func focusedTable(_ staged: Staged, _ view: NSView, _ focused: Bool) -> Staged {
+  guard focused, let table = tableView(in: view) else { return staged }
+  staged.window.makeFirstResponder(table)
+  settle(staged.window)
+  return Staged(window: staged.window, frame: view, layers: [view])
 }
 
 /// The texts and what stands behind them. The first header floats at the top edge.
@@ -139,6 +141,13 @@ private let listCases: [ListCase] = Style.allCases.flatMap { style in
   ]
 }
 
+/// The texts from the top down.
+private func read(_ one: ListCase) -> [String] {
+  if !one.sections { return one.ends ? [rows[0], end] + rows.dropFirst() : rows }
+  let footer = one.footer && one.style != .sidebar ? ["Foot"] : []
+  return ["Fruit", rows[0], rows[1]] + footer + ["More", rows[2], rows[3]]
+}
+
 let listSpecs: [Spec] = listCases.map { one in
   Spec(
     kind: "list", variant: one.style == .inset ? nil : one.style.rawValue, source: "SwiftUI.List",
@@ -150,6 +159,7 @@ let listSpecs: [Spec] = listCases.map { one in
       // The first row has a second text at its end.
       return one.ends && at == 0 ? [word, word.offsetBy(dx: view.frame.width - 72, dy: 0)] : [word]
     } },
+    reads: read(one),
     // A sidebar leaves the footer of a section out.
     unshown: one.sections && one.style == .sidebar ? 1 : 0,
     stage: { stage(one, $0) }, make: { NSView() })

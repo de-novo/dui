@@ -1,11 +1,10 @@
 // Buttons: UIButton.Configuration in its styles and sizes. The sizes, insets, font and corner
 // come from the configuration; the fill, the light along the edge of glass and the title's color
 // come from the host's pictures.
-import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
 import { styledOpen, styledRows, toggleButton } from "./styled-buttons.mjs";
-import { pair, placed, text, unmeasured } from "./shared.mjs";
+import { glassEdge, pair, placed, text, unmeasured } from "./shared.mjs";
 
 const SIZES = ["mini", "small", "medium", "large"];
 /// The configuration styles, the plain one first: a button that names no style is plain.
@@ -60,7 +59,7 @@ function paint(facts, style, state) {
   out.color = facts.color(`${name}Title`, at, "title", "color", pair(facts, at, "fill"), { inactive });
   const edge = pair(facts, at, "edge");
   const fill = pair(facts, at, "fill");
-  if (style.endsWith("glass")) return { ...out, ...edgeLight(facts, `${name}Light`, edge, fill) };
+  if (style.endsWith("glass")) return { ...out, ...glassEdge(facts, `${name}Light`, edge, fill) };
   if (edge.light !== fill.light || edge.dark !== fill.dark) {
     out.borderWidth = 1;
     out.borderStyle = "solid";
@@ -161,7 +160,7 @@ export function button(facts) {
     source: "button",
     plain: ["medium", "plain"],
     open: [
-      { if: ["variant:glass|prominent-glass"], what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
+      { if: ["variant:glass|prominent-glass"], what: "The glass material: its blur; one measured fill is drawn, with the light along its edge" },
       { if: ["variant:prominent-glass"], what: "The title blends with the glass under it; its color over the measured fill is drawn" },
       unmeasured("The second line and the arrows in the other sizes", "slot:subtitle", "!size:medium"),
       ...styledOpen,

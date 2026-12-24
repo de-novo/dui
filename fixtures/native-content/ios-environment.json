@@ -19,7 +19,7 @@
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Start","selection":"2026-03-01","datePickerStyle":"graphical","displayedComponents":["date"]},"modifiers":[{"name":"environment","arguments":{"_":"\\.calendar","value":{"type":"Foundation.Calendar","arguments":{"firstWeekday":2}}}}]},
       "proves": {"modifiers/0":["SwiftUICore.EnvironmentValues.calendar"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":6,"rows":6,"index":0,"week-start":1}},"slots":{"label":["Start"],"month":["March 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":6,"rows":6,"index":0}},"slots":{"label":["Start"],"month":["March 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
     },
     {
       "widget": {"type":"SwiftUI.NavigationSplitView","arguments":{"preferredCompactColumn":"detail","sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Folders"}},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Mail"}}},"modifiers":[{"name":"environment","arguments":{"_":"\\.horizontalSizeClass","value":".compact"}}]},

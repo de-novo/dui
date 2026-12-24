@@ -4,7 +4,7 @@
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
 import { IN_BAR, sharedGlass } from "./bars.mjs";
-import { placed, text, unmeasured } from "./shared.mjs";
+import { placed, text, tinted, unmeasured } from "./shared.mjs";
 
 const segments = (facts, id) => facts.probe(id, "segments");
 
@@ -44,7 +44,8 @@ export function iconLabel(facts) {
 }
 
 /// A menu picker: its text, then two arrows. In a row of a list it has no space around it, its
-/// label stands at the start of the row, and its text is as gray as the value of a row.
+/// label stands at the start of the row, and its text is as gray as the value of a row. An inactive
+/// window leaves its color as it is.
 export function menuPicker(facts) {
   const id = "drop-down-list";
   const { labels: [title], pictures: [box] } = facts.case("list.inset-grouped.form").parts;
@@ -60,7 +61,7 @@ export function menuPicker(facts) {
     root: {
       name: "button",
       source: "measured",
-      style: { alignItems: "center", height, paddingX: space, gap: round(box.x - title.frame.x - title.frame.width), color: "$tint" },
+      style: { alignItems: "center", height, paddingX: space, gap: round(box.x - title.frame.x - title.frame.width), color: tinted(facts, "pickerText", id, "words.text", "color") },
       when: [
         { if: ["has:inRow"], style: { width: "fill", paddingX: 0, color: "$secondaryLabel" } },
         { if: ["disabled"], style: { color: "$tertiaryLabel" } },

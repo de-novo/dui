@@ -26,6 +26,8 @@ export class Facts {
     this.cases = measured.cases;
     /// The host's system colors as it read them, by name.
     this.colors = measured.colors;
+    /// How much wider the platform sets each letter of a font size, where it does.
+    this.spacing = measured.system?.spacing ?? {};
     this.system = system;
     /// Colors read from pictures, by token, as the table's `colors` entries.
     this.tokens = {};

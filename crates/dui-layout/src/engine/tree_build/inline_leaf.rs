@@ -149,6 +149,7 @@ impl Builder<'_> {
             text_fit::Rule::of(&boxed.style, self.env),
             &items,
             &mut tokens,
+            self.measurer,
         );
         if let Some(first) = tokens.first_mut() {
             first.exclusion = Exclusion::of(&boxed.style).map(std::sync::Arc::new);

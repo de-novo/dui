@@ -1,125 +1,3297 @@
 {
-  "schemaVersion":1,"platform":"flutter","inventory":"Flutter",
+  "schemaVersion": 1,
+  "platform": "flutter",
+  "inventory": "Flutter",
   "cases": [
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"datePickerHelpText":"Datum auswählen","cancelButtonLabel":"Abbrechen","okButtonLabel":"Fertig","narrowWeekdays":["S","M","D","M","D","F","S"],"firstDayOfWeekIndex":1}}],"child":{"type":"material.DatePickerDialog","arguments":{"initialDate":"2025-01-10","firstDate":"2025-01-06","lastDate":"2025-01-25"}}}},
-      "proves": {"arguments/delegates/0/arguments/datePickerHelpText":["material.MaterialLocalizations.datePickerHelpText"],"arguments/delegates/0/arguments/cancelButtonLabel":["material.MaterialLocalizations.cancelButtonLabel"],"arguments/delegates/0/arguments/okButtonLabel":["material.MaterialLocalizations.okButtonLabel"],"arguments/delegates/0/arguments/narrowWeekdays":["material.MaterialLocalizations.narrowWeekdays"],"arguments/delegates/0/arguments/firstDayOfWeekIndex":["material.MaterialLocalizations.firstDayOfWeekIndex"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":9,"first-enabled":5,"last-enabled":24,"week-start":1}},"slots":{"cancel":["Abbrechen"],"confirm":["Fertig"],"headline":["Fri, Jan 10"],"month":["January 2025"],"title":["Datum auswählen"],"weekdays":["M","D","M","D","F","S","S"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "datePickerHelpText": "Datum auswählen",
+                "cancelButtonLabel": "Abbrechen",
+                "okButtonLabel": "Fertig",
+                "narrowWeekdays": [
+                  "S",
+                  "M",
+                  "D",
+                  "M",
+                  "D",
+                  "F",
+                  "S"
+                ],
+                "firstDayOfWeekIndex": 1
+              }
+            }
+          ],
+          "child": {
+            "type": "material.DatePickerDialog",
+            "arguments": {
+              "initialDate": "2025-01-10",
+              "firstDate": "2025-01-06",
+              "lastDate": "2025-01-25"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/datePickerHelpText": [
+          "material.MaterialLocalizations.datePickerHelpText"
+        ],
+        "arguments/delegates/0/arguments/cancelButtonLabel": [
+          "material.MaterialLocalizations.cancelButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/okButtonLabel": [
+          "material.MaterialLocalizations.okButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/narrowWeekdays": [
+          "material.MaterialLocalizations.narrowWeekdays"
+        ],
+        "arguments/delegates/0/arguments/firstDayOfWeekIndex": [
+          "material.MaterialLocalizations.firstDayOfWeekIndex"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.DatePickerDialog",
+            "control": {
+              "kind": "date-picker",
+              "look": "flutter",
+              "numbers": {
+                "days": 31,
+                "firstWeekday": 2,
+                "index": 9,
+                "first-enabled": 5,
+                "last-enabled": 24,
+                "week-start": 1
+              }
+            },
+            "slots": {
+              "cancel": [
+                "Abbrechen"
+              ],
+              "confirm": [
+                "Fertig"
+              ],
+              "headline": [
+                "Fri, Jan 10"
+              ],
+              "month": [
+                "January 2025"
+              ],
+              "title": [
+                "Datum auswählen"
+              ],
+              "weekdays": [
+                "M",
+                "D",
+                "M",
+                "D",
+                "F",
+                "S",
+                "S"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"dateInputLabel":"Datum eingeben","dateHelpText":"tt.mm.jjjj"}}],"child":{"type":"material.DatePickerDialog","arguments":{"initialDate":"2025-01-10","firstDate":"2025-01-06","lastDate":"2025-01-25","initialEntryMode":"DatePickerEntryMode.input"}}}},
-      "proves": {"arguments/delegates/0/arguments/dateInputLabel":["material.MaterialLocalizations.dateInputLabel"],"arguments/delegates/0/arguments/dateHelpText":["material.MaterialLocalizations.dateHelpText"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"selecting":1},"variant":"input"},"slots":{"cancel":["Cancel"],"confirm":["OK"],"headline":["Fri, Jan 10"],"label":["Datum eingeben"],"placeholder":["tt.mm.jjjj"],"text":["01/10/2025"],"title":["Select date"]}}],"language":{"language":"en","source":"state"},"textSelection":{"start":{"node":"root.0.5","offset":0},"end":{"node":"root.0.5","offset":10}}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "dateInputLabel": "Datum eingeben",
+                "dateHelpText": "tt.mm.jjjj"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.DatePickerDialog",
+            "arguments": {
+              "initialDate": "2025-01-10",
+              "firstDate": "2025-01-06",
+              "lastDate": "2025-01-25",
+              "initialEntryMode": "DatePickerEntryMode.input"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/dateInputLabel": [
+          "material.MaterialLocalizations.dateInputLabel"
+        ],
+        "arguments/delegates/0/arguments/dateHelpText": [
+          "material.MaterialLocalizations.dateHelpText"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.DatePickerDialog",
+            "control": {
+              "kind": "date-picker",
+              "look": "flutter",
+              "numbers": {
+                "selecting": 1
+              },
+              "variant": "input"
+            },
+            "slots": {
+              "cancel": [
+                "Cancel"
+              ],
+              "confirm": [
+                "OK"
+              ],
+              "headline": [
+                "Fri, Jan 10"
+              ],
+              "label": [
+                "Datum eingeben"
+              ],
+              "placeholder": [
+                "tt.mm.jjjj"
+              ],
+              "text": [
+                "01/10/2025"
+              ],
+              "title": [
+                "Select date"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        },
+        "textSelection": {
+          "start": {
+            "node": "root.0.5",
+            "offset": 0
+          },
+          "end": {
+            "node": "root.0.5",
+            "offset": 10
+          }
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"dateRangePickerHelpText":"Zeitraum auswählen","dateRangeStartLabel":"Startdatum","dateRangeEndLabel":"Enddatum","saveButtonLabel":"Speichern"}}],"child":{"type":"material.DateRangePickerDialog","arguments":{"firstDate":"2025-01-06","lastDate":"2025-01-25"}}}},
-      "proves": {"arguments/delegates/0/arguments/dateRangePickerHelpText":["material.MaterialLocalizations.dateRangePickerHelpText"],"arguments/delegates/0/arguments/dateRangeStartLabel":["material.MaterialLocalizations.dateRangeStartLabel"],"arguments/delegates/0/arguments/dateRangeEndLabel":["material.MaterialLocalizations.dateRangeEndLabel"],"arguments/delegates/0/arguments/saveButtonLabel":["material.MaterialLocalizations.saveButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range","numbers":{"headline-unset":1,"days":31,"firstWeekday":3,"first-enabled":5,"last-enabled":24}},"slots":{"confirm":["Speichern"],"headline":["Startdatum – Enddatum"],"month":["January 2025"],"title":["Zeitraum auswählen"],"weekdays":["S","M","T","W","T","F","S"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "dateRangePickerHelpText": "Zeitraum auswählen",
+                "dateRangeStartLabel": "Startdatum",
+                "dateRangeEndLabel": "Enddatum",
+                "saveButtonLabel": "Speichern"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.DateRangePickerDialog",
+            "arguments": {
+              "firstDate": "2025-01-06",
+              "lastDate": "2025-01-25"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/dateRangePickerHelpText": [
+          "material.MaterialLocalizations.dateRangePickerHelpText"
+        ],
+        "arguments/delegates/0/arguments/dateRangeStartLabel": [
+          "material.MaterialLocalizations.dateRangeStartLabel"
+        ],
+        "arguments/delegates/0/arguments/dateRangeEndLabel": [
+          "material.MaterialLocalizations.dateRangeEndLabel"
+        ],
+        "arguments/delegates/0/arguments/saveButtonLabel": [
+          "material.MaterialLocalizations.saveButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.DateRangePickerDialog",
+            "control": {
+              "kind": "date-picker",
+              "look": "flutter",
+              "variant": "range",
+              "numbers": {
+                "headline-unset": 1,
+                "days": 31,
+                "firstWeekday": 3,
+                "first-enabled": 5,
+                "last-enabled": 24
+              }
+            },
+            "slots": {
+              "confirm": [
+                "Speichern"
+              ],
+              "headline": [
+                "Startdatum – Enddatum"
+              ],
+              "month": [
+                "January 2025"
+              ],
+              "title": [
+                "Zeitraum auswählen"
+              ],
+              "weekdays": [
+                "S",
+                "M",
+                "T",
+                "W",
+                "T",
+                "F",
+                "S"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"unspecifiedDateRange":"Zeitraum"}}],"child":{"type":"material.DateRangePickerDialog","arguments":{"firstDate":"2025-01-06","lastDate":"2025-01-25","initialEntryMode":"DatePickerEntryMode.input"}}}},
-      "proves": {"arguments/delegates/0/arguments/unspecifiedDateRange":["material.MaterialLocalizations.unspecifiedDateRange"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range-input","numbers":{"headline-unset":1}},"slots":{"cancel":["Cancel"],"confirm":["OK"],"headline":["Zeitraum"],"label":["Start Date"],"label-end":["End Date"],"placeholder":["mm/dd/yyyy"],"placeholder-end":["mm/dd/yyyy"],"title":["Select range"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "unspecifiedDateRange": "Zeitraum"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.DateRangePickerDialog",
+            "arguments": {
+              "firstDate": "2025-01-06",
+              "lastDate": "2025-01-25",
+              "initialEntryMode": "DatePickerEntryMode.input"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/unspecifiedDateRange": [
+          "material.MaterialLocalizations.unspecifiedDateRange"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.DateRangePickerDialog",
+            "control": {
+              "kind": "date-picker",
+              "look": "flutter",
+              "variant": "range-input",
+              "numbers": {
+                "headline-unset": 1
+              }
+            },
+            "slots": {
+              "cancel": [
+                "Cancel"
+              ],
+              "confirm": [
+                "OK"
+              ],
+              "headline": [
+                "Zeitraum"
+              ],
+              "label": [
+                "Start Date"
+              ],
+              "label-end": [
+                "End Date"
+              ],
+              "placeholder": [
+                "mm/dd/yyyy"
+              ],
+              "placeholder-end": [
+                "mm/dd/yyyy"
+              ],
+              "title": [
+                "Select range"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"timePickerDialHelpText":"Uhrzeit auswählen","anteMeridiemAbbreviation":"vorm.","postMeridiemAbbreviation":"nachm."}}],"child":{"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"material.TimeOfDay","arguments":{"hour":7,"minute":5}}}}}},
-      "proves": {"arguments/delegates/0/arguments/timePickerDialHelpText":["material.MaterialLocalizations.timePickerDialHelpText"],"arguments/delegates/0/arguments/anteMeridiemAbbreviation":["material.MaterialLocalizations.anteMeridiemAbbreviation"],"arguments/delegates/0/arguments/postMeridiemAbbreviation":["material.MaterialLocalizations.postMeridiemAbbreviation"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.TimePickerDialog","control":{"kind":"time-picker","look":"flutter","numbers":{"hour":7}},"slots":{"am":["vorm."],"cancel":["Cancel"],"confirm":["OK"],"hour":["7"],"minute":["05"],"pm":["nachm."],"title":["Uhrzeit auswählen"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "timePickerDialHelpText": "Uhrzeit auswählen",
+                "anteMeridiemAbbreviation": "vorm.",
+                "postMeridiemAbbreviation": "nachm."
+              }
+            }
+          ],
+          "child": {
+            "type": "material.TimePickerDialog",
+            "arguments": {
+              "initialTime": {
+                "type": "material.TimeOfDay",
+                "arguments": {
+                  "hour": 7,
+                  "minute": 5
+                }
+              }
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/timePickerDialHelpText": [
+          "material.MaterialLocalizations.timePickerDialHelpText"
+        ],
+        "arguments/delegates/0/arguments/anteMeridiemAbbreviation": [
+          "material.MaterialLocalizations.anteMeridiemAbbreviation"
+        ],
+        "arguments/delegates/0/arguments/postMeridiemAbbreviation": [
+          "material.MaterialLocalizations.postMeridiemAbbreviation"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.TimePickerDialog",
+            "control": {
+              "kind": "time-picker",
+              "look": "flutter",
+              "numbers": {
+                "hour": 7
+              }
+            },
+            "slots": {
+              "am": [
+                "vorm."
+              ],
+              "cancel": [
+                "Cancel"
+              ],
+              "confirm": [
+                "OK"
+              ],
+              "hour": [
+                "7"
+              ],
+              "minute": [
+                "05"
+              ],
+              "pm": [
+                "nachm."
+              ],
+              "title": [
+                "Uhrzeit auswählen"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"timePickerInputHelpText":"Uhrzeit eingeben","timePickerHourLabel":"Stunde","timePickerMinuteLabel":"Minuten"}}],"child":{"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"material.TimeOfDay","arguments":{"hour":7,"minute":5}},"initialEntryMode":"TimePickerEntryMode.input"}}}},
-      "proves": {"arguments/delegates/0/arguments/timePickerInputHelpText":["material.MaterialLocalizations.timePickerInputHelpText"],"arguments/delegates/0/arguments/timePickerHourLabel":["material.MaterialLocalizations.timePickerHourLabel"],"arguments/delegates/0/arguments/timePickerMinuteLabel":["material.MaterialLocalizations.timePickerMinuteLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.TimePickerDialog","control":{"kind":"time-input","look":"flutter"},"slots":{"am":["AM"],"cancel":["Cancel"],"confirm":["OK"],"hour":["7"],"hour-label":["Stunde"],"minute":["05"],"minute-label":["Minuten"],"pm":["PM"],"title":["Uhrzeit eingeben"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "timePickerInputHelpText": "Uhrzeit eingeben",
+                "timePickerHourLabel": "Stunde",
+                "timePickerMinuteLabel": "Minuten"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.TimePickerDialog",
+            "arguments": {
+              "initialTime": {
+                "type": "material.TimeOfDay",
+                "arguments": {
+                  "hour": 7,
+                  "minute": 5
+                }
+              },
+              "initialEntryMode": "TimePickerEntryMode.input"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/timePickerInputHelpText": [
+          "material.MaterialLocalizations.timePickerInputHelpText"
+        ],
+        "arguments/delegates/0/arguments/timePickerHourLabel": [
+          "material.MaterialLocalizations.timePickerHourLabel"
+        ],
+        "arguments/delegates/0/arguments/timePickerMinuteLabel": [
+          "material.MaterialLocalizations.timePickerMinuteLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.TimePickerDialog",
+            "control": {
+              "kind": "time-input",
+              "look": "flutter"
+            },
+            "slots": {
+              "am": [
+                "AM"
+              ],
+              "cancel": [
+                "Cancel"
+              ],
+              "confirm": [
+                "OK"
+              ],
+              "hour": [
+                "7"
+              ],
+              "hour-label": [
+                "Stunde"
+              ],
+              "minute": [
+                "05"
+              ],
+              "minute-label": [
+                "Minuten"
+              ],
+              "pm": [
+                "PM"
+              ],
+              "title": [
+                "Uhrzeit eingeben"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"licensesPageTitle":"Lizenzen"}}],"child":{"type":"material.LicensePage","arguments":{"applicationName":"Notes"}}}},
-      "proves": {"arguments/delegates/0/arguments/licensesPageTitle":["material.MaterialLocalizations.licensesPageTitle"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.LicensePage","control":{"kind":"license-page","look":"flutter"},"slots":{"bar-title":["Lizenzen"],"title":["Notes"]}}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "licensesPageTitle": "Lizenzen"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.LicensePage",
+            "arguments": {
+              "applicationName": "Notes"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/licensesPageTitle": [
+          "material.MaterialLocalizations.licensesPageTitle"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.LicensePage",
+            "control": {
+              "kind": "license-page",
+              "look": "flutter"
+            },
+            "slots": {
+              "bar-title": [
+                "Lizenzen"
+              ],
+              "title": [
+                "Notes"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"viewLicensesButtonLabel":"Lizenzen ansehen","closeButtonLabel":"Schließen"}}],"child":{"type":"material.AboutDialog","arguments":{"applicationName":"Notes"}}}},
-      "proves": {"arguments/delegates/0/arguments/viewLicensesButtonLabel":["material.MaterialLocalizations.viewLicensesButtonLabel"],"arguments/delegates/0/arguments/closeButtonLabel":["material.MaterialLocalizations.closeButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.AboutDialog","control":{"kind":"about-dialog","look":"flutter"},"slots":{"close":["Schließen"],"licenses":["Lizenzen ansehen"],"title":["Notes"]}}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "viewLicensesButtonLabel": "Lizenzen ansehen",
+                "closeButtonLabel": "Schließen"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.AboutDialog",
+            "arguments": {
+              "applicationName": "Notes"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/viewLicensesButtonLabel": [
+          "material.MaterialLocalizations.viewLicensesButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/closeButtonLabel": [
+          "material.MaterialLocalizations.closeButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.AboutDialog",
+            "control": {
+              "kind": "about-dialog",
+              "look": "flutter"
+            },
+            "slots": {
+              "close": [
+                "Schließen"
+              ],
+              "licenses": [
+                "Lizenzen ansehen"
+              ],
+              "title": [
+                "Notes"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"continueButtonLabel":"Weiter"}}],"child":{"type":"material.Stepper","arguments":{"currentStep":0,"steps":[{"type":"material.Step","arguments":{"title":"One","content":"Text","isActive":true}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/continueButtonLabel":["material.MaterialLocalizations.continueButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.Stepper","control":{"kind":"step-list","look":"flutter"},"content":[{"tag":"material.Step","control":{"kind":"step","look":"flutter","state":["selected"],"numbers":{"first-step":1,"last-step":1,"open":1}},"slots":{"cancel":["Cancel"],"continue":["Weiter"],"number":["1"],"title":["One"]},"content":["Text"]}]}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "continueButtonLabel": "Weiter"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.Stepper",
+            "arguments": {
+              "currentStep": 0,
+              "steps": [
+                {
+                  "type": "material.Step",
+                  "arguments": {
+                    "title": "One",
+                    "content": "Text",
+                    "isActive": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/continueButtonLabel": [
+          "material.MaterialLocalizations.continueButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.Stepper",
+            "control": {
+              "kind": "step-list",
+              "look": "flutter"
+            },
+            "content": [
+              {
+                "tag": "material.Step",
+                "control": {
+                  "kind": "step",
+                  "look": "flutter",
+                  "state": [
+                    "selected"
+                  ],
+                  "numbers": {
+                    "first-step": 1,
+                    "last-step": 1,
+                    "open": 1
+                  }
+                },
+                "slots": {
+                  "cancel": [
+                    "Cancel"
+                  ],
+                  "continue": [
+                    "Weiter"
+                  ],
+                  "number": [
+                    "1"
+                  ],
+                  "title": [
+                    "One"
+                  ]
+                },
+                "content": [
+                  "Text"
+                ]
+              }
+            ]
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"cutButtonLabel":"Ausschneiden","copyButtonLabel":"Kopieren","pasteButtonLabel":"Einsetzen","selectAllButtonLabel":"Alle auswählen","deleteButtonTooltip":"Löschen","lookUpButtonLabel":"Nachschlagen","searchWebButtonLabel":"Im Web suchen","shareButtonLabel":"Teilen","scanTextButtonLabel":"Text scannen"}}],"child":{"type":"material.AdaptiveTextSelectionToolbar.buttonItems","arguments":{"buttonItems":[{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.cut"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.copy"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.paste"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.selectAll"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.delete"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.lookUp"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.searchWeb"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.share"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.liveTextInput"}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/cutButtonLabel":["material.MaterialLocalizations.cutButtonLabel"],"arguments/delegates/0/arguments/copyButtonLabel":["material.MaterialLocalizations.copyButtonLabel"],"arguments/delegates/0/arguments/pasteButtonLabel":["material.MaterialLocalizations.pasteButtonLabel"],"arguments/delegates/0/arguments/selectAllButtonLabel":["material.MaterialLocalizations.selectAllButtonLabel"],"arguments/delegates/0/arguments/deleteButtonTooltip":["material.MaterialLocalizations.deleteButtonTooltip"],"arguments/delegates/0/arguments/lookUpButtonLabel":["material.MaterialLocalizations.lookUpButtonLabel"],"arguments/delegates/0/arguments/searchWebButtonLabel":["material.MaterialLocalizations.searchWebButtonLabel"],"arguments/delegates/0/arguments/shareButtonLabel":["material.MaterialLocalizations.shareButtonLabel"],"arguments/delegates/0/arguments/scanTextButtonLabel":["material.MaterialLocalizations.scanTextButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.AdaptiveTextSelectionToolbar.buttonItems","control":{"kind":"text-selection-toolbar","look":"flutter","numbers":{"delete":4}},"content":["Ausschneiden","Kopieren","Einsetzen","Alle auswählen","LÖSCHEN","Nachschlagen","Im Web suchen","Teilen","Text scannen"]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "cutButtonLabel": "Ausschneiden",
+                "copyButtonLabel": "Kopieren",
+                "pasteButtonLabel": "Einsetzen",
+                "selectAllButtonLabel": "Alle auswählen",
+                "deleteButtonTooltip": "Löschen",
+                "lookUpButtonLabel": "Nachschlagen",
+                "searchWebButtonLabel": "Im Web suchen",
+                "shareButtonLabel": "Teilen",
+                "scanTextButtonLabel": "Text scannen"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.AdaptiveTextSelectionToolbar.buttonItems",
+            "arguments": {
+              "buttonItems": [
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.cut"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.copy"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.paste"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.selectAll"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.delete"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.lookUp"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.searchWeb"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.share"
+                  }
+                },
+                {
+                  "type": "widgets.ContextMenuButtonItem",
+                  "arguments": {
+                    "type": "ContextMenuButtonType.liveTextInput"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/cutButtonLabel": [
+          "material.MaterialLocalizations.cutButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/copyButtonLabel": [
+          "material.MaterialLocalizations.copyButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/pasteButtonLabel": [
+          "material.MaterialLocalizations.pasteButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/selectAllButtonLabel": [
+          "material.MaterialLocalizations.selectAllButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/deleteButtonTooltip": [
+          "material.MaterialLocalizations.deleteButtonTooltip"
+        ],
+        "arguments/delegates/0/arguments/lookUpButtonLabel": [
+          "material.MaterialLocalizations.lookUpButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/searchWebButtonLabel": [
+          "material.MaterialLocalizations.searchWebButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/shareButtonLabel": [
+          "material.MaterialLocalizations.shareButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/scanTextButtonLabel": [
+          "material.MaterialLocalizations.scanTextButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.AdaptiveTextSelectionToolbar.buttonItems",
+            "control": {
+              "kind": "text-selection-toolbar",
+              "look": "flutter",
+              "numbers": {
+                "delete": 4
+              }
+            },
+            "content": [
+              "Ausschneiden",
+              "Kopieren",
+              "Einsetzen",
+              "Alle auswählen",
+              "LÖSCHEN",
+              "Nachschlagen",
+              "Im Web suchen",
+              "Teilen",
+              "Text scannen"
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"cutButtonLabel":"Ausschneiden","copyButtonLabel":"Kopieren","pasteButtonLabel":"Einsetzen","selectAllButtonLabel":"Alle auswählen","lookUpButtonLabel":"Nachschlagen","searchWebButtonLabel":"Im Web suchen","shareButtonLabel":"Teilen…"}}],"child":{"type":"cupertino.CupertinoTextSelectionToolbar","arguments":{"children":[{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.cut"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.copy"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.paste"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.selectAll"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.lookUp"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.searchWeb"}}}},{"type":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","arguments":{"buttonItem":{"type":"widgets.ContextMenuButtonItem","arguments":{"type":"ContextMenuButtonType.share"}}}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/cutButtonLabel":["cupertino.CupertinoLocalizations.cutButtonLabel"],"arguments/delegates/0/arguments/copyButtonLabel":["cupertino.CupertinoLocalizations.copyButtonLabel"],"arguments/delegates/0/arguments/pasteButtonLabel":["cupertino.CupertinoLocalizations.pasteButtonLabel"],"arguments/delegates/0/arguments/selectAllButtonLabel":["cupertino.CupertinoLocalizations.selectAllButtonLabel"],"arguments/delegates/0/arguments/lookUpButtonLabel":["cupertino.CupertinoLocalizations.lookUpButtonLabel"],"arguments/delegates/0/arguments/searchWebButtonLabel":["cupertino.CupertinoLocalizations.searchWebButtonLabel"],"arguments/delegates/0/arguments/shareButtonLabel":["cupertino.CupertinoLocalizations.shareButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoTextSelectionToolbar","control":{"kind":"text-selection-toolbar","look":"cupertino"},"content":[{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Ausschneiden"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Kopieren"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Einsetzen"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Alle auswählen"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Nachschlagen"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Im Web suchen"]},{"tag":"cupertino.CupertinoTextSelectionToolbarButton.buttonItem","content":["Teilen…"]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "cutButtonLabel": "Ausschneiden",
+                "copyButtonLabel": "Kopieren",
+                "pasteButtonLabel": "Einsetzen",
+                "selectAllButtonLabel": "Alle auswählen",
+                "lookUpButtonLabel": "Nachschlagen",
+                "searchWebButtonLabel": "Im Web suchen",
+                "shareButtonLabel": "Teilen…"
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoTextSelectionToolbar",
+            "arguments": {
+              "children": [
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.cut"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.copy"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.paste"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.selectAll"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.lookUp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.searchWeb"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                  "arguments": {
+                    "buttonItem": {
+                      "type": "widgets.ContextMenuButtonItem",
+                      "arguments": {
+                        "type": "ContextMenuButtonType.share"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/cutButtonLabel": [
+          "cupertino.CupertinoLocalizations.cutButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/copyButtonLabel": [
+          "cupertino.CupertinoLocalizations.copyButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/pasteButtonLabel": [
+          "cupertino.CupertinoLocalizations.pasteButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/selectAllButtonLabel": [
+          "cupertino.CupertinoLocalizations.selectAllButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/lookUpButtonLabel": [
+          "cupertino.CupertinoLocalizations.lookUpButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/searchWebButtonLabel": [
+          "cupertino.CupertinoLocalizations.searchWebButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/shareButtonLabel": [
+          "cupertino.CupertinoLocalizations.shareButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoTextSelectionToolbar",
+            "control": {
+              "kind": "text-selection-toolbar",
+              "look": "cupertino"
+            },
+            "content": [
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Ausschneiden"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Kopieren"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Einsetzen"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Alle auswählen"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Nachschlagen"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Im Web suchen"
+                ]
+              },
+              {
+                "tag": "cupertino.CupertinoTextSelectionToolbarButton.buttonItem",
+                "content": [
+                  "Teilen…"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"backButtonLabel":"Zurück"}}],"child":{"type":"cupertino.CupertinoNavigationBarBackButton","arguments":{"previousPageTitle":"A title that is longer"}}}},
-      "proves": {"arguments/delegates/0/arguments/backButtonLabel":["cupertino.CupertinoLocalizations.backButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoNavigationBarBackButton","control":{"kind":"back-button","look":"cupertino"},"slots":{"label":["Zurück"]}}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "backButtonLabel": "Zurück"
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoNavigationBarBackButton",
+            "arguments": {
+              "previousPageTitle": "A title that is longer"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/backButtonLabel": [
+          "cupertino.CupertinoLocalizations.backButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoNavigationBarBackButton",
+            "control": {
+              "kind": "back-button",
+              "look": "cupertino"
+            },
+            "slots": {
+              "label": [
+                "Zurück"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"searchTextFieldPlaceholderLabel":"Suche"}}],"child":{"type":"cupertino.CupertinoSearchTextField","arguments":{}}}},
-      "proves": {"arguments/delegates/0/arguments/searchTextFieldPlaceholderLabel":["cupertino.CupertinoLocalizations.searchTextFieldPlaceholderLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoSearchTextField","control":{"kind":"search-field","look":"cupertino"},"slots":{"placeholder":["Suche"]}}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "searchTextFieldPlaceholderLabel": "Suche"
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoSearchTextField",
+            "arguments": {}
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/searchTextFieldPlaceholderLabel": [
+          "cupertino.CupertinoLocalizations.searchTextFieldPlaceholderLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoSearchTextField",
+            "control": {
+              "kind": "search-field",
+              "look": "cupertino"
+            },
+            "slots": {
+              "placeholder": [
+                "Suche"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"todayLabel":"Heute","anteMeridiemAbbreviation":"vorm.","postMeridiemAbbreviation":"nachm.","datePickerDateTimeOrder":"DatePickerDateTimeOrder.date_dayPeriod_time"}}],"child":{"type":"cupertino.CupertinoDatePicker","arguments":{"initialDateTime":"2025-01-10T09:30:00"},"environment":{"today":"2025-01-10"}}}},
-      "proves": {"arguments/delegates/0/arguments/todayLabel":["cupertino.CupertinoLocalizations.todayLabel"],"arguments/delegates/0/arguments/anteMeridiemAbbreviation":["cupertino.CupertinoLocalizations.anteMeridiemAbbreviation"],"arguments/delegates/0/arguments/postMeridiemAbbreviation":["cupertino.CupertinoLocalizations.postMeridiemAbbreviation"],"arguments/delegates/0/arguments/datePickerDateTimeOrder":["cupertino.CupertinoLocalizations.datePickerDateTimeOrder"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoDatePicker","control":{"kind":"date-picker","look":"cupertino","numbers":{"period-first":1,"date-row":4,"hour-row":4,"minute-row":4,"period-row":0}},"slots":{"date":["Mon Jan 6","Tue Jan 7","Wed Jan 8","Thu Jan 9","Heute","Sat Jan 11","Sun Jan 12","Mon Jan 13","Tue Jan 14"],"date-widest":["Thu Jan 25"],"hour":["5","6","7","8","9","10","11","12","1"],"minute":["26","27","28","29","30","31","32","33","34"],"period":["vorm.","nachm."]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "todayLabel": "Heute",
+                "anteMeridiemAbbreviation": "vorm.",
+                "postMeridiemAbbreviation": "nachm.",
+                "datePickerDateTimeOrder": "DatePickerDateTimeOrder.date_dayPeriod_time"
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoDatePicker",
+            "arguments": {
+              "initialDateTime": "2025-01-10T09:30:00"
+            },
+            "environment": {
+              "today": "2025-01-10"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/todayLabel": [
+          "cupertino.CupertinoLocalizations.todayLabel"
+        ],
+        "arguments/delegates/0/arguments/anteMeridiemAbbreviation": [
+          "cupertino.CupertinoLocalizations.anteMeridiemAbbreviation"
+        ],
+        "arguments/delegates/0/arguments/postMeridiemAbbreviation": [
+          "cupertino.CupertinoLocalizations.postMeridiemAbbreviation"
+        ],
+        "arguments/delegates/0/arguments/datePickerDateTimeOrder": [
+          "cupertino.CupertinoLocalizations.datePickerDateTimeOrder"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoDatePicker",
+            "control": {
+              "kind": "date-picker",
+              "look": "cupertino",
+              "numbers": {
+                "period-first": 1,
+                "date-row": 4,
+                "hour-row": 4,
+                "minute-row": 4,
+                "period-row": 0
+              }
+            },
+            "slots": {
+              "date": [
+                "Mon Jan 6",
+                "Tue Jan 7",
+                "Wed Jan 8",
+                "Thu Jan 9",
+                "Heute",
+                "Sat Jan 11",
+                "Sun Jan 12",
+                "Mon Jan 13",
+                "Tue Jan 14"
+              ],
+              "date-widest": [
+                "Thu Jan 25"
+              ],
+              "hour": [
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "1"
+              ],
+              "minute": [
+                "26",
+                "27",
+                "28",
+                "29",
+                "30",
+                "31",
+                "32",
+                "33",
+                "34"
+              ],
+              "period": [
+                "vorm.",
+                "nachm."
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"datePickerDateOrder":"DatePickerDateOrder.ymd"}}],"child":{"type":"cupertino.CupertinoDatePicker","arguments":{"initialDateTime":"2025-01-10T09:30:00","mode":"CupertinoDatePickerMode.date"}}}},
-      "proves": {"arguments/delegates/0/arguments/datePickerDateOrder":["cupertino.CupertinoLocalizations.datePickerDateOrder"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoDatePicker","control":{"kind":"date-picker","look":"cupertino","numbers":{"day-at":2,"month-at":1,"year-at":0,"month-row":4,"day-row":4,"year-row":4}},"slots":{"day":["6","7","8","9","10","11","12","13","14"],"month":["September","October","November","December","January","February","March","April","May"],"month-widest":["September"],"year":["2021","2022","2023","2024","2025","2026","2027","2028","2029"]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "datePickerDateOrder": "DatePickerDateOrder.ymd"
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoDatePicker",
+            "arguments": {
+              "initialDateTime": "2025-01-10T09:30:00",
+              "mode": "CupertinoDatePickerMode.date"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/datePickerDateOrder": [
+          "cupertino.CupertinoLocalizations.datePickerDateOrder"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoDatePicker",
+            "control": {
+              "kind": "date-picker",
+              "look": "cupertino",
+              "numbers": {
+                "day-at": 2,
+                "month-at": 1,
+                "year-at": 0,
+                "month-row": 4,
+                "day-row": 4,
+                "year-row": 4
+              }
+            },
+            "slots": {
+              "day": [
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14"
+              ],
+              "month": [
+                "September",
+                "October",
+                "November",
+                "December",
+                "January",
+                "February",
+                "March",
+                "April",
+                "May"
+              ],
+              "month-widest": [
+                "September"
+              ],
+              "year": [
+                "2021",
+                "2022",
+                "2023",
+                "2024",
+                "2025",
+                "2026",
+                "2027",
+                "2028",
+                "2029"
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"cupertino.CupertinoLocalizations","arguments":{"timerPickerHourLabels":["Std."],"timerPickerMinuteLabels":["Min."],"timerPickerSecondLabels":["Sek."]}}],"child":{"type":"cupertino.CupertinoTimerPicker","arguments":{"initialTimerDuration":{"type":"Duration","arguments":{"hours":1,"minutes":5,"seconds":20}}}}}},
-      "proves": {"arguments/delegates/0/arguments/timerPickerHourLabels":["cupertino.CupertinoLocalizations.timerPickerHourLabels"],"arguments/delegates/0/arguments/timerPickerMinuteLabels":["cupertino.CupertinoLocalizations.timerPickerMinuteLabels"],"arguments/delegates/0/arguments/timerPickerSecondLabels":["cupertino.CupertinoLocalizations.timerPickerSecondLabels"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"cupertino.CupertinoTimerPicker","control":{"kind":"time-picker","look":"cupertino","numbers":{"hour-row":1,"minute-row":4,"second-row":4}},"slots":{"hour":["0","1","2","3","4","5"],"hour-label":["hour"],"hour-widest":["Std."],"minute":["1","2","3","4","5","6","7","8","9"],"minute-label":["min."],"minute-widest":["Min."],"second":["16","17","18","19","20","21","22","23","24"],"second-label":["sec."],"second-widest":["Sek."]}}],"language":{"language":"en","source":"state"}}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "cupertino.CupertinoLocalizations",
+              "arguments": {
+                "timerPickerHourLabels": [
+                  "Std."
+                ],
+                "timerPickerMinuteLabels": [
+                  "Min."
+                ],
+                "timerPickerSecondLabels": [
+                  "Sek."
+                ]
+              }
+            }
+          ],
+          "child": {
+            "type": "cupertino.CupertinoTimerPicker",
+            "arguments": {
+              "initialTimerDuration": {
+                "type": "Duration",
+                "arguments": {
+                  "hours": 1,
+                  "minutes": 5,
+                  "seconds": 20
+                }
+              }
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/timerPickerHourLabels": [
+          "cupertino.CupertinoLocalizations.timerPickerHourLabels"
+        ],
+        "arguments/delegates/0/arguments/timerPickerMinuteLabels": [
+          "cupertino.CupertinoLocalizations.timerPickerMinuteLabels"
+        ],
+        "arguments/delegates/0/arguments/timerPickerSecondLabels": [
+          "cupertino.CupertinoLocalizations.timerPickerSecondLabels"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "cupertino.CupertinoTimerPicker",
+            "control": {
+              "kind": "time-picker",
+              "look": "cupertino",
+              "numbers": {
+                "hour-row": 1,
+                "minute-row": 4,
+                "second-row": 4
+              }
+            },
+            "slots": {
+              "hour": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ],
+              "hour-label": [
+                "hour"
+              ],
+              "hour-widest": [
+                "Std."
+              ],
+              "minute": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "minute-label": [
+                "min."
+              ],
+              "minute-widest": [
+                "Min."
+              ],
+              "second": [
+                "16",
+                "17",
+                "18",
+                "19",
+                "20",
+                "21",
+                "22",
+                "23",
+                "24"
+              ],
+              "second-label": [
+                "sec."
+              ],
+              "second-widest": [
+                "Sek."
+              ]
+            }
+          }
+        ],
+        "language": {
+          "language": "en",
+          "source": "state"
+        }
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"widgets.WidgetsLocalizations","arguments":{"lookUpButtonLabel":"Nachschlagen","searchWebButtonLabel":"Im Web suchen","shareButtonLabel":"Teilen"}}],"child":{"type":"widgets.SystemContextMenu","arguments":{"items":[{"type":"widgets.IOSSystemContextMenuItemLookUp","arguments":{}},{"type":"widgets.IOSSystemContextMenuItemSearchWeb","arguments":{}},{"type":"widgets.IOSSystemContextMenuItemShare","arguments":{}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/lookUpButtonLabel":["widgets.WidgetsLocalizations.lookUpButtonLabel"],"arguments/delegates/0/arguments/searchWebButtonLabel":["widgets.WidgetsLocalizations.searchWebButtonLabel"],"arguments/delegates/0/arguments/shareButtonLabel":["widgets.WidgetsLocalizations.shareButtonLabel"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"widgets.SystemContextMenu","control":{"kind":"text-selection-toolbar","look":"cupertino"},"content":[{"tag":"widgets.IOSSystemContextMenuItemLookUp","content":["Nachschlagen"]},{"tag":"widgets.IOSSystemContextMenuItemSearchWeb","content":["Im Web suchen"]},{"tag":"widgets.IOSSystemContextMenuItemShare","content":["Teilen"]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "widgets.WidgetsLocalizations",
+              "arguments": {
+                "lookUpButtonLabel": "Nachschlagen",
+                "searchWebButtonLabel": "Im Web suchen",
+                "shareButtonLabel": "Teilen"
+              }
+            }
+          ],
+          "child": {
+            "type": "widgets.SystemContextMenu",
+            "arguments": {
+              "items": [
+                {
+                  "type": "widgets.IOSSystemContextMenuItemLookUp",
+                  "arguments": {}
+                },
+                {
+                  "type": "widgets.IOSSystemContextMenuItemSearchWeb",
+                  "arguments": {}
+                },
+                {
+                  "type": "widgets.IOSSystemContextMenuItemShare",
+                  "arguments": {}
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/lookUpButtonLabel": [
+          "widgets.WidgetsLocalizations.lookUpButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/searchWebButtonLabel": [
+          "widgets.WidgetsLocalizations.searchWebButtonLabel"
+        ],
+        "arguments/delegates/0/arguments/shareButtonLabel": [
+          "widgets.WidgetsLocalizations.shareButtonLabel"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "widgets.SystemContextMenu",
+            "control": {
+              "kind": "text-selection-toolbar",
+              "look": "cupertino"
+            },
+            "content": [
+              {
+                "tag": "widgets.IOSSystemContextMenuItemLookUp",
+                "content": [
+                  "Nachschlagen"
+                ]
+              },
+              {
+                "tag": "widgets.IOSSystemContextMenuItemSearchWeb",
+                "content": [
+                  "Im Web suchen"
+                ]
+              },
+              {
+                "tag": "widgets.IOSSystemContextMenuItemShare",
+                "content": [
+                  "Teilen"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"keyboardKeyAltGraph":"<AltGraph>","keyboardKeyBackspace":"<Backspace>","keyboardKeyCapsLock":"<CapsLock>","keyboardKeyChannelDown":"<ChannelDown>","keyboardKeyChannelUp":"<ChannelUp>","keyboardKeyDelete":"<Delete>","keyboardKeyEject":"<Eject>","keyboardKeyEnd":"<End>","keyboardKeyEscape":"<Escape>","keyboardKeyFn":"<Fn>","keyboardKeyHome":"<Home>","keyboardKeyInsert":"<Insert>","keyboardKeyNumLock":"<NumLock>","keyboardKeyNumpad0":"<Numpad0>","keyboardKeyNumpad1":"<Numpad1>","keyboardKeyNumpad2":"<Numpad2>","keyboardKeyNumpad3":"<Numpad3>","keyboardKeyNumpad4":"<Numpad4>","keyboardKeyNumpad5":"<Numpad5>","keyboardKeyNumpad6":"<Numpad6>","keyboardKeyNumpad7":"<Numpad7>","keyboardKeyNumpad8":"<Numpad8>","keyboardKeyNumpad9":"<Numpad9>","keyboardKeyNumpadAdd":"<NumpadAdd>","keyboardKeyNumpadComma":"<NumpadComma>","keyboardKeyNumpadDecimal":"<NumpadDecimal>","keyboardKeyNumpadDivide":"<NumpadDivide>","keyboardKeyNumpadEnter":"<NumpadEnter>","keyboardKeyNumpadEqual":"<NumpadEqual>","keyboardKeyNumpadMultiply":"<NumpadMultiply>","keyboardKeyNumpadParenLeft":"<NumpadParenLeft>","keyboardKeyNumpadParenRight":"<NumpadParenRight>","keyboardKeyNumpadSubtract":"<NumpadSubtract>","keyboardKeyPageDown":"<PageDown>","keyboardKeyPageUp":"<PageUp>","keyboardKeyPower":"<Power>","keyboardKeyPowerOff":"<PowerOff>","keyboardKeyPrintScreen":"<PrintScreen>","keyboardKeyScrollLock":"<ScrollLock>","keyboardKeySelect":"<Select>","keyboardKeySpace":"<Space>"}}],"child":{"type":"widgets.Column","arguments":{"children":[{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.altGraph"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.backspace"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.capsLock"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.channelDown"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.channelUp"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.delete"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.eject"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.end"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.escape"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.fn"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.home"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.insert"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numLock"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad0"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad1"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad2"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad3"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad4"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad5"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad6"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad7"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad8"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpad9"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadAdd"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadComma"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadDecimal"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadDivide"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadEnter"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadEqual"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadMultiply"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadParenLeft"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadParenRight"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.numpadSubtract"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.pageDown"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.pageUp"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.power"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.powerOff"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.printScreen"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.scrollLock"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.select"}}}},{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.space"}}}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/keyboardKeyAltGraph":["material.MaterialLocalizations.keyboardKeyAltGraph"],"arguments/delegates/0/arguments/keyboardKeyBackspace":["material.MaterialLocalizations.keyboardKeyBackspace"],"arguments/delegates/0/arguments/keyboardKeyCapsLock":["material.MaterialLocalizations.keyboardKeyCapsLock"],"arguments/delegates/0/arguments/keyboardKeyChannelDown":["material.MaterialLocalizations.keyboardKeyChannelDown"],"arguments/delegates/0/arguments/keyboardKeyChannelUp":["material.MaterialLocalizations.keyboardKeyChannelUp"],"arguments/delegates/0/arguments/keyboardKeyDelete":["material.MaterialLocalizations.keyboardKeyDelete"],"arguments/delegates/0/arguments/keyboardKeyEject":["material.MaterialLocalizations.keyboardKeyEject"],"arguments/delegates/0/arguments/keyboardKeyEnd":["material.MaterialLocalizations.keyboardKeyEnd"],"arguments/delegates/0/arguments/keyboardKeyEscape":["material.MaterialLocalizations.keyboardKeyEscape"],"arguments/delegates/0/arguments/keyboardKeyFn":["material.MaterialLocalizations.keyboardKeyFn"],"arguments/delegates/0/arguments/keyboardKeyHome":["material.MaterialLocalizations.keyboardKeyHome"],"arguments/delegates/0/arguments/keyboardKeyInsert":["material.MaterialLocalizations.keyboardKeyInsert"],"arguments/delegates/0/arguments/keyboardKeyNumLock":["material.MaterialLocalizations.keyboardKeyNumLock"],"arguments/delegates/0/arguments/keyboardKeyNumpad0":["material.MaterialLocalizations.keyboardKeyNumpad0"],"arguments/delegates/0/arguments/keyboardKeyNumpad1":["material.MaterialLocalizations.keyboardKeyNumpad1"],"arguments/delegates/0/arguments/keyboardKeyNumpad2":["material.MaterialLocalizations.keyboardKeyNumpad2"],"arguments/delegates/0/arguments/keyboardKeyNumpad3":["material.MaterialLocalizations.keyboardKeyNumpad3"],"arguments/delegates/0/arguments/keyboardKeyNumpad4":["material.MaterialLocalizations.keyboardKeyNumpad4"],"arguments/delegates/0/arguments/keyboardKeyNumpad5":["material.MaterialLocalizations.keyboardKeyNumpad5"],"arguments/delegates/0/arguments/keyboardKeyNumpad6":["material.MaterialLocalizations.keyboardKeyNumpad6"],"arguments/delegates/0/arguments/keyboardKeyNumpad7":["material.MaterialLocalizations.keyboardKeyNumpad7"],"arguments/delegates/0/arguments/keyboardKeyNumpad8":["material.MaterialLocalizations.keyboardKeyNumpad8"],"arguments/delegates/0/arguments/keyboardKeyNumpad9":["material.MaterialLocalizations.keyboardKeyNumpad9"],"arguments/delegates/0/arguments/keyboardKeyNumpadAdd":["material.MaterialLocalizations.keyboardKeyNumpadAdd"],"arguments/delegates/0/arguments/keyboardKeyNumpadComma":["material.MaterialLocalizations.keyboardKeyNumpadComma"],"arguments/delegates/0/arguments/keyboardKeyNumpadDecimal":["material.MaterialLocalizations.keyboardKeyNumpadDecimal"],"arguments/delegates/0/arguments/keyboardKeyNumpadDivide":["material.MaterialLocalizations.keyboardKeyNumpadDivide"],"arguments/delegates/0/arguments/keyboardKeyNumpadEnter":["material.MaterialLocalizations.keyboardKeyNumpadEnter"],"arguments/delegates/0/arguments/keyboardKeyNumpadEqual":["material.MaterialLocalizations.keyboardKeyNumpadEqual"],"arguments/delegates/0/arguments/keyboardKeyNumpadMultiply":["material.MaterialLocalizations.keyboardKeyNumpadMultiply"],"arguments/delegates/0/arguments/keyboardKeyNumpadParenLeft":["material.MaterialLocalizations.keyboardKeyNumpadParenLeft"],"arguments/delegates/0/arguments/keyboardKeyNumpadParenRight":["material.MaterialLocalizations.keyboardKeyNumpadParenRight"],"arguments/delegates/0/arguments/keyboardKeyNumpadSubtract":["material.MaterialLocalizations.keyboardKeyNumpadSubtract"],"arguments/delegates/0/arguments/keyboardKeyPageDown":["material.MaterialLocalizations.keyboardKeyPageDown"],"arguments/delegates/0/arguments/keyboardKeyPageUp":["material.MaterialLocalizations.keyboardKeyPageUp"],"arguments/delegates/0/arguments/keyboardKeyPower":["material.MaterialLocalizations.keyboardKeyPower"],"arguments/delegates/0/arguments/keyboardKeyPowerOff":["material.MaterialLocalizations.keyboardKeyPowerOff"],"arguments/delegates/0/arguments/keyboardKeyPrintScreen":["material.MaterialLocalizations.keyboardKeyPrintScreen"],"arguments/delegates/0/arguments/keyboardKeyScrollLock":["material.MaterialLocalizations.keyboardKeyScrollLock"],"arguments/delegates/0/arguments/keyboardKeySelect":["material.MaterialLocalizations.keyboardKeySelect"],"arguments/delegates/0/arguments/keyboardKeySpace":["material.MaterialLocalizations.keyboardKeySpace"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"widgets.Column","content":[{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<AltGraph>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Backspace>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<CapsLock>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<ChannelDown>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<ChannelUp>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Delete>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Eject>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<End>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Escape>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Fn>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Home>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Insert>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumLock>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad0>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad1>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad2>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad3>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad4>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad5>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad6>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad7>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad8>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Numpad9>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadAdd>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadComma>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadDecimal>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadDivide>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadEnter>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadEqual>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadMultiply>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadParenLeft>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadParenRight>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<NumpadSubtract>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<PageDown>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<PageUp>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Power>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<PowerOff>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<PrintScreen>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<ScrollLock>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Select>"]},"content":["Open"]},{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Space>"]},"content":["Open"]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "keyboardKeyAltGraph": "<AltGraph>",
+                "keyboardKeyBackspace": "<Backspace>",
+                "keyboardKeyCapsLock": "<CapsLock>",
+                "keyboardKeyChannelDown": "<ChannelDown>",
+                "keyboardKeyChannelUp": "<ChannelUp>",
+                "keyboardKeyDelete": "<Delete>",
+                "keyboardKeyEject": "<Eject>",
+                "keyboardKeyEnd": "<End>",
+                "keyboardKeyEscape": "<Escape>",
+                "keyboardKeyFn": "<Fn>",
+                "keyboardKeyHome": "<Home>",
+                "keyboardKeyInsert": "<Insert>",
+                "keyboardKeyNumLock": "<NumLock>",
+                "keyboardKeyNumpad0": "<Numpad0>",
+                "keyboardKeyNumpad1": "<Numpad1>",
+                "keyboardKeyNumpad2": "<Numpad2>",
+                "keyboardKeyNumpad3": "<Numpad3>",
+                "keyboardKeyNumpad4": "<Numpad4>",
+                "keyboardKeyNumpad5": "<Numpad5>",
+                "keyboardKeyNumpad6": "<Numpad6>",
+                "keyboardKeyNumpad7": "<Numpad7>",
+                "keyboardKeyNumpad8": "<Numpad8>",
+                "keyboardKeyNumpad9": "<Numpad9>",
+                "keyboardKeyNumpadAdd": "<NumpadAdd>",
+                "keyboardKeyNumpadComma": "<NumpadComma>",
+                "keyboardKeyNumpadDecimal": "<NumpadDecimal>",
+                "keyboardKeyNumpadDivide": "<NumpadDivide>",
+                "keyboardKeyNumpadEnter": "<NumpadEnter>",
+                "keyboardKeyNumpadEqual": "<NumpadEqual>",
+                "keyboardKeyNumpadMultiply": "<NumpadMultiply>",
+                "keyboardKeyNumpadParenLeft": "<NumpadParenLeft>",
+                "keyboardKeyNumpadParenRight": "<NumpadParenRight>",
+                "keyboardKeyNumpadSubtract": "<NumpadSubtract>",
+                "keyboardKeyPageDown": "<PageDown>",
+                "keyboardKeyPageUp": "<PageUp>",
+                "keyboardKeyPower": "<Power>",
+                "keyboardKeyPowerOff": "<PowerOff>",
+                "keyboardKeyPrintScreen": "<PrintScreen>",
+                "keyboardKeyScrollLock": "<ScrollLock>",
+                "keyboardKeySelect": "<Select>",
+                "keyboardKeySpace": "<Space>"
+              }
+            }
+          ],
+          "child": {
+            "type": "widgets.Column",
+            "arguments": {
+              "children": [
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.altGraph"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.backspace"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.capsLock"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.channelDown"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.channelUp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.delete"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.eject"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.end"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.escape"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.fn"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.home"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.insert"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numLock"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad0"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad1"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad2"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad3"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad4"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad5"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad6"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad8"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpad9"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadAdd"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadComma"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadDecimal"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadDivide"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadEnter"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadEqual"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadMultiply"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadParenLeft"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadParenRight"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.numpadSubtract"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.pageDown"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.pageUp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.power"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.powerOff"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.printScreen"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.scrollLock"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.select"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.space"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/keyboardKeyAltGraph": [
+          "material.MaterialLocalizations.keyboardKeyAltGraph"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyBackspace": [
+          "material.MaterialLocalizations.keyboardKeyBackspace"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyCapsLock": [
+          "material.MaterialLocalizations.keyboardKeyCapsLock"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyChannelDown": [
+          "material.MaterialLocalizations.keyboardKeyChannelDown"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyChannelUp": [
+          "material.MaterialLocalizations.keyboardKeyChannelUp"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyDelete": [
+          "material.MaterialLocalizations.keyboardKeyDelete"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyEject": [
+          "material.MaterialLocalizations.keyboardKeyEject"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyEnd": [
+          "material.MaterialLocalizations.keyboardKeyEnd"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyEscape": [
+          "material.MaterialLocalizations.keyboardKeyEscape"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyFn": [
+          "material.MaterialLocalizations.keyboardKeyFn"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyHome": [
+          "material.MaterialLocalizations.keyboardKeyHome"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyInsert": [
+          "material.MaterialLocalizations.keyboardKeyInsert"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumLock": [
+          "material.MaterialLocalizations.keyboardKeyNumLock"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad0": [
+          "material.MaterialLocalizations.keyboardKeyNumpad0"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad1": [
+          "material.MaterialLocalizations.keyboardKeyNumpad1"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad2": [
+          "material.MaterialLocalizations.keyboardKeyNumpad2"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad3": [
+          "material.MaterialLocalizations.keyboardKeyNumpad3"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad4": [
+          "material.MaterialLocalizations.keyboardKeyNumpad4"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad5": [
+          "material.MaterialLocalizations.keyboardKeyNumpad5"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad6": [
+          "material.MaterialLocalizations.keyboardKeyNumpad6"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad7": [
+          "material.MaterialLocalizations.keyboardKeyNumpad7"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad8": [
+          "material.MaterialLocalizations.keyboardKeyNumpad8"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpad9": [
+          "material.MaterialLocalizations.keyboardKeyNumpad9"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadAdd": [
+          "material.MaterialLocalizations.keyboardKeyNumpadAdd"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadComma": [
+          "material.MaterialLocalizations.keyboardKeyNumpadComma"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadDecimal": [
+          "material.MaterialLocalizations.keyboardKeyNumpadDecimal"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadDivide": [
+          "material.MaterialLocalizations.keyboardKeyNumpadDivide"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadEnter": [
+          "material.MaterialLocalizations.keyboardKeyNumpadEnter"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadEqual": [
+          "material.MaterialLocalizations.keyboardKeyNumpadEqual"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadMultiply": [
+          "material.MaterialLocalizations.keyboardKeyNumpadMultiply"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadParenLeft": [
+          "material.MaterialLocalizations.keyboardKeyNumpadParenLeft"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadParenRight": [
+          "material.MaterialLocalizations.keyboardKeyNumpadParenRight"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyNumpadSubtract": [
+          "material.MaterialLocalizations.keyboardKeyNumpadSubtract"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyPageDown": [
+          "material.MaterialLocalizations.keyboardKeyPageDown"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyPageUp": [
+          "material.MaterialLocalizations.keyboardKeyPageUp"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyPower": [
+          "material.MaterialLocalizations.keyboardKeyPower"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyPowerOff": [
+          "material.MaterialLocalizations.keyboardKeyPowerOff"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyPrintScreen": [
+          "material.MaterialLocalizations.keyboardKeyPrintScreen"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyScrollLock": [
+          "material.MaterialLocalizations.keyboardKeyScrollLock"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeySelect": [
+          "material.MaterialLocalizations.keyboardKeySelect"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeySpace": [
+          "material.MaterialLocalizations.keyboardKeySpace"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "widgets.Column",
+            "content": [
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<AltGraph>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Backspace>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<CapsLock>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<ChannelDown>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<ChannelUp>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Delete>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Eject>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<End>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Escape>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Fn>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Home>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Insert>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumLock>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad0>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad1>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad2>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad3>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad4>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad5>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad6>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad7>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad8>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Numpad9>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadAdd>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadComma>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadDecimal>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadDivide>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadEnter>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadEqual>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadMultiply>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadParenLeft>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadParenRight>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<NumpadSubtract>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<PageDown>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<PageUp>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Power>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<PowerOff>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<PrintScreen>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<ScrollLock>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Select>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              },
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Space>"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"keyboardKeyAlt":"<Alt>","keyboardKeyControl":"<Control>","keyboardKeyMeta":"<Meta>","keyboardKeyShift":"<Shift>"}}],"child":{"type":"widgets.Column","arguments":{"children":[{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.keyS","alt":true,"control":true,"meta":true,"shift":true}}}}]}}}},
-      "proves": {"arguments/delegates/0/arguments/keyboardKeyAlt":["material.MaterialLocalizations.keyboardKeyAlt"],"arguments/delegates/0/arguments/keyboardKeyControl":["material.MaterialLocalizations.keyboardKeyControl"],"arguments/delegates/0/arguments/keyboardKeyMeta":["material.MaterialLocalizations.keyboardKeyMeta"],"arguments/delegates/0/arguments/keyboardKeyShift":["material.MaterialLocalizations.keyboardKeyShift"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"widgets.Column","content":[{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Alt>+<Control>+<Meta>+<Shift>+S"]},"content":["Open"]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "keyboardKeyAlt": "<Alt>",
+                "keyboardKeyControl": "<Control>",
+                "keyboardKeyMeta": "<Meta>",
+                "keyboardKeyShift": "<Shift>"
+              }
+            }
+          ],
+          "child": {
+            "type": "widgets.Column",
+            "arguments": {
+              "children": [
+                {
+                  "type": "material.MenuItemButton",
+                  "arguments": {
+                    "child": "Open",
+                    "shortcut": {
+                      "type": "widgets.SingleActivator",
+                      "arguments": {
+                        "trigger": "LogicalKeyboardKey.keyS",
+                        "alt": true,
+                        "control": true,
+                        "meta": true,
+                        "shift": true
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/keyboardKeyAlt": [
+          "material.MaterialLocalizations.keyboardKeyAlt"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyControl": [
+          "material.MaterialLocalizations.keyboardKeyControl"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyMeta": [
+          "material.MaterialLocalizations.keyboardKeyMeta"
+        ],
+        "arguments/delegates/0/arguments/keyboardKeyShift": [
+          "material.MaterialLocalizations.keyboardKeyShift"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "widgets.Column",
+            "content": [
+              {
+                "tag": "material.MenuItemButton",
+                "control": {
+                  "kind": "menu-item",
+                  "look": "flutter"
+                },
+                "slots": {
+                  "shortcut": [
+                    "<Alt>+<Control>+<Meta>+<Shift>+S"
+                  ]
+                },
+                "content": [
+                  "Open"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"keyboardKeyMetaWindows":"<Win>"}}],"child":{"type":"material.MenuItemButton","arguments":{"child":"Open","shortcut":{"type":"widgets.SingleActivator","arguments":{"trigger":"LogicalKeyboardKey.keyS","meta":true}}},"environment":{"targetPlatform":"windows"}}}},
-      "proves": {"arguments/delegates/0/arguments/keyboardKeyMetaWindows":["material.MaterialLocalizations.keyboardKeyMetaWindows"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"material.MenuItemButton","control":{"kind":"menu-item","look":"flutter"},"slots":{"shortcut":["<Win>+S"]},"content":["Open"]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "keyboardKeyMetaWindows": "<Win>"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.MenuItemButton",
+            "arguments": {
+              "child": "Open",
+              "shortcut": {
+                "type": "widgets.SingleActivator",
+                "arguments": {
+                  "trigger": "LogicalKeyboardKey.keyS",
+                  "meta": true
+                }
+              }
+            },
+            "environment": {
+              "targetPlatform": "windows"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/keyboardKeyMetaWindows": [
+          "material.MaterialLocalizations.keyboardKeyMetaWindows"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "material.MenuItemButton",
+            "control": {
+              "kind": "menu-item",
+              "look": "flutter"
+            },
+            "slots": {
+              "shortcut": [
+                "<Win>+S"
+              ]
+            },
+            "content": [
+              "Open"
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"backButtonTooltip":"<backButtonTooltip>"}}],"child":{"type":"material.BackButton","arguments":{"isTooltipVisible":true}}}},
-      "proves": {"arguments/delegates/0/arguments/backButtonTooltip":["material.MaterialLocalizations.backButtonTooltip"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.BackButton","control":{"kind":"back-button","look":"flutter"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<backButtonTooltip>"]}}]}]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "backButtonTooltip": "<backButtonTooltip>"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.BackButton",
+            "arguments": {
+              "isTooltipVisible": true
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/backButtonTooltip": [
+          "material.MaterialLocalizations.backButtonTooltip"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "tooltip target",
+            "style": {
+              "position": "relative"
+            },
+            "content": [
+              {
+                "tag": "material.BackButton",
+                "control": {
+                  "kind": "back-button",
+                  "look": "flutter"
+                }
+              },
+              {
+                "tag": "overlay",
+                "style": {
+                  "position": "absolute",
+                  "top": 50,
+                  "marginTop": 24,
+                  "left": 50,
+                  "width": 0,
+                  "display": "flex",
+                  "justifyContent": "center"
+                },
+                "content": [
+                  {
+                    "tag": "content",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "content": [
+                      {
+                        "tag": "material.Tooltip",
+                        "control": {
+                          "kind": "tooltip",
+                          "look": "flutter"
+                        },
+                        "slots": {
+                          "text": [
+                            "<backButtonTooltip>"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"closeButtonTooltip":"<closeButtonTooltip>"}}],"child":{"type":"material.CloseButton","arguments":{"isTooltipVisible":true}}}},
-      "proves": {"arguments/delegates/0/arguments/closeButtonTooltip":["material.MaterialLocalizations.closeButtonTooltip"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.CloseButton","control":{"kind":"icon-button","look":"flutter","variant":"close"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<closeButtonTooltip>"]}}]}]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "closeButtonTooltip": "<closeButtonTooltip>"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.CloseButton",
+            "arguments": {
+              "isTooltipVisible": true
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/closeButtonTooltip": [
+          "material.MaterialLocalizations.closeButtonTooltip"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "tooltip target",
+            "style": {
+              "position": "relative"
+            },
+            "content": [
+              {
+                "tag": "material.CloseButton",
+                "control": {
+                  "kind": "icon-button",
+                  "look": "flutter",
+                  "variant": "close"
+                }
+              },
+              {
+                "tag": "overlay",
+                "style": {
+                  "position": "absolute",
+                  "top": 50,
+                  "marginTop": 24,
+                  "left": 50,
+                  "width": 0,
+                  "display": "flex",
+                  "justifyContent": "center"
+                },
+                "content": [
+                  {
+                    "tag": "content",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "content": [
+                      {
+                        "tag": "material.Tooltip",
+                        "control": {
+                          "kind": "tooltip",
+                          "look": "flutter"
+                        },
+                        "slots": {
+                          "text": [
+                            "<closeButtonTooltip>"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"openAppDrawerTooltip":"<openAppDrawerTooltip>"}}],"child":{"type":"material.DrawerButton","arguments":{"isTooltipVisible":true}}}},
-      "proves": {"arguments/delegates/0/arguments/openAppDrawerTooltip":["material.MaterialLocalizations.openAppDrawerTooltip"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.DrawerButton","control":{"kind":"icon-button","look":"flutter","variant":"menu"}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<openAppDrawerTooltip>"]}}]}]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "openAppDrawerTooltip": "<openAppDrawerTooltip>"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.DrawerButton",
+            "arguments": {
+              "isTooltipVisible": true
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/openAppDrawerTooltip": [
+          "material.MaterialLocalizations.openAppDrawerTooltip"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "tooltip target",
+            "style": {
+              "position": "relative"
+            },
+            "content": [
+              {
+                "tag": "material.DrawerButton",
+                "control": {
+                  "kind": "icon-button",
+                  "look": "flutter",
+                  "variant": "menu"
+                }
+              },
+              {
+                "tag": "overlay",
+                "style": {
+                  "position": "absolute",
+                  "top": 50,
+                  "marginTop": 24,
+                  "left": 50,
+                  "width": 0,
+                  "display": "flex",
+                  "justifyContent": "center"
+                },
+                "content": [
+                  {
+                    "tag": "content",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "content": [
+                      {
+                        "tag": "material.Tooltip",
+                        "control": {
+                          "kind": "tooltip",
+                          "look": "flutter"
+                        },
+                        "slots": {
+                          "text": [
+                            "<openAppDrawerTooltip>"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "widget": {"type":"widgets.Localizations","arguments":{"locale":"en","delegates":[{"type":"material.MaterialLocalizations","arguments":{"showMenuTooltip":"<showMenuTooltip>"}}],"child":{"type":"material.PopupMenuButton","arguments":{"isTooltipVisible":true,"child":"+"}}}},
-      "proves": {"arguments/delegates/0/arguments/showMenuTooltip":["material.MaterialLocalizations.showMenuTooltip"]},
-      "gives": {"tag":"widgets.Localizations","content":[{"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.PopupMenuButton","control":{"kind":"menu-button","look":"flutter"},"content":["+"]},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["<showMenuTooltip>"]}}]}]}]}]}
+      "widget": {
+        "type": "widgets.Localizations",
+        "arguments": {
+          "locale": "en",
+          "delegates": [
+            {
+              "type": "material.MaterialLocalizations",
+              "arguments": {
+                "showMenuTooltip": "<showMenuTooltip>"
+              }
+            }
+          ],
+          "child": {
+            "type": "material.PopupMenuButton",
+            "arguments": {
+              "isTooltipVisible": true,
+              "child": "+"
+            }
+          }
+        }
+      },
+      "proves": {
+        "arguments/delegates/0/arguments/showMenuTooltip": [
+          "material.MaterialLocalizations.showMenuTooltip"
+        ]
+      },
+      "gives": {
+        "tag": "widgets.Localizations",
+        "content": [
+          {
+            "tag": "tooltip target",
+            "style": {
+              "position": "relative"
+            },
+            "content": [
+              {
+                "tag": "material.PopupMenuButton",
+                "control": {
+                  "kind": "menu-button",
+                  "look": "flutter"
+                },
+                "content": [
+                  "+"
+                ]
+              },
+              {
+                "tag": "overlay",
+                "style": {
+                  "position": "absolute",
+                  "top": 50,
+                  "marginTop": 24,
+                  "left": 50,
+                  "width": 0,
+                  "display": "flex",
+                  "justifyContent": "center"
+                },
+                "content": [
+                  {
+                    "tag": "content",
+                    "style": {
+                      "shrink": 0
+                    },
+                    "content": [
+                      {
+                        "tag": "material.Tooltip",
+                        "control": {
+                          "kind": "tooltip",
+                          "look": "flutter"
+                        },
+                        "slots": {
+                          "text": [
+                            "<showMenuTooltip>"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

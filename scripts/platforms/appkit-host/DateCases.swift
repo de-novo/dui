@@ -45,12 +45,15 @@ private func given(_ pieces: [Piece]) -> [Any] {
   pieces.map { ["kind": "date-field", "variant": $0.part, "slots": ["content": [$0.text]]] as Facts }
 }
 
+/// The pieces as texts; a space alone is none.
+private func said(_ pieces: [Piece]) -> [String] { pieces.map { $0.text.trimmingCharacters(in: .whitespaces) } }
+
 private func field(
   _ part: String?, _ pieces: [Piece], variant: String? = nil, sizes: [NSControl.ControlSize] = [.regular],
   states: [[String]] = [[]], counts: Facts = [:], make: @escaping () -> NSDatePicker
 ) -> Spec {
   Spec(kind: "date-picker", variant: variant, source: "NSDatePicker.Style." + (variant == nil ? "textFieldAndStepper" : "textField"),
-       sizes: sizes, states: states, part: part, given: ["text": given(pieces)], counts: counts, words: { fieldWords($0, pieces) }, make: make)
+       sizes: sizes, states: states, part: part, given: ["text": given(pieces)], counts: counts, words: { fieldWords($0, pieces) }, reads: said(pieces), make: make)
 }
 
 /// January 2026, with the days of the months around it that fill six weeks.
@@ -62,7 +65,7 @@ private func month(
   let all: Facts = ["days": 31, "firstWeekday": before.count, "index": 1]
   return Spec(kind: "calendar", variant: nil, source: "NSDatePicker.Style.clockAndCalendar", states: states, part: part,
        given: ["month": [title], "weekdays": weekdays, "before": before.map(String.init), "after": after.map(String.init)],
-       counts: all.merging(counts) { $1 }, words: monthWords, make: make)
+       counts: all.merging(counts) { $1 }, words: monthWords, reads: [title, ""] + (Array(before) + Array(1...31) + Array(after)).map(String.init), make: make)
 }
 
 private func calendar(_ change: (NSDatePicker) -> Void = { _ in }) -> NSDatePicker {
@@ -112,7 +115,7 @@ private func swiftUI(_ part: String, _ style: DatePickerStyleName, _ pieces: [Pi
     .environment(\.locale, Locale(identifier: "en_US")).environment(\.timeZone, TimeZone(identifier: "UTC")!).fixedSize()
   return Spec(
     kind: "date-picker", variant: style == .field ? "field" : nil, source: "SwiftUI.DatePicker", part: part,
-    given: ["label": ["Due"], "text": given(pieces)], counts: ["equal-digits": 1], words: { labelledWords($0, pieces) },
+    given: ["label": ["Due"], "text": given(pieces)], counts: ["equal-digits": 1], words: { labelledWords($0, pieces) }, reads: ["Due"] + said(pieces),
     make: { style == .field ? NSHostingView(rootView: AnyView(picker.datePickerStyle(.field))) : NSHostingView(rootView: AnyView(picker)) })
 }
 

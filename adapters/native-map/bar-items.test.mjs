@@ -39,6 +39,28 @@ test("SwiftUI puts its tools before the search field, and those for navigation f
   assert.deepEqual(slots.scopes.map(({ arguments: given }) => given.isSelected), [false, true]);
 });
 
+test("SwiftUI puts a principal item in the middle", () => {
+  const middle = { type: "SwiftUI.ToolbarItem", arguments: { placement: ".principal", content: { type: "SwiftUICore.Text", arguments: { _: "Page" } } } };
+  const { slots } = barSlots({}, "page", { tools: [middle] });
+  assert.equal(slots.center[0].arguments.view.arguments._, "Page");
+  assert.equal(slots.trailing, undefined);
+});
+
+test("a window without a title in its bar keeps the items", () => {
+  const titled = { title: ["Notes"], subtitle: ["3 notes"], trailing: ["field"] };
+  const names = (windowStyle) => Object.keys(barSlots(titled, "page", { windowStyle }).slots);
+  assert.deepEqual(names(".hiddenTitleBar"), ["trailing"]);
+  assert.deepEqual(names(".titleBar"), ["title", "subtitle", "trailing"]);
+});
+
+test("a window whose styles do not name a title has no bar", () => {
+  const names = (styleMask) => Object.keys(barSlots({ title: ["Notes"], toolbar: ["bar"], content: ["page"] }, "window", { styleMask }).slots);
+  assert.deepEqual(names([".closable"]), ["content"]);
+  assert.deepEqual(names(".borderless"), ["content"]);
+  assert.deepEqual(names([".titled", ".closable"]), ["title", "toolbar", "content"]);
+  assert.deepEqual(names(undefined), ["title", "toolbar", "content"]);
+});
+
 test("a view of a title bar stands under it unless it names the end", () => {
   const view = (layoutAttribute) => ({ type: "AppKit.NSTitlebarAccessoryViewController", arguments: { layoutAttribute } });
   const { slots } = barSlots({ accessory: [view(".trailing"), view(undefined)] }, "window", {});

@@ -67,7 +67,7 @@ function bar(facts) {
 function accessories(facts) {
   facts.add("gaugeMark", { light: "$label", dark: "$label", source: "measured", author: "accentColor" });
   const colors = { bare: "-bare", color: "$label", mark: "$gaugeMark", second: "$secondaryLabel", bar: plainBar(facts) };
-  return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
+  return accessoryGauges(facts, colors, { open: { fontSize: 24, marginBottom: 2, fontWeight: 500 }, whole: { fontSize: 25.2, fontWeight: 500 } });
 }
 
 /// A capacity bar: `continuous` is one track with its filled part, `discrete` a row of cells.

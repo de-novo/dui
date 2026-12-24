@@ -176,31 +176,28 @@ function rowLine(facts, only) {
   };
 }
 
+/// The bands that go on where no row stands, down to the end of the view; `ends` rounds them off.
+export function restBands(height, ends, place = [], lines = []) {
+  const band = (only) => ({ name: "band", source: "measured", only: ["has:striped", ...only], style: { ...across({ top: 0, bottom: 0 }), background: "$tableBand" }, when: ends });
+  return {
+    style: { direction: "column", grow: 1, flexBasis: 0, minHeight: 0, overflow: "hidden" },
+    parts: [{ name: "place", repeat: 40, style: { position: "relative", height }, when: place, parts: [band(["odd", "!odd:content"]), band(["!odd", "odd:content"]), ...lines] }],
+  };
+}
+
 /// AppKit goes on with the bands and lines where no row stands, down to the end of the view.
 function rest(facts) {
-  const height = parts(facts, STYLES.inset).rowHeight;
-  const corner = bandCorner(facts);
   const side = measures(facts, STYLES.inset).side;
-  const band = (name, only) => ({
-    name,
-    source: "measured",
-    only: ["has:striped", ...only],
-    style: { ...across({ top: 0, bottom: 0 }), background: "$tableBand" },
-    when: [{ if: EDGE, style: { left: side, right: side, borderRadius: corner } }],
-  });
+  const bands = restBands(
+    parts(facts, STYLES.inset).rowHeight,
+    [{ if: EDGE, style: { left: side, right: side, borderRadius: bandCorner(facts) } }],
+    [{ if: ["has:row-height"], style: { height: { times: "row-height" } } }],
+    [rowLine(facts, [])],
+  );
   return ["striped", "row-lines"].map((name) => ({
     name: `rest-${name}`,
     only: [`has:${name}`, ...(name === "striped" ? [] : ["!has:striped", "variant:plain|full-width"])],
-    style: { direction: "column", grow: 1, flexBasis: 0, minHeight: 0, overflow: "hidden" },
-    parts: [
-      {
-        name: "place",
-        repeat: 40,
-        style: { position: "relative", height },
-        when: [{ if: ["has:row-height"], style: { height: { times: "row-height" } } }],
-        parts: [band("band", ["odd", "!odd:content"]), band("band", ["!odd", "odd:content"]), rowLine(facts, [])],
-      },
-    ],
+    ...bands,
   }));
 }
 
@@ -212,7 +209,7 @@ export function table(facts) {
   return {
     source: "table",
     defaults: { "row-height": parts(facts, STYLES.inset).rowHeight },
-    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height", "number:fills", "number:bordered", "number:outline"],
+    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height", "number:fitted-rows", "number:fills", "number:bordered", "number:outline"],
     plain: ["inset", "small", "medium", "large"],
     root: {
       name: "table",
@@ -271,6 +268,8 @@ export function tableRow(facts) {
         { if: EDGE, style: { paddingStart: side } },
         ...sharedEnd(side),
         { if: ["has:row-height"], style: { minHeight: { times: "row-height" } } },
+        // As high as what the cells hold.
+        { if: ["has:fitted-rows"], style: { minHeight: 0 } },
         size("small"),
         size("large"),
         { if: SIDEBAR, style: { color: facts.color("sidebarInk", "table.source-list", "rowInk", "color") } },
