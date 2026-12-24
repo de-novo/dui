@@ -176,6 +176,12 @@ fn parse_observed_storage_read(entry: &Value) -> Option<session_state::ObservedS
     })
 }
 
+/// Every stored key that the run asked for, whether it was there or not.
+pub(super) fn observed_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
+    let reads = output["storageReads"].as_array().into_iter().flatten();
+    reads.filter_map(parse_observed_storage_read).collect()
+}
+
 pub(super) fn observed_absent_storage_reads(
     output: &Value,
 ) -> Vec<session_state::ObservedStorageRead> {

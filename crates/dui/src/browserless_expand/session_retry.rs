@@ -337,20 +337,32 @@ impl SessionRecovery<'_> {
     }
 }
 
-/// What to say about stored values that a run looked for and that the source does not state.
-fn needed_session_text(inputs: Option<&Value>, keys: &[String]) -> Option<String> {
+/// Whether the run with this failure ended at another address than the requested one.
+pub(super) fn is_sent_elsewhere(reason: &str) -> bool {
+    reason.starts_with("execution-route-mismatch: requested route ")
+        && reason.contains(" settled at ")
+}
+
+/// What to say about stored values that a run looked for and that the source does not state. Only a
+/// run that was sent to another screen shows that it needs a session. Otherwise the values can be
+/// preferences, such as a theme, that have nothing to do with the failure.
+fn needed_session_text(
+    inputs: Option<&Value>,
+    keys: &[String],
+    redirected: bool,
+) -> Option<String> {
     if keys.is_empty() {
         return None;
     }
     let read = keys.join(", ");
     let states = states_supplying(inputs, keys);
-    Some(if states.is_empty() {
+    Some(if !states.is_empty() {
+        let states = states.join(", ");
+        format!("the app read {read}, which these states supply: {states}")
+    } else if redirected {
         format!("needs a session: the app read {read} and nothing states what it holds")
     } else {
-        format!(
-            "needs a session: the app read {read}, which these states supply: {}",
-            states.join(", ")
-        )
+        format!("the app also found nothing under {read}, which may not be why it failed")
     })
 }
 
@@ -366,14 +378,13 @@ pub(super) fn session_retry(
     if context.session_evidence.is_some() || !executed_tree_has_content(output) {
         return Err(reason.to_owned());
     }
-    let redirected = reason.starts_with("execution-route-mismatch: requested route ")
-        && reason.contains(" settled at ");
+    let redirected = is_sent_elsewhere(reason);
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
     let needed = needed_session_keys(model, output);
     let unresolved = |details: Vec<String>| {
-        let needs = needed_session_text(inputs, &needed);
+        let needs = needed_session_text(inputs, &needed, redirected);
         let details = needs.into_iter().chain(details).collect::<Vec<_>>();
         Err(format!(
             "{reason}; authenticated-session-unresolved: {}",

@@ -11,6 +11,7 @@ use super::{
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files, execute_first,
     first_run::{FirstRun, RecoveredReads},
+    opening,
     plan::{ExecutionPlan, plan_execution},
     sample_session::choose_run,
     stop::Stop,
@@ -42,8 +43,16 @@ pub fn served_model(
     let plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let first = execute_first(model, request, &plan, &plan.context);
-    let run = match choose_run(model, request, &plan, first) {
+    let opened = opening::reopen(model, request, &plan).map_or_else(
+        || {
+            let first = execute_first(model, request, &plan, &plan.context);
+            let chosen = choose_run(model, request, &plan, first)?;
+            opening::remember(request, &plan, &chosen);
+            Ok(chosen)
+        },
+        Ok,
+    );
+    let run = match opened {
         Ok(chosen) => chosen.run,
         Err(failure) => {
             let output = failure.output.unwrap_or_default();

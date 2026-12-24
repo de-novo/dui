@@ -36,9 +36,19 @@ const SAMPLES: [&str; 2] = ["sample-1", "sample-2"];
 pub(super) struct Chosen {
     pub(super) run: FirstRun,
     pub(super) offered: Option<String>,
+    /// The keys that hold a sample in this run.
+    pub(super) keys: Vec<SampleKey>,
 }
 
 impl Chosen {
+    pub(super) fn plain(run: FirstRun) -> Self {
+        Self {
+            run,
+            offered: None,
+            keys: Vec::new(),
+        }
+    }
+
     /// The name of the state that the screen shows, for the states that belong to it.
     pub(super) fn state_name<'a>(&'a self, requested: Option<&'a str>) -> Option<&'a str> {
         match self.run.active.session_evidence.as_ref() {
@@ -67,28 +77,19 @@ pub(super) fn choose_run(
         Ok(run) => Some(&run.output),
         Err(failure) => failure.output.as_ref(),
     };
-    let search = Search {
-        model,
-        request,
-        plan,
-        context: output
-            .filter(|_| plan.detect_hash_routing)
-            .and_then(|output| hash_retry_context(&plan.context, output))
-            .unwrap_or_else(|| plan.context.clone()),
-        name: sample_session_name(request.state.unwrap_or("default")),
+    let context = output
+        .filter(|_| plan.detect_hash_routing)
+        .and_then(|output| hash_retry_context(&plan.context, output))
+        .unwrap_or_else(|| plan.context.clone());
+    let search = Search::new(model, request, plan, context);
+    let Some((keys, sample)) = output.and_then(|output| search.sample_run(output)) else {
+        return first.map(Chosen::plain);
     };
-    let Some(sample) = output.and_then(|output| search.sample_run(output)) else {
-        return first.map(|run| Chosen { run, offered: None });
-    };
-    let offered = Some(search.name.clone());
     if plan.shows_sample_session {
-        return Ok(Chosen {
-            run: sample,
-            offered,
-        });
+        return Ok(search.offering(sample, keys));
     }
     match first.or_else(|failure| search.signed_out_run().ok_or(failure)) {
-        Ok(run) => Ok(Chosen { run, offered }),
+        Ok(run) => Ok(search.offering(run, Vec::new())),
         Err(mut failure) => {
             failure.evidence.get_or_insert_with(|| json!({}))[SESSION_STATES] =
                 json!([search.name]);
@@ -97,19 +98,65 @@ pub(super) fn choose_run(
     }
 }
 
-struct Search<'a> {
+pub(super) struct Search<'a> {
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
     plan: &'a ExecutionPlan,
     /// Where the runs open the screen: behind the hash when the run without a session showed that
     /// the application keeps its routes there. With a session it can draw its start page at the
     /// plain address and say nothing about it.
-    context: ProbeContext,
+    pub(super) context: ProbeContext,
     /// The name of the state with the sample session.
     name: String,
 }
 
-impl Search<'_> {
+impl<'a> Search<'a> {
+    pub(super) fn new(
+        model: &'a SourceModel,
+        request: &'a PrepareModelRequest<'a>,
+        plan: &'a ExecutionPlan,
+        context: ProbeContext,
+    ) -> Self {
+        Self {
+            model,
+            request,
+            plan,
+            context,
+            name: sample_session_name(request.state.unwrap_or("default")),
+        }
+    }
+
+    fn offering(&self, run: FirstRun, keys: Vec<SampleKey>) -> Chosen {
+        Chosen {
+            run,
+            offered: Some(self.name.clone()),
+            keys,
+        }
+    }
+
+    /// The screen with a sample under `keys`, which an earlier search found. Without the sample
+    /// the application went to `settled_url`.
+    pub(super) fn reopened(&self, keys: Vec<SampleKey>, settled_url: &Value) -> Option<Chosen> {
+        let run = self.run_with(&keys, SAMPLES[0]).ok()?;
+        let settled = json!({ "settledUrl": settled_url });
+        Some(self.offering(self.with_evidence(run, &keys, &settled), keys))
+    }
+
+    /// Where the application goes without a session, beside the state with a sample.
+    pub(super) fn signed_out(&self) -> Option<Chosen> {
+        let run = self.signed_out_run()?;
+        (!run.output["metrics"]["archiveDestination"].is_null())
+            .then(|| self.offering(run, Vec::new()))
+    }
+
+    /// `run` with what it says about its sample. `signed_out` is the run without one.
+    fn with_evidence(&self, mut run: FirstRun, keys: &[SampleKey], signed_out: &Value) -> FirstRun {
+        let evidence = self.evidence(keys, signed_out, run.active.session_evidence.as_ref());
+        attach_session_evidence(&mut run.output, &evidence);
+        run.active.session_evidence = Some(evidence);
+        run
+    }
+
     /// The keys without which the run with `output` did not reach its screen, and that a sample
     /// can answer.
     fn missing_keys(&self, output: &Value) -> Vec<SampleKey> {
@@ -121,7 +168,7 @@ impl Search<'_> {
     }
 
     /// The screen with samples, when two different ones end in the same page.
-    fn sample_run(&self, output: &Value) -> Option<FirstRun> {
+    fn sample_run(&self, output: &Value) -> Option<(Vec<SampleKey>, FirstRun)> {
         let context = &self.context;
         if context.static_document || context.redirect.is_some() {
             return None;
@@ -131,7 +178,7 @@ impl Search<'_> {
         let mut attempts: Vec<Vec<SampleKey>> = alone.map(|key| vec![key]).collect();
         attempts.push(keys);
         let mut trials = MAX_TRIALS;
-        let (keys, mut run) = attempts
+        let (keys, run) = attempts
             .into_iter()
             .find_map(|keys| self.opened_by(keys, &mut trials))?;
         let other = self.run_with(&keys, SAMPLES[1]).ok()?;
@@ -140,10 +187,8 @@ impl Search<'_> {
         {
             return None;
         }
-        let evidence = self.evidence(&keys, output, run.active.session_evidence.as_ref());
-        attach_session_evidence(&mut run.output, &evidence);
-        run.active.session_evidence = Some(evidence);
-        Some(run)
+        let run = self.with_evidence(run, &keys, output);
+        Some((keys, run))
     }
 
     /// Runs the screen with a sample under `keys` and under what it then asks for as well.

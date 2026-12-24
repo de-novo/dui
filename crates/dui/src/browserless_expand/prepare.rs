@@ -36,6 +36,7 @@ mod follow;
 mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
+mod opening;
 mod plan;
 mod report;
 mod reuse;
@@ -108,15 +109,21 @@ fn prepare_executed<'a>(
         start_ns,
         before: hash_execution_dependencies(&plan.context.artifact_root, &files),
     };
-    let mut first = execute_first(model, request, &plan, &plan.context);
-    if observed_redirect.is_none()
-        && let Err(failure) = &mut first
-        && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
-    {
-        return Ok(prepare_redirect_target(request, &plan, &proof)?);
-    }
-    let chosen = choose_run(model, request, &plan, first)
-        .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+    let chosen = if let Some(chosen) = opening::reopen(model, request, &plan) {
+        chosen
+    } else {
+        let mut first = execute_first(model, request, &plan, &plan.context);
+        if observed_redirect.is_none()
+            && let Err(failure) = &mut first
+            && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)
+        {
+            return Ok(prepare_redirect_target(request, &plan, &proof)?);
+        }
+        let chosen = choose_run(model, request, &plan, first)
+            .map_err(|failure| failed_probe(request, failure, observed_redirect))?;
+        opening::remember(request, &plan, &chosen);
+        chosen
+    };
     let shown_state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,

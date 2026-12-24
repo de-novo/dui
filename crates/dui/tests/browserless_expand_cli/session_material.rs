@@ -313,7 +313,7 @@ fn a_key_that_only_the_run_names_gets_the_value_that_the_source_writes() {
 }
 
 #[test]
-fn a_gate_on_a_key_that_nothing_states_needs_a_session() {
+fn a_key_that_nothing_states_is_not_given_as_the_cause_on_the_same_address() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), presence_gate_script());
     patch_session_model(
@@ -327,16 +327,17 @@ fn a_gate_on_a_key_that_nothing_states_needs_a_session() {
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let execution = &response["execution"];
     assert_eq!(execution["status"], "execution-failed", "{response}");
+    // The run was not sent anywhere, so the key can be a preference as well.
+    let reason = execution["reason"].as_str().unwrap_or_default();
+    assert!(reason.starts_with("execution-proof-missing"), "{response}");
     assert!(
-        execution["reason"]
-            .as_str()
-            .is_some_and(|reason| reason
-                .contains("needs a session: the app read storage.runtime-session-key")),
+        reason.contains(
+            "found nothing under storage.runtime-session-key, which may not be why it failed"
+        ),
         "{response}"
     );
-    assert_eq!(
-        execution["evidence"]["needsSession"],
-        serde_json::json!(["storage.runtime-session-key"]),
+    assert!(
+        execution["evidence"]["needsSession"].is_null(),
         "{response}"
     );
 }
