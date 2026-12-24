@@ -32,8 +32,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `gpui` | 5718/8712 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
-| `macos-appkit` | 549/1552 |
-| `macos-swiftui` | 549/1552 |
+| `macos-appkit` | 570/1589 |
+| `macos-swiftui` | 570/1589 |
 | `web` | 5710/8712 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
@@ -164,10 +164,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontOpticalSize` | — | — | yes | yes | 0/22 | 37/38 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 37/38 |
 | `lineSpacing` | — | — | yes | no | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 0/6 | 0/6 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 7/8 | 4/8 | 4/8 | 0/0 | 0/0 | 7/8 | layout 7/8 |
-| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 9/10 |
-| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 9/10 |
-| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 10/11 | 7/11 | 7/11 | 0/0 | 0/0 | 10/11 | layout 10/11 |
+| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 7/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 7/8 |
+| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
 | `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 2/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 2/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |

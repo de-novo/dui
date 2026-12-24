@@ -6,6 +6,14 @@ import SwiftUI
 
 @MainActor
 final class SwiftUIRendererTests: XCTestCase {
+    func testBorderSpacingDecodesAsUnresolved() throws {
+        let data = Data(#"{"kind":"borderSpacing","horizontal":{"value":2,"unit":"px"},"vertical":{"value":2,"unit":"px"}}"#.utf8)
+        guard case .unresolved(let text, _, nil) = try JSONDecoder().decode(StyleValue.self, from: data) else {
+            return XCTFail("Expected unresolved table spacing")
+        }
+        XCTAssertEqual(text, "borderSpacing")
+    }
+
     private let emptyModelJSON = """
     {"schemaVersion":1,"files":[],"components":[],"tokens":[],"documentStyle":null}
     """
@@ -519,6 +527,339 @@ final class SwiftUIRendererTests: XCTestCase {
         let value = try JSONDecoder().decode(StyleValue.self, from: Data(##"{"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#112233"}},{"paint":{"kind":"linearGradient","angle":90,"stops":[{"color":"#000000"},{"color":"#ffffff"}]}}]}"##.utf8))
         guard case .fillLayers(let layers) = value else { return XCTFail("expected fill layers") }
         XCTAssertEqual(layers.count, 2)
+    }
+
+    @MainActor
+    private func renderWithDiagnostics(rootJSON: String, width: Double = 390, height: Double = 844, labels: Bool = true) throws -> (frames: [String: DuiFrameBox], diagnostics: [String: [String]]) {
+        let decoded = try componentModel(rootJSON)
+        let frameStore = DuiFrameStore()
+        let diagnosticStore = DuiDiagnosticStore()
+        let host = NSHostingView(rootView: SwiftUINativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: width, viewportHeight: height, colorScheme: "light"),
+            unresolvedLabels: labels,
+            frameStore: frameStore,
+            diagnosticsStore: diagnosticStore
+        ))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = host
+        host.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.06))
+        window.orderOut(nil)
+        return (
+            Dictionary(uniqueKeysWithValues: frameStore.snapshot().map { ($0.id, $0) }),
+            diagnosticStore.snapshot()
+        )
+    }
+
+    @MainActor
+    func testSecondaryAlignmentJustifyItemsAndJustifySelfInGrid() throws {
+        func gridRoot(justifyItems: String, justifySelf: String?, explicitWidth: Bool) -> String {
+            let selfDecl = justifySelf.map { #"{"property":"justifySelf","value":{"kind":"keyword","value":"\#($0)"}},"# } ?? ""
+            let widthDecl = explicitWidth ? #"{"property":"width","value":{"kind":"length","value":60,"unit":"px"}},"# : ""
+            return """
+            {"kind":"element","id":"root","tag":"div","style":[
+              {"property":"display","value":{"kind":"keyword","value":"grid"}},
+              {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+              {"property":"gridTemplateColumns","value":{"kind":"tracks","tracks":[{"kind":"length","value":200,"unit":"px"}]}},
+              {"property":"justifyItems","value":{"kind":"keyword","value":"\(justifyItems)"}}
+            ],"children":[
+              {"kind":"element","id":"target","tag":"div","style":[
+                \(selfDecl)
+                \(widthDecl)
+                {"property":"height","value":{"kind":"length","value":40,"unit":"px"}}
+              ],"children":[]}
+            ]}
+            """
+        }
+        let start = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "start", justifySelf: nil, explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(start.frames["target"]).x, 0, accuracy: 1)
+        XCTAssertTrue(start.diagnostics.isEmpty)
+
+        let center = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "center", justifySelf: nil, explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(center.frames["target"]).x, 70, accuracy: 1)
+        XCTAssertTrue(center.diagnostics.isEmpty)
+
+        let end = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "end", justifySelf: nil, explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(end.frames["target"]).x, 140, accuracy: 1)
+        XCTAssertTrue(end.diagnostics.isEmpty)
+
+        let stretch = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "stretch", justifySelf: nil, explicitWidth: false))
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["target"]).width, 200, accuracy: 1)
+        XCTAssertTrue(stretch.diagnostics.isEmpty)
+
+        let selfAuto = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "center", justifySelf: "auto", explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(selfAuto.frames["target"]).x, 70, accuracy: 1)
+        XCTAssertTrue(selfAuto.diagnostics.isEmpty)
+
+        let selfStart = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "end", justifySelf: "start", explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(selfStart.frames["target"]).x, 0, accuracy: 1)
+        XCTAssertTrue(selfStart.diagnostics.isEmpty)
+
+        let selfCenter = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "start", justifySelf: "center", explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(selfCenter.frames["target"]).x, 70, accuracy: 1)
+        XCTAssertTrue(selfCenter.diagnostics.isEmpty)
+
+        let selfEnd = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "start", justifySelf: "end", explicitWidth: true))
+        XCTAssertEqual(try XCTUnwrap(selfEnd.frames["target"]).x, 140, accuracy: 1)
+        XCTAssertTrue(selfEnd.diagnostics.isEmpty)
+
+        let selfStretch = try renderWithDiagnostics(rootJSON: gridRoot(justifyItems: "start", justifySelf: "stretch", explicitWidth: false))
+        XCTAssertEqual(try XCTUnwrap(selfStretch.frames["target"]).width, 200, accuracy: 1)
+        XCTAssertTrue(selfStretch.diagnostics.isEmpty)
+    }
+
+    @MainActor
+    func testDefiniteColumnStretchIgnoresOversizedSibling() throws {
+        let result = try renderWithDiagnostics(rootJSON: """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"flex"}},
+          {"property":"direction","value":{"kind":"keyword","value":"column"}},
+          {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+          {"property":"height","value":{"kind":"length","value":120,"unit":"px"}}
+        ],"children":[
+          {"kind":"element","id":"wide","tag":"div","style":[
+            {"property":"width","value":{"kind":"length","value":500,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[]},
+          {"kind":"element","id":"flexible","tag":"div","style":[
+            {"property":"grow","value":{"kind":"number","value":1}}
+          ],"children":[]},
+          {"kind":"element","id":"explicit","tag":"div","style":[
+            {"property":"alignSelf","value":{"kind":"keyword","value":"stretch"}},
+            {"property":"height","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """)
+        XCTAssertEqual(try XCTUnwrap(result.frames["wide"]).width, 500, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(result.frames["flexible"]).width, 200, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(result.frames["explicit"]).width, 200, accuracy: 1)
+    }
+
+    @MainActor
+    func testSecondaryAlignmentAlignSelfInFlexAndGrid() throws {
+        func flexRoot(alignItems: String, alignSelf: String, explicitHeight: Bool) -> String {
+            let heightDecl = explicitHeight ? #"{"property":"height","value":{"kind":"length","value":40,"unit":"px"}},"# : ""
+            return """
+            {"kind":"element","id":"root","tag":"div","style":[
+              {"property":"display","value":{"kind":"keyword","value":"flex"}},
+              {"property":"direction","value":{"kind":"keyword","value":"row"}},
+              {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+              {"property":"height","value":{"kind":"length","value":120,"unit":"px"}},
+              {"property":"alignItems","value":{"kind":"keyword","value":"\(alignItems)"}}
+            ],"children":[
+              {"kind":"element","id":"target","tag":"div","style":[
+                {"property":"alignSelf","value":{"kind":"keyword","value":"\(alignSelf)"}},
+                {"property":"width","value":{"kind":"length","value":60,"unit":"px"}},
+                \(heightDecl)
+                {"property":"background","value":{"kind":"color","value":"#ff0000"}}
+              ],"children":[]}
+            ]}
+            """
+        }
+        let autoCenter = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "center", alignSelf: "auto", explicitHeight: true))
+        XCTAssertEqual(try XCTUnwrap(autoCenter.frames["target"]).y, 40, accuracy: 1)
+        XCTAssertTrue(autoCenter.diagnostics.isEmpty)
+
+        let plain = flexRoot(alignItems: "center", alignSelf: "auto", explicitHeight: true)
+            .replacingOccurrences(of: #"{"property":"alignSelf","value":{"kind":"keyword","value":"auto"}},"#, with: "")
+        let reference = try renderWithDiagnostics(rootJSON: plain)
+        XCTAssertEqual(autoCenter.frames, reference.frames)
+
+        // Grow selects DuiFlexLayout. A proposed viewport height must not
+        // become the line height of an auto-sized row.
+        let growing = plain.replacingOccurrences(
+            of: #"{"property":"width","value":{"kind":"length","value":60"#,
+            with: #"{"property":"grow","value":{"kind":"number","value":1}},{"property":"width","value":{"kind":"length","value":60"#
+        )
+        let fixedRow = try renderWithDiagnostics(rootJSON: growing)
+        XCTAssertEqual(try XCTUnwrap(fixedRow.frames["target"]).y, 40, accuracy: 1)
+        let intrinsicRow = try renderWithDiagnostics(rootJSON: growing.replacingOccurrences(
+            of: #"{"property":"height","value":{"kind":"length","value":120,"unit":"px"}},"#, with: ""
+        ))
+        XCTAssertEqual(try XCTUnwrap(intrinsicRow.frames["root"]).height, 40, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(intrinsicRow.frames["target"]).y, 0, accuracy: 1)
+
+        let nowrap = plain.replacingOccurrences(
+            of: #"{"property":"alignItems""#,
+            with: #"{"property":"alignContent","value":{"kind":"keyword","value":"end"}},{"property":"alignItems""#
+        )
+        let singleLine = try renderWithDiagnostics(rootJSON: nowrap)
+        XCTAssertEqual(singleLine.frames, reference.frames)
+        XCTAssertTrue(singleLine.diagnostics.isEmpty)
+
+        let start = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "end", alignSelf: "start", explicitHeight: true))
+        XCTAssertEqual(try XCTUnwrap(start.frames["target"]).y, 0, accuracy: 1)
+        XCTAssertTrue(start.diagnostics.isEmpty)
+
+        let center = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "start", alignSelf: "center", explicitHeight: true))
+        XCTAssertEqual(try XCTUnwrap(center.frames["target"]).y, 40, accuracy: 1)
+        XCTAssertTrue(center.diagnostics.isEmpty)
+
+        let end = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "start", alignSelf: "end", explicitHeight: true))
+        XCTAssertEqual(try XCTUnwrap(end.frames["target"]).y, 80, accuracy: 1)
+        XCTAssertTrue(end.diagnostics.isEmpty)
+
+        let stretch = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "start", alignSelf: "stretch", explicitHeight: false))
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["target"]).height, 120, accuracy: 1)
+        XCTAssertTrue(stretch.diagnostics.isEmpty)
+
+        let gridAlignEnd = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"grid"}},
+          {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+          {"property":"gridTemplateColumns","value":{"kind":"tracks","tracks":[{"kind":"length","value":200,"unit":"px"}]}},
+          {"property":"gridTemplateRows","value":{"kind":"tracks","tracks":[{"kind":"length","value":100,"unit":"px"}]}},
+          {"property":"alignItems","value":{"kind":"keyword","value":"start"}}
+        ],"children":[
+          {"kind":"element","id":"target","tag":"div","style":[
+            {"property":"alignSelf","value":{"kind":"keyword","value":"end"}},
+            {"property":"width","value":{"kind":"length","value":60,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":30,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let gridEndResult = try renderWithDiagnostics(rootJSON: gridAlignEnd)
+        XCTAssertEqual(try XCTUnwrap(gridEndResult.frames["target"]).y, 70, accuracy: 1)
+        XCTAssertTrue(gridEndResult.diagnostics.isEmpty)
+    }
+
+    @MainActor
+    func testSecondaryAlignmentAlignContentInWrappingFlex() throws {
+        func wrapRoot(alignContent: String, stretchItems: Bool = false) -> String {
+            let heightDecl = stretchItems ? "" : #"{"property":"height","value":{"kind":"length","value":30,"unit":"px"}},"#
+            let minHeightDecl = stretchItems ? #"{"property":"minHeight","value":{"kind":"length","value":30,"unit":"px"}},"# : ""
+            return """
+            {"kind":"element","id":"root","tag":"div","style":[
+              {"property":"display","value":{"kind":"keyword","value":"flex"}},
+              {"property":"direction","value":{"kind":"keyword","value":"row"}},
+              {"property":"wrap","value":{"kind":"keyword","value":"wrap"}},
+              {"property":"width","value":{"kind":"length","value":120,"unit":"px"}},
+              {"property":"height","value":{"kind":"length","value":180,"unit":"px"}},
+              {"property":"alignContent","value":{"kind":"keyword","value":"\(alignContent)"}}
+            ],"children":[
+              {"kind":"element","id":"a","tag":"div","style":[
+                {"property":"width","value":{"kind":"length","value":100,"unit":"px"}},
+                \(heightDecl)
+                \(minHeightDecl)
+                {"property":"background","value":{"kind":"color","value":"#ef4444"}}
+              ],"children":[]},
+              {"kind":"element","id":"b","tag":"div","style":[
+                {"property":"width","value":{"kind":"length","value":100,"unit":"px"}},
+                \(heightDecl)
+                \(minHeightDecl)
+                {"property":"background","value":{"kind":"color","value":"#2563eb"}}
+              ],"children":[]}
+            ]}
+            """
+        }
+        let start = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "start"))
+        XCTAssertEqual(try XCTUnwrap(start.frames["a"]).y, 0, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(start.frames["b"]).y, 30, accuracy: 1)
+        XCTAssertTrue(start.diagnostics.isEmpty)
+
+        let center = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "center"))
+        XCTAssertEqual(try XCTUnwrap(center.frames["a"]).y, 60, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(center.frames["b"]).y, 90, accuracy: 1)
+        XCTAssertTrue(center.diagnostics.isEmpty)
+
+        let end = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "end"))
+        XCTAssertEqual(try XCTUnwrap(end.frames["a"]).y, 120, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(end.frames["b"]).y, 150, accuracy: 1)
+        XCTAssertTrue(end.diagnostics.isEmpty)
+
+        let stretch = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "stretch", stretchItems: true))
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["a"]).y, 0, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["a"]).height, 90, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["b"]).y, 90, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(stretch.frames["b"]).height, 90, accuracy: 1)
+        XCTAssertTrue(stretch.diagnostics.isEmpty)
+
+        let between = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "spaceBetween"))
+        XCTAssertEqual(try XCTUnwrap(between.frames["a"]).y, 0, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(between.frames["b"]).y, 150, accuracy: 1)
+        XCTAssertTrue(between.diagnostics.isEmpty)
+
+        let around = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "spaceAround"))
+        XCTAssertEqual(try XCTUnwrap(around.frames["a"]).y, 30, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(around.frames["b"]).y, 120, accuracy: 1)
+        XCTAssertTrue(around.diagnostics.isEmpty)
+
+        let evenly = try renderWithDiagnostics(rootJSON: wrapRoot(alignContent: "spaceEvenly"))
+        XCTAssertEqual(try XCTUnwrap(evenly.frames["a"]).y, 40, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(evenly.frames["b"]).y, 110, accuracy: 1)
+        XCTAssertTrue(evenly.diagnostics.isEmpty)
+    }
+
+    @MainActor
+    func testSecondaryAlignmentNegativeDiagnosticsAndGeometryInvariance() throws {
+        let baselineAndUnknown = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"grid"}},
+          {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+          {"property":"gridTemplateColumns","value":{"kind":"tracks","tracks":[{"kind":"length","value":200,"unit":"px"}]}},
+          {"property":"justifyItems","value":{"kind":"keyword","value":"baseline"}},
+          {"property":"alignContent","value":{"kind":"keyword","value":"spaceBetween"}}
+        ],"children":[
+          {"kind":"element","id":"unknown-self","tag":"div","style":[
+            {"property":"justifySelf","value":{"kind":"keyword","value":"legacy-center"}},
+            {"property":"alignSelf","value":{"kind":"keyword","value":"baseline"}},
+            {"property":"width","value":{"kind":"length","value":60,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":40,"unit":"px"}}
+          ],"children":[]},
+          {"kind":"element","id":"unresolved-self","tag":"div","style":[
+            {"property":"alignSelf","value":{"kind":"unresolved","text":"var(--align)","reason":"missing token"}},
+            {"property":"width","value":{"kind":"length","value":60,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":40,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let on = try renderWithDiagnostics(rootJSON: baselineAndUnknown, labels: true)
+        let off = try renderWithDiagnostics(rootJSON: baselineAndUnknown, labels: false)
+
+        let rootIssues = on.diagnostics["root"] ?? []
+        XCTAssertTrue(rootIssues.contains { $0.contains("unrenderable: justifyItems: baseline") })
+        XCTAssertTrue(rootIssues.contains { $0.contains("unrenderable: alignContent: spaceBetween") })
+
+        let unknownIssues = on.diagnostics["unknown-self"] ?? []
+        XCTAssertTrue(unknownIssues.contains { $0.contains("unrenderable: justifySelf: legacy-center") })
+        XCTAssertTrue(unknownIssues.contains { $0.contains("unrenderable: alignSelf: baseline") })
+
+        let unresolvedIssues = on.diagnostics["unresolved-self"] ?? []
+        XCTAssertTrue(unresolvedIssues.contains { $0.contains("unresolved: alignSelf: var(--align)") })
+
+        for id in ["unknown-self", "unresolved-self"] {
+            let a = try XCTUnwrap(on.frames[id])
+            let b = try XCTUnwrap(off.frames[id])
+            XCTAssertEqual(a.x, b.x, accuracy: 0.01)
+            XCTAssertEqual(a.y, b.y, accuracy: 0.01)
+            XCTAssertEqual(a.width, b.width, accuracy: 0.01)
+            XCTAssertEqual(a.height, b.height, accuracy: 0.01)
+        }
+
+        let nonApplicable = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"block"}},
+          {"property":"justifyItems","value":{"kind":"keyword","value":"center"}}
+        ],"children":[
+          {"kind":"element","id":"child","tag":"div","style":[
+            {"property":"justifySelf","value":{"kind":"keyword","value":"end"}},
+            {"property":"alignSelf","value":{"kind":"keyword","value":"center"}},
+            {"property":"width","value":{"kind":"length","value":40,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let nonAppResult = try renderWithDiagnostics(rootJSON: nonApplicable)
+        XCTAssertTrue((nonAppResult.diagnostics["root"] ?? []).contains { $0.contains("unrenderable: justifyItems: center") })
+        XCTAssertTrue((nonAppResult.diagnostics["child"] ?? []).contains { $0.contains("unrenderable: justifySelf: end") })
+        XCTAssertTrue((nonAppResult.diagnostics["child"] ?? []).contains { $0.contains("unrenderable: alignSelf: center") })
     }
 
 }

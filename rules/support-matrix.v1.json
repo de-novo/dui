@@ -13957,12 +13957,12 @@
           "total": 8
         },
         "macos-appkit": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 8
         },
         "macos-swiftui": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 8
         },
         "web": {
           "supported": 7,
@@ -14033,12 +14033,12 @@
           "total": 9
         },
         "macos-appkit": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "macos-swiftui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "web": {
           "supported": 9,
@@ -14118,12 +14118,12 @@
           "total": 9
         },
         "macos-appkit": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "macos-swiftui": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "web": {
           "supported": 9,
@@ -14203,12 +14203,12 @@
           "total": 11
         },
         "macos-appkit": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 11
         },
         "macos-swiftui": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 11
         },
         "web": {
           "supported": 10,
@@ -42674,12 +42674,12 @@
         "total": 1589
       },
       "macos-appkit": {
-        "supported": 549,
-        "total": 1552
+        "supported": 570,
+        "total": 1589
       },
       "macos-swiftui": {
-        "supported": 549,
-        "total": 1552
+        "supported": 570,
+        "total": 1589
       },
       "web": {
         "supported": 5710,
