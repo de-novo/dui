@@ -1562,6 +1562,7 @@
           }
         },
         "GtkCalendar": {"kind": "calendar"},
+        "GtkCellRendererCombo": {"kind": "text-label", "arguments": {"editing": {"kindWhen": "drop-down-list"}}},
         "GtkCellRendererProgress": {
           "kind": "progress-bar",
           "variant": "cell",

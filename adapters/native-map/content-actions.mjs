@@ -24,6 +24,7 @@ import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { fieldLinesActions } from "./field-lines.mjs";
+import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 import { runs } from "./text-runs.mjs";
 import { selects } from "./text-selection.mjs";
@@ -138,6 +139,11 @@ export const ACTIONS = {
     if (!items) return false;
     found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
   },
+  // A text whose lines the widget may run together, with a sign where each of them ended.
+  paragraph(found, value, { rule, given }) {
+    if (!isText(value)) return false;
+    found.children.push(given[rule.paragraph] === true ? value.replace(/\r\n|[\n\r\u2029]/g, "\u21b5") : value);
+  },
   // Content over the screen or next to the widget, in a control of its own when `draws` says so.
   overlay(found, value, { rule }) {
     const items = value === null ? [] : list(value);
@@ -245,6 +251,9 @@ export const ACTIONS = {
     const keys = acceleratorKeys(value);
     if (!keys) return false;
     put(found, rule.keys, keys);
+    // `word`, `word-2` and so on: the keys with more than a letter, which are wider.
+    const words = keys.flatMap((key, at) => ([...key].length > 1 ? [at] : []));
+    words.forEach((at, index) => (found.numbers[index ? `word-${index + 1}` : "word"] = at));
   },
   // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
   shortcut(found, value, { rule, given }) {
@@ -306,6 +315,7 @@ export const ACTIONS = {
   ...hiddenTextActions,
   ...barOfTabsActions,
   ...fieldLinesActions,
+  ...gtkShortcutsActions,
   ...stepsActions,
   // One name or a list of names, each of which is a state, the variant or a number of the
   // control, 1 for a part that is there. Content of its own class, such as another track,
