@@ -11,7 +11,7 @@ use dui_layout::{
     TextStyle, drawing_text::DrawingTextLayouts, layout_model_with_units,
 };
 use gpui::WindowTextSystem;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -36,16 +36,24 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        let model = self.fonts.page_model(model);
+        self.page_context(&self.fonts.page_model(model), env)
+    }
+
+    /// The same for a model that names the page's own fonts already.
+    pub(crate) fn page_context(
+        &self,
+        model: &Value,
+        env: &RenderEnv,
+    ) -> Option<SharedPaintContext> {
         let mut context = paint_context(
-            &model,
+            model,
             env,
             Some(&self.tree.component),
             (self.units.clone(), self.drawing_text.clone()),
         )?;
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
-        super::text_selection::prepare(&mut context, &model, env, self.selection.clone());
+        super::text_selection::prepare(&mut context, model, env, self.selection.clone());
         Some(context)
     }
 
@@ -68,9 +76,24 @@ pub fn layout_shared(
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
     let fonts = crate::page_fonts::PageFonts::load(model, env);
-    let page_model = fonts.page_model(model);
-    let model = &*page_model;
-    let source: SourceModel = serde_json::from_value(model.clone())
+    layout_page(
+        &fonts.page_model(model),
+        fonts.clone(),
+        env,
+        component,
+        text_system,
+    )
+}
+
+/// The same for a model that names its own `fonts` already.
+pub(crate) fn layout_page(
+    model: &Value,
+    fonts: crate::page_fonts::PageFonts,
+    env: &RenderEnv,
+    component: Option<&str>,
+    text_system: Rc<WindowTextSystem>,
+) -> Result<SharedLayout, String> {
+    let source = SourceModel::deserialize(model)
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
     let component_id = component
         .map(str::to_owned)
