@@ -21,6 +21,7 @@ pub(crate) fn support(
     match property {
         "borderImage" => Some(border_image::support(values, Some(env))),
         "glyphSmoothing" => crate::glyph_smoothing::support(),
+        "glyphHinting" => Some(crate::glyph_hinting::support(keyword(values, property))),
         _ => gap_rule::support(values, property)
             .or_else(|| clip_path::support(values, property, env))
             .or_else(|| crate::fill_layers::support(values, property))

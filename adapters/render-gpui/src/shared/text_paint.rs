@@ -271,7 +271,7 @@ impl SharedPainter<'_> {
         }
         if native_paint::redacted(owner) {
             let fonts = window.text_system();
-            let size = px(text_font::glyph_size(&fragment.style));
+            let size = px(text_font::glyph_size(&fragment.style, self.context.web));
             let capitals = runs.first().map_or(px(0.0), |run| {
                 fonts.cap_height(fonts.resolve_font(&run.font), size)
             });
@@ -365,7 +365,7 @@ impl SharedPainter<'_> {
     ) -> (ShapedLine, Arc<LineLayout>) {
         let mut line = window.text_system().shape_line(
             SharedString::from(text.to_string()),
-            px(text_font::glyph_size(&fragment.style)),
+            px(text_font::glyph_size(&fragment.style, self.context.web)),
             runs,
             None,
         );

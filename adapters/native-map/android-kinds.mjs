@@ -730,8 +730,8 @@ function composeInset({ left, right }, unit, { side, direction }) {
 }
 
 // The Gaussian of a blur radius, for the model's backdrop blur.
-/** A generic family of Compose under its CSS name, or the name of a font. */
-const GENERIC_FAMILIES = { SansSerif: "sans-serif", Serif: "serif", Monospace: "monospace", Cursive: "cursive" };
+/** A generic family of Compose as the font that Android has for it, or the name of a font. */
+const GENERIC_FAMILIES = { SansSerif: "Roboto, sans-serif", Serif: '"Noto Serif", serif', Monospace: '"Droid Sans Mono", monospace', Cursive: '"Dancing Script", cursive' };
 function composeFamily(value, unit) {
   if (unit !== undefined || typeof value !== "string" || value === "Default") return;
   if (Object.hasOwn(GENERIC_FAMILIES, value)) return keyword(GENERIC_FAMILIES[value]);

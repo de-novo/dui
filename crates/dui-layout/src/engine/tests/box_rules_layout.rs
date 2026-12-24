@@ -200,8 +200,22 @@ fn children_on_one_baseline_share_the_free_room() {
     };
     let (at_top, height) = top("top");
     assert_eq!(at_top, 0.0);
-    assert!(close(top("center").0, (100.0 - height) / 2.0));
-    assert!(close(top("bottom").0, 100.0 - height));
+    // The free room is shared in whole pixels.
+    assert!(close(top("center").0, ((100.0 - height) / 2.0).floor()));
+    assert!(close(top("bottom").0, (100.0 - height).floor()));
+}
+
+#[test]
+fn a_container_without_a_baseline_stands_in_the_middle() {
+    let row = [
+        (P::Height, px(100.0)),
+        (P::BaselineGroupPosition, keyword("top")),
+    ];
+    let tree = beside(&[(P::BaselineChild, keyword("none"))], &row);
+    let column = box_by_id(&tree, "column");
+    assert!(close(column.y, (100.0 - column.height) / 2.0));
+    // The other child keeps the baseline of the row to itself.
+    assert_eq!(box_by_id(&tree, "side").y, 0.0);
 }
 
 /// Labels of 10px and 30px in a container with these styles.

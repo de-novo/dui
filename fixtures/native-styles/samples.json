@@ -34112,13 +34112,53 @@
  },
  {
   "input": "GTK/Box.baseline-child",
+  "with": [
+   [
+    "GTK/Orientable.orientation",
+    "horizontal"
+   ]
+  ],
   "value": -1,
   "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ],
    [
     "baselineChild",
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Box.baseline-child",
+  "with": [
+   [
+    "GTK/Orientable.orientation",
+    "vertical"
+   ]
+  ],
+  "value": -1,
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column"
+    }
+   ],
+   [
+    "baselineChild",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -34246,13 +34286,53 @@
  },
  {
   "input": "GTK/BoxLayout.baseline-child",
+  "with": [
+   [
+    "GTK/Orientable.orientation",
+    "horizontal"
+   ]
+  ],
   "value": -1,
   "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ],
    [
     "baselineChild",
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/BoxLayout.baseline-child",
+  "with": [
+   [
+    "GTK/Orientable.orientation",
+    "vertical"
+   ]
+  ],
+  "value": -1,
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column"
+    }
+   ],
+   [
+    "baselineChild",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -36827,7 +36907,7 @@
     "glyphHinting",
     {
      "kind": "keyword",
-     "value": "auto"
+     "value": "slight"
     }
    ],
    [

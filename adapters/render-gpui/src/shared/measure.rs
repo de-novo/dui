@@ -54,7 +54,7 @@ impl GpuiTextMeasurer {
             return (0.0, over, under);
         }
         let text = glyphs.as_ref();
-        let size = text_font::glyph_size(style);
+        let size = text_font::glyph_size(style, self.web);
         let runs = styled_runs(&self.text_system, text, style, self.web);
         let mut line =
             self.text_system

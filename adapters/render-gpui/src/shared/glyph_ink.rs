@@ -7,6 +7,7 @@
 
 use super::style_values::{Values, color_value, keyword, with_opacity};
 use crate::{
+    glyph_hinting::Hinting,
     glyph_outline::{self, Form, Ink, Line, Synthesis},
     glyph_paint::Edges,
     glyph_tone::thickened_by_gpui,
@@ -114,6 +115,14 @@ impl GlyphInk<'_> {
             return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
         }
+        // The toolkits that fit outlines fill them without the tone of macOS.
+        if self.hinting().is_some()
+            && keyword(self.owner, "glyphSmoothing") != Some("none")
+            && !crate::transform::active()
+            && self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
+        {
+            return true;
+        }
         // GPUI puts a glyph on the nearest quarter of a pixel, as Core Graphics does while it
         // quantizes. An outline is drawn where the glyph is, as thick as GPUI's glyphs are.
         if keyword(self.owner, "glyphPlacement") == Some("subpixel")
@@ -172,12 +181,16 @@ impl GlyphInk<'_> {
             self.line,
             &outlines.fonts,
             outlines.forms.as_deref(),
-            ink,
+            (ink, self.hinting().unwrap_or_default()),
             self.origin,
             color,
             window,
             cx,
         )
+    }
+
+    fn hinting(&self) -> Option<Hinting> {
+        Hinting::of(keyword(self.owner, "glyphHinting"))
     }
 
     /// A color with the opacity of the text in its alpha.

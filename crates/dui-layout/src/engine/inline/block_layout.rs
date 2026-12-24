@@ -5,6 +5,7 @@ use super::{
     line_align::LineAlign,
     line_box::{InlineLine, InlineStrut},
     lines::{LineSpace, break_lines},
+    text_units,
     tokens::prepare_inline_tokens,
 };
 use crate::engine::{
@@ -87,8 +88,9 @@ impl<'a> InlineBlockLayout<'a> {
         tokens: &[InlineToken],
     ) -> (Cow<'_, [InlineToken]>, Vec<InlineLine>) {
         let mut lines = self.lines(tokens);
-        let tokens = text_fit::scaled(tokens, &lines);
+        let mut tokens = text_fit::scaled(tokens, &lines);
         self.align.apply(&mut lines, &tokens, self.width);
+        text_units::widen_texts(&mut tokens, &mut lines);
         (tokens, lines)
     }
 }

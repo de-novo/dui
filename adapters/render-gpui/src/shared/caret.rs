@@ -214,6 +214,15 @@ mod tests {
         assert_eq!(across(inside, 0.2), (11.0, 3.0));
         // At the start of the field the part before the text is cut off.
         assert_eq!(across(line, 0.2), (12.0, 2.0));
+        // The pictures of GTK 4.24.1 for a line of 17.75px.
+        let line = CaretLine {
+            height: 17.75,
+            ..inside
+        };
+        assert_eq!(
+            [0.04, 0.2, 0.5].map(|ratio| across(line, ratio)),
+            [(12.0, 1.0), (10.0, 4.0), (8.0, 9.0)]
+        );
     }
 
     #[test]

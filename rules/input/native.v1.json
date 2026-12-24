@@ -17182,11 +17182,28 @@
     },
     {
       "input": "GTK/Box.baseline-child",
-      "property": "baselineChild",
-      "kind": "nonnegativeInteger",
-      "values": {
-        "-1": "auto"
-      }
+      "writes": [
+        {
+          "property": "baselineChild",
+          "kind": "nonnegativeInteger",
+          "by": {
+            "input": "GTK/Orientable.orientation",
+            "cases": {
+              "horizontal": {
+                "values": {
+                  "-1": "auto"
+                }
+              },
+              "vertical": {
+                "values": {
+                  "-1": "none"
+                }
+              }
+            },
+            "missing": "horizontal"
+          }
+        }
+      ]
     },
     {
       "input": "GTK/Box.baseline-position",
@@ -17274,11 +17291,28 @@
     },
     {
       "input": "GTK/BoxLayout.baseline-child",
-      "property": "baselineChild",
-      "kind": "nonnegativeInteger",
-      "values": {
-        "-1": "auto"
-      }
+      "writes": [
+        {
+          "property": "baselineChild",
+          "kind": "nonnegativeInteger",
+          "by": {
+            "input": "GTK/Orientable.orientation",
+            "cases": {
+              "horizontal": {
+                "values": {
+                  "-1": "auto"
+                }
+              },
+              "vertical": {
+                "values": {
+                  "-1": "none"
+                }
+              }
+            },
+            "missing": "horizontal"
+          }
+        }
+      ]
     },
     {
       "input": "GTK/BoxLayout.baseline-position",
@@ -18933,7 +18967,7 @@
           "property": "glyphHinting",
           "kind": "keyword",
           "values": {
-            "automatic": "auto"
+            "automatic": "slight"
           },
           "partial": true,
           "precedence": 2
@@ -19047,7 +19081,7 @@
       "values": {
         "hintnone": "none",
         "hintslight": "slight",
-        "hintmedium": "medium",
+        "hintmedium": "full",
         "hintfull": "full"
       }
     },
