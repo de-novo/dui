@@ -47,7 +47,11 @@ impl Pace {
     /// some, so that a map gets ready however slow its cards are.
     fn take(&mut self) -> bool {
         let first = !std::mem::replace(&mut self.painted, true);
-        first || Instant::now() < self.until
+        first || !self.is_over()
+    }
+
+    fn is_over(&self) -> bool {
+        Instant::now() >= self.until
     }
 }
 
@@ -171,8 +175,7 @@ impl Card {
         let next = kept.take_next(&look, moves);
         if way(&kept.picture) == Way::Anew {
             if pace.take() {
-                let next = next.unwrap_or_else(|| self.begin(&look, window));
-                match self.go_on(next, pace.until, window, cx) {
+                match self.further(next, &look, pace, window, cx) {
                     Ok(picture) => kept.picture = Some(picture),
                     Err(next) => kept.next = Some(next),
                 }
@@ -187,6 +190,24 @@ impl Card {
         };
         picture.recording.paint(look.place, window);
         picture.refused.clone()
+    }
+
+    /// Gets a picture further: a large card takes a frame to place, another to order, and
+    /// several to paint.
+    fn further(
+        &self,
+        next: Option<Next>,
+        look: &Look,
+        pace: &Pace,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Result<Picture, Next> {
+        let placed = next.is_none();
+        let mut next = next.unwrap_or_else(|| self.begin(look, window));
+        if placed && pace.is_over() || next.card.order(self.screen()) && pace.is_over() {
+            return Err(next);
+        }
+        self.go_on(next, pace.until, window, cx)
     }
 
     fn begin(&self, look: &Look, window: &Window) -> Next {

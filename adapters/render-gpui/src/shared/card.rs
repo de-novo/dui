@@ -226,9 +226,17 @@ impl<'a> Screen<'a> {
 
 /// The boxes of a screen at one place and scale, ready to paint.
 pub(crate) struct PlacedCard {
-    boxes: Ordered,
+    boxes: Boxes,
     scale: f32,
     known: Known,
+}
+
+enum Boxes {
+    /// Without an order yet.
+    Placed(Box<BoxNode>),
+    Ordered(Ordered),
+    /// While they get their order.
+    Taken,
 }
 
 impl PlacedCard {
@@ -246,24 +254,40 @@ impl PlacedCard {
             pixel_snapping::settle_edges(&mut root, &context.styles, device);
         }
         pixel_snapping::apply(&mut root, &context.styles, device, zoomed);
-        let mut known = Known::default();
-        let boxes = Ordered::new(root, |root| {
-            let painter = screen.painter(root, scale, Known::default());
-            let steps = painter.order_tree(root);
-            known = painter.into_known();
-            steps
-        });
         Self {
-            boxes,
+            boxes: Boxes::Placed(Box::new(root)),
             scale,
-            known,
+            known: Known::default(),
         }
+    }
+
+    /// Finds the order in which the boxes are painted, which takes time of its own. Returns
+    /// whether it was not known yet.
+    pub(crate) fn order(&mut self, screen: Screen) -> bool {
+        let root = match std::mem::replace(&mut self.boxes, Boxes::Taken) {
+            Boxes::Placed(root) => *root,
+            done @ (Boxes::Ordered(_) | Boxes::Taken) => {
+                self.boxes = done;
+                return false;
+            }
+        };
+        self.boxes = Boxes::Ordered(Ordered::new(root, |root| {
+            let painter = screen.painter(root, self.scale, Known::default());
+            let steps = painter.order_tree(root);
+            self.known = painter.into_known();
+            steps
+        }));
+        true
     }
 
     /// Paints the screen, or the steps whose turn it is.
     pub(crate) fn paint(&mut self, screen: Screen, window: &mut Window, cx: &mut App) {
+        self.order(screen);
+        let Boxes::Ordered(boxes) = &self.boxes else {
+            return;
+        };
         let known = std::mem::take(&mut self.known);
-        self.known = self.boxes.with_dependent(|root, steps| {
+        self.known = boxes.with_dependent(|root, steps| {
             let painter = screen.painter(root, self.scale, known);
             painter.paint_tree(root, steps, window, cx);
             painter.into_known()
