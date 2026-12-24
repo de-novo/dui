@@ -15,7 +15,7 @@ pub(super) fn add(report: &mut RenderReport, root: &BoxNode, web: bool) {
         report.push(issue(
             property,
             &value,
-            "the file of the system font is not on this computer, so its text has the axes the system gives it",
+            "the system font cannot be drawn from its file here, so its text has the axes the system gives it",
             true,
         ));
     }

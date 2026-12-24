@@ -80,7 +80,10 @@ impl Request {
     /// on its own and the file of the font is at hand.
     pub fn of_system_font(font: &TextFont, web: bool) -> Option<Self> {
         super::system_font::varied(font, web)?;
-        hidden::page(super::system_font::NAME)?;
+        let page = hidden::page(super::system_font::NAME)?;
+        if !page.unprepared.borrow().is_empty() {
+            return None;
+        }
         if web {
             return Some(Self::of(font));
         }
@@ -185,6 +188,9 @@ fn fresh_choice(system: &TextSystem, alias: &str, request: &Request, character: 
         Err(reason) => {
             let failure = (face.planned.family.clone(), reason);
             page.unprepared.borrow_mut().insert(failure);
+            if family.name == super::system_font::NAME {
+                return Choice::Installed(family.name.clone());
+            }
             Choice::Absent
         }
     }

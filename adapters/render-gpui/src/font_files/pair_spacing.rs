@@ -169,6 +169,33 @@ mod tests {
         found.map_or(0.0, |(record, _)| of(record))
     }
 
+    /// The letters have to be there too: `J` of the system font has more than 32 variations.
+    #[test]
+    fn a_written_letter_has_the_outline_of_the_axes() {
+        let file = crate::installed_fonts::face_named(".SFNS-Regular").expect("the system font");
+        let file = decode(&file, Origin::Installed).expect("a font");
+        let changes = crate::font_files::FaceChanges {
+            axes: vec![(*b"opsz", 17.0)],
+            ..Default::default()
+        };
+        let written = crate::font_files::prepare(&file, &changes).expect("a face");
+        let written = Face::parse(&written.bytes, 0).expect("a face");
+        let mut varied = Face::parse(&file, 0).expect("a face");
+        varied
+            .set_variation(Tag::from_bytes(b"opsz"), 17.0)
+            .expect("the axis");
+        for ch in ['J', 'a', '0'] {
+            let glyph = varied.glyph_index(ch).expect("a glyph");
+            let [own, wanted] = [&written, &varied].map(|face| {
+                let ink = face.glyph_bounding_box(glyph).expect("ink");
+                [ink.x_min, ink.y_min, ink.x_max, ink.y_max]
+            });
+            for (own, wanted) in own.into_iter().zip(wanted) {
+                assert!((own - wanted).abs() <= 1, "{ch}: {own}, not {wanted}");
+            }
+        }
+    }
+
     #[test]
     fn a_written_pair_is_as_far_apart_as_in_the_variable_font() {
         let file = crate::installed_fonts::face_named(".SFNS-Regular").expect("the system font");
