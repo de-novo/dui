@@ -16,6 +16,9 @@ struct Scene {
 /// of its own takes its colors there, so that window has the same traits.
 var drawnScene = Scene.all[0]
 
+/// The color of an app that tints everything, when the host is given one.
+var appTint: CGColor?
+
 extension UIWindow {
   func take(_ scene: Scene) {
     if let appTint { tintColor = UIColor(cgColor: appTint) }

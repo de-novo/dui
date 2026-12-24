@@ -102,7 +102,7 @@ export const constraints = {
   "constraint-half-point": {
     ...place([80, 40], [box("half", BLUE, [equal("leading", "superview", "leading", 10.5), equal("trailing", "superview", "leading", 60.5), equal("top", "superview", "top", 8), equal("bottom", "superview", "top", 28)])]),
     exact: true,
-    gap: { of: "host", what: "Mac Catalyst puts the origin of a frame on a whole point, also where a half point is a whole device pixel. An iPhone is not measured." },
+    gap: { of: "host", what: "Mac Catalyst puts the origin of a frame on a whole point, also where a half point is a whole device pixel. An iPhone puts it on the half point." },
   },
   "constraint-glyph-start": {
     ...place([120, 40], [label("name", "Lantern", 20, [paint(BLUE), lines(1), equal("leading", "superview", "leading", 8), equal("top", "superview", "top", 8)])]),

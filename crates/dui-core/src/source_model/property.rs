@@ -1200,6 +1200,8 @@ pub enum StyleProperty {
     /// Whether a system material is the emphasized one of its kind
     /// (`NSVisualEffectView.isEmphasized`).
     MaterialEmphasis,
+    /// The system whose materials `surfaceMaterial` means: an iPhone's look other than a Mac's.
+    SurfaceMaterialSystem,
     /// How an image drawn smaller than its pixels is resampled (Core Animation
     /// `minificationFilter`).
     ImageMinification,

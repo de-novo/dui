@@ -354,8 +354,8 @@ impl AnchorStyle {
                     && (anchor == Some("auto")
                         || (area_value.is_some() && matches!(anchor, None | Some("normal"))));
                 let fallback_value = keyword(values, P::PlacementFallbacks)
-                    .filter(|value| *value != "none")
                     .or(side.map(|(_, fallbacks)| fallbacks))
+                    .filter(|value| *value != "none")
                     .map(str::to_owned);
                 // With an area, percentages of calculations use the area: keep them. The
                 // style keeps those it cannot resolve yet apart.

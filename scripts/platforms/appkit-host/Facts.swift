@@ -6,6 +6,11 @@ typealias Facts = [String: Any]
 /// A number with at most four decimals, so the file stays stable across runs.
 func number(_ value: CGFloat) -> Double { (Double(value) * 10_000).rounded() / 10_000 }
 
+func hex(_ bytes: [Int]) -> String {
+  let text = bytes.prefix(bytes[3] == 255 ? 3 : 4).map { String(format: "%02x", $0) }.joined()
+  return "#" + text
+}
+
 func size(_ size: NSSize) -> Facts { ["width": number(size.width), "height": number(size.height)] }
 
 func rect(_ rect: NSRect) -> Facts {

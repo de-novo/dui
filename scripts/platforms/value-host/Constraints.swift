@@ -32,7 +32,7 @@ private func isConstraint(_ fact: Fact) -> Bool {
 extension Node {
   /// The same view without its constraints, which need the views beside it.
   var unconstrained: Node {
-    Node(id: id, view: view, facts: facts.filter { !isConstraint($0) }, text: text, picture: picture, symbol: symbol, control: control, children: children, designed: designed)
+    Node(id: id, view: view, facts: facts.filter { !isConstraint($0) }, text: text, picture: picture, symbol: symbol, control: control, children: children, values: values, designed: designed)
   }
 }
 
@@ -40,14 +40,16 @@ extension Node {
 func addChildren(of node: Node, to view: UIView) throws {
   let children = node.children ?? []
   let views = try children.map(viewOf)
-  views.forEach(view.addSubview)
+  // An effect view shows its effect on what its content view holds.
+  let inside = (view as? UIVisualEffectView)?.contentView ?? view
+  views.forEach(inside.addSubview)
   var named = [String: UIView]()
   for (child, own) in zip(children, views) { if let id = child.id { named["#\(id)"] = own } }
   for (child, own) in zip(children, views) {
     let given = child.facts.filter(isConstraint)
     if given.isEmpty { continue }
     own.translatesAutoresizingMaskIntoConstraints = false
-    let items = named.merging(["self": own, "superview": view]) { $1 }
+    let items = named.merging(["self": own, "superview": inside]) { $1 }
     for fact in given { try constraint(fact, items).isActive = true }
   }
   if node.facts.contains(where: { isConstraint($0) && $0.names(named.keys) }) {

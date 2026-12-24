@@ -8,7 +8,7 @@
 //! the anchor and is shifted back into its containing block when it would overflow.
 //! `over` starts at the anchor's top start corner and covers it. The offset is the box's
 //! margin on the side toward the anchor. A `placementArea` or `placementFallbacks` of the
-//! box wins over the side.
+//! box wins over the side, and `placementFallbacks: none` keeps the box on it.
 
 use super::P;
 use crate::engine::style_values::keyword;
