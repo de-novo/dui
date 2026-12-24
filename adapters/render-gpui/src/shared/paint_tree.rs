@@ -90,7 +90,6 @@ impl Styles for SharedPainter<'_> {
     }
 
     fn effect(&self, node: &BoxNode) -> Effect {
-        let _span = crate::pen::span::span("effect");
         if let Some((known, effect)) = self.effects.borrow().get(&node.id)
             && *known == (std::ptr::from_ref(node), node.transform.is_some())
         {
@@ -276,7 +275,6 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         paint: &mut dyn FnMut(&mut Window),
     ) {
-        let _span = crate::pen::span::span("within");
         let Some(link) = chain else {
             return paint(window);
         };
@@ -363,7 +361,6 @@ impl<'a> SharedPainter<'a> {
 
     /// The effects of one box on everything it holds.
     fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
-        let _span = crate::pen::span::span("group");
         let node = of.node;
         let areas = self
             .context
@@ -421,7 +418,6 @@ impl<'a> SharedPainter<'a> {
     }
 
     fn paint_content(&self, of: &Painted<'a>, window: &mut Window, cx: &mut App) {
-        let _span = crate::pen::span::span("content");
         let Painted { node, opacity } = *of;
         self.paint_embedded_document(node, window, cx);
         // An inline box is drawn with the block container that holds its text.

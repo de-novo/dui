@@ -360,7 +360,6 @@ pub(crate) fn cached_image(
     window: &mut Window,
     build: impl FnOnce(&mut Window) -> Option<Raster>,
 ) -> Option<Option<(Arc<RenderImage>, Bounds<Pixels>)>> {
-    let _span = crate::pen::span::span("cached_image");
     let cached = CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         cache.tick += 1;
@@ -373,17 +372,7 @@ pub(crate) fn cached_image(
     let entry = match cached {
         Some(entry) => entry,
         None => {
-            let timer = std::time::Instant::now();
-            let named: String = key.chars().take(160).collect();
             let built: Option<Entry> = build(window).map(|raster| {
-                if timer.elapsed().as_secs_f64() > 0.0005 && std::env::var_os("COUNT").is_some() {
-                    eprintln!(
-                        "SLOW {:.1} ms {}x{} {named}",
-                        timer.elapsed().as_secs_f64() * 1e3,
-                        raster.width,
-                        raster.height
-                    );
-                }
                 if raster.pixels.iter().all(|pixel| pixel[3] <= 0.0) {
                     // Nothing to paint is a success with no sprite.
                     return None;

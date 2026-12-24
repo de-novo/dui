@@ -141,7 +141,6 @@ impl<'a> SharedPainter<'a> {
 
     /// The values of a box at the scale it is painted at.
     pub(super) fn values(&self, node: &BoxNode) -> Rc<Values> {
-        let _span = crate::pen::span::span("values");
         if let Some(values) = self.scaled.borrow().get(&node.id) {
             return values.clone();
         }

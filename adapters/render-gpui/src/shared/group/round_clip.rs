@@ -96,7 +96,6 @@ impl<'a> SharedPainter<'a> {
         chain: &Chain<'a>,
         window: &Window,
     ) -> Option<(Clips, Vec<Rect>)> {
-        let _span = crate::pen::span::span("round_corners");
         if chain.is_none() || crate::transform::active() {
             return None;
         }
@@ -120,7 +119,6 @@ impl<'a> SharedPainter<'a> {
 
     /// The clips of a chain, one of which is round.
     fn round_clips(&self, chain: &Chain<'a>, mask: Rect) -> Option<Clips> {
-        let _span = crate::pen::span::span("round_clips");
         let mut areas = Vec::new();
         let mut next = chain;
         while let Some(link) = next {
@@ -140,7 +138,6 @@ impl<'a> SharedPainter<'a> {
 
     /// Whether the CPU raster can draw the step without what lies behind it.
     fn draws_alone(&self, step: &Step<'a>) -> bool {
-        let _span = crate::pen::span::span("draws_alone");
         let of = head(step).0;
         let node = of.node;
         match step {
@@ -172,7 +169,6 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &App,
     ) -> Option<Corner> {
-        let _span = crate::pen::span::span("corner");
         let device = window.scale_factor();
         let (local, at) = raster::local(square, device);
         let mut description = String::from("corner:");
@@ -180,7 +176,6 @@ impl<'a> SharedPainter<'a> {
             let _ = write!(description, "{:?}{radii:?}", key_rect(*area, at));
         }
         {
-            let _span = crate::pen::span::span("describe");
             self.describe_step(step, square, at, &mut description);
         }
         let size = key_rect(local, Point::default());
@@ -189,7 +184,6 @@ impl<'a> SharedPainter<'a> {
         let picture = raster::cached_image(key, window, |window| {
             let mut out = Raster::new(local, device)?;
             let web = self.context.web;
-            let _span = crate::pen::span::span("draw_corner");
             self.draw_corner(&mut out, step, -at, &mut WindowGlyphs { window, cx, web })?;
             Some(out)
         })?;

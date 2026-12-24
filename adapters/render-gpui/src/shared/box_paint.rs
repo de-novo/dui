@@ -253,7 +253,6 @@ impl<'a> SharedPainter<'a> {
     }
 
     pub(super) fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
-        let _span = crate::pen::span::span("decoration");
         let opacity = of.opacity;
         let node = &*decorated_box(of.node);
         let rect = frame(node);

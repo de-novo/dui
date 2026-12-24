@@ -263,19 +263,11 @@ impl PlacedCard {
     /// Paints the screen, or the steps whose turn it is.
     pub(crate) fn paint(&mut self, screen: Screen, window: &mut Window, cx: &mut App) {
         let known = std::mem::take(&mut self.known);
-        let t0 = std::time::Instant::now();
         self.known = self.boxes.with_dependent(|root, steps| {
             let painter = screen.painter(root, self.scale, known);
             painter.paint_tree(root, steps, window, cx);
             painter.into_known()
         });
-        if std::env::var_os("COUNT").is_some() {
-            eprintln!(
-                "TIME run {:.1} | {}",
-                t0.elapsed().as_secs_f64() * 1e3,
-                crate::pen::span::report()
-            );
-        }
     }
 }
 

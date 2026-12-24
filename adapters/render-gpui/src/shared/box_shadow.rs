@@ -649,7 +649,6 @@ impl Caster {
 
 /// Paint the outer shadows of a border box, below its background.
 pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui::BoxShadow]) {
-    let _span = crate::pen::span::span("outer_shadow");
     let &Caster {
         rect: border_box,
         radii,
@@ -762,7 +761,6 @@ pub(super) fn paint_inset(
     (padding_box, radii): (Rect, EllipticalRadii),
     shadows: &[gpui::BoxShadow],
 ) {
-    let _span = crate::pen::span::span("inset_shadow");
     if padding_box.is_empty() {
         return;
     }

@@ -177,7 +177,6 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let _span = crate::pen::span::span("text");
         if let Some((flat, pivot, transform)) =
             crate::vertical_text::transformed(node, fragment, window.scale_factor())
         {
@@ -369,7 +368,6 @@ impl SharedPainter<'_> {
         runs: &[TextRun],
         window: &Window,
     ) -> (ShapedLine, Arc<LineLayout>) {
-        let _span = crate::pen::span::span("shaped_line");
         let mut line = window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(text_font::glyph_size(&fragment.style, self.context.web)),

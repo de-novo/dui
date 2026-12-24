@@ -498,7 +498,6 @@ impl SharedPainter<'_> {
     /// One CSS pixel of an element on the card: its `zoom` and the ones around it, and the
     /// scale of the card.
     pub(super) fn css_pixel(&self, id: &str) -> f32 {
-        let _span = crate::pen::span::span("css_pixel");
         if !self.zooms() {
             return self.scale;
         }

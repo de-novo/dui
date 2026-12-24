@@ -216,68 +216,6 @@ impl Recording {
         own + self.calls.capacity() * size_of::<Call>()
     }
 
-    /// TEMPORARY
-    pub(crate) fn counts(&self) -> String {
-        let mut kinds = std::collections::BTreeMap::<&str, (usize, usize)>::new();
-        for call in &self.calls {
-            let (name, more) = match call {
-                Call::Quad(_) => ("quad", 0),
-                Call::Path(path) => ("path", path.0.bytes()),
-                Call::Image(_) => ("image", 0),
-                Call::Shadow(_) => ("shadow", 0),
-                Call::Line(line, ..) => {
-                    ("line", line.runs.iter().map(|run| run.glyphs.len()).sum())
-                }
-                Call::Mask(_) => ("mask", 0),
-                Call::MaskEnd => ("end", 0),
-            };
-            let kind = kinds.entry(name).or_default();
-            kind.0 += 1;
-            kind.1 += if matches!(call, Call::Line(..)) {
-                more
-            } else {
-                call.bytes()
-            };
-        }
-        if std::env::var_os("DUMP").is_some() {
-            let b = |a: &Area| {
-                format!(
-                    "{:.1},{:.1} {:.1}x{:.1}",
-                    f32::from(a.origin.x - self.place.origin.x) / self.place.zoom,
-                    f32::from(a.origin.y - self.place.origin.y) / self.place.zoom,
-                    f32::from(a.size.width) / self.place.zoom,
-                    f32::from(a.size.height) / self.place.zoom
-                )
-            };
-            let mut depth = 0;
-            for call in &self.calls {
-                let text = match call {
-                    Call::Quad(quad) => {
-                        format!("quad {} r{:?}", b(&quad.bounds), quad.corner_radii.top_left)
-                    }
-                    Call::Path(path) => format!("path {} bytes", path.0.bytes()),
-                    Call::Image(image) => format!("image {} {:?}", b(&image.0), image.3.size(0)),
-                    Call::Shadow(shadow) => format!("shadow {}", b(&shadow.0)),
-                    Call::Line(line, at, _) => format!("line {} at {:?}", line.len, at),
-                    Call::Mask(area) => {
-                        depth += 1;
-                        format!("mask {}", b(area))
-                    }
-                    Call::MaskEnd => {
-                        depth -= 1;
-                        continue;
-                    }
-                };
-                eprintln!("DUMP {}{text}", "  ".repeat(depth));
-            }
-        }
-        format!(
-            "{} calls, {} KB {kinds:?}",
-            self.calls.len(),
-            self.bytes() / 1024
-        )
-    }
-
     #[cfg(test)]
     fn len(&self) -> usize {
         self.calls.len()
