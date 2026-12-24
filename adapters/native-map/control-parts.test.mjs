@@ -267,6 +267,19 @@ test("the dots of a page control have a color each, for the chosen one and the o
   ]);
 });
 
+test("the color of a progress indicator is that of its line, and not of the track", () => {
+  for (const type of ["LinearProgressIndicator", "CircularProgressIndicator"]) {
+    const line = built(
+      type,
+      { value: 0.4 },
+      [`${type}.color`, RED],
+      [`${type}.backgroundColor`, BLUE],
+    );
+    assert.deepEqual(last(line), { "active-track": "#ff0000ff", track: "#0000ffff" });
+    assert.equal(line.unresolvedStyle, undefined);
+  }
+});
+
 test("a name without a part in the model is reported", () => {
   const button = built(
     "PopupMenuButton",
